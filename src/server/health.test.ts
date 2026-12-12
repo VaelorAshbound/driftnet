@@ -76,6 +76,7 @@ describe("GET /api/health", () => {
     }, deny)
     expect(res.status).toBe(429)
     expect(res.headers.get("retry-after")).toBe("60")
+    expect(res.headers.get("cache-control")).toBe("no-store")
     expect(await res.json()).toEqual({
       error: {
         code: "RATE_LIMITED",

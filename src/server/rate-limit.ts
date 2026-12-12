@@ -23,7 +23,10 @@ export function rateKey(ip: string | undefined): string {
 /** Cloudflare rate limit periods are 10 or 60 s; ours are all 60. */
 const RETRY_AFTER_SECONDS = 60
 
-/** The shared 429 (SPEC-foundation C0 error shape, plus Retry-After). */
+/**
+ * The shared 429 (SPEC-foundation C0 error shape, plus Retry-After). Never
+ * cached: it describes this client at this moment.
+ */
 export function rateLimited(message: string): Response {
   return Response.json(
     {
@@ -33,6 +36,12 @@ export function rateLimited(message: string): Response {
         data: { retryAfterSeconds: RETRY_AFTER_SECONDS },
       },
     },
-    { status: 429, headers: { "retry-after": String(RETRY_AFTER_SECONDS) } }
+    {
+      status: 429,
+      headers: {
+        "retry-after": String(RETRY_AFTER_SECONDS),
+        "cache-control": "no-store",
+      },
+    }
   )
 }
