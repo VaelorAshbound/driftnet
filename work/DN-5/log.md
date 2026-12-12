@@ -48,3 +48,6 @@ PR 3 setup run: Neon project driftnet-ci (frosty-dawn-69657229) with app role on
 
 ### 2026-12-12T18:43:31Z
 PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip; runCreate with ordering tests; URL as step output for the test step only; recount after create; branch id check; delete retries 423/5xx; API key output check; AGENTS.md test:db line. check:task 355 tests, zizmor auditor 0. CONSTRAINTS.md row still goes in its own PR.
+
+### 2026-12-12T18:51:22Z
+#17 merged as b9dae81; main CI green (constraints, db, db-cleanup); driftnet-ci back to main only. neon-setup --ci split into feat/dn-5-ci-setup (213 lines) after #17 hit 1006 lines. Remaining for DN-5: that PR, then the CONSTRAINTS.md branch-cap row (owner label).
