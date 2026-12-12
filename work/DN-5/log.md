@@ -36,3 +36,12 @@ PR2 (branch feat/dn-5-db-health): void/db on Postgres via HYPERDRIVE (5e4ad40), 
 
 ### 2026-12-12T17:04:25Z
 PR #16 review (code-reviewer): 0 Critical, 1 Required, fixed in 2 commits: test:db reads TEST_DATABASE_URL or .env DATABASE_URL only (never the shell's), setup refuses unless current_user = app, probes in begin/rollback; health sync-throw -> 503, timer/no-store tests, comment. Guards checked: shell URL elsewhere -> 7/7 on dev; owner URL -> refused; no .env -> clear message. check:full exit 0, 303 tests, PR size 601. Deferred: health rate limit or WAF + Hyperdrive smoke test + no DATABASE_URL secret on the Worker (DN-6); owner URL out of .env, and vp dev applying migrations as app (migration PR); note that the first query of a request includes connect time in durationMs.
+
+### 2026-12-12T17:09:02Z
+PR #16 merged 2026-12-12 as a9f36b4; main CI green. PR2 of 3 done. Next: PR3 CI DB job (driftnet-ci Neon project with scoped key, branch per run via own script with ::add-mask::, delete in separate job, TEST_DATABASE_URL to test:db, GitHub secrets NEON_API_KEY + NEON_PROJECT_IDS: owner-approved). Then small role-settings PR.
+
+### 2026-12-12T17:12:06Z
+Owner 2026-12-12 'go' on PR3 plan: CI Neon key scoped to driftnet-ci only (a leaked CI key can't reach production); so CI's NEON_PROJECT_IDS = the CI project and CI counts only its branches toward the 5-branch cap (production's change only via the owner-run setup script). CI branches ci-<run> with Neon expires_at +1h as backstop, deleted by a separate always() job; DB test sharding deferred until test:db > ~1 min (1 file today). Setup commands shown before running.
+
+### 2026-12-12T18:29:10Z
+PR 3 setup run: Neon project driftnet-ci (frosty-dawn-69657229) with app role on main; GitHub environment neon-ci with NEON_API_KEY (key driftnet-ci-github, limited to that project) and NEON_PROJECT_IDS. CONSTRAINTS.md branch-cap move goes in its own PR (floor guard needs the owner label).
