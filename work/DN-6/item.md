@@ -1,11 +1,11 @@
 ---
 id: DN-6
 title: "F3: First deploy to app.runtimedrift.dev with hardened Worker entry"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-12T19:28:24Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

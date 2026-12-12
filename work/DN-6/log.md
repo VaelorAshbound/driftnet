@@ -9,3 +9,9 @@ From DN-8 (ci-cd-and-automation skill): the deploy needs a rollback path (void d
 
 ### 2026-12-12T15:04:27Z
 From DN-20 security review, owner approved 2026-12-12: add a Cloudflare WAF rate-limiting rule on /api/client-errors (blocks before the Worker runs: no request cost, no log line).
+
+### 2026-12-12T19:28:24Z
+phase: backlog -> build
+
+### 2026-12-12T19:28:24Z
+Plan approved by owner (go): PR 1a hardened entry (header list in Worker + _headers with agreement test, X-Robots-Tag + robots.txt, Smart Placement, drop-trailing-slash, app.runtimedrift.dev route, Void patch removing /__void/queue and /__void/scheduled with text test, /api/health rate limit); PR 1b strict CSP with per-request nonce (TanStack ssr.nonce) + e2e violation check; PR 2 first deploy after security audit, owner runs login and approves each command, live check script + Observability check; PR 3 axe + Lighthouse rows switched on (owner label). Decisions: HSTS on for app.runtimedrift.dev only, max-age 1 year, no includeSubDomains, no preload; Lighthouse on every PR against the built app behind compression, plus against the live URL after each deploy.
