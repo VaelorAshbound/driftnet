@@ -17,7 +17,7 @@ Create the Neon project (aws-us-east-1) with main and dev branches, an app role 
 - [x] `/api/health` reports DB ok by running `select 1` as the app role
 - [x] DB test proves the app role cannot create tables or read outside its grants
 - [x] dev branch password differs from main's
-- [ ] CI gains the DB job: fresh branch in a separate empty Neon CI project (scoped key), created/reset/deleted by our own script with `::add-mask::`, deletion in a separate job even when tests fail, DB files sharded
+- [x] CI gains the DB job: fresh branch in a separate empty Neon CI project (scoped key), created/reset/deleted by our own script with `::add-mask::`, deletion in a separate job even when tests fail, DB files sharded (done in #17, b9dae81: create and delete per run, no reset needed; sharding deferred until test:db takes more than about 1 minute, today 7 tests in seconds)
 - [x] Instrumentation: DB errors log `foundation.db.failed` with the Postgres error code and no params; queries of 500 ms or more log `foundation.db.slow` (test with `expectLogged`). Renamed from `db.query.*`: event names are `module.thing.outcome`
 
 ## Verification

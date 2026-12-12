@@ -48,3 +48,12 @@ PR 3 setup run: Neon project driftnet-ci (frosty-dawn-69657229) with app role on
 
 ### 2026-12-12T18:43:31Z
 PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip; runCreate with ordering tests; URL as step output for the test step only; recount after create; branch id check; delete retries 423/5xx; API key output check; AGENTS.md test:db line. check:task 355 tests, zizmor auditor 0. CONSTRAINTS.md row still goes in its own PR.
+
+### 2026-12-12T18:51:22Z
+#17 merged as b9dae81; main CI green (constraints, db, db-cleanup); driftnet-ci back to main only. neon-setup --ci split into feat/dn-5-ci-setup (213 lines) after #17 hit 1006 lines. Remaining for DN-5: that PR, then the CONSTRAINTS.md branch-cap row (owner label).
+
+### 2026-12-12T19:02:43Z
+#18 review (0 Critical, 0 Required) optional findings fixed: repo named and checked first, environment created only if missing, rerun rotates and revokes older CI keys, new key revoked if gh secret set fails. Checked read-only against live gh/neon output. Nit not done: checkAdoptable's default name stays, since making it required would rewrite main's test assertions.
+
+### 2026-12-12T19:11:20Z
+#18 focused review of key revocation (0 Critical, 1 Required) fixed: failure output never suggests revoking the key in use or deleting a continued-in project; revoke only if the new key is listed; rerun advice when gh secret set fails; org_id check; paginated environments. Live read-only checks pass. check:task 379 tests.

@@ -4,8 +4,14 @@ import {
   SETUP,
   checkAdoptable,
   checkAppRole,
+  ciPlanLines,
+  ciRepo,
   describeError,
+  hasEnvironment,
   hostFor,
+  newApiKey,
+  orgOf,
+  projectRecoveryLine,
   hyperdriveBody,
   mergeEnv,
   parseArgs,
@@ -15,6 +21,7 @@ import {
   planLines,
   redact,
   setupStatements,
+  staleCiKeys,
 } from "./neon-setup.ts"
 
 describe("planLines: what --plan shows before anything is created", () => {
@@ -34,6 +41,152 @@ describe("planLines: what --plan shows before anything is created", () => {
     expect(plan).toContain('CREATE ROLE "app" LOGIN NOSUPERUSER')
     expect(plan).not.toMatch(/PASSWORD '(?!<random throwaway>)/)
     expect(plan).toContain("passwords set by Neon's API")
+  })
+})
+
+describe("ciPlanLines: what --plan --ci shows", () => {
+  const plan = ciPlanLines().join("\n")
+
+  test("a separate project with the same roles, on main only", () => {
+    expect(plan).toContain("Neon project driftnet-ci")
+    expect(plan).toContain("aws-us-east-1")
+    expect(plan).toContain('CREATE ROLE "app" LOGIN NOSUPERUSER')
+    expect(plan).not.toMatch(/branch dev|Hyperdrive|\.env/)
+  })
+
+  test("the key reaches that project only and goes straight into a GitHub secret", () => {
+    expect(plan).toContain("GitHub environment neon-ci")
+    expect(plan).toContain("NEON_API_KEY")
+    expect(plan).toContain("limited to driftnet-ci")
+    expect(plan).toContain("never printed")
+    expect(plan).toContain("NEON_PROJECT_IDS")
+  })
+})
+
+describe("newApiKey: the key from neon api-keys create", () => {
+  test("takes the id and the key", () => {
+    expect(newApiKey({ id: 3638465, key: "napi_x", name: "n" })).toEqual({
+      id: "3638465",
+      key: "napi_x",
+    })
+    expect(newApiKey({ id: "42", key: "napi_x" })).toEqual({
+      id: "42",
+      key: "napi_x",
+    })
+  })
+
+  test.each([
+    [{}],
+    [{ id: 1, key: "" }],
+    [{ id: 1, key: 1 }],
+    [{ key: "napi_x" }],
+    [{ id: "1; rm", key: "napi_x" }],
+    [null],
+    ["napi_x"],
+  ])("refuses %j without quoting it", (value) => {
+    expect(() => newApiKey(value)).toThrow(
+      /^neon api-keys create returned no key$/
+    )
+  })
+})
+
+describe("staleCiKeys: older CI keys a rerun revokes", () => {
+  const key = (id: number, name: string, project_id: string | null) => ({
+    id,
+    name,
+    project_id,
+    created_at: "2026-12-12T18:28:57Z",
+  })
+
+  test("only this project's driftnet-ci-github keys, never the new one", () => {
+    const list = [
+      key(5, "driftnet-ci-github", "ci-1"),
+      key(4, "driftnet-ci-github", "ci-1"),
+      key(3, "driftnet-ci-github", "other"),
+      key(2, "another-app-ci", "ci-1"),
+      key(1, "driftnet-ci-github", null),
+    ]
+    expect(staleCiKeys(list, "ci-1", "5")).toEqual(["4"])
+  })
+
+  test("revokes nothing unless the new key is listed as this project's", () => {
+    const list = [
+      key(4, "driftnet-ci-github", "ci-1"),
+      key(5, "driftnet-ci-github", "other"),
+    ]
+    for (const keep of ["5", "6"]) {
+      expect(() => staleCiKeys(list, "ci-1", keep)).toThrow(
+        "the new key is not in neon api-keys list as this project's: nothing revoked"
+      )
+    }
+  })
+
+  test.each([[{}], [[{ id: "x" }]], [null]])("refuses %j", (value) => {
+    expect(() => staleCiKeys(value, "ci-1", "5")).toThrow(
+      "unexpected neon api-keys list output"
+    )
+  })
+})
+
+describe("ciRepo: the secrets go to a driftnet repository only", () => {
+  test("takes owner/driftnet", () => {
+    expect(ciRepo("VaelorAshbound/driftnet\n")).toBe("VaelorAshbound/driftnet")
+  })
+
+  test.each([["someone/other"], ["a/driftnet-old"], [""], ["a/b/driftnet"]])(
+    "refuses %j",
+    (value) => {
+      expect(() => ciRepo(value)).toThrow(/is not a driftnet repository/)
+    }
+  )
+})
+
+describe("hasEnvironment: create neon-ci only when it is missing", () => {
+  test("finds it by name on any page", () => {
+    const pages = [
+      { total_count: 31, environments: [{ name: "a" }] },
+      { total_count: 31, environments: [{ name: "neon-ci" }] },
+    ]
+    expect(hasEnvironment(pages, "neon-ci")).toBe(true)
+    expect(hasEnvironment([{ environments: [] }], "neon-ci")).toBe(false)
+  })
+
+  test.each([[{}], [[{}]], [{ environments: [] }], [null]])(
+    'an unexpected answer %j is an error, never "missing"',
+    (value) => {
+      expect(() => hasEnvironment(value, "neon-ci")).toThrow(
+        "unexpected GitHub environments output"
+      )
+    }
+  )
+})
+
+describe("orgOf: the Neon organization that owns the project's keys", () => {
+  test("takes org_id", () => {
+    expect(orgOf({ id: "p", org_id: "org-flat-grass-1" })).toBe(
+      "org-flat-grass-1"
+    )
+  })
+
+  test.each([[{}], [{ org_id: 1 }], [{ org_id: "x --y" }], [null]])(
+    "refuses %j",
+    (value) => {
+      expect(() => orgOf(value)).toThrow("neon projects get returned no org_id")
+    }
+  )
+})
+
+describe("projectRecoveryLine: what the failure output says about the project", () => {
+  test("a project this run created can be deleted", () => {
+    expect(projectRecoveryLine("p-1", false)).toBe(
+      "Neon project p-1 (neon projects delete p-1)"
+    )
+  })
+
+  test("a project that may be live is never offered for deletion", () => {
+    expect(projectRecoveryLine("p-1", true)).toBe(
+      "Neon project p-1 (it existed before this run and may be in use: keep it)"
+    )
   })
 })
 
@@ -129,6 +282,12 @@ describe("checkAdoptable: --project continues only in an untouched project", () 
 
   test("refuses another project", () => {
     expect(checkAdoptable({ ...fresh, name: "desk" })).toMatch(/named desk/)
+  })
+
+  test("the CI project is checked against its own name", () => {
+    const ci = { ...fresh, name: "driftnet-ci" }
+    expect(checkAdoptable(ci, "driftnet-ci")).toBeUndefined()
+    expect(checkAdoptable(ci)).toMatch(/named driftnet-ci, not driftnet/)
   })
 
   test("an app role from a run that stopped after its SQL is fine", () => {
@@ -271,6 +430,12 @@ describe("parseArgs: what the command line asks for", () => {
     [["--plan"], { mode: "plan" }],
     [["--apply"], { mode: "apply" }],
     [["--apply", "--project", "p-1"], { mode: "apply", project: "p-1" }],
+    [["--plan", "--ci"], { mode: "plan", ci: true }],
+    [["--apply", "--ci"], { mode: "apply", ci: true }],
+    [
+      ["--apply", "--ci", "--project", "p-1"],
+      { mode: "apply", ci: true, project: "p-1" },
+    ],
   ])("%j", (argv, expected) => {
     expect(parseArgs(argv)).toEqual(expected)
   })
@@ -282,6 +447,9 @@ describe("parseArgs: what the command line asks for", () => {
     [["--apply", "--project", "../projects"]],
     [["--apply", "--x"]],
     [["--go"]],
+    [["--ci"]],
+    [["--plan", "--ci", "--ci"]],
+    [["--apply", "--project", "p-1", "--ci"]],
   ])("refuses %j", (argv) => {
     expect(parseArgs(argv)).toBeUndefined()
   })
