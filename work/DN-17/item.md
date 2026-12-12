@@ -17,6 +17,7 @@ Better Auth (better-auth/minimal + Drizzle adapter, plural tables, uuid ids from
 - [ ] E2E: sign in with password + TOTP; wrong TOTP refused; sign-up 403
 - [ ] Rate limit test: repeated failures answer RATE_LIMITED
 - [ ] Session checked on the server (direct API call without cookie → 401)
+- [ ] Instrumentation: `auth.sign_in.succeeded` / `auth.sign_in.failed` (reason, method), `auth.rate_limited`, `auth.sign_up.refused`; no email or IP in logs (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e auth

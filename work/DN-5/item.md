@@ -17,13 +17,15 @@ Create the Neon project (aws-us-east-1) with main and dev branches, an app role 
 - [ ] `/api/health` reports DB ok by running `select 1` as the app role
 - [ ] DB test proves the app role cannot create tables or read outside its grants
 - [ ] dev branch password differs from main's
+- [ ] CI gains the DB job: fresh branch in a separate empty Neon CI project (scoped key), created/reset/deleted by our own script with `::add-mask::`, deletion in a separate job even when tests fail, DB files sharded
+- [ ] Instrumentation: DB errors log `db.query.failed` with the Postgres error code and no params; queries over 500 ms log `db.query.slow` (test with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:db (dev branch)
 - [ ] curl localhost /api/health
 
 ## Dependencies
-DN-4
+DN-20
 
 ## Files likely touched
 - `void.config.ts`
@@ -31,3 +33,5 @@ DN-4
 - `src/modules/foundation/db.ts`
 - `test/db/setup.ts`
 - `.env (not committed)`
+- `scripts/ci-neon-branch.ts`
+- `.github/workflows/ci.yml`

@@ -17,6 +17,7 @@ spend.summary and spend.setCap procedures and the Costs screen from the prototyp
 - [ ] Screen matches the prototype on the xiaomi-17-ultra profile
 - [ ] setCap with a stale version → CONFLICT message in the UI
 - [ ] axe clean in both themes
+- [ ] Instrumentation: a failed Costs load is reported through the client-error path and shown as the designed error state (browser test) (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e costs

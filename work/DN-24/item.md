@@ -17,6 +17,7 @@ defineAiTask/runAi on AI SDK + OpenRouter (check current AI SDK docs), \p{Cf} cl
 - [ ] DB test: 20 parallel runAi calls against $0.01 remaining → none passes the cap
 - [ ] Invalid-output call still records its real cost
 - [ ] Cap row unreadable → treated as $0, never a default
+- [ ] Instrumentation: `ai.call` with task, model, input/output tokens, costCents, outcome; `spend.cap_reached`; `spend.reconciled` with the difference (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:db spend

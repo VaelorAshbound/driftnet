@@ -120,13 +120,23 @@ touching auth, layout, jobs or spend control.
 - A **Costs** screen: this month's spend by service (AI, browser runs, email, database),
   against the $50–100 budget.
 
-### 7. Data and logging
+### 7. Data, logging and observability
 
 - Neon Postgres via Hyperdrive, Drizzle via `void/db`; app connects as a limited role,
   migrations as owner.
 - Every table holding personal data is listed in one place (for later export/delete).
 - A redactor for logs and job errors: cut length first, drop emails, tokens, query params;
   error text stored only up to its first quote.
+- Observability (added 2026-12-12, owner): Workers Observability logs and traces on; one
+  structured JSON logger (`event` named `module.thing.outcome`, `requestId`, `module`,
+  `runId` for jobs); a request ID per request, returned as `x-request-id` and carried
+  through Hono, oRPC, Start server functions and job runs; timed outbound fetch; client
+  errors reported to `/api/client-errors`. Every production feature emits named events,
+  asserted in tests with `expectLogged()`.
+- Quality bar (added 2026-12-12, owner): `CONSTRAINTS.md` defines the enforced checks
+  (types, lint, coverage of changed lines, secrets, dependencies, code scanning, module
+  boundaries via dependency-cruiser, accessibility, performance) and CI runs them on every
+  PR.
 - Security headers set in the Worker entry and `_headers`; HSTS decided on purpose; strict
   CSP (no `unsafe-inline`).
 
@@ -162,11 +172,11 @@ src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no se
 ```
 
 - Other modules import only `#/modules/<id>` (the index) or `#/modules/<id>/contract`.
-  Never a module's `schema.ts`, `db`, or internals. A test walks every import and fails
-  on a violation.
+  Never a module's `schema.ts`, `db`, or internals. dependency-cruiser rules (see
+  `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI.
 - Cross-module foreign keys are written by hand in the migration, not with Drizzle
   `.references()` across modules (gotchas, "Void migrations").
-- Dependencies follow `CAPABILITY-MAP.md` direction; the boundary test also fails on an
+- Dependencies follow `CAPABILITY-MAP.md` direction; dependency-cruiser also fails on an
   import that points the wrong way (e.g. `leads` importing `outreach`).
 
 **IDs.** UUIDv7 everywhere, branded per entity, made only by the database or one
@@ -289,7 +299,7 @@ export function readSettings<S extends SectionName>(section: S):
   Promise<{ ok: true; value: SettingsSections[S]; version: number }
         | { ok: false; reason: "NOT_SET" | "INVALID" }>;
 
-/** Legal identity: only `pipeline` may import this (boundary test enforces). */
+/** Legal identity: only `pipeline` may import this (dependency-cruiser enforces). */
 export function readLegalIdentity():
   Promise<{ ok: true; value: { legalName: string; note: string } } | { ok: false; reason: "NOT_SET" }>;
 ```
@@ -558,7 +568,8 @@ export function readOffers(rows: readonly unknown[]): { offers: Offer[]; invalid
 8. Lighthouse mobile on the live preview: Performance ≥ 95, Accessibility 100.
 9. Monthly running cost of foundation alone, idle: Neon under $5 on top of the $5 Workers
    plan (compute asleep most hours, checked on Neon's hourly `compute_unit_seconds`).
-10. Boundary tests pass and each fails on a planted violation: a cross-module internal
+10. Boundary checks (dependency-cruiser, plus the procedure-kind test) pass and each fails on
+    a planted violation: a cross-module internal
     import, a wrong-direction import, a procedure built from neither `ownerProcedure` nor
     `publicProcedure`, and an import of `readLegalIdentity` outside `pipeline`.
 11. Idempotency (DB tests): two concurrent `enqueue` calls with one key start one run;

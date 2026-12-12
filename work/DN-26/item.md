@@ -16,6 +16,7 @@ Service worker caching per the F7 ADR: app shell precached, last-loaded screen d
 ## Acceptance criteria
 - [ ] E2E: visit Today and Settings, go offline after hydration, reload → cached data + banner
 - [ ] A save while offline shows 'needs a connection' and changes nothing
+- [ ] Instrumentation: service-worker install/activate failures and offline fallbacks reported as `sw.*` events through the client-error path (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e offline

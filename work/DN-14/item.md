@@ -17,6 +17,7 @@ Root layout with the phone tab bar and desktop rail, safe areas, edge-to-edge, f
 - [ ] Matches the approved shell prototype on the xiaomi-17-ultra Playwright profile and at 360 px and desktop
 - [ ] Keyboard and screen-reader navigation work across tabs (Playwright + axe)
 - [ ] No horizontal overflow at 360 px with long text (scrollWidth check)
+- [ ] Instrumentation: route error boundaries report through the client-error path with the route id (browser test) (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e --project xiaomi-17-ultra

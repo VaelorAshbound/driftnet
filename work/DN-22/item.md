@@ -16,7 +16,8 @@ settings table (section, value jsonb, version), readSettings with NOT_SET/INVALI
 ## Acceptance criteria
 - [ ] Stale expectedVersion → CONFLICT (two-tab e2e)
 - [ ] Sentinel test: a stored legal name never appears in any public route response
-- [ ] Boundary test fails when a module other than pipeline imports readLegalIdentity
+- [ ] Instrumentation: `settings.updated` (section, version) and `settings.conflict`; never the values (asserted with `expectLogged`)
+- [ ] dependency-cruiser rule: only `pipeline` may import `readLegalIdentity`; fails on a planted import
 
 ## Verification
 - [ ] pnpm test:db settings

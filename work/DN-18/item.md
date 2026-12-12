@@ -16,6 +16,7 @@ Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md
 ## Acceptance criteria
 - [ ] E2E with a virtual WebAuthn authenticator: register, sign out, sign in with passkey
 - [ ] Owner signs in with fingerprint on the Xiaomi and on desktop
+- [ ] Instrumentation: `auth.passkey.registered` and passkey sign-in outcomes with reason codes (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e passkey

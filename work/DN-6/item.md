@@ -17,6 +17,8 @@ void connect --platform cloudflare, declare routes/workers_dev/preview_urls befo
 - [ ] https://app.runtimedrift.dev serves the placeholder; http redirects to https
 - [ ] POST /__void/queue and /__void/scheduled answer 404 in production
 - [ ] Every response (including the Worker's 404) carries the header list; X-Robots-Tag noindex
+- [ ] Instrumentation: the live health request appears in Workers Observability with its `requestId`, and its trace shows the DB span
+- [ ] The accessibility (axe) and performance (Lighthouse) rows in CONSTRAINTS.md are switched on against the live URL
 
 ## Verification
 - [ ] curl -sI checks against the live host

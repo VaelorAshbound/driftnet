@@ -17,6 +17,7 @@ push_subscriptions table, subscribe/unsubscribe/test, preferences with mutes, no
 - [ ] DB tests: duplicate dedupeKey → 'duplicate'; quiet hours → 'held-for-quiet-hours' then one summary
 - [ ] Expired subscription removed on 410 (mocked push service)
 - [ ] Owner receives a job-failed push on the phone and the tap opens the job
+- [ ] Instrumentation: `push.sent`, `push.held`, `push.muted`, `push.duplicate`, `push.subscription_expired` with kind (no payload text) (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:db push

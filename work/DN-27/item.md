@@ -16,6 +16,7 @@ Run every success criterion in SPEC-foundation.md against production: Lighthouse
 ## Acceptance criteria
 - [ ] All 12 success criteria checked off with evidence linked in wi log
 - [ ] Owner signs off on the device checklist
+- [ ] Every instrumentation event named in DN-5..DN-26 is visible in Workers Observability from a real production run (list in docs/verification/foundation.md)
 
 ## Verification
 - [ ] Lighthouse x3 on app.runtimedrift.dev

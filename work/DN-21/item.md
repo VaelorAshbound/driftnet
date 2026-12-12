@@ -17,6 +17,7 @@ Hand-declared Void queues with full Cloudflare names, dev queue() export next to
 - [ ] DB tests: duplicate enqueue starts one run; a throwing job ends 'failed' after maxAttempts with redacted error
 - [ ] Workers test: queue consumer failure path writes the row before rethrow
 - [ ] In production the test cron ran (job_runs row) after deploy
+- [ ] Instrumentation: `job.run.started` / `job.run.finished` / `job.run.failed` with jobId, runId, attempt, durationMs; `cron.tick` per schedule (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:db jobs

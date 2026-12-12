@@ -16,6 +16,7 @@ idempotency_keys (scope, key unique, payload_hash, state, result, created_at), c
 ## Acceptance criteria
 - [ ] DB test: 10 concurrent claims of one key → exactly one winner
 - [ ] Same key + different payload → IDEMPOTENCY_KEY_REUSED; replay returns the stored result
+- [ ] Instrumentation: `idempotency.replayed`, `idempotency.key_reused` and `idempotency.conflict` events with scope (never the payload) (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:db -- idempotency

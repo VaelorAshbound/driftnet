@@ -17,6 +17,7 @@ Resend for app mail (react-email, inline styles), email verification, password r
 - [ ] E2E against a local Resend mock: reset and change-email flows complete
 - [ ] session.revoke signs out the other device (two browser contexts)
 - [ ] Procedure-kind test fails on a planted unchecked procedure
+- [ ] Instrumentation: `mail.sent` / `mail.failed` (template, provider message id), `session.revoked`; no addresses in logs (asserted with `expectLogged`)
 
 ## Verification
 - [ ] pnpm test:e2e account
