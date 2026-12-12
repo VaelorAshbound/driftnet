@@ -62,3 +62,6 @@ packageExtensions:
   "@stryker-mutator/core":
     dependencies:
       typescript: 6.0.3
+
+patchedDependencies:
+  void@1.14.0: patches/void@1.14.0.patch
