@@ -1,0 +1,114 @@
+# Driftnet: agent guide
+
+Driftnet is a private, single-owner lead engine: it finds leads, audits their sites, scores
+them, drafts outreach the owner approves with one tap, and tracks replies, deals and
+payments. A PWA at app.runtimedrift.dev, built on Cloudflare Workers. This repository is
+**public**: treat everything you commit as published.
+
+## Read first, in this order
+
+1. This file, then **`CONSTRAINTS.md`** (the enforced quality bar; written in DN-29 with
+   the `/agent-skills:constraints` command, which runs the
+   `agent-skills:constraint-driven-development` skill).
+   Read it before writing code. Never weaken it to make a change pass.
+2. `CAPABILITY-MAP.md`: the 14 modules, their ids and the allowed dependency direction.
+3. The spec of the module you're working on, `SPEC-<module-id>.md`. Load only the
+   sections your task needs.
+4. The module plan, `tasks/<module-id>/plan.md`: the ordered task list and checkpoints.
+5. Your task: `wi show DN-<n>` (acceptance criteria, verification, files, log).
+6. `~/Projects/gotchas.md` (on the owner's machine): read the sections for every tool
+   your task touches. They are traps that already cost time here.
+
+## Session start and handoff
+
+- **Start:** read the five items above, then `git status`, `git log --oneline -5` and
+  `wi list` (open items only; `wi show <id>` for done ones). Uncommitted changes under
+  `work/` are usually `wi` bookkeeping from the task in progress. Re-run the task's verification if the code moved since its last log entry.
+  Never infer an approval from memory: approvals are recorded in `wi log` or in a spec's
+  `Status:` line.
+- **During:** one task at a time, test first (RED → GREEN), small commits that name the
+  task id (`feat: … (DN-12)`).
+- **Stop only at a task boundary.** Before ending, record in `wi log <id>`: what is done,
+  the exact verification commands and their results, files changed, whether the work is
+  committed, open questions, and the next task. `wi set <id> --phase done` only when every
+  acceptance box is checked with evidence.
+
+## Commands
+
+```
+pnpm install            install (runs `prepare`: Vite+ git hooks + `void prepare`)
+vp dev                  dev server on http://localhost:3500
+vp check                format, lint, type check  (vp check --fix to format)
+vp test run             unit tests (Vitest 5 via Vite+)
+vp build                production build (Worker + client)
+```
+
+Added by later tasks (see the plan): `pnpm check:fast | check:task | check:full`
+(DN-29), `pnpm test:db` (DN-5), `pnpm test:e2e` (DN-14), `void deploy --platform
+cloudflare` (DN-6, owner approval each time).
+
+## Stack
+
+TypeScript 7, React 19.3 with the Rust React Compiler (`panicThreshold: "all_errors"`),
+TanStack Start + Router + Query + Form, Vite+ (`vp`) on pnpm 12, Node 24, Void 1.14 in
+framework mode on Cloudflare Workers, Hono at `/api/*`, oRPC 1.17, Neon Postgres via
+Hyperdrive + Drizzle (`void/db`), Better Auth, Resend, AI SDK + OpenRouter, Tailwind v4 +
+restyled shadcn/ui, Vitest, Playwright. Exact versions: `pnpm-workspace.yaml` (catalog,
+exact pins, at least one day old).
+
+## Layout
+
+```
+src/server.ts              Worker entry: /api/* → Hono (src/server/api.ts), rest → Start
+src/routes/                TanStack Start file routes
+src/modules/<module-id>/   one folder per module: index.ts (server API for other
+                           modules), contract.ts (oRPC contract for the UI), schema.ts,
+                           ui/, tests beside the code
+src/lib/                   pure shared helpers, no DB imports
+test/                      cross-cutting tests (compiler, boundaries, privacy)
+work/                      wi items (DN-*)        tasks/  module plans
+private/                   local only, git-ignored: never reference its contents
+```
+
+## Conventions
+
+- **Module boundary:** import another module only through `#/modules/<id>` or
+  `#/modules/<id>/contract`, and only in the direction `CAPABILITY-MAP.md` allows.
+- **Errors:** expected outcomes are values (`{ ok: false, reason }`); bugs and
+  infrastructure failures throw. API errors use the shared codes in SPEC-foundation C0.
+- **Data:** UUIDv7 branded ids; money in integer cents; `timestamptz`/`Date`; cursor
+  pages; updates carry `expectedVersion`; retried writes carry an `idempotencyKey`
+  derived from the intent.
+- **Untrusted input** (third-party APIs, scraped pages, public forms, AI output) is
+  parsed with Zod where it enters. Strip `\p{Cf}` (except U+200C/U+200D) before any AI
+  model sees text.
+- **Instrumentation:** every production feature logs named events
+  (`module.thing.outcome`, with `requestId`, `runId` for jobs, never personal data) and
+  its tests assert them with `expectLogged()` (from DN-20).
+- **React Compiler limits:** no `finally`, no `??=`/`||=`/`&&=` in components, no lint
+  suppressions of React rules, no `Date.now()` in render.
+- **Formatting:** no semicolons, double quotes, 2 spaces, width 80 (`vp check --fix`).
+  Markdown, `work/`, `tasks/`, `docs/` are not formatted by the tool: keep them tidy by hand.
+- Before using a library API you haven't used in this repo, read its current docs.
+
+## Boundaries
+
+- **Always:** run `vp check` and `vp test run` (and the task's own checks) before a
+  commit; pin new dependencies exactly in the catalog and review the lockfile diff;
+  reference the wi id in every commit; add new traps to `~/Projects/gotchas.md`.
+- **Ask the owner first:** deploys, pushes, anything sending email or push notifications
+  to anyone but the owner, new paid services, DB schema changes in another module,
+  changing the domain layout, weakening any check.
+- **Never:** read or touch `~/Projects/undertow`; commit secrets, `.env` or anything from
+  `private/`; put the owner's legal name, location, business partners or income figures
+  in the repo (the privacy scan in `.vite-hooks/` blocks known terms; don't rely on it
+  alone); render the legal name on any public surface; bypass the AI spend cap; skip,
+  delete or loosen a test to get green; use `--no-verify`.
+
+## Working with the owner
+
+The owner reads in short sessions, often on a phone, and English is not their first
+language. Lead with the next action, number steps, give concrete time estimates, and
+restate where we are in the plan. Some steps only the owner can do: running `/prototype`
+(DN-11, DN-12: hand them the brief), typing secrets into a normal terminal, approving
+checkpoints and deploys.

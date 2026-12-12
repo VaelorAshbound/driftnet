@@ -15,3 +15,6 @@ Plan approved by owner 2026-12-12. Repo public; sensitive docs local in private/
 
 ### 2026-12-12T12:57:56Z
 Owner revision before approval: phase 0 reordered to scaffold → checkpoint 0 (context + CONSTRAINTS.md, new DN-29) → CI enforcing constraints on every PR (DN-8, Neon DB job moved to DN-5) → observability (DN-20 expanded: logger, request IDs, tracing, client errors) → DB → deploy. Boundary test moved from DN-15 to dependency-cruiser (DN-29). Instrumentation criterion added to 14 production feature tasks. Spec §7 and C0 updated additively.
+
+### 2026-12-12T13:05:57Z
+Owner approved the revised plan 2026-12-12 ("approved /agent-skills:build"); building from DN-4.
