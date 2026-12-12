@@ -2,8 +2,9 @@ import { describe, expect, test } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
 import { api } from "./api"
 
-const allow = { limit: async () => ({ success: true }) }
-const deny = { limit: async () => ({ success: false }) }
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> }
+const allow: Limiter = { limit: async () => ({ success: true }) }
+const deny: Limiter = { limit: async () => ({ success: false }) }
 
 const report = {
   kind: "error",
@@ -44,13 +45,54 @@ describe("POST /api/client-errors", () => {
     })
     expect(res.status).toBe(204)
     logs.expectLogged("client.error.reported", {
-      level: "error",
+      level: "warn",
       kind: "error",
       route: "/leads",
       message: "failed for [email]",
       source: "https://app.example.test/assets/index-abc.js?[query]",
       line: 10,
     })
+  })
+
+  test("keeps a message up to its first quote and only stack frames", async () => {
+    const logs = captureLogs()
+    await post({
+      ...report,
+      message: `Unexpected token 'J', "Jane Smith, +44 7700 900123" is not JSON`,
+      stack: "SyntaxError: Jane Smith\n    at f (https://a.test/a.js:1:2)",
+    })
+    logs.expectLogged("client.error.reported", {
+      message: "Unexpected token",
+      stack: "at f (https://a.test/a.js:1:2)",
+    })
+    expect(JSON.stringify(logs.lines)).not.toContain("Jane")
+  })
+
+  test("a report with no stack frames logs no stack", async () => {
+    const logs = captureLogs()
+    await post({ ...report, stack: "just text" })
+    logs.expectLogged("client.error.reported", {
+      stack: undefined,
+    })
+  })
+
+  test.each([
+    ["2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"],
+    ["2001:db8:1:2:bbbb::9", "2001:db8:1:2::/64"],
+    ["2001:0DB8:0001:0002:0:0:0:1", "2001:db8:1:2::/64"],
+    ["::1", "0:0:0:0::/64"],
+    ["203.0.113.7", "203.0.113.7"],
+    [undefined, "unknown"],
+  ])("limits %s under the key %s", async (ip, key) => {
+    const keys: string[] = []
+    const spy: Limiter = {
+      limit: async (o: { key: string }) => {
+        keys.push(o.key)
+        return { success: true }
+      },
+    }
+    await post(report, ip ? { "cf-connecting-ip": ip } : {}, spy)
+    expect(keys).toEqual([key])
   })
 
   test("rejects fields outside the report (no lead data)", async () => {
