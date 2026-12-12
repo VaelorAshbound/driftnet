@@ -10,6 +10,8 @@ import {
   hasEnvironment,
   hostFor,
   newApiKey,
+  orgOf,
+  projectRecoveryLine,
   hyperdriveBody,
   mergeEnv,
   parseArgs,
@@ -107,6 +109,18 @@ describe("staleCiKeys: older CI keys a rerun revokes", () => {
     expect(staleCiKeys(list, "ci-1", "5")).toEqual(["4"])
   })
 
+  test("revokes nothing unless the new key is listed as this project's", () => {
+    const list = [
+      key(4, "driftnet-ci-github", "ci-1"),
+      key(5, "driftnet-ci-github", "other"),
+    ]
+    for (const keep of ["5", "6"]) {
+      expect(() => staleCiKeys(list, "ci-1", keep)).toThrow(
+        "the new key is not in neon api-keys list as this project's: nothing revoked"
+      )
+    }
+  })
+
   test.each([[{}], [[{ id: "x" }]], [null]])("refuses %j", (value) => {
     expect(() => staleCiKeys(value, "ci-1", "5")).toThrow(
       "unexpected neon api-keys list output"
@@ -128,18 +142,50 @@ describe("ciRepo: the secrets go to a driftnet repository only", () => {
 })
 
 describe("hasEnvironment: create neon-ci only when it is missing", () => {
-  test("finds it by name", () => {
-    const list = {
-      total_count: 2,
-      environments: [{ name: "a" }, { name: "neon-ci" }],
-    }
-    expect(hasEnvironment(list, "neon-ci")).toBe(true)
-    expect(hasEnvironment({ environments: [] }, "neon-ci")).toBe(false)
+  test("finds it by name on any page", () => {
+    const pages = [
+      { total_count: 31, environments: [{ name: "a" }] },
+      { total_count: 31, environments: [{ name: "neon-ci" }] },
+    ]
+    expect(hasEnvironment(pages, "neon-ci")).toBe(true)
+    expect(hasEnvironment([{ environments: [] }], "neon-ci")).toBe(false)
   })
 
-  test('an unexpected answer is an error, never "missing"', () => {
-    expect(() => hasEnvironment({}, "neon-ci")).toThrow(
-      "unexpected GitHub environments output"
+  test.each([[{}], [[{}]], [{ environments: [] }], [null]])(
+    'an unexpected answer %j is an error, never "missing"',
+    (value) => {
+      expect(() => hasEnvironment(value, "neon-ci")).toThrow(
+        "unexpected GitHub environments output"
+      )
+    }
+  )
+})
+
+describe("orgOf: the Neon organization that owns the project's keys", () => {
+  test("takes org_id", () => {
+    expect(orgOf({ id: "p", org_id: "org-flat-grass-1" })).toBe(
+      "org-flat-grass-1"
+    )
+  })
+
+  test.each([[{}], [{ org_id: 1 }], [{ org_id: "x --y" }], [null]])(
+    "refuses %j",
+    (value) => {
+      expect(() => orgOf(value)).toThrow("neon projects get returned no org_id")
+    }
+  )
+})
+
+describe("projectRecoveryLine: what the failure output says about the project", () => {
+  test("a project this run created can be deleted", () => {
+    expect(projectRecoveryLine("p-1", false)).toBe(
+      "Neon project p-1 (neon projects delete p-1)"
+    )
+  })
+
+  test("a project that may be live is never offered for deletion", () => {
+    expect(projectRecoveryLine("p-1", true)).toBe(
+      "Neon project p-1 (it existed before this run and may be in use: keep it)"
     )
   })
 })

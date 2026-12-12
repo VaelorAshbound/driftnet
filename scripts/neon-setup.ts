@@ -19,7 +19,10 @@
 // and NEON_PROJECT_IDS. Needs `neon` and `gh` logged in (not `cf`), in a
 // clone of the driftnet repository; it names the repository first.
 // Rerunning it in the finished project (--project <id>) rotates the key:
-// the new key is set, then older driftnet-ci-github keys are revoked.
+// the new key is set, then older driftnet-ci-github keys are revoked. Do it
+// when no CI run is going: a running db job keeps the old key, so its
+// cleanup can fail and leave a ci- branch, and the rerun then refuses the
+// project until that branch expires (within an hour).
 //
 // Known limits (owner accepted, DN-5 review):
 // - `cf hyperdrive create` takes its body only as an argument, so main's app
@@ -128,10 +131,16 @@ export function staleCiKeys(
   if (!Array.isArray(keys) || keys.some((k) => typeof k?.id !== "number")) {
     throw new Error("unexpected neon api-keys list output")
   }
-  return keys
+  const ours = keys
     .filter((k) => k.name === CI.keyName && k.project_id === projectId)
     .map((k) => String(k.id))
-    .filter((id) => id !== keepId)
+  // A wrong id or list stops here, before anything is revoked.
+  if (!ours.includes(keepId)) {
+    throw new Error(
+      "the new key is not in neon api-keys list as this project's: nothing revoked"
+    )
+  }
+  return ours.filter((id) => id !== keepId)
 }
 
 /** The repository gh resolved (folder or GH_REPO): a driftnet one only. */
@@ -145,12 +154,35 @@ export function ciRepo(nameWithOwner: string): string {
   return repo
 }
 
-export function hasEnvironment(list: unknown, name: string): boolean {
-  const environments = (list as { environments?: unknown } | null)?.environments
-  if (!Array.isArray(environments)) {
+/** `pages`: gh api --paginate --slurp, so a repository with many fits. */
+export function hasEnvironment(pages: unknown, name: string): boolean {
+  const lists = Array.isArray(pages)
+    ? pages.map(
+        (page) => (page as { environments?: unknown } | null)?.environments
+      )
+    : []
+  if (lists.length === 0 || !lists.every(Array.isArray)) {
     throw new Error("unexpected GitHub environments output")
   }
-  return environments.some((e) => (e as { name?: unknown })?.name === name)
+  return (lists as unknown[][]).some((list) =>
+    list.some((e) => (e as { name?: unknown } | null)?.name === name)
+  )
+}
+
+export function orgOf(project: unknown): string {
+  const org = (project as { org_id?: unknown } | null)?.org_id
+  if (typeof org !== "string" || !/^org-[a-z0-9-]+$/.test(org)) {
+    throw new Error("neon projects get returned no org_id")
+  }
+  return org
+}
+
+// A project this run created can go; one it continued in may be the live
+// CI project (a --ci rerun), so its line never offers the delete command.
+export function projectRecoveryLine(projectId: string, existed: boolean) {
+  return existed
+    ? `Neon project ${projectId} (it existed before this run and may be in use: keep it)`
+    : `Neon project ${projectId} (neon projects delete ${projectId})`
 }
 
 export function pgUrl(opts: {
@@ -542,7 +574,7 @@ async function setUpMain(name: string, adopt: string | undefined) {
     ? adoptProject(adopt, name)
     : { id: createProject(name), hasApp: false }
   const projectId = project.id
-  created.push(`Neon project ${projectId} (neon projects delete ${projectId})`)
+  created.push(projectRecoveryLine(projectId, adopt !== undefined))
 
   const mainHost = hostOf(projectId, SETUP.main)
   const mainOwner = resetPassword(projectId, SETUP.main, SETUP.owner)
@@ -610,7 +642,10 @@ async function applyCi(adopt: string | undefined) {
   // PUT on an existing environment could reset rules added by hand.
   if (
     !hasEnvironment(
-      parseJson(run("gh", ["api", environments]), "gh api"),
+      parseJson(
+        run("gh", ["api", "--paginate", "--slurp", environments]),
+        "gh api"
+      ),
       CI.environment
     )
   ) {
@@ -619,9 +654,7 @@ async function applyCi(adopt: string | undefined) {
   }
   console.log(`GitHub environment ${CI.environment} ready`)
 
-  const { org_id: org } = neon("projects", "get", projectId) as {
-    org_id: string
-  }
+  const org = orgOf(neon("projects", "get", projectId))
   const revoke = (id: string) =>
     run("neon", ["api-keys", "revoke", id, "--org-id", org])
   const key = newApiKey(
@@ -636,18 +669,35 @@ async function applyCi(adopt: string | undefined) {
       ["secret", "set", name, "--repo", repo, "--env", CI.environment],
       value
     )
+  const dropKeyLine = () =>
+    created.splice(
+      0,
+      created.length,
+      ...created.filter((line) => line !== keyLine)
+    )
   try {
     setSecret("NEON_API_KEY", key.key)
   } catch (error) {
-    // Nobody holds this key: revoke it rather than leave it valid.
+    // Most likely nobody holds this key: revoke it rather than leave it
+    // valid. GitHub may still have stored it, hence the rerun advice.
     try {
       revoke(key.id)
-      created.splice(created.indexOf(keyLine), 1)
-    } catch {
-      console.error(`could not revoke key ${key.id}: see the command below`)
+      dropKeyLine()
+      console.error(
+        `revoked the new key ${key.id}; if GitHub stored it anyway, NEON_API_KEY holds a revoked key: rerun with --project ${projectId}`
+      )
+    } catch (revokeError) {
+      console.error(
+        `could not revoke key ${key.id} (${redact(describeError(revokeError), secrets)}): see the command below`
+      )
     }
     throw error
   }
+  // From here CI uses this key: a later failure must never suggest revoking it.
+  dropKeyLine()
+  created.push(
+    `Neon API key ${CI.keyName} ${key.id}: in NEON_API_KEY now, keep it`
+  )
   setSecret("NEON_PROJECT_IDS", projectId)
   console.log(
     `secrets NEON_API_KEY (key ${CI.keyName} ${key.id}, limited to ${projectId}) and NEON_PROJECT_IDS set in ${repo}, environment ${CI.environment}`
