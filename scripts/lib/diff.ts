@@ -21,14 +21,23 @@ export function git(args: readonly string[], allowDiffExit = false): string {
   }
 }
 
-/** The ref to compare against: `--base <ref>`, else origin/main, else main. */
-export function baseRef(argv: readonly string[]): string {
+/**
+ * The ref to compare against: `--base <ref>`, else CONSTRAINTS_BASE (CI sets
+ * it to the PR's base branch, so stacked PRs are measured against their
+ * parent), else origin/main, else main.
+ */
+export function baseRef(
+  argv: readonly string[],
+  env: Record<string, string | undefined> = process.env
+): string {
   const i = argv.indexOf("--base")
   if (i !== -1) {
     const ref = argv[i + 1]
     if (!ref) throw new GuardCannotRun("--base needs a ref")
     return ref
   }
+  const fromEnv = env["CONSTRAINTS_BASE"]
+  if (fromEnv) return fromEnv
   for (const ref of ["origin/main", "main"]) {
     try {
       git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`])
