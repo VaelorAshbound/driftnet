@@ -57,3 +57,6 @@ PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip;
 
 ### 2026-12-12T19:11:20Z
 #18 focused review of key revocation (0 Critical, 1 Required) fixed: failure output never suggests revoking the key in use or deleting a continued-in project; revoke only if the new key is listed; rerun advice when gh secret set fails; org_id check; paginated environments. Live read-only checks pass. check:task 379 tests.
+
+### 2026-12-12T19:16:34Z
+#18 merged as c6f612f, main CI green. Last DN-5 change prepared on chore/dn-5-constraints-neon: Neon branch-cap row moved from 'Switched on in DN-5' into Enforced numbers (CI db job, ci-neon-branch.ts create, recount after). Floor guard flags it as expected; owner commits with FLOOR_CHANGE_APPROVED=DN-5 and labels the PR floor-change-approved/DN-5.
