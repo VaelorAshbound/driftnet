@@ -1,5 +1,10 @@
 import { describe, expect, test } from "vite-plus/test"
-import { appRoleSql, ident } from "./db-roles.ts"
+import {
+  appGrantsSql,
+  appRoleSql,
+  ident,
+  throwawayPasswordSql,
+} from "./db-roles.ts"
 
 const sql = appRoleSql({
   database: "driftnet",
@@ -38,6 +43,29 @@ describe("appRoleSql: the limited role the app connects as", () => {
     )
     expect(joined).not.toMatch(/TRUNCATE|REFERENCES|TRIGGER/)
   })
+})
+
+describe("appGrantsSql: the same grants, for a role that already exists", () => {
+  test("is appRoleSql without the CREATE ROLE", () => {
+    expect(
+      appGrantsSql({ database: "driftnet", owner: "driftnet_owner" })
+    ).toEqual(sql.slice(1))
+  })
+})
+
+describe("throwawayPasswordSql: Neon resets only a role that has a password", () => {
+  test("sets a random password that the Neon API replaces at once", () => {
+    expect(throwawayPasswordSql("Ab3_-xYz0123456789abcdef")).toBe(
+      `ALTER ROLE "app" PASSWORD 'Ab3_-xYz0123456789abcdef'`
+    )
+  })
+
+  test.each(["short", "has'quote-and-is-long-enough", "has space and is long"])(
+    "refuses %j",
+    (password) => {
+      expect(() => throwawayPasswordSql(password)).toThrow("throwaway password")
+    }
+  )
 })
 
 describe("ident: names go into SQL only when they are plain", () => {

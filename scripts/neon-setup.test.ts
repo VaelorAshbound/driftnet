@@ -25,7 +25,7 @@ describe("planLines: what --plan shows before anything is created", () => {
 
   test("shows the exact SQL, which carries no password", () => {
     expect(plan).toContain('CREATE ROLE "app" LOGIN NOSUPERUSER')
-    expect(plan).not.toMatch(/PASSWORD/)
+    expect(plan).not.toMatch(/PASSWORD '(?!<random throwaway>)/)
     expect(plan).toContain("passwords set by Neon's API")
   })
 })
@@ -118,12 +118,18 @@ describe("checkAdoptable: --project continues only in an untouched project", () 
     expect(checkAdoptable({ ...fresh, name: "desk" })).toMatch(/named desk/)
   })
 
-  test("refuses one that already has a dev branch or an app role", () => {
+  test("an app role from a run that stopped after its SQL is fine", () => {
+    expect(
+      checkAdoptable({ ...fresh, roles: ["driftnet_owner", "app"] })
+    ).toBeUndefined()
+  })
+
+  test("refuses one that already has a dev branch or another role", () => {
     expect(checkAdoptable({ ...fresh, branches: ["main", "dev"] })).toMatch(
       /branches: main, dev/
     )
     expect(
-      checkAdoptable({ ...fresh, roles: ["driftnet_owner", "app"] })
-    ).toMatch(/roles: driftnet_owner, app/)
+      checkAdoptable({ ...fresh, roles: ["driftnet_owner", "someone"] })
+    ).toMatch(/roles: driftnet_owner, someone/)
   })
 })
