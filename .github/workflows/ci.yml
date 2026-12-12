@@ -118,3 +118,81 @@ jobs:
           # audits: impostor commits and known-vulnerable actions.
           GH_TOKEN: ${{ github.token }}
         run: pnpm check:full
+
+  # DN-5: pnpm test:db against a fresh Neon branch of the separate
+  # driftnet-ci project. NEON_API_KEY is scoped to that project only: it
+  # cannot read or change production. Fork PRs and Dependabot runs get no
+  # environment secrets, so the job is skipped there instead of failing;
+  # a dependency bump is DB-tested on the push to main after its merge.
+  db:
+    name: db
+    if: >-
+      (github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      branch-id: ${{ steps.branch.outputs.branch-id }}
+    # The Neon secrets live in this environment, not the whole repository
+    # (zizmor secrets-outside-env). No deployment entry is created.
+    environment:
+      name: neon-ci
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+
+      # Checks the 5-branch cap first (CONSTRAINTS.md, "Neon branches"),
+      # writes the branch id as soon as it exists, then the masked app-role
+      # URL as the step output database-url: only the test step gets it, not
+      # every later step (as GITHUB_ENV would) or the post-job steps.
+      - name: Neon branch for this run
+        id: branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_IDS: ${{ secrets.NEON_PROJECT_IDS }}
+        run: node scripts/ci-neon-branch.ts create
+
+      - name: DB tests (pnpm test:db)
+        env:
+          TEST_DATABASE_URL: ${{ steps.branch.outputs.database-url }}
+        run: pnpm test:db
+
+  # Its own job, so the branch goes even when the tests fail or the run is
+  # cancelled. Neon also deletes it after an hour if this never runs.
+  db-cleanup:
+    name: db-cleanup
+    needs: db
+    if: always() && needs.db.outputs.branch-id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment:
+      name: neon-ci
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+
+      - name: Delete the run's Neon branch
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_IDS: ${{ secrets.NEON_PROJECT_IDS }}
+          BRANCH_ID: ${{ needs.db.outputs.branch-id }}
+        run: node scripts/ci-neon-branch.ts delete "$BRANCH_ID"
