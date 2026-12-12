@@ -1,11 +1,11 @@
 ---
 id: DN-20
 title: "F17: Observability: structured logger, request IDs, tracing, redaction, client errors"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T14:17:29Z
+updated: 2026-12-12T15:18:22Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

@@ -22,3 +22,9 @@ Next task after merge: DN-5.
 
 ### 2026-12-12T15:02:36Z
 Security review 2026-12-12. Branch fix/dn-20-hardening (stacked on feat/dn-20-observability): 35f9d42 redaction (phone, IBAN, Basic, %40, fragments, redact-then-cut, error name), client reports cut at first quote + frames only, logged at warn, IPv6 /64 rate key; e592717 logger masks secret-named fields, redacts keys, survives throwing getters/Proxy; 31614a8 inventory catches camelCase/plurals/more fields; 950083b docs: traces keep url.full/url.query, secrets in headers rule. check:full exit 0: 198 unit + 2 e2e, coverage 100%, PR size 395. Open for owner: traces at 1.0 before auth lands (M1), WAF rate rule on /api/client-errors at DN-6 (L2), Playwright browser download unpinned in CI (L6, accept). L3 regex CPU ~5 ms worst case: fine on Workers Paid.
+
+### 2026-12-12T15:18:22Z
+Merged 2026-12-12 (owner: 'merge'): PR #10 fe529bc, #11 b7e5c40, #12 79a8e8c (squash), after #9 09fa340 (DN-29). Each rebased on main and re-checked (check:full exit 0; final 217 unit + 2 e2e, coverage 100%); CI green on every PR and on main after each merge.
+
+### 2026-12-12T15:18:22Z
+phase: build -> done

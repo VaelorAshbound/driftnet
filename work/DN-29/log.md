@@ -33,3 +33,9 @@ Owner 2026-12-12: H3 yes (bind the floor-change approval to a reviewed commit), 
 
 ### 2026-12-12T15:05:59Z
 H3 done: commit 5db9a97 on chore/guard-measured-and-lint-warnings. Approval label counts only in the 'labeled' run (scripts/lib/approval.ts, 5 tests); CONSTRAINTS.md line 10 documents re-adding after a push. CODEOWNERS dropped: owner can't approve own PRs and agent uses owner's login. check:full exit 0 (85 tests), actionlint + zizmor clean.
+
+### 2026-12-12T15:08:59Z
+Found 2026-12-12: CI on push to main after PR 8 (4a3df1f, run 48984522842) failed: floor-guard 3 violations, because the approval label lives on the PR and the push run can't see it. Not caught at the time. Main recovers on the next merge (diff vs 4a3df1f is clean). Follow-up: push runs should honour the merged PR's approval (look up the PR for the commit, needs pull-requests: read), so an approved change doesn't leave main red.
+
+### 2026-12-12T15:18:22Z
+Merged PR #9 as 09fa340 on 2026-12-12; main CI green afterwards. Still open: push-run approval follow-up (above); update Measured only values (217 unit + 2 e2e in 19 files, client JS 110.9 kB).
