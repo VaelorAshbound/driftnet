@@ -59,6 +59,7 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 | Dependency vulnerabilities | at most 0 rated high or critical (CVSS 7.0+); unscored ones block | High and critical are the exploitable ones; lower ratings in build tools are mostly noise | `scripts/security.sh` (osv-scanner on `pnpm-lock.yaml`, `scripts/quality-gate.ts osv`) | CI |
 | Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers. Workflows and the Dependabot config (all of `.github/`): zizmor, medium and above block (a public repo's CI is an attack surface) | `scripts/security.sh` (Semgrep with `scripts/quality-gate.ts semgrep`; zizmor) | CI |
 | PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
+| Neon branches | at most 5 per Neon project, the default branch included | Owner's limit: keeps Neon Launch costs flat and stops stale preview branches piling up; CI checks for room before it creates a branch. The CI key reaches only `driftnet-ci`, so CI counts that project; production's branches change only through the owner-run `scripts/neon-setup.ts` | `node scripts/ci-neon-branch.ts create` (room for one more before it creates the run's branch, and a recount after, so two runs at once can't both pass); `node scripts/neon-branches.ts` counts any project by hand (`NEON_API_KEY`, `NEON_PROJECT_IDS`) | CI `db` job, every PR and push to main |
 
 Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
 `src/router.tsx` and `src/server.ts`: thin wiring that the Playwright suite covers
@@ -74,15 +75,6 @@ now so DN-6 turns them on as they are; until then they are **not enforced**.
 |---|---|---|---|---|
 | Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces | `@axe-core/playwright` in the e2e suite | CI, from DN-6 |
 | Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone | Lighthouse CI on the preview URL | CI, from DN-6 |
-
-## Switched on in DN-5
-
-The Neon projects don't exist until DN-5 creates them, so this rule can't run yet. It
-is **not enforced** until DN-5 wires it into CI.
-
-| Rule | Bar | Why | Command | Runs at |
-|---|---|---|---|---|
-| Neon branches | at most 5 per Neon project, the default branch included | Owner's limit: keeps Neon Launch costs flat and stops stale preview branches piling up; CI checks for room before it creates a branch | `node scripts/neon-branches.ts` (`--room 1` before creating one; needs `NEON_API_KEY`, `NEON_PROJECT_IDS`) | CI on every PR, and before each branch is created |
 
 ## Measured only
 
