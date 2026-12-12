@@ -13,9 +13,9 @@
 // a Neon project or a Hyperdrive with these names already exists.
 
 import { execFileSync } from "node:child_process"
+import { randomBytes } from "node:crypto"
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs"
 import pg from "pg"
-import { randomBytes } from "node:crypto"
 import {
   APP_ROLE,
   appGrantsSql,
@@ -159,25 +159,25 @@ function run(cmd: string, args: string[]): string {
   })
 }
 
-const names = (json: string) =>
-  (JSON.parse(json) as { name: string }[]).map((item) => item.name)
+// A `neon` CLI call with JSON output, parsed.
+const neon = (...args: string[]): unknown =>
+  JSON.parse(run("neon", [...args, "-o", "json"]))
+
+const names = (items: unknown) =>
+  (items as { name: string }[]).map((item) => item.name)
 
 // Neon generates the password and returns it once; it goes to the caller,
 // never to the output.
 function resetPassword(projectId: string, branch: string, role: string) {
-  const reset = JSON.parse(
-    run("neon", [
-      "roles",
-      "reset-password",
-      role,
-      "--project-id",
-      projectId,
-      "--branch",
-      branch,
-      "--wait",
-      "-o",
-      "json",
-    ])
+  const reset = neon(
+    "roles",
+    "reset-password",
+    role,
+    "--project-id",
+    projectId,
+    "--branch",
+    branch,
+    "--wait"
   ) as { password: string }
   secrets.push(reset.password)
   return reset.password
@@ -202,12 +202,7 @@ function hostOf(projectId: string, branch: string): string {
 
 async function asOwner(host: string, password: string, statements: string[]) {
   const client = new pg.Client({
-    connectionString: pgUrl({
-      user: SETUP.owner,
-      password,
-      host,
-      database: SETUP.database,
-    }),
+    connectionString: dbUrl(SETUP.owner, password, host),
   })
   await client.connect()
   try {
@@ -223,62 +218,92 @@ async function asOwner(host: string, password: string, statements: string[]) {
 }
 
 function assertNoHyperdrive() {
-  const configs = names(
-    JSON.stringify(parseCfJson(run("cf", ["hyperdrive", "list"])))
-  )
+  const configs = names(parseCfJson(run("cf", ["hyperdrive", "list"])))
   if (configs.includes(SETUP.hyperdrive)) {
     throw new Error(`a Hyperdrive named ${SETUP.hyperdrive} already exists`)
   }
 }
 
 function createProject(): string {
-  const existing = names(
-    run("neon", ["projects", "list", "-o", "json", "--no-secrets"])
-  )
+  const existing = names(neon("projects", "list", "--no-secrets"))
   if (existing.includes(SETUP.project)) {
     throw new Error(
       `a Neon project named ${SETUP.project} already exists (continue in it with --project <id>)`
     )
   }
-  const project = JSON.parse(
-    run("neon", [
-      "projects",
-      "create",
-      "--name",
-      SETUP.project,
-      "--region-id",
-      SETUP.region,
-      "--pg-version",
-      String(SETUP.pgVersion),
-      "--database",
-      SETUP.database,
-      "--role",
-      SETUP.owner,
-      "--cu",
-      SETUP.computeUnits,
-      "--no-secrets",
-      "-o",
-      "json",
-    ])
+  const project = neon(
+    "projects",
+    "create",
+    "--name",
+    SETUP.project,
+    "--region-id",
+    SETUP.region,
+    "--pg-version",
+    String(SETUP.pgVersion),
+    "--database",
+    SETUP.database,
+    "--role",
+    SETUP.owner,
+    "--cu",
+    SETUP.computeUnits,
+    "--no-secrets"
   ) as { project: { id: string } }
   console.log(`created Neon project ${SETUP.project}: ${project.project.id}`)
   return project.project.id
 }
 
 function adoptProject(projectId: string): { id: string; hasApp: boolean } {
-  const project = JSON.parse(
-    run("neon", ["projects", "get", projectId, "-o", "json"])
-  ) as { name: string }
-  const scope = ["--project-id", projectId, "-o", "json"]
-  const roles = names(run("neon", ["roles", "list", ...scope]))
+  const project = neon("projects", "get", projectId) as { name: string }
+  const roles = names(neon("roles", "list", "--project-id", projectId))
   const problem = checkAdoptable({
     name: project.name,
-    branches: names(run("neon", ["branches", "list", ...scope])),
+    branches: names(neon("branches", "list", "--project-id", projectId)),
     roles,
   })
   if (problem) throw new Error(`can't continue in ${projectId}: ${problem}`)
   console.log(`continuing in Neon project ${SETUP.project}: ${projectId}`)
   return { id: projectId, hasApp: roles.includes(APP_ROLE) }
+}
+
+const dbUrl = (user: string, password: string, host: string) =>
+  pgUrl({ user, password, host, database: SETUP.database })
+
+// The dev branch's URLs for local development and migrations.
+function writeEnv(host: string, passwords: { app: string; owner: string }) {
+  const env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8") : ""
+  const updated = mergeEnv(env, {
+    DATABASE_URL: dbUrl(APP_ROLE, passwords.app, host),
+    DATABASE_URL_OWNER: dbUrl(SETUP.owner, passwords.owner, host),
+  })
+  writeFileSync(ENV_FILE, updated, { mode: 0o600 })
+  chmodSync(ENV_FILE, 0o600) // `mode` above applies only to a new file
+  console.log(`wrote DATABASE_URL and DATABASE_URL_OWNER to ${ENV_FILE}`)
+}
+
+function createHyperdrive(host: string, password: string) {
+  const hyperdrive = parseCfJson(
+    run("cf", [
+      "hyperdrive",
+      "create",
+      "--body",
+      JSON.stringify(hyperdriveBody({ host, password })),
+    ])
+  ) as { id: string }
+  created.push(
+    `Hyperdrive ${hyperdrive.id} (cf hyperdrive delete ${hyperdrive.id})`
+  )
+  const check = parseCfJson(
+    run("cf", ["hyperdrive", "get", hyperdrive.id])
+  ) as {
+    caching?: { disabled?: boolean }
+    origin?: { user?: string }
+  }
+  if (check.caching?.disabled !== true || check.origin?.user !== APP_ROLE) {
+    throw new Error(
+      "Hyperdrive was created without caching off or as the wrong role"
+    )
+  }
+  console.log(`created Hyperdrive ${SETUP.hyperdrive}: ${hyperdrive.id}`)
 }
 
 async function apply(adopt: string | undefined) {
@@ -303,20 +328,16 @@ async function apply(adopt: string | undefined) {
     `created role ${APP_ROLE}, its grants and password on ${SETUP.main}`
   )
 
-  const branch = JSON.parse(
-    run("neon", [
-      "branches",
-      "create",
-      "--project-id",
-      projectId,
-      "--name",
-      SETUP.dev,
-      "--parent",
-      SETUP.main,
-      "--no-secrets",
-      "-o",
-      "json",
-    ])
+  const branch = neon(
+    "branches",
+    "create",
+    "--project-id",
+    projectId,
+    "--name",
+    SETUP.dev,
+    "--parent",
+    SETUP.main,
+    "--no-secrets"
   ) as { branch: { id: string } }
   console.log(`created branch ${SETUP.dev}: ${branch.branch.id}`)
 
@@ -327,51 +348,9 @@ async function apply(adopt: string | undefined) {
     `new passwords on ${SETUP.dev} for ${SETUP.owner} and ${APP_ROLE}`
   )
 
-  const env = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, "utf8") : ""
-  writeFileSync(
-    ENV_FILE,
-    mergeEnv(env, {
-      DATABASE_URL: pgUrl({
-        user: APP_ROLE,
-        password: devApp,
-        host: devHost,
-        database: SETUP.database,
-      }),
-      DATABASE_URL_OWNER: pgUrl({
-        user: SETUP.owner,
-        password: devOwner,
-        host: devHost,
-        database: SETUP.database,
-      }),
-    }),
-    { mode: 0o600 }
-  )
-  chmodSync(ENV_FILE, 0o600)
-  console.log(`wrote DATABASE_URL and DATABASE_URL_OWNER to ${ENV_FILE}`)
+  writeEnv(devHost, { app: devApp, owner: devOwner })
 
-  const hyperdrive = parseCfJson(
-    run("cf", [
-      "hyperdrive",
-      "create",
-      "--body",
-      JSON.stringify(hyperdriveBody({ host: mainHost, password: mainApp })),
-    ])
-  ) as { id: string }
-  created.push(
-    `Hyperdrive ${hyperdrive.id} (cf hyperdrive delete ${hyperdrive.id})`
-  )
-  const check = parseCfJson(
-    run("cf", ["hyperdrive", "get", hyperdrive.id])
-  ) as {
-    caching?: { disabled?: boolean }
-    origin?: { user?: string }
-  }
-  if (check.caching?.disabled !== true || check.origin?.user !== APP_ROLE) {
-    throw new Error(
-      "Hyperdrive was created without caching off or as the wrong role"
-    )
-  }
-  console.log(`created Hyperdrive ${SETUP.hyperdrive}: ${hyperdrive.id}`)
+  createHyperdrive(mainHost, mainApp)
 }
 
 if (process.argv[1]?.endsWith("neon-setup.ts")) {
