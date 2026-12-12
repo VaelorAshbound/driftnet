@@ -168,7 +168,10 @@ export function checkAdoptable(project: {
 }
 
 export const APP_ROLE_CHECK_SQL = `select r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication, r.rolbypassrls,
-  array(select g.rolname::text from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid) as memberof
+  array(select g.rolname::text from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid) as memberof,
+  has_database_privilege(r.oid, current_database(), 'CREATE') as db_create,
+  has_database_privilege(r.oid, current_database(), 'TEMP') as db_temp,
+  has_schema_privilege(r.oid, 'public', 'CREATE') as public_create
   from pg_roles r where r.rolname = '${APP_ROLE}'`
 
 type RoleRow = {
@@ -178,7 +181,17 @@ type RoleRow = {
   rolreplication: boolean
   rolbypassrls: boolean
   memberof: string[]
+  db_create: boolean
+  db_temp: boolean
+  public_create: boolean
 }
+
+// Permissions granted to app directly, which no attribute or group shows.
+const DIRECT = {
+  db_create: "can create schemas in the database",
+  db_temp: "can create temporary tables",
+  public_create: "can create objects in schema public",
+} as const
 
 // The whole design rests on app having no rights beyond its grants, so the
 // finished role is read back from Postgres, not assumed.
@@ -199,6 +212,10 @@ export function checkAppRole(row: RoleRow | undefined): string | undefined {
   if (row.memberof.length > 0) {
     return `role ${APP_ROLE} is a member of ${row.memberof.join(", ")}`
   }
+  const direct = (Object.keys(DIRECT) as (keyof typeof DIRECT)[]).find(
+    (column) => row[column]
+  )
+  if (direct) return `role ${APP_ROLE} ${DIRECT[direct]}`
   return undefined
 }
 
@@ -236,7 +253,10 @@ export function parseArgs(argv: string[]): Args | undefined {
   if (mode === "--plan" && flag === undefined) return { mode: "plan" }
   if (mode !== "--apply") return undefined
   if (flag === undefined) return { mode: "apply" }
-  if (flag === "--project" && project) return { mode: "apply", project }
+  // A Neon project id (e.g. empty-hat-11144166); it goes into an API path.
+  if (flag === "--project" && /^[a-z0-9][a-z0-9-]*$/.test(project ?? "")) {
+    return { mode: "apply", project: project as string }
+  }
   return undefined
 }
 
@@ -420,6 +440,8 @@ async function apply(adopt: string | undefined) {
 
   const mainHost = hostOf(projectId, SETUP.main)
   const mainOwner = resetPassword(projectId, SETUP.main, SETUP.owner)
+  // An adopted app role is checked before it gets grants or a password.
+  if (project.hasApp) await assertAppLimited(mainHost, mainOwner)
   const throwaway = randomBytes(24).toString("base64url")
   secrets.push(throwaway)
   await asOwner(mainHost, mainOwner, setupStatements(project.hasApp, throwaway))

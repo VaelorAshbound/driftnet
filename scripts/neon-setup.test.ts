@@ -177,6 +177,9 @@ describe("checkAppRole: the finished role really is limited", () => {
     rolreplication: false,
     rolbypassrls: false,
     memberof: [],
+    db_create: false,
+    db_temp: false,
+    public_create: false,
   }
 
   test("a role with no attributes and no groups passes", () => {
@@ -196,6 +199,29 @@ describe("checkAppRole: the finished role really is limited", () => {
   ] as const)("refuses %s", (flag) => {
     expect(checkAppRole({ ...limited, [flag]: true })).toBe(
       `role app has ${flag}`
+    )
+  })
+
+  // A permission granted to app by hand, not through a group or attribute.
+  test.each([
+    ["db_create", "can create schemas in the database"],
+    ["db_temp", "can create temporary tables"],
+    ["public_create", "can create objects in schema public"],
+  ] as const)("refuses %s", (column, message) => {
+    expect(checkAppRole({ ...limited, [column]: true })).toBe(
+      `role app ${message}`
+    )
+  })
+
+  test("asks Postgres for those permissions directly", () => {
+    expect(APP_ROLE_CHECK_SQL).toContain(
+      "has_database_privilege(r.oid, current_database(), 'CREATE') as db_create"
+    )
+    expect(APP_ROLE_CHECK_SQL).toContain(
+      "has_database_privilege(r.oid, current_database(), 'TEMP') as db_temp"
+    )
+    expect(APP_ROLE_CHECK_SQL).toContain(
+      "has_schema_privilege(r.oid, 'public', 'CREATE') as public_create"
     )
   })
 
@@ -252,6 +278,8 @@ describe("parseArgs: what the command line asks for", () => {
   test.each([
     [[]],
     [["--apply", "--project"]],
+    [["--apply", "--project", "--plan"]],
+    [["--apply", "--project", "../projects"]],
     [["--apply", "--x"]],
     [["--go"]],
   ])("refuses %j", (argv) => {
