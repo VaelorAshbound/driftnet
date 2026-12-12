@@ -11,11 +11,14 @@ the owner sets `FLOOR_CHANGE_APPROVED=DN-<n>` to let an approved one through.
 
 ## Where each check runs
 
-| Stage | Command | Runs | Time budget | Today |
-|---|---|---|---|---|
-| Commit | `pnpm check:fast` | pre-commit hook, every commit | under 10 s | 3.5 s |
-| Task end | `pnpm check:task` | before any task is handed back | under 90 s | 4.8 s |
-| CI | `pnpm check:full` | every PR (from DN-8) | under 10 min | 15 s locally |
+| Stage | Command | Runs | Time budget |
+|---|---|---|---|
+| Commit | `pnpm check:fast` | pre-commit hook, every commit | under 10 s |
+| Task end | `pnpm check:task` | before any task is handed back | under 90 s |
+| CI | `pnpm check:full` | every PR and every push to main | under 10 min |
+
+Measured times live in "Measured only": a measured value inside a rule row reads to
+the floor guard as a changed threshold.
 
 Why these budgets: a commit check that takes longer than about 10 s gets skipped; 90 s
 keeps the test-first loop tight; 10 minutes is the owner's limit for CI and keeps free
@@ -85,6 +88,8 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 
 | Metric | Today | Notes |
 |---|---|---|
+| check:fast | 3.5 s | local |
+| check:task | 4.8 s | local |
 | Tests | 62 in 9 files, 0.4 s | `vp test run` |
 | CI run | about 1 min (check:full 16 s) | first run on PR 1; installs and scanner setup take the rest |
 | Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
