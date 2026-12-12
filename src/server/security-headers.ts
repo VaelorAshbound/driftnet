@@ -2,7 +2,8 @@
 // Worker sets them on what it answers itself (pages, /api, its 404:
 // src/server/entry.ts); public/_headers sets the same list on static
 // files, which never pass through the Worker (gotchas, "Launching a Void
-// site"). A test keeps the two equal. The Content-Security-Policy is per
+// site") as long as it has no assets binding and no run_worker_first
+// (e2e/built-worker.spec.ts checks). A test keeps the two lists equal. The Content-Security-Policy is per
 // request (a nonce for each page), so it is set apart from this list.
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   // HTTPS only, for this host alone: no includeSubDomains (other sites live
@@ -19,11 +20,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Robots-Tag": "noindex, nofollow",
 }
 
-/** A copy of `response` carrying the list (its own headers may be immutable). */
-export function withSecurityHeaders(response: Response): Response {
-  const out = new Response(response.body, response)
+/** Sets the list on `headers`, which must be mutable. */
+export function setSecurityHeaders(headers: Headers): void {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
-    out.headers.set(name, value)
+    headers.set(name, value)
   }
-  return out
 }

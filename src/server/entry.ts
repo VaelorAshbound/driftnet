@@ -1,5 +1,5 @@
 import { handleWithRequestContext } from "#/modules/foundation"
-import { withSecurityHeaders } from "./security-headers"
+import { setSecurityHeaders } from "./security-headers"
 
 type Route = (request: Request) => Response | Promise<Response>
 
@@ -17,5 +17,9 @@ export async function handleRequest(
     const isApi = pathname === "/api" || pathname.startsWith("/api/")
     return isApi ? routes.api(req) : routes.start(req)
   })
-  return withSecurityHeaders(response)
+  // handleWithRequestContext always answers with its own copy (it adds
+  // x-request-id), so these headers are mutable even when the route's
+  // weren't (a redirect, a fetch() answer): no second copy of the body.
+  setSecurityHeaders(response.headers)
+  return response
 }
