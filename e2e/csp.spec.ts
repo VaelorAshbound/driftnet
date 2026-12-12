@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test"
+import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp"
+
+// DN-6 acceptance, in workerd: every page has a strict policy with its own
+// nonce on every script and style tag; nothing on the page breaks it; and
+// a script without the nonce really is refused.
+function nonceOf(policy: string | undefined): string {
+  return /'nonce-([A-Za-z0-9_-]+)'/.exec(policy ?? "")?.[1] ?? ""
+}
+
+for (const path of ["/", "/no-such-page"]) {
+  test(`${path}: the page policy, its nonce on every script and style`, async ({
+    request,
+  }) => {
+    const res = await request.get(path)
+    const policy = res.headers()["content-security-policy"]
+    const nonce = nonceOf(policy)
+    expect(nonce).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    expect(policy).toBe(pageCsp(nonce))
+
+    const html = await res.text()
+    const tags = html.match(/<(script|style)\b[^>]*>/g) ?? []
+    expect(tags.length).toBeGreaterThan(0)
+    for (const tag of tags) {
+      // Inline code needs the nonce; a src from this origin is allowed too.
+      if (/\ssrc="\/(?!\/)/.test(tag)) continue
+      expect(tag).toContain(`nonce="${nonce}"`)
+    }
+    expect(html).not.toMatch(/\sstyle="/)
+  })
+}
+
+test("each page load gets a new nonce", async ({ request }) => {
+  const a = nonceOf(
+    (await request.get("/")).headers()["content-security-policy"]
+  )
+  const b = nonceOf(
+    (await request.get("/")).headers()["content-security-policy"]
+  )
+  expect(a).not.toBe(b)
+})
+
+test("JSON gets the allow-nothing policy", async ({ request }) => {
+  const res = await request.get("/api/nope")
+  expect(res.headers()["content-security-policy"]).toBe(NO_CONTENT_CSP)
+})
+
+test("the page runs without a single CSP violation", async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen: string[] = []
+    Object.assign(window, { __cspViolations: seen })
+    document.addEventListener("securitypolicyviolation", (e) => {
+      seen.push(`${e.violatedDirective} ${e.blockedURI}`)
+    })
+  })
+  const consoleErrors: string[] = []
+  page.on("console", (m) => {
+    if (m.type() === "error") consoleErrors.push(m.text())
+  })
+  await page.goto("/")
+  await page.waitForLoadState("networkidle")
+  expect(await page.evaluate(() => window.__cspViolations)).toEqual([])
+  expect(
+    consoleErrors.filter((t) => /Content Security Policy/i.test(t))
+  ).toEqual([])
+
+  // The policy is enforced, not only sent: an inline script without the
+  // nonce is refused and reported.
+  await page.evaluate(() => {
+    const s = document.createElement("script")
+    s.textContent = "window.__ranWithoutNonce = true"
+    document.head.appendChild(s)
+  })
+  await expect
+    .poll(() => page.evaluate(() => window.__cspViolations.length))
+    .toBe(1)
+  expect(await page.evaluate(() => "__ranWithoutNonce" in window)).toBe(false)
+})
+
+declare global {
+  interface Window {
+    __cspViolations: string[]
+  }
+}

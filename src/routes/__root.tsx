@@ -5,6 +5,7 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
+import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 
 export const Route = createRootRoute({
@@ -20,6 +21,11 @@ export const Route = createRootRoute({
       { title: "Driftnet" },
     ],
   }),
+  // Strict CSP for every page, with this render's nonce (src/router.tsx,
+  // src/lib/csp.ts). Without one (never on the server) the Worker entry
+  // sends the allow-nothing policy, so a page fails closed.
+  headers: ({ ssr }) =>
+    ssr?.nonce ? { "Content-Security-Policy": pageCsp(ssr.nonce) } : undefined,
   component: RootComponent,
 })
 
