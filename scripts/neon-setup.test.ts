@@ -2,8 +2,10 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   APP_ROLE_CHECK_SQL,
   SETUP,
+  apiKeyOf,
   checkAdoptable,
   checkAppRole,
+  ciPlanLines,
   describeError,
   hostFor,
   hyperdriveBody,
@@ -35,6 +37,40 @@ describe("planLines: what --plan shows before anything is created", () => {
     expect(plan).not.toMatch(/PASSWORD '(?!<random throwaway>)/)
     expect(plan).toContain("passwords set by Neon's API")
   })
+})
+
+describe("ciPlanLines: what --plan --ci shows", () => {
+  const plan = ciPlanLines().join("\n")
+
+  test("a separate project with the same roles, on main only", () => {
+    expect(plan).toContain("Neon project driftnet-ci")
+    expect(plan).toContain("aws-us-east-1")
+    expect(plan).toContain('CREATE ROLE "app" LOGIN NOSUPERUSER')
+    expect(plan).not.toMatch(/branch dev|Hyperdrive|\.env/)
+  })
+
+  test("the key reaches that project only and goes straight into a GitHub secret", () => {
+    expect(plan).toContain("GitHub environment neon-ci")
+    expect(plan).toContain("NEON_API_KEY")
+    expect(plan).toContain("limited to driftnet-ci")
+    expect(plan).toContain("never printed")
+    expect(plan).toContain("NEON_PROJECT_IDS")
+  })
+})
+
+describe("apiKeyOf: the key from neon api-keys create", () => {
+  test("takes the key", () => {
+    expect(apiKeyOf({ id: 1, key: "napi_x" })).toBe("napi_x")
+  })
+
+  test.each([[{}], [{ key: "" }], [{ key: 1 }], [null], ["napi_x"]])(
+    "refuses %j without quoting it",
+    (value) => {
+      expect(() => apiKeyOf(value)).toThrow(
+        /^neon api-keys create returned no key$/
+      )
+    }
+  )
 })
 
 describe("pgUrl: connection strings the app and migrations use", () => {
@@ -129,6 +165,12 @@ describe("checkAdoptable: --project continues only in an untouched project", () 
 
   test("refuses another project", () => {
     expect(checkAdoptable({ ...fresh, name: "desk" })).toMatch(/named desk/)
+  })
+
+  test("the CI project is checked against its own name", () => {
+    const ci = { ...fresh, name: "driftnet-ci" }
+    expect(checkAdoptable(ci, "driftnet-ci")).toBeUndefined()
+    expect(checkAdoptable(ci)).toMatch(/named driftnet-ci, not driftnet/)
   })
 
   test("an app role from a run that stopped after its SQL is fine", () => {
@@ -271,6 +313,12 @@ describe("parseArgs: what the command line asks for", () => {
     [["--plan"], { mode: "plan" }],
     [["--apply"], { mode: "apply" }],
     [["--apply", "--project", "p-1"], { mode: "apply", project: "p-1" }],
+    [["--plan", "--ci"], { mode: "plan", ci: true }],
+    [["--apply", "--ci"], { mode: "apply", ci: true }],
+    [
+      ["--apply", "--ci", "--project", "p-1"],
+      { mode: "apply", ci: true, project: "p-1" },
+    ],
   ])("%j", (argv, expected) => {
     expect(parseArgs(argv)).toEqual(expected)
   })
@@ -282,6 +330,9 @@ describe("parseArgs: what the command line asks for", () => {
     [["--apply", "--project", "../projects"]],
     [["--apply", "--x"]],
     [["--go"]],
+    [["--ci"]],
+    [["--plan", "--ci", "--ci"]],
+    [["--apply", "--project", "p-1", "--ci"]],
   ])("refuses %j", (argv) => {
     expect(parseArgs(argv)).toBeUndefined()
   })
