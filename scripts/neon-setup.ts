@@ -9,14 +9,17 @@
 //   node scripts/neon-setup.ts --apply --project <id>   (continue in an
 //     untouched project left by a failed run)
 //
+// Needs the `neon` and `cf` CLIs logged in. Stops before creating anything if
+// a Neon project or a Hyperdrive with these names already exists.
+//
 // With --ci (after --plan or --apply): the separate driftnet-ci project for
 // the CI db job instead: the same roles on main only, no dev branch, .env
 // or Hyperdrive, plus the GitHub environment neon-ci holding NEON_API_KEY
 // (a key limited to that project, piped from neon to gh, never printed)
-// and NEON_PROJECT_IDS. Needs `gh` logged in too.
-//
-// Needs the `neon` and `cf` CLIs logged in. Stops before creating anything if
-// a Neon project or a Hyperdrive with these names already exists.
+// and NEON_PROJECT_IDS. Needs `neon` and `gh` logged in (not `cf`), in a
+// clone of the driftnet repository; it names the repository first.
+// Rerunning it in the finished project (--project <id>) rotates the key:
+// the new key is set, then older driftnet-ci-github keys are revoked.
 //
 // Known limits (owner accepted, DN-5 review):
 // - `cf hyperdrive create` takes its body only as an argument, so main's app
@@ -101,12 +104,53 @@ export function ciPlanLines(): string[] {
 }
 
 // The output is checked, never quoted: it holds the key.
-export function apiKeyOf(created: unknown): string {
-  const key = (created as { key?: unknown } | null)?.key
-  if (typeof key !== "string" || key === "") {
+export function newApiKey(created: unknown): { id: string; key: string } {
+  const { id, key } = (created ?? {}) as { id?: unknown; key?: unknown }
+  const idText = typeof id === "number" ? String(id) : id
+  if (
+    typeof key !== "string" ||
+    key === "" ||
+    typeof idText !== "string" ||
+    !/^\d+$/.test(idText)
+  ) {
     throw new Error("neon api-keys create returned no key")
   }
-  return key
+  return { id: idText, key }
+}
+
+/** Ids of this project's older CI keys: the account's other keys never. */
+export function staleCiKeys(
+  list: unknown,
+  projectId: string,
+  keepId: string
+): string[] {
+  const keys = list as { id?: unknown; name?: unknown; project_id?: unknown }[]
+  if (!Array.isArray(keys) || keys.some((k) => typeof k?.id !== "number")) {
+    throw new Error("unexpected neon api-keys list output")
+  }
+  return keys
+    .filter((k) => k.name === CI.keyName && k.project_id === projectId)
+    .map((k) => String(k.id))
+    .filter((id) => id !== keepId)
+}
+
+/** The repository gh resolved (folder or GH_REPO): a driftnet one only. */
+export function ciRepo(nameWithOwner: string): string {
+  const repo = nameWithOwner.trim()
+  if (!/^[A-Za-z0-9-]+\/driftnet$/.test(repo)) {
+    throw new Error(
+      `gh points at "${repo}", which is not a driftnet repository`
+    )
+  }
+  return repo
+}
+
+export function hasEnvironment(list: unknown, name: string): boolean {
+  const environments = (list as { environments?: unknown } | null)?.environments
+  if (!Array.isArray(environments)) {
+    throw new Error("unexpected GitHub environments output")
+  }
+  return environments.some((e) => (e as { name?: unknown })?.name === name)
 }
 
 export function pgUrl(opts: {
@@ -317,10 +361,13 @@ export function parseArgs(argv: string[]): Args | undefined {
 const secrets: string[] = []
 const created: string[] = []
 
-function run(cmd: string, args: string[]): string {
+// `input` goes to stdin: the way a secret reaches a command without being
+// in its arguments (the process list).
+function run(cmd: string, args: string[], input?: string): string {
   return execFileSync(cmd, args, {
     encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
+    input,
+    stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
   })
 }
 
@@ -545,40 +592,76 @@ async function apply(adopt: string | undefined) {
 // The CI project and its GitHub environment. The key goes from Neon's
 // output into gh's stdin: it is never printed.
 async function applyCi(adopt: string | undefined) {
+  // First, read-only: gh is logged in and points at this repository.
+  const repo = ciRepo(
+    run("gh", [
+      "repo",
+      "view",
+      "--json",
+      "nameWithOwner",
+      "-q",
+      ".nameWithOwner",
+    ])
+  )
+  console.log(`GitHub repository ${repo}`)
   const { projectId } = await setUpMain(CI.project, adopt)
-  run("gh", [
-    "api",
-    "--method",
-    "PUT",
-    `repos/{owner}/{repo}/environments/${CI.environment}`,
-  ])
-  created.push(`GitHub environment ${CI.environment}`)
+
+  const environments = `repos/${repo}/environments`
+  // PUT on an existing environment could reset rules added by hand.
+  if (
+    !hasEnvironment(
+      parseJson(run("gh", ["api", environments]), "gh api"),
+      CI.environment
+    )
+  ) {
+    run("gh", ["api", "--method", "PUT", `${environments}/${CI.environment}`])
+    created.push(`GitHub environment ${CI.environment}`)
+  }
   console.log(`GitHub environment ${CI.environment} ready`)
-  const key = apiKeyOf(
+
+  const { org_id: org } = neon("projects", "get", projectId) as {
+    org_id: string
+  }
+  const revoke = (id: string) =>
+    run("neon", ["api-keys", "revoke", id, "--org-id", org])
+  const key = newApiKey(
     neon("api-keys", "create", "--name", CI.keyName, "--project-id", projectId)
   )
-  secrets.push(key)
-  created.push(`Neon API key ${CI.keyName} (limited to ${projectId})`)
-  execFileSync(
-    "gh",
-    ["secret", "set", "NEON_API_KEY", "--env", CI.environment],
-    {
-      input: key,
-      stdio: ["pipe", "pipe", "pipe"],
+  secrets.push(key.key)
+  const keyLine = `Neon API key ${CI.keyName} ${key.id} (neon api-keys revoke ${key.id} --org-id ${org})`
+  created.push(keyLine)
+  const setSecret = (name: string, value: string) =>
+    run(
+      "gh",
+      ["secret", "set", name, "--repo", repo, "--env", CI.environment],
+      value
+    )
+  try {
+    setSecret("NEON_API_KEY", key.key)
+  } catch (error) {
+    // Nobody holds this key: revoke it rather than leave it valid.
+    try {
+      revoke(key.id)
+      created.splice(created.indexOf(keyLine), 1)
+    } catch {
+      console.error(`could not revoke key ${key.id}: see the command below`)
     }
-  )
-  run("gh", [
-    "secret",
-    "set",
-    "NEON_PROJECT_IDS",
-    "--env",
-    CI.environment,
-    "--body",
-    projectId,
-  ])
+    throw error
+  }
+  setSecret("NEON_PROJECT_IDS", projectId)
   console.log(
-    `secrets NEON_API_KEY (key ${CI.keyName}, limited to ${projectId}) and NEON_PROJECT_IDS set in ${CI.environment}`
+    `secrets NEON_API_KEY (key ${CI.keyName} ${key.id}, limited to ${projectId}) and NEON_PROJECT_IDS set in ${repo}, environment ${CI.environment}`
   )
+
+  const stale = staleCiKeys(
+    neon("api-keys", "list", "--org-id", org),
+    projectId,
+    key.id
+  )
+  for (const id of stale) revoke(id)
+  if (stale.length > 0) {
+    console.log(`revoked the older ${CI.keyName} keys: ${stale.join(", ")}`)
+  }
 }
 
 if (process.argv[1]?.endsWith("neon-setup.ts")) {

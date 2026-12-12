@@ -2,12 +2,14 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   APP_ROLE_CHECK_SQL,
   SETUP,
-  apiKeyOf,
   checkAdoptable,
   checkAppRole,
   ciPlanLines,
+  ciRepo,
   describeError,
+  hasEnvironment,
   hostFor,
+  newApiKey,
   hyperdriveBody,
   mergeEnv,
   parseArgs,
@@ -17,6 +19,7 @@ import {
   planLines,
   redact,
   setupStatements,
+  staleCiKeys,
 } from "./neon-setup.ts"
 
 describe("planLines: what --plan shows before anything is created", () => {
@@ -58,19 +61,87 @@ describe("ciPlanLines: what --plan --ci shows", () => {
   })
 })
 
-describe("apiKeyOf: the key from neon api-keys create", () => {
-  test("takes the key", () => {
-    expect(apiKeyOf({ id: 1, key: "napi_x" })).toBe("napi_x")
+describe("newApiKey: the key from neon api-keys create", () => {
+  test("takes the id and the key", () => {
+    expect(newApiKey({ id: 3638465, key: "napi_x", name: "n" })).toEqual({
+      id: "3638465",
+      key: "napi_x",
+    })
+    expect(newApiKey({ id: "42", key: "napi_x" })).toEqual({
+      id: "42",
+      key: "napi_x",
+    })
   })
 
-  test.each([[{}], [{ key: "" }], [{ key: 1 }], [null], ["napi_x"]])(
-    "refuses %j without quoting it",
+  test.each([
+    [{}],
+    [{ id: 1, key: "" }],
+    [{ id: 1, key: 1 }],
+    [{ key: "napi_x" }],
+    [{ id: "1; rm", key: "napi_x" }],
+    [null],
+    ["napi_x"],
+  ])("refuses %j without quoting it", (value) => {
+    expect(() => newApiKey(value)).toThrow(
+      /^neon api-keys create returned no key$/
+    )
+  })
+})
+
+describe("staleCiKeys: older CI keys a rerun revokes", () => {
+  const key = (id: number, name: string, project_id: string | null) => ({
+    id,
+    name,
+    project_id,
+    created_at: "2026-12-12T18:28:57Z",
+  })
+
+  test("only this project's driftnet-ci-github keys, never the new one", () => {
+    const list = [
+      key(5, "driftnet-ci-github", "ci-1"),
+      key(4, "driftnet-ci-github", "ci-1"),
+      key(3, "driftnet-ci-github", "other"),
+      key(2, "another-app-ci", "ci-1"),
+      key(1, "driftnet-ci-github", null),
+    ]
+    expect(staleCiKeys(list, "ci-1", "5")).toEqual(["4"])
+  })
+
+  test.each([[{}], [[{ id: "x" }]], [null]])("refuses %j", (value) => {
+    expect(() => staleCiKeys(value, "ci-1", "5")).toThrow(
+      "unexpected neon api-keys list output"
+    )
+  })
+})
+
+describe("ciRepo: the secrets go to a driftnet repository only", () => {
+  test("takes owner/driftnet", () => {
+    expect(ciRepo("VaelorAshbound/driftnet\n")).toBe("VaelorAshbound/driftnet")
+  })
+
+  test.each([["someone/other"], ["a/driftnet-old"], [""], ["a/b/driftnet"]])(
+    "refuses %j",
     (value) => {
-      expect(() => apiKeyOf(value)).toThrow(
-        /^neon api-keys create returned no key$/
-      )
+      expect(() => ciRepo(value)).toThrow(/is not a driftnet repository/)
     }
   )
+})
+
+describe("hasEnvironment: create neon-ci only when it is missing", () => {
+  test("finds it by name", () => {
+    const list = {
+      total_count: 2,
+      environments: [{ name: "a" }, { name: "neon-ci" }],
+    }
+    expect(hasEnvironment(list, "neon-ci")).toBe(true)
+    expect(hasEnvironment({ environments: [] }, "neon-ci")).toBe(false)
+  })
+
+  test('an unexpected answer is an error, never "missing"', () => {
+    expect(() => hasEnvironment({}, "neon-ci")).toThrow(
+      "unexpected GitHub environments output"
+    )
+  })
 })
 
 describe("pgUrl: connection strings the app and migrations use", () => {
