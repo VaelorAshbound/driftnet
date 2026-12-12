@@ -14,15 +14,15 @@ Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md
 Create the Neon project (aws-us-east-1) with main and dev branches, an app role created with SQL (not the API) and its own password per branch, migration owner kept separate. Create the Hyperdrive with TLS `require` (WebPKI-checked; owner decision 2026-12-12, no pinned CA: Neon's root changes) and caching off, and bind it in void.config.ts. Wire void/db with the db/schema barrel, Void's three tsconfig paths repeated. DB test project with globalSetup wake-up and 10 s timeouts.
 
 ## Acceptance criteria
-- [ ] `/api/health` reports DB ok by running `select 1` as the app role
-- [ ] DB test proves the app role cannot create tables or read outside its grants
-- [ ] dev branch password differs from main's
+- [x] `/api/health` reports DB ok by running `select 1` as the app role
+- [x] DB test proves the app role cannot create tables or read outside its grants
+- [x] dev branch password differs from main's
 - [ ] CI gains the DB job: fresh branch in a separate empty Neon CI project (scoped key), created/reset/deleted by our own script with `::add-mask::`, deletion in a separate job even when tests fail, DB files sharded
-- [ ] Instrumentation: DB errors log `db.query.failed` with the Postgres error code and no params; queries over 500 ms log `db.query.slow` (test with `expectLogged`)
+- [x] Instrumentation: DB errors log `foundation.db.failed` with the Postgres error code and no params; queries of 500 ms or more log `foundation.db.slow` (test with `expectLogged`). Renamed from `db.query.*`: event names are `module.thing.outcome`
 
 ## Verification
-- [ ] pnpm test:db (dev branch)
-- [ ] curl localhost /api/health
+- [x] pnpm test:db (dev branch)
+- [x] curl localhost /api/health
 
 ## Dependencies
 DN-20
