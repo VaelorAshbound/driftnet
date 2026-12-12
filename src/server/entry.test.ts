@@ -1,0 +1,113 @@
+import { readFileSync } from "node:fs"
+import { describe, expect, test } from "vite-plus/test"
+import { handleRequest } from "./entry"
+import { SECURITY_HEADERS } from "./security-headers"
+
+const page = () =>
+  new Response("<!doctype html><title>Driftnet</title>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  })
+
+function run(
+  path: string,
+  routes: Partial<Parameters<typeof handleRequest>[1]> = {}
+) {
+  return handleRequest(new Request(`https://app.runtimedrift.dev${path}`), {
+    api: () => Response.json({ status: "ok" }),
+    start: page,
+    ...routes,
+  })
+}
+
+function expectSecured(response: Response) {
+  const sent = Object.keys(SECURITY_HEADERS).map((name) => [
+    name,
+    response.headers.get(name),
+  ])
+  expect(Object.fromEntries(sent)).toEqual(SECURITY_HEADERS)
+}
+
+describe("handleRequest: every answer the Worker makes carries the header list", () => {
+  test("/api goes to Hono, the rest to Start", async () => {
+    expect(await (await run("/api/health")).json()).toEqual({ status: "ok" })
+    expect(await (await run("/")).text()).toContain("<title>Driftnet</title>")
+    expect(await (await run("/apiary")).text()).toContain("<title>")
+  })
+
+  test.each([["/"], ["/api/health"], ["/no-such-page"]])("%s", async (path) => {
+    const response = await run(path, {
+      start: () => new Response("Not Found", { status: 404 }),
+    })
+    expectSecured(response)
+    expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  test("a crash still answers with the list", async () => {
+    const response = await run("/", {
+      start: () => {
+        throw new Error("boom")
+      },
+    })
+    expect(response.status).toBe(500)
+    expectSecured(response)
+  })
+
+  test("keeps the status, body and the route's own headers", async () => {
+    const response = await run("/old", {
+      start: () =>
+        new Response(null, {
+          status: 307,
+          headers: { location: "/new", "cache-control": "no-store" },
+        }),
+    })
+    expect(response.status).toBe(307)
+    expect(response.headers.get("location")).toBe("/new")
+    expect(response.headers.get("cache-control")).toBe("no-store")
+    expectSecured(response)
+  })
+
+  test("a redirect's immutable headers are not a problem", async () => {
+    const response = await run("/go", {
+      start: () => Response.redirect("https://app.runtimedrift.dev/", 302),
+    })
+    expect(response.status).toBe(302)
+    expectSecured(response)
+  })
+})
+
+describe("SECURITY_HEADERS", () => {
+  test("HSTS for this host only: a year, no subdomains, no preload", () => {
+    expect(SECURITY_HEADERS["Strict-Transport-Security"]).toBe(
+      "max-age=31536000"
+    )
+  })
+
+  test("never indexed", () => {
+    expect(SECURITY_HEADERS["X-Robots-Tag"]).toBe("noindex, nofollow")
+  })
+})
+
+describe("public/_headers: static files get the same list", () => {
+  test("one rule for every path, the list exactly", () => {
+    const lines = readFileSync("public/_headers", "utf8")
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+    expect(lines[0]).toBe("/*")
+    const headers = Object.fromEntries(
+      lines.slice(1).map((line) => {
+        expect(line).toMatch(/^ {2}\S/)
+        const at = line.indexOf(":")
+        return [line.slice(0, at).trim(), line.slice(at + 1).trim()]
+      })
+    )
+    expect(headers).toEqual(SECURITY_HEADERS)
+  })
+})
+
+describe("public/robots.txt", () => {
+  test("disallows every crawler everywhere", () => {
+    expect(readFileSync("public/robots.txt", "utf8")).toBe(
+      "User-agent: *\nDisallow: /\n"
+    )
+  })
+})

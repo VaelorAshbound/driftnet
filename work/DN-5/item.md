@@ -1,11 +1,11 @@
 ---
 id: DN-5
 title: "F2: Database: Neon project in us-east-1, limited role, Hyperdrive, health reads the DB"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T15:50:54Z
+updated: 2026-12-12T19:25:27Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

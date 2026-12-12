@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit"
 import { redactMessage, redactStack } from "#/lib/redact"
 import { log, withLogContext } from "#/modules/foundation"
 import { ClientErrorReport } from "#/modules/foundation/contract"
+import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 
 /**
  * POST /api/client-errors (DN-20): window.onerror, unhandledrejection and
@@ -15,31 +16,11 @@ import { ClientErrorReport } from "#/modules/foundation/contract"
  * host gets whole) by a Cloudflare rate limit binding (void.config.ts).
  */
 
-type Limiter = {
-  limit(options: { key: string }): Promise<{ success: boolean }>
-}
 export type ClientErrorsEnv = { Bindings: { CLIENT_ERRORS_LIMITER: Limiter } }
 
 const MAX_BODY = 16 * 1024
-const RETRY_AFTER_SECONDS = 60
 
-/** The rate limit key: the IPv4 address, or the IPv6 /64 network. */
-export function rateKey(ip: string | undefined): string {
-  if (!ip) return "unknown"
-  if (!ip.includes(":")) return ip
-  const [head = "", tail = ""] = ip.toLowerCase().split("::")
-  const left = head ? head.split(":") : []
-  const right = ip.includes("::") && tail ? tail.split(":") : []
-  const zeros = Array(Math.max(0, 8 - left.length - right.length)).fill("0")
-  const groups = [...left, ...zeros, ...right]
-    .slice(0, 4)
-    .map((g) => g.replace(/^0+(?=.)/, ""))
-  return `${groups.join(":")}::/64`
-}
-
-const fail = (code: string, message: string, data?: unknown) => ({
-  error: data === undefined ? { code, message } : { code, message, data },
-})
+const fail = (code: string, message: string) => ({ error: { code, message } })
 
 export const clientErrors = new Hono<ClientErrorsEnv>().post(
   "/",
@@ -62,13 +43,7 @@ export const clientErrors = new Hono<ClientErrorsEnv>().post(
     const { success } = await c.env.CLIENT_ERRORS_LIMITER.limit({ key })
     if (!success) {
       log.warn("client.error.rate-limited")
-      return c.json(
-        fail("RATE_LIMITED", "Too many error reports.", {
-          retryAfterSeconds: RETRY_AFTER_SECONDS,
-        }),
-        429,
-        { "retry-after": String(RETRY_AFTER_SECONDS) }
-      )
+      return rateLimited("Too many error reports.")
     }
     const parsed = ClientErrorReport.safeParse(
       await c.req.json().catch(() => undefined)

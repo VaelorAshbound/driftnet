@@ -60,3 +60,9 @@ PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip;
 
 ### 2026-12-12T19:16:34Z
 #18 merged as c6f612f, main CI green. Last DN-5 change prepared on chore/dn-5-constraints-neon: Neon branch-cap row moved from 'Switched on in DN-5' into Enforced numbers (CI db job, ci-neon-branch.ts create, recount after). Floor guard flags it as expected; owner commits with FLOOR_CHANGE_APPROVED=DN-5 and labels the PR floor-change-approved/DN-5.
+
+### 2026-12-12T19:25:27Z
+DN-5 done. #19 merged as c4ab179 with the owner's label floor-change-approved/DN-5 (label created this session); main CI green, floor guard 'allowed by owner-approved DN-5'. All 7 acceptance boxes checked with evidence in this log. Merged PRs: #15 6a15e4b, #16 a9f36b4, #17 b9dae81, #18 c6f612f, #19 c4ab179. Follow-up filed: role hardening. Next in plan: DN-6 first deploy.
+
+### 2026-12-12T19:25:27Z
+phase: build -> done

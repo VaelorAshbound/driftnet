@@ -9,3 +9,21 @@ From DN-8 (ci-cd-and-automation skill): the deploy needs a rollback path (void d
 
 ### 2026-12-12T15:04:27Z
 From DN-20 security review, owner approved 2026-12-12: add a Cloudflare WAF rate-limiting rule on /api/client-errors (blocks before the Worker runs: no request cost, no log line).
+
+### 2026-12-12T19:28:24Z
+phase: backlog -> build
+
+### 2026-12-12T19:28:24Z
+Plan approved by owner (go): PR 1a hardened entry (header list in Worker + _headers with agreement test, X-Robots-Tag + robots.txt, Smart Placement, drop-trailing-slash, app.runtimedrift.dev route, Void patch removing /__void/queue and /__void/scheduled with text test, /api/health rate limit); PR 1b strict CSP with per-request nonce (TanStack ssr.nonce) + e2e violation check; PR 2 first deploy after security audit, owner runs login and approves each command, live check script + Observability check; PR 3 axe + Lighthouse rows switched on (owner label). Decisions: HSTS on for app.runtimedrift.dev only, max-age 1 year, no includeSubDomains, no preload; Lighthouse on every PR against the built app behind compression, plus against the live URL after each deploy.
+
+### 2026-12-12T19:35:19Z
+PR 1a done on branch feat/dn-6-hardened-entry (5 commits, not pushed): d2f697f security headers (src/server/security-headers.ts + entry.ts + public/_headers + robots.txt, e2e/security-headers.spec.ts); 03976d5 /api/health rate limit HEALTH_LIMITER 30/min per IP, shared rateLimited() in src/server/rate-limit.ts; 484c763 void.config.ts routes app.runtimedrift.dev custom_domain, placement region aws:us-east-1 (deviation from spec's Smart Placement: Smart needs multi-location traffic, one owner gives one location; Neon is aws-us-east-1), html_handling drop-trailing-slash, test/worker-config.test.ts; e872475 pnpm patch void@1.14.0 drops /__void/queue and /__void/scheduled from generateWrapperSource, test/void-patch.test.ts (original package has both routes, test fails there). Known exception: GET /__void/ready stays (Void deploy polls it) and answers outside our fetch, so without the header list; JSON {ready, versionId}. Verification: pnpm check:task 400 tests, changed-line coverage 100%; pnpm test:e2e 5 passed. Next: PR 1b strict CSP with nonce.
+
+### 2026-12-12T19:45:28Z
+Owner approved (2026-12-12, 'approve region, fix all'): placement region aws:us-east-1 instead of SPEC-foundation's Smart Placement; fix all review findings on PR #20.
+
+### 2026-12-12T19:45:53Z
+Correction: owner changed their mind (2026-12-12, 'actually smart placement yea'): use Smart Placement as the spec says, not the region hint. Still fix all other review findings on PR #20.
+
+### 2026-12-12T19:48:03Z
+Review fixes on PR #20 (4 commits, not pushed): 87887a2 Smart Placement (owner) + html_handling comment; d40d1f3 rateLimited() sets cache-control no-store; 5ebc3c5 e2e/built-worker.spec.ts checks dist/server/wrangler.json (routes, workers_dev, preview_urls, placement smart, ratelimits, assets without binding/run_worker_first; fails on a changed build, checked); 5c525e1 headers set in place (one copy) + security-headers comment caveat. check:task 400 tests, changed lines 100%; test:e2e 7 passed.

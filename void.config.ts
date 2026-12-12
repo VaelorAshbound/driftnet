@@ -14,11 +14,22 @@ export default defineConfig({
     // Without this, Void uses Start's default entry and the file is ignored
     // (gotchas, "Void + TypeScript").
     main: "./src/server.ts",
-    // No second address: the app lives only at app.runtimedrift.dev (added in
-    // DN-6). Declared before any secret exists so Void never has to guess
-    // them (gotchas, "Cloudflare auth").
+    // The app lives only at app.runtimedrift.dev (a Workers custom domain:
+    // Cloudflare makes the DNS record and certificate). No second address.
+    // Declared before any secret exists so Void never has to guess them
+    // (gotchas, "Cloudflare auth").
+    routes: [{ pattern: "app.runtimedrift.dev", custom_domain: true }],
     workers_dev: false,
     preview_urls: false,
+    // Smart Placement (SPEC-foundation §8, owner 2026-12-12): Cloudflare runs
+    // the Worker where requests finish fastest, usually near Neon
+    // (aws-us-east-1), once it has seen enough traffic. Static files are
+    // always served nearest.
+    placement: { mode: "smart" },
+    // /leads, not /leads/, for prerendered pages. None exist yet (every page
+    // is server-rendered), so this only matters once one is added (gotchas,
+    // "TanStack Start prerender under Void").
+    assets: { html_handling: "drop-trailing-slash" },
     // Workers Logs and traces (DN-20). Every request and trace is kept: the
     // volume is one owner's. Invocation logs are off because our own
     // foundation.request.completed line carries the same facts with the
@@ -42,6 +53,13 @@ export default defineConfig({
         name: "CLIENT_ERRORS_LIMITER",
         namespace_id: "7341",
         simple: { limit: 10, period: 60 },
+      },
+      // GET /api/health: 30 a minute per client IP, so nobody can keep
+      // the database awake (DN-6). Uptime checks need one a minute.
+      {
+        name: "HEALTH_LIMITER",
+        namespace_id: "7342",
+        simple: { limit: 30, period: 60 },
       },
     ],
   },

@@ -1,7 +1,7 @@
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
-import { createHealth } from "./health"
+import { createHealth, type HealthEnv } from "./health"
 
 /**
  * Bugs go back up to the Worker entry (handleWithRequestContext), which logs
@@ -11,6 +11,11 @@ import { createHealth } from "./health"
 export const apiErrorHandler: ErrorHandler = (error) => {
   if (error instanceof HTTPException) return error.getResponse()
   throw error
+}
+
+/** Every binding a route under /api reads (void.config.ts). */
+export type ApiEnv = {
+  Bindings: ClientErrorsEnv["Bindings"] & HealthEnv["Bindings"]
 }
 
 export type ApiDeps = {
@@ -24,7 +29,7 @@ export type ApiDeps = {
  * `{ "error": { "code", "message" } }`.
  */
 export function createApi(deps: ApiDeps) {
-  return new Hono<ClientErrorsEnv>()
+  return new Hono<ApiEnv>()
     .basePath("/api")
     .onError(apiErrorHandler)
     .route("/health", createHealth(deps.pingDatabase))
