@@ -1,0 +1,101 @@
+# CI (CONSTRAINTS.md): every check from `pnpm check:full` on every PR and
+# every push to main. The repository is public, so:
+# - only `pull_request` (never `pull_request_target`): fork PRs get no
+#   secrets and a read-only token;
+# - the token is read-only for every job;
+# - every action is pinned to a commit SHA, and the scanner binaries to a
+#   SHA-256, so a moved tag or a replaced release asset can't run here.
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  constraints:
+    name: constraints
+    runs-on: ubuntu-24.04
+    # The owner's limit for a CI run (CONSTRAINTS.md, "Where each check runs").
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The floor guard, coverage and PR-size gates diff against the
+          # merge base, which a shallow clone doesn't have.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+
+      - name: Install scanners (pinned by SHA-256)
+        env:
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          OSV_SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "$GITLEAKS_SHA256  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz -C "$bin" gitleaks
+          curl -fsSLo "$bin/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
+          echo "$OSV_SHA256  $bin/osv-scanner" | sha256sum -c -
+          chmod +x "$bin/osv-scanner"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install Semgrep
+        run: uv tool install semgrep==1.189.0
+
+      - name: Choose the base to compare against
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_BRANCH: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          # A PR is measured against its own base branch (stacked PRs have
+          # non-main bases); a push to main against the commit before it.
+          if [ "$EVENT" = pull_request ]; then
+            echo "CONSTRAINTS_BASE=origin/$BASE_BRANCH" >> "$GITHUB_ENV"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            echo "CONSTRAINTS_BASE=$BEFORE" >> "$GITHUB_ENV"
+          fi
+
+      - name: Owner approval for a CONSTRAINTS.md change
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          # Only the owner can label PRs here (write access). A label
+          # `floor-change-approved/DN-<n>` lets an approved loosening of
+          # CONSTRAINTS.md through the floor guard; code suppressions still
+          # need an exception row.
+          id=$(jq -r '.pull_request.labels[].name' "$GITHUB_EVENT_PATH" |
+            sed -n 's|^floor-change-approved/\(DN-[0-9][0-9]*\)$|\1|p' | head -n 1)
+          if [ -n "$id" ]; then
+            echo "FLOOR_CHANGE_APPROVED=$id" >> "$GITHUB_ENV"
+            echo "::notice::CONSTRAINTS.md change approved by the owner ($id)"
+          fi
+
+      - name: Constraints (pnpm check:full)
+        env:
+          # Read-only (permissions above). zizmor uses it for its online
+          # audits: impostor commits and known-vulnerable actions.
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm check:full
