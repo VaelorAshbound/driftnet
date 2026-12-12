@@ -1,5 +1,9 @@
 import { describe, expect, test, vi } from "vite-plus/test"
-import { createErrorReporter, toReport } from "./error-reporting.ts"
+import {
+  createErrorReporter,
+  errorReporter,
+  toReport,
+} from "./error-reporting.ts"
 
 type Send = (url: string, init: RequestInit) => Promise<Response>
 const ok: Send = () => Promise.resolve(new Response(null, { status: 204 }))
@@ -103,5 +107,23 @@ describe("createErrorReporter", () => {
       Object.assign(new Event("error"), { error: new Error("after") })
     )
     expect(send).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("errorReporter (the page's instance)", () => {
+  test("sends nothing on the server", async () => {
+    const send = vi.spyOn(globalThis, "fetch")
+    await errorReporter.report(toReport("error", new Error("ssr"), "/"))
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test("uses fetch in the browser", async () => {
+    vi.stubGlobal("window", {})
+    const send = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null))
+    await errorReporter.report(toReport("error", new Error("browser"), "/"))
+    expect(send).toHaveBeenCalledWith("/api/client-errors", expect.anything())
+    vi.unstubAllGlobals()
   })
 })
