@@ -1,14 +1,20 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
+  APP_ROLE_CHECK_SQL,
   SETUP,
   checkAdoptable,
+  checkAppRole,
   describeError,
+  hostFor,
   hyperdriveBody,
   mergeEnv,
+  parseArgs,
   parseCfJson,
+  parseJson,
   pgUrl,
   planLines,
   redact,
+  setupStatements,
 } from "./neon-setup.ts"
 
 describe("planLines: what --plan shows before anything is created", () => {
@@ -88,6 +94,12 @@ describe("hyperdriveBody: the Hyperdrive the Worker reaches main through", () =>
 })
 
 describe("parseCfJson: cf prints a result_info line before list JSON", () => {
+  test("a parse error never quotes the output", () => {
+    expect(() => parseCfJson('{"password":"s3cret"')).toThrow(
+      /^cf: output is not valid JSON$/
+    )
+  })
+
   test("reads JSON with and without that line", () => {
     expect(parseCfJson('{"id":"a"}')).toEqual({ id: "a" })
     expect(parseCfJson('result_info: {"page":1}\n[{"id":"b"}]')).toEqual([
@@ -154,5 +166,133 @@ describe("describeError: a failure says what failed, even with no message", () =
     })
     expect(describeError(error)).toBe("Error 42501: permission denied")
     expect(describeError("text")).toBe("text")
+  })
+})
+
+describe("checkAppRole: the finished role really is limited", () => {
+  const limited = {
+    rolsuper: false,
+    rolcreatedb: false,
+    rolcreaterole: false,
+    rolreplication: false,
+    rolbypassrls: false,
+    memberof: [],
+  }
+
+  test("a role with no attributes and no groups passes", () => {
+    expect(checkAppRole(limited)).toBeUndefined()
+  })
+
+  test("the role missing is a failure", () => {
+    expect(checkAppRole(undefined)).toBe("role app does not exist")
+  })
+
+  test.each([
+    "rolsuper",
+    "rolcreatedb",
+    "rolcreaterole",
+    "rolreplication",
+    "rolbypassrls",
+  ] as const)("refuses %s", (flag) => {
+    expect(checkAppRole({ ...limited, [flag]: true })).toBe(
+      `role app has ${flag}`
+    )
+  })
+
+  test("refuses any group, neon_superuser above all", () => {
+    expect(checkAppRole({ ...limited, memberof: ["neon_superuser"] })).toBe(
+      "role app is a member of neon_superuser"
+    )
+  })
+
+  test("reads the attributes and groups of role app", () => {
+    expect(APP_ROLE_CHECK_SQL).toContain("from pg_roles r")
+    expect(APP_ROLE_CHECK_SQL).toContain("pg_auth_members")
+    expect(APP_ROLE_CHECK_SQL).toContain("r.rolname = 'app'")
+  })
+
+  // node-postgres returns a name[] column as the raw string "{}"; text[] is
+  // parsed into an array. Found by running the check against Neon.
+  test("asks for the groups as text[], which node-postgres parses", () => {
+    expect(APP_ROLE_CHECK_SQL).toContain("g.rolname::text")
+  })
+
+  test("groups that didn't arrive as an array fail closed", () => {
+    expect(checkAppRole({ ...limited, memberof: "{}" as never })).toBe(
+      "role app: group list is not an array"
+    )
+  })
+})
+
+describe("setupStatements: the SQL a run sends to main", () => {
+  const throwaway = "Ab3_-xYz0123456789abcdef"
+
+  test("a new project creates the role, grants, then the throwaway", () => {
+    const sql = setupStatements(false, throwaway)
+    expect(sql[0]).toMatch(/^CREATE ROLE "app"/)
+    expect(sql.at(-1)).toBe(`ALTER ROLE "app" PASSWORD '${throwaway}'`)
+  })
+
+  test("an adopted project with the role skips CREATE ROLE only", () => {
+    const sql = setupStatements(true, throwaway)
+    expect(sql.join("\n")).not.toContain("CREATE ROLE")
+    expect(sql).toHaveLength(setupStatements(false, throwaway).length - 1)
+  })
+})
+
+describe("parseArgs: what the command line asks for", () => {
+  test.each([
+    [["--plan"], { mode: "plan" }],
+    [["--apply"], { mode: "apply" }],
+    [["--apply", "--project", "p-1"], { mode: "apply", project: "p-1" }],
+  ])("%j", (argv, expected) => {
+    expect(parseArgs(argv)).toEqual(expected)
+  })
+
+  test.each([
+    [[]],
+    [["--apply", "--project"]],
+    [["--apply", "--x"]],
+    [["--go"]],
+  ])("refuses %j", (argv) => {
+    expect(parseArgs(argv)).toBeUndefined()
+  })
+})
+
+describe("parseJson: a parse error never quotes the output", () => {
+  test("parses JSON", () => {
+    expect(parseJson('{"a":1}', "x")).toEqual({ a: 1 })
+  })
+
+  test("throws a fixed message, without the text", () => {
+    expect(() => parseJson('{"password":"s3cret"', "neon roles")).toThrow(
+      /^neon roles: output is not valid JSON$/
+    )
+  })
+})
+
+describe("hostFor: a branch's host, from a listing with no passwords", () => {
+  const endpoints = {
+    endpoints: [
+      { host: "ep-dev.example", branch_id: "br-d", type: "read_write" },
+      { host: "ep-ro.example", branch_id: "br-m", type: "read_only" },
+      { host: "ep-main.example", branch_id: "br-m", type: "read_write" },
+    ],
+  }
+  const branches = [
+    { id: "br-m", name: "main" },
+    { id: "br-d", name: "dev" },
+  ]
+
+  test("the read-write endpoint of the named branch", () => {
+    expect(hostFor(endpoints, branches, "main")).toBe("ep-main.example")
+    expect(hostFor(endpoints, branches, "dev")).toBe("ep-dev.example")
+  })
+
+  test("no such branch or endpoint is an error", () => {
+    expect(() => hostFor(endpoints, branches, "x")).toThrow("no branch x")
+    expect(() => hostFor({ endpoints: [] }, branches, "main")).toThrow(
+      "no read-write endpoint on main"
+    )
   })
 })

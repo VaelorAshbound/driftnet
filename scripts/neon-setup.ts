@@ -11,10 +11,20 @@
 //
 // Needs the `neon` and `cf` CLIs logged in. Stops before creating anything if
 // a Neon project or a Hyperdrive with these names already exists.
+//
+// Known limits (owner accepted, DN-5 review):
+// - `cf hyperdrive create` takes its body only as an argument, so main's app
+//   password is briefly in this machine's process list and, if auditd logs
+//   arguments, in its root-only audit log.
+// - main's owner password is reset (to connect) and not kept: migrations on
+//   main get a fresh one when they need it.
+// - A failure after the dev branch exists can't be resumed: delete the
+//   project (the failure output gives the command) and run again.
 
 import { execFileSync } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs"
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net"
 import pg from "pg"
 import {
   APP_ROLE,
@@ -94,12 +104,22 @@ export function hyperdriveBody(opts: { host: string; password: string }) {
   }
 }
 
+// JSON.parse's own error quotes part of its input, which here can hold a
+// password, so a failure gets a fixed message instead.
+export function parseJson(output: string, what: string): unknown {
+  try {
+    return JSON.parse(output)
+  } catch {
+    throw new Error(`${what}: output is not valid JSON`)
+  }
+}
+
 export function parseCfJson(output: string): unknown {
   const json = output
     .split("\n")
     .filter((line) => !line.startsWith("result_info:"))
     .join("\n")
-  return JSON.parse(json)
+  return parseJson(json, "cf")
 }
 
 export function redact(text: string, secrets: string[]): string {
@@ -147,6 +167,79 @@ export function checkAdoptable(project: {
   return undefined
 }
 
+export const APP_ROLE_CHECK_SQL = `select r.rolsuper, r.rolcreatedb, r.rolcreaterole, r.rolreplication, r.rolbypassrls,
+  array(select g.rolname::text from pg_auth_members m join pg_roles g on g.oid = m.roleid where m.member = r.oid) as memberof
+  from pg_roles r where r.rolname = '${APP_ROLE}'`
+
+type RoleRow = {
+  rolsuper: boolean
+  rolcreatedb: boolean
+  rolcreaterole: boolean
+  rolreplication: boolean
+  rolbypassrls: boolean
+  memberof: string[]
+}
+
+// The whole design rests on app having no rights beyond its grants, so the
+// finished role is read back from Postgres, not assumed.
+export function checkAppRole(row: RoleRow | undefined): string | undefined {
+  if (!row) return `role ${APP_ROLE} does not exist`
+  const flags = [
+    "rolsuper",
+    "rolcreatedb",
+    "rolcreaterole",
+    "rolreplication",
+    "rolbypassrls",
+  ] as const
+  const flag = flags.find((name) => row[name])
+  if (flag) return `role ${APP_ROLE} has ${flag}`
+  if (!Array.isArray(row.memberof)) {
+    return `role ${APP_ROLE}: group list is not an array`
+  }
+  if (row.memberof.length > 0) {
+    return `role ${APP_ROLE} is a member of ${row.memberof.join(", ")}`
+  }
+  return undefined
+}
+
+export function setupStatements(hasApp: boolean, throwaway: string): string[] {
+  const names = { database: SETUP.database, owner: SETUP.owner }
+  return [
+    ...(hasApp ? appGrantsSql(names) : appRoleSql(names)),
+    throwawayPasswordSql(throwaway),
+  ]
+}
+
+type Endpoints = {
+  endpoints: { host: string; branch_id: string; type: string }[]
+}
+
+export function hostFor(
+  listing: Endpoints,
+  branches: { id: string; name: string }[],
+  branch: string
+): string {
+  const id = branches.find((b) => b.name === branch)?.id
+  if (!id) throw new Error(`no branch ${branch}`)
+  const endpoint = listing.endpoints.find(
+    (e) => e.branch_id === id && e.type === "read_write"
+  )
+  if (!endpoint) throw new Error(`no read-write endpoint on ${branch}`)
+  return endpoint.host
+}
+
+type Args = { mode: "plan" } | { mode: "apply"; project?: string }
+
+export function parseArgs(argv: string[]): Args | undefined {
+  const [mode, flag, project, ...rest] = argv
+  if (rest.length > 0) return undefined
+  if (mode === "--plan" && flag === undefined) return { mode: "plan" }
+  if (mode !== "--apply") return undefined
+  if (flag === undefined) return { mode: "apply" }
+  if (flag === "--project" && project) return { mode: "apply", project }
+  return undefined
+}
+
 // ---- apply: everything below talks to Neon and Cloudflare ----
 
 const secrets: string[] = []
@@ -161,7 +254,7 @@ function run(cmd: string, args: string[]): string {
 
 // A `neon` CLI call with JSON output, parsed.
 const neon = (...args: string[]): unknown =>
-  JSON.parse(run("neon", [...args, "-o", "json"]))
+  parseJson(run("neon", [...args, "-o", "json"]), `neon ${args[0]}`)
 
 const names = (items: unknown) =>
   (items as { name: string }[]).map((item) => item.name)
@@ -184,37 +277,47 @@ function resetPassword(projectId: string, branch: string, role: string) {
 }
 
 function hostOf(projectId: string, branch: string): string {
-  const url = new URL(
-    run("neon", [
-      "connection-string",
-      branch,
-      "--project-id",
-      projectId,
-      "--role-name",
-      SETUP.owner,
-      "--database-name",
-      SETUP.database,
-    ]).trim()
-  )
-  secrets.push(decodeURIComponent(url.password))
-  return url.hostname
+  const listing = parseJson(
+    run("neon", ["api", `/projects/${projectId}/endpoints`]),
+    "neon api endpoints"
+  ) as Endpoints
+  const branches = neon("branches", "list", "--project-id", projectId) as {
+    id: string
+    name: string
+  }[]
+  return hostFor(listing, branches, branch)
 }
 
-async function asOwner(host: string, password: string, statements: string[]) {
+async function asOwner(
+  host: string,
+  password: string,
+  statements: string[]
+): Promise<unknown[]> {
   const client = new pg.Client({
     connectionString: dbUrl(SETUP.owner, password, host),
   })
   await client.connect()
   try {
     await client.query("BEGIN")
-    for (const statement of statements) await client.query(statement)
+    let rows: unknown[] = []
+    for (const statement of statements) {
+      rows = (await client.query(statement)).rows
+    }
     await client.query("COMMIT")
+    return rows
   } catch (error) {
-    await client.query("ROLLBACK")
+    // A ROLLBACK on a dead connection would hide the error that matters.
+    await client.query("ROLLBACK").catch(() => undefined)
     throw error
   } finally {
     await client.end()
   }
+}
+
+async function assertAppLimited(host: string, ownerPassword: string) {
+  const [row] = await asOwner(host, ownerPassword, [APP_ROLE_CHECK_SQL])
+  const problem = checkAppRole(row as RoleRow | undefined)
+  if (problem) throw new Error(problem)
 }
 
 function assertNoHyperdrive() {
@@ -275,8 +378,9 @@ function writeEnv(host: string, passwords: { app: string; owner: string }) {
     DATABASE_URL: dbUrl(APP_ROLE, passwords.app, host),
     DATABASE_URL_OWNER: dbUrl(SETUP.owner, passwords.owner, host),
   })
+  // Owner-only before the passwords go in: `mode` applies to a new file only.
+  if (existsSync(ENV_FILE)) chmodSync(ENV_FILE, 0o600)
   writeFileSync(ENV_FILE, updated, { mode: 0o600 })
-  chmodSync(ENV_FILE, 0o600) // `mode` above applies only to a new file
   console.log(`wrote DATABASE_URL and DATABASE_URL_OWNER to ${ENV_FILE}`)
 }
 
@@ -316,14 +420,11 @@ async function apply(adopt: string | undefined) {
 
   const mainHost = hostOf(projectId, SETUP.main)
   const mainOwner = resetPassword(projectId, SETUP.main, SETUP.owner)
-  const dbNames = { database: SETUP.database, owner: SETUP.owner }
   const throwaway = randomBytes(24).toString("base64url")
   secrets.push(throwaway)
-  await asOwner(mainHost, mainOwner, [
-    ...(project.hasApp ? appGrantsSql(dbNames) : appRoleSql(dbNames)),
-    throwawayPasswordSql(throwaway),
-  ])
+  await asOwner(mainHost, mainOwner, setupStatements(project.hasApp, throwaway))
   const mainApp = resetPassword(projectId, SETUP.main, APP_ROLE)
+  await assertAppLimited(mainHost, mainOwner)
   console.log(
     `created role ${APP_ROLE}, its grants and password on ${SETUP.main}`
   )
@@ -344,8 +445,9 @@ async function apply(adopt: string | undefined) {
   const devOwner = resetPassword(projectId, SETUP.dev, SETUP.owner)
   const devApp = resetPassword(projectId, SETUP.dev, APP_ROLE)
   const devHost = hostOf(projectId, SETUP.dev)
+  await assertAppLimited(devHost, devOwner)
   console.log(
-    `new passwords on ${SETUP.dev} for ${SETUP.owner} and ${APP_ROLE}`
+    `new passwords on ${SETUP.dev} for ${SETUP.owner} and ${APP_ROLE}; ${APP_ROLE} checked limited on both branches`
   )
 
   writeEnv(devHost, { app: devApp, owner: devOwner })
@@ -354,12 +456,15 @@ async function apply(adopt: string | undefined) {
 }
 
 if (process.argv[1]?.endsWith("neon-setup.ts")) {
-  const [mode, flag, projectId] = process.argv.slice(2)
-  const adopt = flag === "--project" ? projectId : undefined
-  if (mode === "--plan") {
+  // Node gives each address 250 ms to connect before trying the next; from
+  // here a TCP connect to us-east-1 takes about 370 ms, so every attempt
+  // timed out (AggregateError ETIMEDOUT) on some runs.
+  setDefaultAutoSelectFamilyAttemptTimeout(2500)
+  const args = parseArgs(process.argv.slice(2))
+  if (args?.mode === "plan") {
     console.log(planLines().join("\n"))
-  } else if (mode === "--apply" && (flag === undefined || adopt)) {
-    apply(adopt).catch((error: unknown) => {
+  } else if (args?.mode === "apply") {
+    apply(args.project).catch((error: unknown) => {
       const stderr = text((error as { stderr?: unknown }).stderr)
       const detail = [describeError(error), stderr]
       console.error(`neon-setup failed: ${redact(detail.join("\n"), secrets)}`)
