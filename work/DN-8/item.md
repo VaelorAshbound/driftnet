@@ -1,11 +1,11 @@
 ---
 id: DN-8
 title: "F5: CI on every PR: constraints, tests, build (GitHub Actions, public repo)"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-12T13:37:57Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

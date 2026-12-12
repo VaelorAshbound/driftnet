@@ -86,6 +86,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 | Metric | Today | Notes |
 |---|---|---|
 | Tests | 62 in 9 files, 0.4 s | `vp test run` |
+| CI run | about 1 min (check:full 16 s) | first run on PR 1; installs and scanner setup take the rest |
 | Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
 | Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
 | Semgrep findings | 0 | |
