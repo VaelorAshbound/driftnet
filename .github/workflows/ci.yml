@@ -85,9 +85,10 @@ jobs:
           # Only the owner can label PRs here (write access). A label
           # `floor-change-approved/DN-<n>` lets an approved loosening of
           # CONSTRAINTS.md through the floor guard; code suppressions still
-          # need an exception row.
-          id=$(jq -r '.pull_request.labels[].name' "$GITHUB_EVENT_PATH" |
-            sed -n 's|^floor-change-approved/\(DN-[0-9][0-9]*\)$|\1|p' | head -n 1)
+          # need an exception row. It counts only in the run that adding it
+          # started (that commit is the one reviewed): any later push needs
+          # the label removed and re-added (scripts/lib/approval.ts).
+          id=$(node scripts/lib/approval.ts "$GITHUB_EVENT_PATH")
           if [ -n "$id" ]; then
             echo "FLOOR_CHANGE_APPROVED=$id" >> "$GITHUB_ENV"
             echo "::notice::CONSTRAINTS.md change approved by the owner ($id)"
