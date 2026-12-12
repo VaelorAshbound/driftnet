@@ -40,7 +40,29 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
     ignorePatterns: ["**/routeTree.gen.ts", ".void/", "dist/"],
-    overrides: [{ files: ["**/*.test.{ts,tsx}"], plugins: ["vitest"] }],
+    overrides: [
+      {
+        files: ["**/*.test.{ts,tsx}"],
+        plugins: ["vitest"],
+        rules: {
+          // expectLogged() (test/support/logs.ts, DN-20) is an assertion:
+          // it throws when the event is missing or a line is unredacted.
+          // An error, not a warning: warnings don't fail `vp check`.
+          "vitest/expect-expect": [
+            "error",
+            {
+              assertFunctionNames: [
+                "expect",
+                "expectTypeOf",
+                "assert",
+                "assertType",
+                "*.expectLogged",
+              ],
+            },
+          ],
+        },
+      },
+    ],
   },
   fmt: {
     endOfLine: "lf",

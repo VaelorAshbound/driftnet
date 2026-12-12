@@ -1,17 +1,22 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
+import { handleWithRequestContext } from "#/modules/foundation"
 import { api } from "./server/api"
 
 /**
  * The Worker's entry (void.config.ts `main`): Hono answers /api/*, TanStack
- * Start everything else. Without `cloudflare.main`, Void uses Start's default
+ * Start everything else, all inside the request context (DN-20). Without `cloudflare.main`, Void uses Start's default
  * entry and this file is ignored (gotchas, "Void + TypeScript").
  */
 export default createServerEntry({
-  async fetch(request, opts) {
-    const { pathname } = new URL(request.url)
-    if (pathname === "/api" || pathname.startsWith("/api/")) {
-      return api.fetch(request)
-    }
-    return handler.fetch(request, opts)
+  fetch(request, opts) {
+    // Every request gets a request id, returned as x-request-id and carried
+    // on every log line written while it runs (DN-20).
+    return handleWithRequestContext(request, (req) => {
+      const { pathname } = new URL(req.url)
+      if (pathname === "/api" || pathname.startsWith("/api/")) {
+        return api.fetch(req)
+      }
+      return handler.fetch(req, opts)
+    })
   },
 })
