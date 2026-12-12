@@ -26,7 +26,11 @@ let debugOn = false
 
 /** Runs fn with context added to every log line written inside it. */
 export function withLogContext<T>(context: LogContext, fn: () => T): T {
-  return storage.run({ ...storage.getStore(), ...context }, fn)
+  const defined = Object.entries(context).filter(([, v]) => v !== undefined)
+  return storage.run(
+    { ...storage.getStore(), ...Object.fromEntries(defined) },
+    fn
+  )
 }
 
 export function currentLogContext(): LogContext {

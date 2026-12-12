@@ -31,6 +31,12 @@ describe("structured logger", () => {
     logs.restore()
   })
 
+  test("undefined context fields are left out", () => {
+    withLogContext({ requestId: "r", cfRay: undefined }, () => {
+      expect(currentLogContext()).toEqual({ requestId: "r" })
+    })
+  })
+
   test("nested context adds fields, the outer one survives", () => {
     withLogContext({ requestId: "r" }, () => {
       withLogContext({ runId: "run" }, () => {

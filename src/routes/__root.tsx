@@ -1,10 +1,11 @@
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import {
   HeadContent,
   Outlet,
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
+import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 
 export const Route = createRootRoute({
   head: () => ({
@@ -23,6 +24,11 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
+  // Uncaught errors and rejections report to /api/client-errors (DN-20).
+  useEffect(
+    () => errorReporter.install(window, () => window.location.pathname),
+    []
+  )
   return (
     <RootDocument>
       <Outlet />
