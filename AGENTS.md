@@ -48,8 +48,9 @@ pnpm check:task         check:fast + tests with coverage + changed-line coverage
 pnpm test:e2e           build, then Playwright against the Worker in workerd
                         (`vp preview`; server console in .e2e/server.log)
 pnpm check:full         everything CI runs (build, size, e2e, security, mutation, PR size)
-pnpm test:db            DB tests against the dev branch as the app role (test/db/,
-                        DATABASE_URL from .env; not part of check:task)
+pnpm test:db            DB tests against the dev branch as the app role (test/db/;
+                        TEST_DATABASE_URL, or DATABASE_URL from .env, never the
+                        shell's DATABASE_URL; not part of check:task)
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.

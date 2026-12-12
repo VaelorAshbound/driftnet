@@ -3,18 +3,29 @@ import { afterAll, describe, expect, test } from "vite-plus/test"
 import { timedQuery } from "#/modules/foundation"
 import { captureLogs } from "#test/support/logs.ts"
 
-// DN-5 acceptance, against the dev branch as the app role: it can read and
-// write what it is granted and nothing more, and timedQuery logs real
-// Postgres failures with their SQLSTATE code.
+// DN-5 acceptance, against the dev branch as the app role (setup.ts checks
+// the role): it can read and write what it is granted and nothing more,
+// and timedQuery logs real Postgres failures with their SQLSTATE code.
+// Each probe runs in a transaction that is rolled back, so a probe that
+// wrongly succeeds leaves nothing behind.
 const pool = new pg.Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: process.env.TEST_DATABASE_URL,
   max: 2,
-  connectionTimeoutMillis: 10_000,
+  // Below the 10 s test timeout, so a slow connect fails as itself.
+  connectionTimeoutMillis: 8_000,
 })
 afterAll(() => pool.end())
 
-const run = (sql: string) =>
-  timedQuery("test.app-role.probe", () => pool.query(sql))
+async function run(sql: string) {
+  const client = await pool.connect()
+  try {
+    await client.query("begin")
+    return await timedQuery("test.app-role.probe", () => client.query(sql))
+  } finally {
+    await client.query("rollback")
+    client.release()
+  }
+}
 
 describe("the app role", () => {
   test("answers select 1, as app", async () => {
