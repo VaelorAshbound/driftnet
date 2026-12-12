@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   SETUP,
   checkAdoptable,
+  describeError,
   hyperdriveBody,
   mergeEnv,
   parseCfJson,
@@ -131,5 +132,27 @@ describe("checkAdoptable: --project continues only in an untouched project", () 
     expect(
       checkAdoptable({ ...fresh, roles: ["driftnet_owner", "someone"] })
     ).toMatch(/roles: driftnet_owner, someone/)
+  })
+})
+
+describe("describeError: a failure says what failed, even with no message", () => {
+  test("an AggregateError lists its inner errors and codes", () => {
+    const inner = Object.assign(
+      new Error("connect ECONNREFUSED 1.2.3.4:5432"),
+      {
+        code: "ECONNREFUSED",
+      }
+    )
+    expect(describeError(new AggregateError([inner], ""))).toBe(
+      "AggregateError: (ECONNREFUSED) connect ECONNREFUSED 1.2.3.4:5432"
+    )
+  })
+
+  test("a plain error keeps its name and code", () => {
+    const error = Object.assign(new Error("permission denied"), {
+      code: "42501",
+    })
+    expect(describeError(error)).toBe("Error 42501: permission denied")
+    expect(describeError("text")).toBe("text")
   })
 })

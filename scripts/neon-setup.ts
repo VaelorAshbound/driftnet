@@ -112,6 +112,23 @@ export function redact(text: string, secrets: string[]): string {
   return out
 }
 
+const text = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" ? String(value) : ""
+
+export function describeError(error: unknown): string {
+  if (!(error instanceof Error)) return String(error)
+  if (error instanceof AggregateError) {
+    const inner = error.errors.map((e: unknown) => {
+      const code = text((e as { code?: unknown }).code)
+      const message = e instanceof Error ? e.message : text(e)
+      return code ? `(${code}) ${message}` : message
+    })
+    return `${error.name}: ${[error.message, ...inner].filter(Boolean).join("; ")}`
+  }
+  const code = text((error as { code?: unknown }).code)
+  return `${error.name}${code ? ` ${code}` : ""}: ${error.message}`
+}
+
 export function checkAdoptable(project: {
   name: string
   branches: string[]
@@ -364,8 +381,9 @@ if (process.argv[1]?.endsWith("neon-setup.ts")) {
     console.log(planLines().join("\n"))
   } else if (mode === "--apply" && (flag === undefined || adopt)) {
     apply(adopt).catch((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error)
-      console.error(`neon-setup failed: ${redact(message, secrets)}`)
+      const stderr = text((error as { stderr?: unknown }).stderr)
+      const detail = [describeError(error), stderr]
+      console.error(`neon-setup failed: ${redact(detail.join("\n"), secrets)}`)
       if (created.length > 0) {
         console.error(`created before the failure:\n  ${created.join("\n  ")}`)
       }
