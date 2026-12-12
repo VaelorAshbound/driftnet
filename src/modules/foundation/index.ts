@@ -11,3 +11,4 @@ export {
   type LogLevel,
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
+export { timedFetch } from "./http/fetch.ts"
