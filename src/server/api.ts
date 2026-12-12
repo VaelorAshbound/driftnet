@@ -1,4 +1,5 @@
-import { Hono } from "hono"
+import { Hono, type ErrorHandler } from "hono"
+import { HTTPException } from "hono/http-exception"
 
 /**
  * Everything under /api (src/server.ts sends it here). Plain Hono routes use
@@ -6,6 +7,18 @@ import { Hono } from "hono"
  * `{ "error": { "code", "message" } }`.
  */
 export const api = new Hono().basePath("/api")
+
+/**
+ * Bugs go back up to the Worker entry (handleWithRequestContext), which logs
+ * them redacted with the request id and answers the shared INTERNAL body.
+ * Hono's own default would answer plain text and log nothing.
+ */
+export const apiErrorHandler: ErrorHandler = (error) => {
+  if (error instanceof HTTPException) return error.getResponse()
+  throw error
+}
+
+api.onError(apiErrorHandler)
 
 api.get("/health", (c) => c.json({ status: "ok" }))
 
