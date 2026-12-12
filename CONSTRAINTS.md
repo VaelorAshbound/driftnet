@@ -90,11 +90,11 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 
 | Metric | Today | Notes |
 |---|---|---|
-| check:fast | 3.5 s | local |
-| check:task | 4.8 s | local |
-| Tests | 62 in 9 files, 0.4 s | `vp test run` |
-| CI run | about 1 min (check:full 16 s) | first run on PR 1; installs and scanner setup take the rest |
-| Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
+| check:fast | 3.6 s | local |
+| check:task | 6.0 s | local |
+| Tests | 221 in 19 files, 0.8 s; 2 e2e, 2.2 s | `vp test run`; `playwright test` |
+| CI run | about 1.5 min (check:full 19 s locally) | PRs #9–#12; installs, Chromium and scanner setup take the rest |
+| Client JS, entry chunk | 347 kB raw, 110.9 kB gzip | one route so far |
 | Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
 | Semgrep findings | 0 | |
 | Mutation score, sample | 100% on `src/server/api.ts` | no money-and-safety code exists yet |
