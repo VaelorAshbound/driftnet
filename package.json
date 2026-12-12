@@ -19,7 +19,8 @@
     "check:full": "pnpm -s check:task && node scripts/pr-size.ts && vp build && size-limit && playwright test && scripts/security.sh && node scripts/mutation.ts",
     "check:boundaries": "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",
     "check:secrets": "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . && gitleaks git --pre-commit --redact --no-banner --log-level warn .",
-    "test:e2e": "vp build && playwright test"
+    "test:e2e": "vp build && playwright test",
+    "test:db": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "catalog:",
