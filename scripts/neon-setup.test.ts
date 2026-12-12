@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
   SETUP,
+  checkAdoptable,
   hyperdriveBody,
   mergeEnv,
   parseCfJson,
@@ -22,10 +23,10 @@ describe("planLines: what --plan shows before anything is created", () => {
     expect(plan).toContain("caching off")
   })
 
-  test("shows the exact SQL, with the password left out", () => {
+  test("shows the exact SQL, which carries no password", () => {
     expect(plan).toContain('CREATE ROLE "app" LOGIN NOSUPERUSER')
-    expect(plan).toContain("PASSWORD '<SCRAM verifier>'")
-    expect(plan).not.toContain("SCRAM-SHA-256$")
+    expect(plan).not.toMatch(/PASSWORD/)
+    expect(plan).toContain("passwords set by Neon's API")
   })
 })
 
@@ -99,5 +100,30 @@ describe("redact: a failure message never carries a secret", () => {
     expect(redact("auth failed for s3cr/t and s3cr%2Ft", ["s3cr/t", ""])).toBe(
       "auth failed for [secret] and [secret]"
     )
+  })
+})
+
+describe("checkAdoptable: --project continues only in an untouched project", () => {
+  const fresh = {
+    name: "driftnet",
+    branches: ["main"],
+    roles: ["driftnet_owner"],
+  }
+
+  test("a fresh project from a failed first run is fine", () => {
+    expect(checkAdoptable(fresh)).toBeUndefined()
+  })
+
+  test("refuses another project", () => {
+    expect(checkAdoptable({ ...fresh, name: "desk" })).toMatch(/named desk/)
+  })
+
+  test("refuses one that already has a dev branch or an app role", () => {
+    expect(checkAdoptable({ ...fresh, branches: ["main", "dev"] })).toMatch(
+      /branches: main, dev/
+    )
+    expect(
+      checkAdoptable({ ...fresh, roles: ["driftnet_owner", "app"] })
+    ).toMatch(/roles: driftnet_owner, app/)
   })
 })

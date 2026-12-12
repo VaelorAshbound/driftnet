@@ -1,20 +1,21 @@
 import { describe, expect, test } from "vite-plus/test"
-import { appRoleSql, ident, setPasswordSql } from "./db-roles.ts"
-import { scramVerifier } from "./scram.ts"
+import { appRoleSql, ident } from "./db-roles.ts"
 
-const verifier = scramVerifier("not-used-in-assertions")
 const sql = appRoleSql({
   database: "driftnet",
   owner: "driftnet_owner",
-  verifier,
 })
 const joined = sql.join("\n")
 
 describe("appRoleSql: the limited role the app connects as", () => {
   test("logs in, with every elevated attribute spelled out as off", () => {
     expect(sql[0]).toBe(
-      `CREATE ROLE "app" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD '${verifier}'`
+      'CREATE ROLE "app" LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
     )
+  })
+
+  test("carries no password: Neon's API sets it, so no SQL text holds one", () => {
+    expect(joined).not.toMatch(/PASSWORD/i)
   })
 
   test("no one but the app (and the owner) connects or makes temp tables", () => {
@@ -36,23 +37,6 @@ describe("appRoleSql: the limited role the app connects as", () => {
       'ALTER DEFAULT PRIVILEGES FOR ROLE "driftnet_owner" IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO "app"'
     )
     expect(joined).not.toMatch(/TRUNCATE|REFERENCES|TRIGGER/)
-  })
-
-  test("refuses a password that isn't a SCRAM verifier", () => {
-    expect(() =>
-      appRoleSql({ database: "d", owner: "o", verifier: "plain-text" })
-    ).toThrow("SCRAM-SHA-256 verifier")
-    expect(() => setPasswordSql("app", "x' OR '1'='1")).toThrow(
-      "SCRAM-SHA-256 verifier"
-    )
-  })
-})
-
-describe("setPasswordSql: a new password for one branch", () => {
-  test("sets the verifier, not the password", () => {
-    expect(setPasswordSql("app", verifier)).toBe(
-      `ALTER ROLE "app" PASSWORD '${verifier}'`
-    )
   })
 })
 
