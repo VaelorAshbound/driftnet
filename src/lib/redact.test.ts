@@ -22,7 +22,11 @@ describe("redactText", () => {
     // the secret scan, and this is a fake.
     [["gh", "p_0123456789abcdefghijABCDEFGHIJ012345"].join(""), "[token]"],
     ["re_123456789_abcdefghijklmnop", "[token]"],
-    ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl", "[token]"],
+    // A fake JWT, assembled so secret scanners don't read it as a real one.
+    [
+      ["eyJhbGciOiJIUzI1NiJ9", "eyJzdWIiOiIxIn0", "c2lnbmF0dXJl"].join("."),
+      "[token]",
+    ],
     ["a8F3kL9mQ2xZ7pR4tW6yB1nC5vD0eG8hJ3", "[token]"],
   ])("replaces the token in %s", (token, expected) => {
     expect(redactText(`key ${token} end`)).toBe(`key ${expected} end`)
