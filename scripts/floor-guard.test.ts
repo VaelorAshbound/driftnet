@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   applyApprovals,
   findFloorViolations,
+  measuredLines,
   readExceptions,
 } from "./floor-guard.ts"
 import { parseDiff } from "./lib/diff.ts"
@@ -161,5 +162,158 @@ describe("floor guard approvals", () => {
     expect(
       applyApprovals([loosened], [], "2026-12-12", "yes").blocking
     ).toEqual([loosened])
+  })
+})
+
+describe("the Measured only section (owner, 2026-12-12)", () => {
+  const doc = (coverage: number, tests: string) =>
+    [
+      "# Constraints",
+      "## Enforced numbers",
+      `| Changed-line coverage | at least ${coverage}% | x | task |`,
+      "## Measured only",
+      `| Tests | ${tests} | vp test run |`,
+      "## Exceptions",
+    ].join("\n")
+  const hunk = (at: number, removed: string[], added: string[]) =>
+    [
+      "diff --git a/CONSTRAINTS.md b/CONSTRAINTS.md",
+      "--- a/CONSTRAINTS.md",
+      "+++ b/CONSTRAINTS.md",
+      `@@ -${at},${removed.length} +${at},${added.length} @@`,
+      ...removed.map((l) => `-${l}`),
+      ...added.map((l) => `+${l}`),
+    ].join("\n")
+  const check = (diff: string, before: string, after: string) =>
+    findFloorViolations(parseDiff(diff), { before, after }).map((f) => f.rule)
+
+  test("measuredLines lists the rows under the heading, up to the next one", () => {
+    expect([...measuredLines(doc(90, "62"))]).toEqual([5])
+  })
+
+  test("updating a measured value is not a threshold change", () => {
+    const diff = hunk(
+      5,
+      ["| Tests | 62 in 9 files | vp test run |"],
+      ["| Tests | 149 in 18 files | vp test run |"]
+    )
+    expect(
+      check(diff, doc(90, "62 in 9 files"), doc(90, "149 in 18 files"))
+    ).toEqual([])
+  })
+
+  test("a rule row is still guarded", () => {
+    const diff = hunk(
+      3,
+      ["| Changed-line coverage | at least 90% | x | task |"],
+      ["| Changed-line coverage | at least 80% | x | task |"]
+    )
+    expect(check(diff, doc(90, "62"), doc(80, "62"))).toEqual([
+      "threshold-loosened",
+    ])
+  })
+
+  test("moving a rule row into Measured only removes the rule", () => {
+    const rule = "| Changed-line coverage | at least 90% | x | task |"
+    const before = doc(90, "62")
+    const after = [
+      "# Constraints",
+      "## Enforced numbers",
+      "## Measured only",
+      rule,
+      "| Tests | 62 | vp test run |",
+      "## Exceptions",
+    ].join("\n")
+    const diff = [
+      "diff --git a/CONSTRAINTS.md b/CONSTRAINTS.md",
+      "--- a/CONSTRAINTS.md",
+      "+++ b/CONSTRAINTS.md",
+      "@@ -3,2 +3,2 @@",
+      `-${rule}`,
+      "-## Measured only",
+      "+## Measured only",
+      `+${rule}`,
+    ].join("\n")
+    expect(check(diff, before, after)).toContain("rule-removed")
+  })
+
+  test("adding or moving the Measured only heading needs the owner", () => {
+    const diff = hunk(2, [], ["## Measured only"])
+    expect(check(diff, "", "")).toContain("heading-changed")
+    expect(
+      applyApprovals(
+        findFloorViolations(parseDiff(diff), { before: "", after: "" }),
+        [],
+        "2026-12-12",
+        "DN-29"
+      ).blocking
+    ).toEqual([])
+  })
+})
+
+describe("tricks that hide a rule change (security review, 2026-12-12)", () => {
+  const file = (lines: string[]) => lines.join("\n")
+  const check = (diff: string, before: string, after: string) =>
+    findFloorViolations(parseDiff(diff), { before, after }).map((f) => f.rule)
+  const hunk = (at: string, lines: string[]) =>
+    [
+      "diff --git a/CONSTRAINTS.md b/CONSTRAINTS.md",
+      "--- a/CONSTRAINTS.md",
+      "+++ b/CONSTRAINTS.md",
+      at,
+      ...lines,
+    ].join("\n")
+
+  test("a binary-looking diff of CONSTRAINTS.md or code is flagged", () => {
+    const binary = (f: string) =>
+      `diff --git a/${f} b/${f}\nBinary files a/${f} and b/${f} differ`
+    expect(rules(binary("CONSTRAINTS.md"))).toEqual(["binary-diff"])
+    expect(rules(binary("src/a.test.ts"))).toEqual(["binary-diff"])
+    expect(rules(binary("public/icon.png"))).toEqual([])
+  })
+
+  test("a .gitattributes change needs the owner", () => {
+    expect(rules(diffOf(".gitattributes", ["CONSTRAINTS.md -diff"]))).toEqual([
+      "attributes-changed",
+    ])
+  })
+
+  test("demoting the heading that ends Measured only is flagged", () => {
+    const diff = hunk("@@ -6,1 +6,1 @@", ["-## Exceptions", "+### Exceptions"])
+    expect(check(diff, "", "")).toEqual(["heading-changed", "heading-changed"])
+    expect(rules(diffOf("CONSTRAINTS.md", ["Exceptions", "==="]))).toContain(
+      "heading-changed"
+    )
+  })
+
+  test("a decoy row with the same name in another section hides nothing", () => {
+    const real = (n: number) => `| PR size | fail at ${n} lines | x | CI |`
+    const before = file(["# C", "## Notes", "x", "## Enforced", real(1000)])
+    const after = file([
+      "# C",
+      "## Notes",
+      real(1000),
+      "## Enforced",
+      real(10000),
+    ])
+    const diff = [
+      hunk("@@ -3,1 +3,1 @@", ["-x", `+${real(1000)}`]),
+      "@@ -5,1 +5,1 @@",
+      `-${real(1000)}`,
+      `+${real(10000)}`,
+    ].join("\n")
+    expect(check(diff, before, after)).toContain("threshold-loosened")
+  })
+
+  test("the same rule twice in one section is flagged", () => {
+    const row = (n: number) => `| PR size | fail at ${n} lines | x | CI |`
+    const before = file(["# C", "## Enforced", row(1000)])
+    const after = file(["# C", "## Enforced", row(1000), row(10000)])
+    const diff = hunk("@@ -3,1 +3,2 @@", [
+      `-${row(1000)}`,
+      `+${row(1000)}`,
+      `+${row(10000)}`,
+    ])
+    expect(check(diff, before, after)).toContain("duplicate-rule")
   })
 })

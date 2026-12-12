@@ -13,7 +13,7 @@
     "test": "vp test run",
     "build": "vp build",
     "preview": "vp preview",
-    "check:fast": "vp check && pnpm -s check:boundaries && pnpm -s check:secrets && node scripts/floor-guard.ts",
+    "check:fast": "vp check --deny-warnings && pnpm -s check:boundaries && pnpm -s check:secrets && node scripts/floor-guard.ts",
     "check:task": "pnpm -s check:fast && vp test run --coverage && node scripts/changed-coverage.ts",
     "check:full": "pnpm -s check:task && node scripts/pr-size.ts && vp build && size-limit && scripts/security.sh && node scripts/mutation.ts",
     "check:boundaries": "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",

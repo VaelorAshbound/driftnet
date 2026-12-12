@@ -38,7 +38,8 @@ payments. A PWA at app.runtimedrift.dev, built on Cloudflare Workers. This repos
 ```
 pnpm install            install (runs `prepare`: Vite+ git hooks + `void prepare`)
 vp dev                  dev server on http://localhost:3500
-vp check                format, lint, type check  (vp check --fix to format)
+vp check                format, lint, type check  (vp check --fix to format;
+                        check:fast adds --deny-warnings: a warning blocks)
 vp test run             unit tests (Vitest 5 via Vite+)
 vp build                production build (Worker + client)
 pnpm check:fast         commit-time constraints (pre-commit hook runs it)

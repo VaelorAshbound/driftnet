@@ -7,7 +7,9 @@ the PR does not go through until it passes.
 **Never weaken this file to make a change pass.** Tightening is always fine. Loosening a
 number, removing a rule or adding an exception needs the owner's approval, recorded in
 `wi log`, in a commit of its own. The floor guard blocks those changes otherwise; only
-the owner sets `FLOOR_CHANGE_APPROVED=DN-<n>` to let an approved one through.
+the owner sets `FLOOR_CHANGE_APPROVED=DN-<n>` to let an approved one through. In CI that
+is the PR label `floor-change-approved/DN-<n>`, and it approves only the commit it was
+added on: after any later push the owner reviews again, then removes and re-adds it.
 
 ## Where each check runs
 
@@ -28,7 +30,7 @@ Actions minutes for many runs a day.
 
 Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 
-- Types, lint and format: `vp check` passes with zero errors and zero warnings
+- Types, lint and format: `vp check --deny-warnings` passes with zero errors and zero warnings
   (Oxlint type-aware, type check, oxc formatter).
 - No silenced checkers: no new `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`,
   `oxlint-disable`, `eslint-disable`, `v8 ignore`, `istanbul ignore`, `nosemgrep`,
