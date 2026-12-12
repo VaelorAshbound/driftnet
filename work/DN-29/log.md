@@ -24,3 +24,6 @@ Owner approved on 2026-12-12 ('Yes move today'): move the 'Today' column out of 
 
 ### 2026-12-12T14:33:58Z
 Owner approved 2026-12-12 (AskUserQuestion during DN-20): (1) floor guard skips the 'Measured only' section of CONSTRAINTS.md, rule rows stay protected; (2) every lint warning fails vp check. Owner said not to push DN-20 yet.
+
+### 2026-12-12T15:05:59Z
+H3 done: commit 5db9a97 on chore/guard-measured-and-lint-warnings. Approval label counts only in the 'labeled' run (scripts/lib/approval.ts, 5 tests); CONSTRAINTS.md line 10 documents re-adding after a push. CODEOWNERS dropped: owner can't approve own PRs and agent uses owner's login. check:full exit 0 (85 tests), actionlint + zizmor clean.
