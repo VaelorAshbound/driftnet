@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url"
 import {
   GuardCannotRun,
   baseRef,
+  git,
   mergeBaseWith,
   parseDiff,
   workingDiff,
@@ -79,7 +80,29 @@ const thresholds = (t: string): Threshold[] => {
   return out
 }
 
-export function findFloorViolations(diff: ParsedDiff): Finding[] {
+const MEASURED_HEADING = /^## Measured only\b/
+
+/**
+ * 1-based line numbers inside CONSTRAINTS.md's "Measured only" section (after
+ * its heading, up to the next `## `). Those rows record values, not rules
+ * (owner, 2026-12-12), so changing them is not a threshold change.
+ */
+export function measuredLines(text: string): Set<number> {
+  const out = new Set<number>()
+  let inside = false
+  text.split("\n").forEach((line, i) => {
+    if (line.startsWith("## ")) inside = MEASURED_HEADING.test(line)
+    else if (inside) out.add(i + 1)
+  })
+  return out
+}
+
+export type ConstraintsTexts = { before: string; after: string }
+
+export function findFloorViolations(
+  diff: ParsedDiff,
+  constraints: ConstraintsTexts = { before: "", after: "" }
+): Finding[] {
   const findings: Finding[] = []
   const flag = (rule: string, file: string, text: string) =>
     findings.push({ rule, file, text: text.trim().slice(0, 120) })
@@ -107,12 +130,28 @@ export function findFloorViolations(diff: ParsedDiff): Finding[] {
     }
   }
 
+  // Moving the Measured only heading changes which rows are guarded.
+  for (const l of [...diff.added, ...diff.removed]) {
+    if (isConstraints(l.file) && MEASURED_HEADING.test(l.text))
+      flag("measured-section-moved", l.file, l.text)
+  }
+
   // A rule in CONSTRAINTS.md weakened or removed. Tightening stays silent.
+  // Rows in Measured only are values, not rules: a row leaving the rules for
+  // that section still counts as a removed rule.
+  const measuredBefore = measuredLines(constraints.before)
+  const measuredAfter = measuredLines(constraints.after)
   const removedRules = diff.removed.filter(
-    (l) => isConstraints(l.file) && ruleKey(l.text) !== null
+    (l) =>
+      isConstraints(l.file) &&
+      ruleKey(l.text) !== null &&
+      !measuredBefore.has(l.line)
   )
   const addedRules = diff.added.filter(
-    (l) => isConstraints(l.file) && ruleKey(l.text) !== null
+    (l) =>
+      isConstraints(l.file) &&
+      ruleKey(l.text) !== null &&
+      !measuredAfter.has(l.line)
   )
   for (const r of removedRules) {
     const a = addedRules.find((x) => ruleKey(x.text) === ruleKey(r.text))
@@ -147,6 +186,7 @@ const CONSTRAINTS_RULES = new Set([
   "threshold-loosened",
   "threshold-removed",
   "threshold-changed",
+  "measured-section-moved",
 ])
 
 export type Exception = {
@@ -199,10 +239,22 @@ export function applyApprovals(
 function main(): number {
   try {
     const base = baseRef(process.argv)
-    const all = findFloorViolations(parseDiff(workingDiff(mergeBaseWith(base))))
+    const mergeBase = mergeBaseWith(base)
     const constraints = existsSync("CONSTRAINTS.md")
       ? readFileSync("CONSTRAINTS.md", "utf8")
       : ""
+    const before = git([
+      "ls-tree",
+      "--name-only",
+      mergeBase,
+      "CONSTRAINTS.md",
+    ]).trim()
+      ? git(["show", `${mergeBase}:CONSTRAINTS.md`])
+      : ""
+    const all = findFloorViolations(parseDiff(workingDiff(mergeBase)), {
+      before,
+      after: constraints,
+    })
     const { blocking: findings, allowed } = applyApprovals(
       all,
       readExceptions(constraints),
