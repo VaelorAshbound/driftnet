@@ -21,11 +21,7 @@ for (const path of ["/", "/no-such-page"]) {
     const html = await res.text()
     const tags = html.match(/<(script|style)\b[^>]*>/g) ?? []
     expect(tags.length).toBeGreaterThan(0)
-    for (const tag of tags) {
-      // Inline code needs the nonce; a src from this origin is allowed too.
-      if (/\ssrc="\/(?!\/)/.test(tag)) continue
-      expect(tag).toContain(`nonce="${nonce}"`)
-    }
+    for (const tag of tags) expect(tag).toContain(`nonce="${nonce}"`)
     expect(html).not.toMatch(/\sstyle="/)
   })
 }
