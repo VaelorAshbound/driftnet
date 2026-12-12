@@ -105,6 +105,18 @@ describe("structured logger", () => {
 })
 
 describe("redaction check on captured logs", () => {
+  test("expectLogged fails when the event or a field differs", () => {
+    const logs = captureLogs()
+    log.info("foundation.test.done", { count: 3 })
+    expect(() =>
+      logs.expectLogged("foundation.test.done", { count: 4 })
+    ).toThrow('no "foundation.test.done" line')
+    expect(() => logs.expectLogged("foundation.test.other")).toThrow(
+      "captured:"
+    )
+    logs.expectLogged("foundation.test.done", { count: expect.any(Number) })
+  })
+
   test.each([
     ["an email", { note: "jane@example.com" }],
     ["a token", { note: "Bearer abcdef123456" }],

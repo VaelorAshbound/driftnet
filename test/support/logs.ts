@@ -34,6 +34,19 @@ export function assertRedacted(lines: readonly LogLine[]): void {
   }
 }
 
+/** True when each named field equals (toEqual, matchers allowed) the line's. */
+function hasFields(line: LogLine, fields: Record<string, unknown>): boolean {
+  const picked = Object.fromEntries(
+    Object.keys(fields).map((key) => [key, line[key]])
+  )
+  try {
+    expect(picked).toEqual(fields)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export type CapturedLogs = {
   readonly lines: LogLine[]
   expectLogged(event: string, fields?: Record<string, unknown>): LogLine
@@ -58,18 +71,7 @@ export function captureLogs(): CapturedLogs {
     lines,
     expectLogged(event, fields = {}) {
       assertRedacted(lines)
-      const line = lines.find(
-        (l) =>
-          l.event === event &&
-          Object.entries(fields).every(([k, v]) => {
-            try {
-              expect(l[k]).toEqual(v)
-              return true
-            } catch {
-              return false
-            }
-          })
-      )
+      const line = lines.find((l) => l.event === event && hasFields(l, fields))
       if (!line) {
         const seen = lines.map((l) => JSON.stringify(l)).join("\n  ")
         throw new Error(

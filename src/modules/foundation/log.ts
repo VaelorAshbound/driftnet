@@ -33,7 +33,7 @@ export function currentLogContext(): LogContext {
   return { ...storage.getStore() }
 }
 
-/** Debug lines are off unless turned on (LOG_DEBUG in env, tests). */
+/** Debug lines are off unless turned on (tests do; no env switch yet). */
 export function setLogDebug(on: boolean): void {
   debugOn = on
 }
@@ -77,13 +77,14 @@ function write(
   console[level](line)
 }
 
+const at =
+  (level: LogLevel) =>
+  (event: EventName, fields: Record<string, unknown> = {}) =>
+    write(level, event, fields)
+
 export const log = {
-  debug: (event: EventName, fields: Record<string, unknown> = {}) =>
-    write("debug", event, fields),
-  info: (event: EventName, fields: Record<string, unknown> = {}) =>
-    write("info", event, fields),
-  warn: (event: EventName, fields: Record<string, unknown> = {}) =>
-    write("warn", event, fields),
-  error: (event: EventName, fields: Record<string, unknown> = {}) =>
-    write("error", event, fields),
+  debug: at("debug"),
+  info: at("info"),
+  warn: at("warn"),
+  error: at("error"),
 }

@@ -13,21 +13,23 @@ export async function timedFetch(
   const { host } = new URL(request.url)
   const base = { service, host, method: request.method }
   const started = performance.now()
+  const elapsedMs = () => Math.round(performance.now() - started)
   try {
     const response = await fetch(request)
-    const fields = {
-      ...base,
-      status: response.status,
-      durationMs: Math.round(performance.now() - started),
-    }
-    if (response.status >= 500) log.warn("foundation.fetch.completed", fields)
-    else log.info("foundation.fetch.completed", fields)
+    log[response.status >= 500 ? "warn" : "info"](
+      "foundation.fetch.completed",
+      {
+        ...base,
+        status: response.status,
+        durationMs: elapsedMs(),
+      }
+    )
     return response
   } catch (error) {
     log.warn("foundation.fetch.failed", {
       ...base,
       error,
-      durationMs: Math.round(performance.now() - started),
+      durationMs: elapsedMs(),
     })
     throw error
   }

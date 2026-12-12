@@ -26,25 +26,22 @@ export async function handleWithRequestContext(
     : "http"
   const cfRay = request.headers.get("cf-ray") ?? undefined
   const started = performance.now()
+  const elapsedMs = () => Math.round(performance.now() - started)
 
   return withLogContext({ requestId, cfRay, entryPoint }, async () => {
     const base = { method: request.method, path: pathname }
     try {
       const response = await next(request)
-      const fields = {
-        ...base,
-        status: response.status,
-        durationMs: Math.round(performance.now() - started),
-      }
-      if (response.status >= 500)
-        log.error("foundation.request.completed", fields)
-      else log.info("foundation.request.completed", fields)
+      log[response.status >= 500 ? "error" : "info"](
+        "foundation.request.completed",
+        { ...base, status: response.status, durationMs: elapsedMs() }
+      )
       return withHeader(response, requestId)
     } catch (error) {
       log.error("foundation.request.failed", {
         ...base,
         error,
-        durationMs: Math.round(performance.now() - started),
+        durationMs: elapsedMs(),
       })
       const body = {
         error: { code: "INTERNAL", message: "Something went wrong." },
