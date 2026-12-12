@@ -157,8 +157,9 @@ touching auth, layout, jobs or spend control.
 ## Contracts
 
 Foundation is the provider for every other module, so its interfaces are fixed here,
-before any code. Designed with `api-and-interface-design`; oRPC v2 semantics checked
-against its docs (Context7, 2026-12-12). Changes after approval are **additive only**
+before any code. Designed with `api-and-interface-design`; oRPC semantics checked
+against its docs (Context7, 2026-12-12). Corrected in DN-4: the stable oRPC is 1.17
+(2.0 is beta), so the status lives on each error definition, not in a handler map. Changes after approval are **additive only**
 (new optional fields, new procedures, new enum members behind a default); a breaking change
 needs a delta spec.
 
@@ -197,9 +198,10 @@ export type JobRunId = Id<"JobRun">;
 - At the oRPC boundary, expected failures become typed oRPC errors declared with
   `.errors({...})` on the contract; the client gets `{ code, message, data? }`.
   `message` is human-readable and never contains personal data, stack traces or SQL.
-- Error codes are `UPPER_SNAKE`, one shared list, mapped to HTTP once in the handler's
-  `errorStatusMap` (oRPC v2: unmapped codes fall back to 400, so every server-side code is
-  mapped to a 5xx explicitly):
+- Error codes are `UPPER_SNAKE`, one shared list, defined once as an error map
+  (`{ CODE: { status, message } }`) that every contract spreads into `.errors(...)`
+  (oRPC 1.17 keeps `status` on the definition; if we move to 2.x, the same table becomes
+  the handler's `errorStatusMap`, where unmapped codes fall back to 400):
 
 | Code | HTTP | Meaning |
 |---|---|---|
