@@ -34,17 +34,20 @@ export function assertRedacted(lines: readonly LogLine[]): void {
   }
 }
 
-/** True when each named field equals (toEqual, matchers allowed) the line's. */
+/**
+ * True when each named field equals the line's (toEqual, matchers allowed).
+ * Compared one key at a time: a missing field reaches the matcher as
+ * undefined, so matchers like expect.not.stringContaining work on it.
+ */
 function hasFields(line: LogLine, fields: Record<string, unknown>): boolean {
-  const picked = Object.fromEntries(
-    Object.keys(fields).map((key) => [key, line[key]])
-  )
-  try {
-    expect(picked).toEqual(fields)
-    return true
-  } catch {
-    return false
-  }
+  return Object.entries(fields).every(([key, expected]) => {
+    try {
+      expect(line[key]).toEqual(expected)
+      return true
+    } catch {
+      return false
+    }
+  })
 }
 
 export type CapturedLogs = {

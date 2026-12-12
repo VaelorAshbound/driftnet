@@ -115,6 +115,9 @@ describe("redaction check on captured logs", () => {
       "captured:"
     )
     logs.expectLogged("foundation.test.done", { count: expect.any(Number) })
+    logs.expectLogged("foundation.test.done", {
+      requestId: expect.not.stringContaining("x"),
+    })
   })
 
   test.each([
