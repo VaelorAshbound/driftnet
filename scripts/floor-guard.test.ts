@@ -239,7 +239,7 @@ describe("the Measured only section (owner, 2026-12-12)", () => {
 
   test("adding or moving the Measured only heading needs the owner", () => {
     const diff = hunk(2, [], ["## Measured only"])
-    expect(check(diff, "", "")).toContain("measured-section-moved")
+    expect(check(diff, "", "")).toContain("heading-changed")
     expect(
       applyApprovals(
         findFloorViolations(parseDiff(diff), { before: "", after: "" }),
@@ -248,5 +248,72 @@ describe("the Measured only section (owner, 2026-12-12)", () => {
         "DN-29"
       ).blocking
     ).toEqual([])
+  })
+})
+
+describe("tricks that hide a rule change (security review, 2026-12-12)", () => {
+  const file = (lines: string[]) => lines.join("\n")
+  const check = (diff: string, before: string, after: string) =>
+    findFloorViolations(parseDiff(diff), { before, after }).map((f) => f.rule)
+  const hunk = (at: string, lines: string[]) =>
+    [
+      "diff --git a/CONSTRAINTS.md b/CONSTRAINTS.md",
+      "--- a/CONSTRAINTS.md",
+      "+++ b/CONSTRAINTS.md",
+      at,
+      ...lines,
+    ].join("\n")
+
+  test("a binary-looking diff of CONSTRAINTS.md or code is flagged", () => {
+    const binary = (f: string) =>
+      `diff --git a/${f} b/${f}\nBinary files a/${f} and b/${f} differ`
+    expect(rules(binary("CONSTRAINTS.md"))).toEqual(["binary-diff"])
+    expect(rules(binary("src/a.test.ts"))).toEqual(["binary-diff"])
+    expect(rules(binary("public/icon.png"))).toEqual([])
+  })
+
+  test("a .gitattributes change needs the owner", () => {
+    expect(rules(diffOf(".gitattributes", ["CONSTRAINTS.md -diff"]))).toEqual([
+      "attributes-changed",
+    ])
+  })
+
+  test("demoting the heading that ends Measured only is flagged", () => {
+    const diff = hunk("@@ -6,1 +6,1 @@", ["-## Exceptions", "+### Exceptions"])
+    expect(check(diff, "", "")).toEqual(["heading-changed", "heading-changed"])
+    expect(rules(diffOf("CONSTRAINTS.md", ["Exceptions", "==="]))).toContain(
+      "heading-changed"
+    )
+  })
+
+  test("a decoy row with the same name in another section hides nothing", () => {
+    const real = (n: number) => `| PR size | fail at ${n} lines | x | CI |`
+    const before = file(["# C", "## Notes", "x", "## Enforced", real(1000)])
+    const after = file([
+      "# C",
+      "## Notes",
+      real(1000),
+      "## Enforced",
+      real(10000),
+    ])
+    const diff = [
+      hunk("@@ -3,1 +3,1 @@", ["-x", `+${real(1000)}`]),
+      "@@ -5,1 +5,1 @@",
+      `-${real(1000)}`,
+      `+${real(10000)}`,
+    ].join("\n")
+    expect(check(diff, before, after)).toContain("threshold-loosened")
+  })
+
+  test("the same rule twice in one section is flagged", () => {
+    const row = (n: number) => `| PR size | fail at ${n} lines | x | CI |`
+    const before = file(["# C", "## Enforced", row(1000)])
+    const after = file(["# C", "## Enforced", row(1000), row(10000)])
+    const diff = hunk("@@ -3,1 +3,2 @@", [
+      `-${row(1000)}`,
+      `+${row(1000)}`,
+      `+${row(10000)}`,
+    ])
+    expect(check(diff, before, after)).toContain("duplicate-rule")
   })
 })

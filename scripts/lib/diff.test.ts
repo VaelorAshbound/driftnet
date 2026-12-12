@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import { baseRef, fileAt, parseDiff } from "./diff.ts"
+import { execFileSync } from "node:child_process"
+import { mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { baseRef, fileAt, parseDiff, workingDiff } from "./diff.ts"
 
 describe("base ref", () => {
   test("--base wins over the environment", () => {
@@ -63,5 +67,38 @@ describe("fileAt", () => {
     } finally {
       process.chdir(here)
     }
+  })
+})
+
+describe("workingDiff can't be hidden by .gitattributes", () => {
+  test("a -diff attribute still shows the changed lines", () => {
+    const repo = mkdtempSync(join(tmpdir(), "guard-"))
+    const run = (...args: string[]) =>
+      execFileSync("git", ["-C", repo, ...args], { encoding: "utf8" })
+    run("init", "-q")
+    run("config", "user.email", "t@t")
+    run("config", "user.name", "t")
+    writeFileSync(join(repo, ".gitattributes"), "CONSTRAINTS.md -diff\n")
+    writeFileSync(join(repo, "CONSTRAINTS.md"), "| PR size | at most 1000 |\n")
+    run("add", ".")
+    run("commit", "-qm", "base")
+    writeFileSync(join(repo, "CONSTRAINTS.md"), "| PR size | at most 99999 |\n")
+    const here = process.cwd()
+    process.chdir(repo)
+    try {
+      const parsed = parseDiff(workingDiff("HEAD"))
+      expect(parsed.added.map((l) => l.text)).toEqual([
+        "| PR size | at most 99999 |",
+      ])
+      expect(parsed.binary).toEqual([])
+    } finally {
+      process.chdir(here)
+    }
+  })
+
+  test("parseDiff lists files git calls binary", () => {
+    const diff =
+      "diff --git a/x.ts b/x.ts\nBinary files a/x.ts and b/x.ts differ"
+    expect(parseDiff(diff).binary).toEqual(["x.ts"])
   })
 })

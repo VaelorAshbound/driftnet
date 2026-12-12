@@ -12,6 +12,7 @@ import {
   mergeBaseWith,
   parseDiff,
   workingDiff,
+  type DiffLine,
   type ParsedDiff,
 } from "./lib/diff.ts"
 
@@ -81,6 +82,20 @@ const thresholds = (t: string): Threshold[] => {
 }
 
 const MEASURED_HEADING = /^## Measured only\b/
+// ATX (`#` to `######`) and setext (`===` / `---` underline) headings.
+const HEADING = /^ {0,3}(#{1,6}(\s|$)|=+\s*$|-+\s*$)/
+const isAttributes = (f: string) => /(^|\/)\.gitattributes$/.test(f)
+
+/** The `## ` section each line sits in, indexed by 1-based line number. */
+function sectionsOf(text: string): string[] {
+  const out = [""]
+  let current = ""
+  for (const line of text.split("\n")) {
+    if (line.startsWith("## ")) current = line.trim()
+    out.push(current)
+  }
+  return out
+}
 
 /**
  * 1-based line numbers inside CONSTRAINTS.md's "Measured only" section (after
@@ -130,10 +145,15 @@ export function findFloorViolations(
     }
   }
 
-  // Moving the Measured only heading changes which rows are guarded.
+  // Changes that can hide other changes: lines git didn't show, attributes
+  // that change how git shows them, and headings that move rows between
+  // sections (Measured only rows aren't rules).
+  for (const f of diff.binary)
+    if (isCode(f) || isConstraints(f)) flag("binary-diff", f, "shown as binary")
   for (const l of [...diff.added, ...diff.removed]) {
-    if (isConstraints(l.file) && MEASURED_HEADING.test(l.text))
-      flag("measured-section-moved", l.file, l.text)
+    if (isAttributes(l.file)) flag("attributes-changed", l.file, l.text)
+    if (isConstraints(l.file) && HEADING.test(l.text))
+      flag("heading-changed", l.file, l.text)
   }
 
   // A rule in CONSTRAINTS.md weakened or removed. Tightening stays silent.
@@ -153,8 +173,21 @@ export function findFloorViolations(
       ruleKey(l.text) !== null &&
       !measuredAfter.has(l.line)
   )
+  // A rule is matched within its own section, so a same-named decoy row
+  // elsewhere can't stand in for it.
+  const sectionsBefore = sectionsOf(constraints.before)
+  const sectionsAfter = sectionsOf(constraints.after)
+  const keyOf = (l: DiffLine, sections: string[]) =>
+    `${sections[l.line] ?? ""}|${ruleKey(l.text) ?? ""}`
+  const addedKeys = addedRules.map((a) => keyOf(a, sectionsAfter))
+  for (const [i, key] of addedKeys.entries()) {
+    const a = addedRules[i]
+    if (a && addedKeys.indexOf(key) !== i && !isException(a.text))
+      flag("duplicate-rule", a.file, a.text)
+  }
   for (const r of removedRules) {
-    const a = addedRules.find((x) => ruleKey(x.text) === ruleKey(r.text))
+    const key = keyOf(r, sectionsBefore)
+    const a = addedRules[addedKeys.indexOf(key)]
     if (!a) {
       if (!isException(r.text)) flag("rule-removed", r.file, r.text)
       continue
@@ -186,7 +219,8 @@ const CONSTRAINTS_RULES = new Set([
   "threshold-loosened",
   "threshold-removed",
   "threshold-changed",
-  "measured-section-moved",
+  "heading-changed",
+  "attributes-changed",
 ])
 
 export type Exception = {

@@ -72,16 +72,26 @@ export function mergeBaseWith(base: string): string {
  * plus every untracked, not-ignored file as an addition: `git diff` alone
  * misses new files and uncommitted work.
  */
+/**
+ * Every change as text lines: a PR controls .gitattributes, so `-diff`,
+ * diff drivers, textconv and rename detection must not hide what changed.
+ */
+const DIFF_FLAGS = [
+  "--unified=0",
+  "--no-color",
+  "--text",
+  "--no-ext-diff",
+  "--no-textconv",
+  "--no-renames",
+]
+
 export function workingDiff(mergeBase: string): string {
-  const tracked = git(["diff", "--unified=0", "--no-color", mergeBase, "--"])
+  const tracked = git(["diff", ...DIFF_FLAGS, mergeBase, "--"])
   const untracked = git(["ls-files", "--others", "--exclude-standard", "-z"])
     .split("\0")
     .filter(Boolean)
     .map((file) =>
-      git(
-        ["diff", "--no-index", "--unified=0", "--no-color", "/dev/null", file],
-        true
-      )
+      git(["diff", "--no-index", ...DIFF_FLAGS, "/dev/null", file], true)
     )
   return [tracked, ...untracked].join("\n")
 }
@@ -91,6 +101,8 @@ export type ParsedDiff = {
   added: DiffLine[]
   removed: DiffLine[]
   deleted: string[]
+  /** Files git showed as "Binary files … differ" instead of their lines. */
+  binary: string[]
 }
 
 /**
@@ -101,6 +113,7 @@ export function parseDiff(diff: string): ParsedDiff {
   const added: DiffLine[] = []
   const removed: DiffLine[] = []
   const deleted: string[] = []
+  const binary: string[] = []
   const pathOf = (s: string) => s.replace(/^[ab]\//, "").replace(/\t.*$/, "")
   let file = ""
   let oldFile = ""
@@ -120,7 +133,11 @@ export function parseDiff(diff: string): ParsedDiff {
       continue
     }
     if (inHeader) {
-      if (line.startsWith("--- ")) oldFile = pathOf(line.slice(4))
+      const bin = /^Binary files (\S+) and (\S+) differ$/.exec(line)
+      if (bin) {
+        const next = pathOf(bin[2] ?? "")
+        binary.push(next === "/dev/null" ? pathOf(bin[1] ?? "") : next)
+      } else if (line.startsWith("--- ")) oldFile = pathOf(line.slice(4))
       else if (line.startsWith("+++ ")) {
         const next = pathOf(line.slice(4))
         file = next === "/dev/null" ? oldFile : next
@@ -136,5 +153,5 @@ export function parseDiff(diff: string): ParsedDiff {
       oldLine += 1
     }
   }
-  return { added, removed, deleted }
+  return { added, removed, deleted, binary }
 }
