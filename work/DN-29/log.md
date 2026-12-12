@@ -48,3 +48,9 @@ Dependabot fix on PR #13 (owner: 'fix dependabot'): 8fb1fb6 ignore @types/node m
 
 ### 2026-12-12T15:32:39Z
 Review of PR #13 (2026-12-12): no critical/required. Optional: allow squash-only merges on main (rebase merge unverified for merge_commit_sha lookup; owner setting); test approval.ts CLI with scripts/ in coverage. Nits: CONSTRAINTS.md:58 'Today 110.4 kB' stale in a rule row (needs approval to remove); PR body updated.
+
+### 2026-12-12T15:39:32Z
+Merged PR #13 as 7910315 on 2026-12-12; main CI green (approval step ran on push). Owner set squash-only merges (verified via API). Open Dependabot alerts: 5, all medium, dev-only, transitive: qs x2 (Stryker; fix 6.16.1, minor: a pnpm override could close them), minimatch x2 (Stryker; fix 11.x, major), esbuild (drizzle-kit via Void; fix 0.25, major). Same set CONSTRAINTS.md Measured only lists.
+
+### 2026-12-12T15:41:43Z
+qs fix on fix/qs-override (not pushed): typed-rest-client>qs override to 6.16.3; osv 7 -> 3 findings; Stryker sample runs (api.ts 93.33%, was 100%: a survivor in api.ts, unrelated to qs, worth a look); check:full exit 0.

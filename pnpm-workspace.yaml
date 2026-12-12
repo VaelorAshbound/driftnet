@@ -39,6 +39,10 @@ allowBuilds:
 
 overrides:
   vite@*: "catalog:"
+  # Stryker's typed-rest-client pins qs 6.15.1 (two medium DoS advisories in
+  # qs.stringify, Dependabot alerts 2 and 5). 6.16.3 fixes both; drop this
+  # when typed-rest-client moves past it.
+  "typed-rest-client>qs": "6.16.3"
 
 # vite is the vite-plus core under its own version, so every vite peer range
 # would warn. This silences them all: review the lockfile diff instead.
