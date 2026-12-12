@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read # merged PR's labels on a push to main (owner approval)
 
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
@@ -84,7 +85,11 @@ jobs:
           fi
 
       - name: Owner approval for a CONSTRAINTS.md change
-        if: github.event_name == 'pull_request'
+        env:
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # Only the owner can label PRs here (write access). A label
@@ -92,8 +97,16 @@ jobs:
           # CONSTRAINTS.md through the floor guard; code suppressions still
           # need an exception row. It counts only in the run that adding it
           # started (that commit is the one reviewed): any later push needs
-          # the label removed and re-added (scripts/lib/approval.ts).
-          id=$(node scripts/lib/approval.ts "$GITHUB_EVENT_PATH")
+          # the label removed and re-added. The push to main that merging
+          # makes carries the merged PR's approval (scripts/lib/approval.ts).
+          if [ "$EVENT" = pull_request ]; then
+            id=$(node scripts/lib/approval.ts "$GITHUB_EVENT_PATH")
+          elif [ "$EVENT" = push ]; then
+            gh api "repos/$REPO/commits/$SHA/pulls" > "$RUNNER_TEMP/pulls.json"
+            id=$(node scripts/lib/approval.ts --merged "$RUNNER_TEMP/pulls.json" "$SHA")
+          else
+            id=""
+          fi
           if [ -n "$id" ]; then
             echo "FLOOR_CHANGE_APPROVED=$id" >> "$GITHUB_ENV"
             echo "::notice::CONSTRAINTS.md change approved by the owner ($id)"

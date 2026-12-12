@@ -57,7 +57,7 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 | Mutation score, money-and-safety code | at least 70% | A weak test on the spend cap, idempotency, sending or money loses money or mails the wrong person; strict, but those files are small | `node scripts/mutation.ts` (Stryker on changed files under `CRITICAL` in `stryker.config.mjs`) | CI, when those files change |
 | JS per route, gzip | at most 160 kB | Today 110.4 kB (React and Router); leaves room for Lighthouse Performance 95 on a phone | `vp build && size-limit` (`.size-limit.mjs`, routes from the build manifest) | CI |
 | Dependency vulnerabilities | at most 0 rated high or critical (CVSS 7.0+); unscored ones block | High and critical are the exploitable ones; lower ratings in build tools are mostly noise | `scripts/security.sh` (osv-scanner on `pnpm-lock.yaml`, `scripts/quality-gate.ts osv`) | CI |
-| Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers. Workflows: zizmor, medium and above block (a public repo's CI is an attack surface) | `scripts/security.sh` (Semgrep with `scripts/quality-gate.ts semgrep`; zizmor) | CI |
+| Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers. Workflows and the Dependabot config (all of `.github/`): zizmor, medium and above block (a public repo's CI is an attack surface) | `scripts/security.sh` (Semgrep with `scripts/quality-gate.ts semgrep`; zizmor) | CI |
 | PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
 
 Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
@@ -90,11 +90,11 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 
 | Metric | Today | Notes |
 |---|---|---|
-| check:fast | 3.5 s | local |
-| check:task | 4.8 s | local |
-| Tests | 62 in 9 files, 0.4 s | `vp test run` |
-| CI run | about 1 min (check:full 16 s) | first run on PR 1; installs and scanner setup take the rest |
-| Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
+| check:fast | 3.6 s | local |
+| check:task | 6.0 s | local |
+| Tests | 221 in 19 files, 0.8 s; 2 e2e, 2.2 s | `vp test run`; `playwright test` |
+| CI run | about 1.5 min (check:full 19 s locally) | PRs #9–#12; installs, Chromium and scanner setup take the rest |
+| Client JS, entry chunk | 347 kB raw, 110.9 kB gzip | one route so far |
 | Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
 | Semgrep findings | 0 | |
 | Mutation score, sample | 100% on `src/server/api.ts` | no money-and-safety code exists yet |

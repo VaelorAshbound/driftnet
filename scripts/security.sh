@@ -29,12 +29,12 @@ else
   exit 2
 fi
 
-echo "== workflows: zizmor (GitHub Actions security, medium and above block)"
+echo "== workflows and Dependabot: zizmor (GitHub Actions security, medium and above block)"
 # Online audits (impostor commits, known-vulnerable actions) need a token;
 # CI passes its read-only GITHUB_TOKEN as GH_TOKEN.
 mode=(--offline)
 [ -n "${GH_TOKEN:-}" ] && mode=()
-uvx zizmor@1.33.1 "${mode[@]}" --min-severity medium --no-progress .github/workflows
+uvx zizmor@1.33.1 "${mode[@]}" --min-severity medium --no-progress .github
 case $? in
   0) ;;
   1[0-4]) status=1 ;;
