@@ -45,12 +45,14 @@ vp build                production build (Worker + client)
 pnpm check:fast         commit-time constraints (pre-commit hook runs it)
 pnpm check:task         check:fast + tests with coverage + changed-line coverage:
                         run before handing any task back
-pnpm check:full         everything CI runs (build, size, security, mutation, PR size)
+pnpm test:e2e           build, then Playwright against the Worker in workerd
+                        (`vp preview`; server console in .e2e/server.log)
+pnpm check:full         everything CI runs (build, size, e2e, security, mutation, PR size)
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.
 
-Added by later tasks (see the plan): `pnpm test:db` (DN-5), `pnpm test:e2e` (DN-14),
+Added by later tasks (see the plan): `pnpm test:db` (DN-5),
 `void deploy --platform cloudflare` (DN-6, owner approval each time).
 
 ## Stack

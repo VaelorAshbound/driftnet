@@ -16,5 +16,23 @@ export default defineConfig({
     // them (gotchas, "Cloudflare auth").
     workers_dev: false,
     preview_urls: false,
+    // Workers Logs and traces (DN-20). Every request and trace is kept: the
+    // volume is one owner's. Invocation logs are off because our own
+    // foundation.request.completed line carries the same facts with the
+    // request id (and Observability stores the full URL either way, so no
+    // token ever goes in a URL we control: gotchas).
+    observability: {
+      enabled: true,
+      logs: { enabled: true, head_sampling_rate: 1, invocation_logs: false },
+      traces: { enabled: true, head_sampling_rate: 1 },
+    },
+    // POST /api/client-errors: 10 reports a minute per client IP.
+    ratelimits: [
+      {
+        name: "CLIENT_ERRORS_LIMITER",
+        namespace_id: "7341",
+        simple: { limit: 10, period: 60 },
+      },
+    ],
   },
 })

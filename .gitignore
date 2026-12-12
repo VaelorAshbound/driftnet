@@ -22,3 +22,8 @@ private/
 work/*/artifacts/
 .stryker-tmp
 reports/mutation
+
+# Playwright (DN-20)
+.e2e/
+test-results/
+playwright-report/

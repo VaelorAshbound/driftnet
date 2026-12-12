@@ -12,3 +12,11 @@ export {
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
 export { timedFetch } from "./http/fetch.ts"
+export {
+  MODULE_IDS,
+  PERSONAL_DATA,
+  checkInventory,
+  type Inventory,
+  type ModuleId,
+  type PersonalTable,
+} from "./personal-data.ts"

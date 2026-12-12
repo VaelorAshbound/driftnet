@@ -1,3 +1,4 @@
+import { env } from "cloudflare:workers"
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
 import { handleWithRequestContext } from "#/modules/foundation"
 import { api } from "./server/api"
@@ -14,7 +15,7 @@ export default createServerEntry({
     return handleWithRequestContext(request, (req) => {
       const { pathname } = new URL(req.url)
       if (pathname === "/api" || pathname.startsWith("/api/")) {
-        return api.fetch(req)
+        return api.fetch(req, env)
       }
       return handler.fetch(req, opts)
     })
