@@ -12,7 +12,8 @@ updates:
     versioning-strategy: increase
     cooldown:
       # Same idea as pnpm's minimumReleaseAge: let a release settle first.
-      default-days: 3
+      # 7 days is zizmor's floor (dependabot-cooldown).
+      default-days: 7
       semver-major-days: 14
     groups:
       minor-and-patch:
