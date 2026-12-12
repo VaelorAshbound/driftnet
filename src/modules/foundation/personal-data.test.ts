@@ -27,6 +27,7 @@ const inventory: Inventory = {
   ],
   notPersonal: [
     { table: "leads", column: "company_name", why: "a business name" },
+    { table: "leads", column: "website", why: "a business site" },
   ],
 }
 
@@ -59,12 +60,38 @@ describe("personal-data inventory check", () => {
     "notes",
     "first_name",
     "street_address",
+    "emails",
+    "firstName",
+    "ipAddress",
+    "website",
+    "city",
+    "lat",
+    "longitude",
+    "avatar_url",
+    "photos",
+    "iban",
+    "vat_number",
   ])("%s counts as personal-looking", (column) => {
     const problems = checkInventory([{ table: "t", columns: [column] }], {
       personal: [],
       notPersonal: [],
     })
     expect(problems).toHaveLength(1)
+  })
+
+  test.each([
+    "id",
+    "created_at",
+    "status",
+    "tip_amount",
+    "shipped_at",
+    "zipped",
+  ])("%s does not count as personal-looking", (column) => {
+    const problems = checkInventory([{ table: "t", columns: [column] }], {
+      personal: [],
+      notPersonal: [],
+    })
+    expect(problems).toEqual([])
   })
 
   test("a column listed twice is reported once", () => {

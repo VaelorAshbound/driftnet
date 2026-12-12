@@ -68,10 +68,26 @@ const PERSONAL_LOOKING = new RegExp(
       "notes?",
       "snippet",
       "signature",
+      "website",
+      "city",
+      "lat",
+      "lng",
+      "latitude",
+      "longitude",
+      "geo",
+      "location",
+      "photo",
+      "avatar",
+      "iban",
+      "vat",
     ].join("|") +
-    ")(_|$)",
+    ")s?(_|$)",
   "i"
 )
+
+/** `ipAddress` and `ip_address` alike: camelCase becomes snake_case. */
+const looksPersonal = (column: string) =>
+  PERSONAL_LOOKING.test(column.replace(/([a-z0-9])([A-Z])/g, "$1_$2"))
 
 const keysOf = (table: string, columns: readonly string[]) =>
   columns.map((column) => `${table}.${column}`)
@@ -86,12 +102,7 @@ export function checkInventory(
   ])
   const existing = new Set(tables.flatMap((t) => keysOf(t.table, t.columns)))
   const personalLooking = new Set(
-    tables.flatMap((t) =>
-      keysOf(
-        t.table,
-        t.columns.filter((column) => PERSONAL_LOOKING.test(column))
-      )
-    )
+    tables.flatMap((t) => keysOf(t.table, t.columns.filter(looksPersonal)))
   )
   const missing = [...personalLooking]
     .filter((key) => !classified.has(key))
