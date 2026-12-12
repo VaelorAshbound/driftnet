@@ -45,3 +45,6 @@ Owner 2026-12-12 'go' on PR3 plan: CI Neon key scoped to driftnet-ci only (a lea
 
 ### 2026-12-12T18:29:10Z
 PR 3 setup run: Neon project driftnet-ci (frosty-dawn-69657229) with app role on main; GitHub environment neon-ci with NEON_API_KEY (key driftnet-ci-github, limited to that project) and NEON_PROJECT_IDS. CONSTRAINTS.md branch-cap move goes in its own PR (floor guard needs the owner label).
+
+### 2026-12-12T18:43:31Z
+PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip; runCreate with ordering tests; URL as step output for the test step only; recount after create; branch id check; delete retries 423/5xx; API key output check; AGENTS.md test:db line. check:task 355 tests, zizmor auditor 0. CONSTRAINTS.md row still goes in its own PR.
