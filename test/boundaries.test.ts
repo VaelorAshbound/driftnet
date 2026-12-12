@@ -4,6 +4,7 @@
 import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { describe, expect, test } from "vite-plus/test"
+import { MODULE_IDS } from "#/modules/foundation/personal-data.ts"
 
 type ModuleMap = {
   readModuleMap: (text: string) => Map<string, string[]>
@@ -47,4 +48,8 @@ describe("module boundaries from CAPABILITY-MAP.md", () => {
       ])
     )
   })
+})
+
+test("MODULE_IDS (personal-data inventory) matches CAPABILITY-MAP.md", () => {
+  expect([...MODULE_IDS].sort()).toEqual([...map.keys()].sort())
 })

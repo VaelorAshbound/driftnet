@@ -1,0 +1,100 @@
+// Every table that holds personal data, in one place (SPEC-foundation §7), so
+// export and delete can find all of it. A column whose name looks personal
+// must be listed here, or in notPersonal with a reason; the inventory test
+// fails otherwise, and also when an entry names a column that doesn't exist.
+
+/** The 14 module ids of CAPABILITY-MAP.md (a test keeps them in step). */
+export const MODULE_IDS = [
+  "foundation",
+  "leads",
+  "sources-jobs",
+  "sources-places",
+  "audit",
+  "contacts",
+  "scoring",
+  "showcase",
+  "proof-pages",
+  "outreach",
+  "inbox",
+  "pipeline",
+  "public-audit",
+  "radar",
+] as const
+export type ModuleId = (typeof MODULE_IDS)[number]
+
+export type PersonalTable = {
+  table: string
+  module: ModuleId
+  columns: readonly string[]
+  purpose: string
+  /** What a delete request does to the row. */
+  erase: "delete" | "anonymize"
+}
+
+export type Inventory = {
+  personal: readonly PersonalTable[]
+  notPersonal: readonly { table: string; column: string; why: string }[]
+}
+
+export type TableShape = { table: string; columns: readonly string[] }
+
+/** Tables are added by the task that creates them (DN-5 onward). */
+export const PERSONAL_DATA: Inventory = { personal: [], notPersonal: [] }
+
+const PERSONAL_LOOKING = new RegExp(
+  "(^|_)(" +
+    [
+      "e?mail",
+      "phone",
+      "mobile",
+      "name",
+      "address",
+      "street",
+      "postal",
+      "zip",
+      "ip",
+      "user_agent",
+      "linkedin",
+      "twitter",
+      "bluesky",
+      "handle",
+      "contact",
+      "birth",
+      "dob",
+      "body",
+      "message",
+      "payload",
+      "raw",
+      "notes?",
+      "snippet",
+      "signature",
+    ].join("|") +
+    ")(_|$)",
+  "i"
+)
+
+export function checkInventory(
+  tables: readonly TableShape[],
+  inventory: Inventory
+): string[] {
+  const classified = new Set([
+    ...inventory.personal.flatMap((t) =>
+      t.columns.map((c) => `${t.table}.${c}`)
+    ),
+    ...inventory.notPersonal.map((n) => `${n.table}.${n.column}`),
+  ])
+  const existing = new Set(
+    tables.flatMap((t) => t.columns.map((c) => `${t.table}.${c}`))
+  )
+  const missing = [...existing]
+    .filter((key) => PERSONAL_LOOKING.test(key.split(".")[1] ?? ""))
+    .filter((key) => !classified.has(key))
+    .map(
+      (key) =>
+        `${key} looks personal: list it in PERSONAL_DATA (or notPersonal with a reason)`
+    )
+  const stale = [...classified]
+    .filter((key) => !existing.has(key))
+    .map((key) => `${key} is listed but no such column exists`)
+  return [...missing, ...stale]
+}
