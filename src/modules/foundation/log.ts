@@ -1,0 +1,89 @@
+// The one structured logger (SPEC-foundation §7, DN-20). Each line is a plain
+// object written to the console; Workers Observability indexes its fields.
+// Event names are `module.thing.outcome`; the module is the first part.
+// Context (requestId, runId, entryPoint, cfRay) comes from the request or job
+// run through AsyncLocalStorage, so callers never pass it by hand.
+import { AsyncLocalStorage } from "node:async_hooks"
+import { redactError, redactText } from "#/lib/redact.ts"
+
+export type EventName = `${string}.${string}.${string}`
+export type LogLevel = "debug" | "info" | "warn" | "error"
+export type EntryPoint = "http" | "server-fn" | "cron" | "queue" | "client"
+
+export type LogContext = {
+  requestId?: string
+  cfRay?: string
+  runId?: string
+  entryPoint?: EntryPoint
+}
+
+const EVENT = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/
+const MAX_DEPTH = 3
+const MAX_ITEMS = 20
+
+const storage = new AsyncLocalStorage<LogContext>()
+let debugOn = false
+
+/** Runs fn with context added to every log line written inside it. */
+export function withLogContext<T>(context: LogContext, fn: () => T): T {
+  return storage.run({ ...storage.getStore(), ...context }, fn)
+}
+
+export function currentLogContext(): LogContext {
+  return { ...storage.getStore() }
+}
+
+/** Debug lines are off unless turned on (LOG_DEBUG in env, tests). */
+export function setLogDebug(on: boolean): void {
+  debugOn = on
+}
+
+function clean(value: unknown, depth: number): unknown {
+  if (typeof value === "string") return redactText(value)
+  if (value instanceof Error) return redactError(value)
+  if (value === null || typeof value !== "object") return value
+  if (value instanceof Date) return value.toISOString()
+  if (depth >= MAX_DEPTH) return "[nested]"
+  if (Array.isArray(value)) {
+    return value.slice(0, MAX_ITEMS).map((v) => clean(v, depth + 1))
+  }
+  return Object.fromEntries(
+    Object.entries(value)
+      .slice(0, MAX_ITEMS)
+      .map(([k, v]) => [k, clean(v, depth + 1)])
+  )
+}
+
+function write(
+  level: LogLevel,
+  event: EventName,
+  fields: Record<string, unknown>
+): void {
+  if (level === "debug" && !debugOn) return
+  if (!EVENT.test(event)) {
+    write("warn", "foundation.log.invalid-event", {
+      given: event.slice(0, 80),
+    })
+    return
+  }
+  const line = {
+    ...(clean(fields, 0) as Record<string, unknown>),
+    ...storage.getStore(),
+    level,
+    event,
+    module: event.slice(0, event.indexOf(".")),
+  }
+  // Looked up at call time, so a test spy on console sees every line.
+  console[level](line)
+}
+
+export const log = {
+  debug: (event: EventName, fields: Record<string, unknown> = {}) =>
+    write("debug", event, fields),
+  info: (event: EventName, fields: Record<string, unknown> = {}) =>
+    write("info", event, fields),
+  warn: (event: EventName, fields: Record<string, unknown> = {}) =>
+    write("warn", event, fields),
+  error: (event: EventName, fields: Record<string, unknown> = {}) =>
+    write("error", event, fields),
+}
