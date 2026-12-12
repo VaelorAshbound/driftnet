@@ -51,3 +51,6 @@ PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip;
 
 ### 2026-12-12T18:51:22Z
 #17 merged as b9dae81; main CI green (constraints, db, db-cleanup); driftnet-ci back to main only. neon-setup --ci split into feat/dn-5-ci-setup (213 lines) after #17 hit 1006 lines. Remaining for DN-5: that PR, then the CONSTRAINTS.md branch-cap row (owner label).
+
+### 2026-12-12T19:02:43Z
+#18 review (0 Critical, 0 Required) optional findings fixed: repo named and checked first, environment created only if missing, rerun rotates and revokes older CI keys, new key revoked if gh secret set fails. Checked read-only against live gh/neon output. Nit not done: checkAdoptable's default name stays, since making it required would rewrite main's test assertions.
