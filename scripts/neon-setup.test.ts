@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   APP_ROLE_CHECK_SQL,
   SETUP,
+  apiKeyOf,
   checkAdoptable,
   checkAppRole,
   ciPlanLines,
@@ -55,6 +56,21 @@ describe("ciPlanLines: what --plan --ci shows", () => {
     expect(plan).toContain("never printed")
     expect(plan).toContain("NEON_PROJECT_IDS")
   })
+})
+
+describe("apiKeyOf: the key from neon api-keys create", () => {
+  test("takes the key", () => {
+    expect(apiKeyOf({ id: 1, key: "napi_x" })).toBe("napi_x")
+  })
+
+  test.each([[{}], [{ key: "" }], [{ key: 1 }], [null], ["napi_x"]])(
+    "refuses %j without quoting it",
+    (value) => {
+      expect(() => apiKeyOf(value)).toThrow(
+        /^neon api-keys create returned no key$/
+      )
+    }
+  )
 })
 
 describe("pgUrl: connection strings the app and migrations use", () => {

@@ -95,6 +95,15 @@ export function ciPlanLines(): string[] {
   ]
 }
 
+// The output is checked, never quoted: it holds the key.
+export function apiKeyOf(created: unknown): string {
+  const key = (created as { key?: unknown } | null)?.key
+  if (typeof key !== "string" || key === "") {
+    throw new Error("neon api-keys create returned no key")
+  }
+  return key
+}
+
 export function pgUrl(opts: {
   user: string
   password: string
@@ -540,14 +549,9 @@ async function applyCi(adopt: string | undefined) {
   ])
   created.push(`GitHub environment ${CI.environment}`)
   console.log(`GitHub environment ${CI.environment} ready`)
-  const { key } = neon(
-    "api-keys",
-    "create",
-    "--name",
-    CI.keyName,
-    "--project-id",
-    projectId
-  ) as { key: string }
+  const key = apiKeyOf(
+    neon("api-keys", "create", "--name", CI.keyName, "--project-id", projectId)
+  )
   secrets.push(key)
   created.push(`Neon API key ${CI.keyName} (limited to ${projectId})`)
   execFileSync(
