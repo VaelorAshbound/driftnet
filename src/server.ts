@@ -5,7 +5,7 @@ import { handleWithRequestContext, timedQuery } from "#/modules/foundation"
 import { createApi } from "./server/api"
 
 // The app's real dependencies are wired here, the one file tests don't load:
-// under Vitest, void/db resolves to its type declarations only.
+// under Vitest, Void's plugin isn't loaded, so void/db has no working db.
 const api = createApi({
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))

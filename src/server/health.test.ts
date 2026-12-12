@@ -13,17 +13,22 @@ afterEach(() => {
 })
 
 describe("GET /api/health", () => {
-  test("answers 200 when the database answers", async () => {
+  test("answers 200 when the database answers, and clears its timer", async () => {
+    vi.useFakeTimers()
     const res = await get(ok)
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ status: "ok" })
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   test("answers 503 and logs foundation.health.degraded when the ping fails", async () => {
     const logs = captureLogs()
+    vi.useFakeTimers()
     const res = await get(down)
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ status: "down" })
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(vi.getTimerCount()).toBe(0)
     logs.expectLogged("foundation.health.degraded", {
       level: "warn",
       reason: "error",
@@ -38,6 +43,16 @@ describe("GET /api/health", () => {
     const res = await pending
     expect(res.status).toBe(503)
     logs.expectLogged("foundation.health.degraded", { reason: "timeout" })
+  })
+
+  test("a ping that throws before it is a promise still answers 503", async () => {
+    const logs = captureLogs()
+    const throwsNow = (): Promise<void> => {
+      throw new Error("no connection string")
+    }
+    const res = await get(throwsNow)
+    expect(res.status).toBe(503)
+    logs.expectLogged("foundation.health.degraded", { reason: "error" })
   })
 
   test("is never cached", async () => {

@@ -14,10 +14,13 @@ async function ping(run: () => Promise<void>): Promise<Outcome> {
   const timeout = new Promise<Outcome>((resolve) => {
     timer = setTimeout(() => resolve("timeout"), HEALTH_DB_TIMEOUT_MS)
   })
-  const answer = run().then(
-    (): Outcome => "ok",
-    (): Outcome => "error"
-  )
+  // Through a promise, so a ping that throws at once is a 503 too.
+  const answer = Promise.resolve()
+    .then(run)
+    .then(
+      (): Outcome => "ok",
+      (): Outcome => "error"
+    )
   const outcome = await Promise.race([answer, timeout])
   clearTimeout(timer)
   return outcome
