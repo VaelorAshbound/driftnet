@@ -102,6 +102,54 @@ describe("structured logger", () => {
     expect(line.list).toHaveLength(20)
   })
 
+  test("fields named like secrets are masked, at any depth", () => {
+    const logs = captureLogs()
+    log.info("foundation.test.done", {
+      password: "hunter2",
+      authorization: "x",
+      resendApiKey: "x",
+      nested: { webhook_secret: "x", csrfToken: "x" },
+      maxTokens: 5,
+    })
+    logs.expectLogged("foundation.test.done", {
+      password: "[secret]",
+      authorization: "[secret]",
+      resendApiKey: "[secret]",
+      nested: { webhook_secret: "[secret]", csrfToken: "[secret]" },
+      maxTokens: 5,
+    })
+  })
+
+  test("object keys are redacted too", () => {
+    const logs = captureLogs()
+    log.info("foundation.test.done", { byEmail: { "jane@example.com": 1 } })
+    logs.expectLogged("foundation.test.done", { byEmail: { "[email]": 1 } })
+  })
+
+  test("a value that throws when read is logged as unreadable", () => {
+    const logs = captureLogs()
+    const getter = Object.defineProperty({}, "x", {
+      enumerable: true,
+      get: () => {
+        throw new Error("no")
+      },
+    })
+    const proxy = new Proxy(
+      {},
+      {
+        ownKeys: () => {
+          throw new Error("no")
+        },
+      }
+    )
+    log.info("foundation.test.done", { getter, proxy, ok: 1 })
+    logs.expectLogged("foundation.test.done", {
+      getter: { x: "[unreadable]" },
+      proxy: "[unreadable]",
+      ok: 1,
+    })
+  })
+
   test("a malformed event name is reported, not written", () => {
     const logs = captureLogs()
     log.info("NotAnEvent" as "a.b.c")

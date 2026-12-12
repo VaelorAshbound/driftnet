@@ -42,20 +42,62 @@ export function setLogDebug(on: boolean): void {
   debugOn = on
 }
 
+// Field names whose values are never logged, whatever they hold. Matched on
+// the end of the name, so `resendApiKey` and `csrf_token` count and
+// `maxTokens` doesn't.
+const SECRET_NAMES = [
+  "password",
+  "passwd",
+  "secret",
+  "token",
+  "authorization",
+  "cookie",
+  "apikey",
+  "credential",
+  "credentials",
+  "sessionid",
+]
+const isSecretName = (key: string) => {
+  const flat = key.replace(/[-_]/g, "").toLowerCase()
+  return SECRET_NAMES.some((name) => flat.endsWith(name))
+}
+
+const UNREADABLE = "[unreadable]"
+
+/** Reads one field; a throwing getter must not take the log line with it. */
+function read(value: object, key: string): unknown {
+  try {
+    return (value as Record<string, unknown>)[key]
+  } catch {
+    return UNREADABLE
+  }
+}
+
+function cleanObject(value: object, depth: number): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const key of Object.keys(value).slice(0, MAX_ITEMS)) {
+    out[redactText(key, 100)] = isSecretName(key)
+      ? "[secret]"
+      : clean(read(value, key), depth + 1)
+  }
+  return out
+}
+
 function clean(value: unknown, depth: number): unknown {
   if (typeof value === "string") return redactText(value)
   if (value instanceof Error) return redactError(value)
   if (value === null || typeof value !== "object") return value
   if (value instanceof Date) return value.toISOString()
   if (depth >= MAX_DEPTH) return "[nested]"
-  if (Array.isArray(value)) {
-    return value.slice(0, MAX_ITEMS).map((v) => clean(v, depth + 1))
+  try {
+    if (Array.isArray(value)) {
+      return value.slice(0, MAX_ITEMS).map((v) => clean(v, depth + 1))
+    }
+    return cleanObject(value, depth)
+  } catch {
+    // A Proxy or exotic object that refuses to list its keys.
+    return UNREADABLE
   }
-  return Object.fromEntries(
-    Object.entries(value)
-      .slice(0, MAX_ITEMS)
-      .map(([k, v]) => [k, clean(v, depth + 1)])
-  )
 }
 
 function write(
@@ -71,7 +113,7 @@ function write(
     return
   }
   const line = {
-    ...(clean(fields, 0) as Record<string, unknown>),
+    ...cleanObject(fields, 0),
     ...storage.getStore(),
     level,
     event,
