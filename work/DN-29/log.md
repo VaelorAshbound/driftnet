@@ -18,3 +18,6 @@ Owner approved CONSTRAINTS.md on 2026-12-12 (checkpoint). Acceptance met: CLAUDE
 
 ### 2026-12-12T13:37:38Z
 phase: build -> done
+
+### 2026-12-12T14:15:19Z
+Owner approved on 2026-12-12 ('Yes move today'): move the 'Today' column out of the stage table into 'Measured only', because a measured value in a rule row trips the floor guard. Committed with FLOOR_CHANGE_APPROVED=DN-29; the PR carries label floor-change-approved/DN-29.
