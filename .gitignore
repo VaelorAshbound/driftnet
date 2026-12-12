@@ -1,9 +1,22 @@
 node_modules/
+dist/
+.output/
+.tanstack/
+.wrangler/
+.void/
+.void-wrangler.jsonc
+.cloudflare/
 .env
 .env.*
-.void/
-.cloudflare/
-dist/
+.dev.vars*
+*.tsbuildinfo
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+.playwright/
+*.log
+# Local only, never in the public repo: intent, denylist, private notes.
 private/
 .real-keys
 work/*/artifacts/

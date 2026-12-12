@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Scan every commit about to be pushed, messages included.
-z=0000000000000000000000000000000000000000
-while read -r _ local_sha _ remote_sha; do
-  [[ "$local_sha" == "$z" ]] && continue
-  if [[ "$remote_sha" == "$z" ]]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
-  "$(git rev-parse --show-toplevel)/scripts/privacy-scan.sh" range "$range" || exit 1
-done

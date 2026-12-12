@@ -1,0 +1,72 @@
+import { tanstackStart } from "@tanstack/react-start/plugin/vite"
+import react from "@vitejs/plugin-react"
+import { defineConfig } from "vite-plus"
+import { voidPlugin } from "void"
+
+// Vitest loads this file too. The app plugins stay out of tests: TanStack
+// Start stops Vitest at startup ("Could not resolve entry for router entry"),
+// and Void does not belong there (gotchas, "TanStack Start prerender").
+const app = !process.env.VITEST
+
+export default defineConfig({
+  // 3300 and 3400 are taken by the other apps on this machine.
+  server: { port: 3500, strictPort: true },
+  preview: { port: 3501, strictPort: true },
+  resolve: { tsconfigPaths: true },
+  build: {
+    rolldownOptions: { output: { sourcemapExcludeSources: true } },
+  },
+  plugins: app
+    ? [
+        // Void must come before the framework plugin (Void's TanStack Start
+        // guide, node_modules/void/docs/integrations/frameworks).
+        voidPlugin(),
+        tanstackStart(),
+        // After Start. The Rust port of React Compiler (oxc-transform-react),
+        // not Babel. `all_errors` turns a component the compiler would skip
+        // silently into a hard error, in dev, tests and the build.
+        react({
+          compiler: { logDiagnostics: true, panicThreshold: "all_errors" },
+        }),
+      ]
+    : [],
+  lint: {
+    plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "typescript/no-explicit-any": "error",
+      "typescript/no-non-null-assertion": "error",
+    },
+    options: { typeAware: true, typeCheck: true },
+    ignorePatterns: ["**/routeTree.gen.ts", ".void/", "dist/"],
+    overrides: [{ files: ["**/*.test.{ts,tsx}"], plugins: ["vitest"] }],
+  },
+  fmt: {
+    endOfLine: "lf",
+    semi: false,
+    singleQuote: false,
+    tabWidth: 2,
+    trailingComma: "es5",
+    printWidth: 80,
+    // The formatter rewrites Markdown (`*` globs become `_`) and Void's lock
+    // file: keep planning files, wi items and generated files as written
+    // (gotchas, Vite+ and Void deploys).
+    ignorePatterns: [
+      "pnpm-lock.yaml",
+      "**/routeTree.gen.ts",
+      "work/**",
+      "docs/**",
+      "tasks/**",
+      "private/**",
+      "*.md",
+      "void.lock.json",
+      ".void/",
+      "dist/",
+    ],
+  },
+  test: {
+    include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
+    exclude: ["**/node_modules/**"],
+  },
+})

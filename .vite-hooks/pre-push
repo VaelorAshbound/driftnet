@@ -1,0 +1,7 @@
+# Scan every commit about to be pushed, messages included (public repo).
+z=0000000000000000000000000000000000000000
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$z" ] && continue
+  if [ "$remote_sha" = "$z" ]; then range="$local_sha"; else range="$remote_sha..$local_sha"; fi
+  scripts/privacy-scan.sh range "$range" || exit 1
+done
