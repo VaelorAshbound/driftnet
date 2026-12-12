@@ -1,13 +1,7 @@
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
-
-/**
- * Everything under /api (src/server.ts sends it here). Plain Hono routes use
- * the shared error body from SPEC-foundation.md C0:
- * `{ "error": { "code", "message" } }`.
- */
-export const api = new Hono<ClientErrorsEnv>().basePath("/api")
+import { createHealth } from "./health"
 
 /**
  * Bugs go back up to the Worker entry (handleWithRequestContext), which logs
@@ -19,11 +13,26 @@ export const apiErrorHandler: ErrorHandler = (error) => {
   throw error
 }
 
-api.onError(apiErrorHandler)
+export type ApiDeps = {
+  /** Runs `select 1` as the app role (src/server.ts; tests pass a fake). */
+  pingDatabase: () => Promise<void>
+}
 
-api.get("/health", (c) => c.json({ status: "ok" }))
-api.route("/client-errors", clientErrors)
-
-api.notFound((c) =>
-  c.json({ error: { code: "NOT_FOUND", message: "No such API route." } }, 404)
-)
+/**
+ * Everything under /api (src/server.ts sends it here). Plain Hono routes use
+ * the shared error body from SPEC-foundation.md C0:
+ * `{ "error": { "code", "message" } }`.
+ */
+export function createApi(deps: ApiDeps) {
+  return new Hono<ClientErrorsEnv>()
+    .basePath("/api")
+    .onError(apiErrorHandler)
+    .route("/health", createHealth(deps.pingDatabase))
+    .route("/client-errors", clientErrors)
+    .notFound((c) =>
+      c.json(
+        { error: { code: "NOT_FOUND", message: "No such API route." } },
+        404
+      )
+    )
+}
