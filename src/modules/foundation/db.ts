@@ -26,26 +26,26 @@ export class DbQueryError extends Error {
   }
 }
 
-/** The first plain code on the error or its causes (Drizzle wraps pg's). */
-function errorCode(error: unknown): string | undefined {
-  let current = error
-  for (let depth = 0; depth < 4 && current instanceof Error; depth += 1) {
-    const code = (current as { code?: unknown }).code
+/** The error and its causes, outermost first (Drizzle wraps pg's). */
+function causeChain(error: unknown): Error[] {
+  const chain: Error[] = []
+  for (let e = error; e instanceof Error && chain.length < 4; e = e.cause)
+    chain.push(e)
+  return chain
+}
+
+/** The first plain code in the chain. */
+function errorCode(chain: Error[]): string | undefined {
+  for (const e of chain) {
+    const code = (e as { code?: unknown }).code
     if (typeof code === "string" && CODE.test(code)) return code
-    current = current.cause
   }
   return undefined
 }
 
-/** The class name of the innermost error (pg's, under Drizzle's wrapper). */
-function errorName(error: unknown): string {
-  let current = error
-  for (let depth = 0; depth < 3 && current instanceof Error; depth += 1) {
-    if (!(current.cause instanceof Error)) break
-    current = current.cause
-  }
-  // The class, not `.name`: pg sets `.name` to the message type, "error".
-  const name = current instanceof Error ? current.constructor.name : "NonError"
+/** The class of the innermost error: pg's `.name` is just "error". */
+function errorName(chain: Error[]): string {
+  const name = chain.at(-1)?.constructor.name ?? "NonError"
   return /^[A-Za-z][A-Za-z0-9_]{0,59}$/.test(name) ? name : "Error"
 }
 
@@ -61,20 +61,22 @@ export async function timedQuery<T>(
     throw new TypeError("query name must be a plain label, like leads.list")
   }
   const started = performance.now()
+  const elapsedMs = () => Math.round(performance.now() - started)
   let result: T
   try {
     result = await run()
   } catch (error) {
-    const code = errorCode(error)
+    const chain = causeChain(error)
+    const code = errorCode(chain)
     log.warn("foundation.db.failed", {
       query,
       code: code ?? "unknown",
-      errorName: errorName(error),
-      durationMs: Math.round(performance.now() - started),
+      errorName: errorName(chain),
+      durationMs: elapsedMs(),
     })
     throw new DbQueryError(query, code, error)
   }
-  const durationMs = Math.round(performance.now() - started)
+  const durationMs = elapsedMs()
   if (durationMs >= SLOW_QUERY_MS) {
     log.warn("foundation.db.slow", { query, durationMs })
   }
