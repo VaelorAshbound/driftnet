@@ -73,21 +73,25 @@ const PERSONAL_LOOKING = new RegExp(
   "i"
 )
 
+const keysOf = (table: string, columns: readonly string[]) =>
+  columns.map((column) => `${table}.${column}`)
+
 export function checkInventory(
   tables: readonly TableShape[],
   inventory: Inventory
 ): string[] {
   const classified = new Set([
-    ...inventory.personal.flatMap((t) =>
-      t.columns.map((c) => `${t.table}.${c}`)
-    ),
+    ...inventory.personal.flatMap((t) => keysOf(t.table, t.columns)),
     ...inventory.notPersonal.map((n) => `${n.table}.${n.column}`),
   ])
-  const existing = new Set(
-    tables.flatMap((t) => t.columns.map((c) => `${t.table}.${c}`))
-  )
-  const missing = [...existing]
-    .filter((key) => PERSONAL_LOOKING.test(key.split(".")[1] ?? ""))
+  const existing = new Set(tables.flatMap((t) => keysOf(t.table, t.columns)))
+  const missing = tables
+    .flatMap((t) =>
+      keysOf(
+        t.table,
+        t.columns.filter((column) => PERSONAL_LOOKING.test(column))
+      )
+    )
     .filter((key) => !classified.has(key))
     .map(
       (key) =>

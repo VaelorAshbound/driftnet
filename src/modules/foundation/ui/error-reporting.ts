@@ -13,6 +13,12 @@ const MAX_REPORTS = 5
 
 const cut = (text: string, max: number) => text.slice(0, max)
 
+function messageOf(kind: Kind, error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`
+  const what = kind === "unhandledrejection" ? "rejection" : "value"
+  return `Non-Error ${what}: ${String(error)}`
+}
+
 export function toReport(
   kind: Kind,
   error: unknown,
@@ -20,12 +26,9 @@ export function toReport(
   where: { source?: string; line?: number; column?: number } = {}
 ): ClientErrorReport {
   const isError = error instanceof Error
-  const message = isError
-    ? `${error.name}: ${error.message}`
-    : `Non-Error ${kind === "unhandledrejection" ? "rejection" : "value"}: ${String(error)}`
   return {
     kind,
-    message: cut(message, 4000),
+    message: cut(messageOf(kind, error), 4000),
     route: cut(route, 500),
     ...(where.source ? { source: cut(where.source, 1000) } : {}),
     ...(where.line !== undefined ? { line: where.line } : {}),
