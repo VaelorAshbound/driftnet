@@ -121,11 +121,15 @@ jobs:
 
   # DN-5: pnpm test:db against a fresh Neon branch of the separate
   # driftnet-ci project. NEON_API_KEY is scoped to that project only: it
-  # cannot read or change production. Fork PRs get no secrets, so the job
-  # is skipped there instead of failing.
+  # cannot read or change production. Fork PRs and Dependabot runs get no
+  # environment secrets, so the job is skipped there instead of failing;
+  # a dependency bump is DB-tested on the push to main after its merge.
   db:
     name: db
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      (github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -148,8 +152,9 @@ jobs:
             - args: ['--frozen-lockfile']
 
       # Checks the 5-branch cap first (CONSTRAINTS.md, "Neon branches"),
-      # writes the branch id as soon as it exists, then sets a masked
-      # TEST_DATABASE_URL (app role) for the next step.
+      # writes the branch id as soon as it exists, then the masked app-role
+      # URL as the step output database-url: only the test step gets it, not
+      # every later step (as GITHUB_ENV would) or the post-job steps.
       - name: Neon branch for this run
         id: branch
         env:
@@ -158,6 +163,8 @@ jobs:
         run: node scripts/ci-neon-branch.ts create
 
       - name: DB tests (pnpm test:db)
+        env:
+          TEST_DATABASE_URL: ${{ steps.branch.outputs.database-url }}
         run: pnpm test:db
 
   # Its own job, so the branch goes even when the tests fail or the run is
