@@ -1,0 +1,33 @@
+---
+id: DN-5
+title: "F2: Database: Neon project in us-east-1, limited role, Hyperdrive, health reads the DB"
+phase: backlog
+priority: medium
+parent: DN-3
+created: 2026-12-12T12:45:58Z
+updated: 2026-12-12T12:45:58Z
+---
+
+Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
+
+## Description
+Create the Neon project (aws-us-east-1) with main and dev branches, an app role created with SQL (not the API) and its own password per branch, migration owner kept separate. Create the Hyperdrive with Neon's CA (cf hyperdrive create) and bind it in void.config.ts. Wire void/db with the db/schema barrel, Void's three tsconfig paths repeated. DB test project with globalSetup wake-up and 10 s timeouts.
+
+## Acceptance criteria
+- [ ] `/api/health` reports DB ok by running `select 1` as the app role
+- [ ] DB test proves the app role cannot create tables or read outside its grants
+- [ ] dev branch password differs from main's
+
+## Verification
+- [ ] pnpm test:db (dev branch)
+- [ ] curl localhost /api/health
+
+## Dependencies
+DN-4
+
+## Files likely touched
+- `void.config.ts`
+- `db/schema/index.ts`
+- `src/modules/foundation/db.ts`
+- `test/db/setup.ts`
+- `.env (not committed)`
