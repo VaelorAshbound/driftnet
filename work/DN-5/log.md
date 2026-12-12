@@ -54,3 +54,6 @@ PR 3 review (0 Critical, 2 Required) fixed in 7e68afc, 0e01fd8: Dependabot skip;
 
 ### 2026-12-12T19:02:43Z
 #18 review (0 Critical, 0 Required) optional findings fixed: repo named and checked first, environment created only if missing, rerun rotates and revokes older CI keys, new key revoked if gh secret set fails. Checked read-only against live gh/neon output. Nit not done: checkAdoptable's default name stays, since making it required would rewrite main's test assertions.
+
+### 2026-12-12T19:11:20Z
+#18 focused review of key revocation (0 Critical, 1 Required) fixed: failure output never suggests revoking the key in use or deleting a continued-in project; revoke only if the new key is listed; rerun advice when gh secret set fails; org_id check; paginated environments. Live read-only checks pass. check:task 379 tests.
