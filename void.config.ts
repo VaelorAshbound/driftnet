@@ -14,11 +14,21 @@ export default defineConfig({
     // Without this, Void uses Start's default entry and the file is ignored
     // (gotchas, "Void + TypeScript").
     main: "./src/server.ts",
-    // No second address: the app lives only at app.runtimedrift.dev (added in
-    // DN-6). Declared before any secret exists so Void never has to guess
-    // them (gotchas, "Cloudflare auth").
+    // The app lives only at app.runtimedrift.dev (a Workers custom domain:
+    // Cloudflare makes the DNS record and certificate). No second address.
+    // Declared before any secret exists so Void never has to guess them
+    // (gotchas, "Cloudflare auth").
+    routes: [{ pattern: "app.runtimedrift.dev", custom_domain: true }],
     workers_dev: false,
     preview_urls: false,
+    // Pages render next to the database (Neon is in aws-us-east-1): a page
+    // makes several queries, each a round trip. A region hint, not Smart
+    // Placement: Smart needs traffic from many places to decide, and one
+    // owner sends it from one. Static files are still served nearest.
+    placement: { region: "aws:us-east-1" },
+    // /leads, not /leads/: no redirect on every link (gotchas, "TanStack
+    // Start prerender under Void").
+    assets: { html_handling: "drop-trailing-slash" },
     // Workers Logs and traces (DN-20). Every request and trace is kept: the
     // volume is one owner's. Invocation logs are off because our own
     // foundation.request.completed line carries the same facts with the
