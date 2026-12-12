@@ -15,7 +15,9 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
     command: `mkdir -p .e2e && vp preview --port ${PORT} --strictPort > .e2e/server.log 2>&1`,
-    url: `http://localhost:${PORT}/api/health`,
+    // Ready = the Worker answers. Not /api/health: that also needs the
+    // database, and CI has none until DN-5 PR 3 (it answers 503 there).
+    url: `http://localhost:${PORT}/`,
     reuseExistingServer: false,
     timeout: 60_000,
   },

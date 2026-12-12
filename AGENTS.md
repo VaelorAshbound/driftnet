@@ -48,12 +48,20 @@ pnpm check:task         check:fast + tests with coverage + changed-line coverage
 pnpm test:e2e           build, then Playwright against the Worker in workerd
                         (`vp preview`; server console in .e2e/server.log)
 pnpm check:full         everything CI runs (build, size, e2e, security, mutation, PR size)
+pnpm test:db            DB tests against the dev branch as the app role (test/db/;
+                        TEST_DATABASE_URL, or DATABASE_URL from .env, never the
+                        shell's DATABASE_URL; not part of check:task)
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.
 
-Added by later tasks (see the plan): `pnpm test:db` (DN-5),
-`void deploy --platform cloudflare` (DN-6, owner approval each time).
+Added by later tasks (see the plan): `void deploy --platform cloudflare` (DN-6, owner
+approval each time).
+
+Database code: run every query through `timedQuery("<module>.<thing>", …)` from
+`#/modules/foundation` (logs `foundation.db.failed` with the SQLSTATE and
+`foundation.db.slow`, never SQL or params). `void/db` only loads inside the Worker
+(dev, build): unit tests get the database as a passed-in function, `test/db/` uses `pg`.
 
 ## Stack
 

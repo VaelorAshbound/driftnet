@@ -1,6 +1,7 @@
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
+import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
@@ -8,11 +9,32 @@ import { voidPlugin } from "void"
 // and Void does not belong there (gotchas, "TanStack Start prerender").
 const app = !process.env.VITEST
 
+// Miniflare (dev and preview) won't start without a local connection string
+// for the HYPERDRIVE binding. void/db connects with DATABASE_URL from .env
+// first, so locally this placeholder only answers when that is missing: it
+// points at a closed port and /api/health reports the database down.
+process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??=
+  "postgres://unused:unused@127.0.0.1:9/unused"
+
 export default defineConfig({
   // 3300 and 3400 are taken by the other apps on this machine.
   server: { port: 3500, strictPort: true },
   preview: { port: 3501, strictPort: true },
-  resolve: { tsconfigPaths: true },
+  // Only our own two aliases (package.json "imports"). Not tsconfigPaths:
+  // tsconfig maps void/db to Void's type declarations, so Vite would load
+  // the .d.ts and `db` would be undefined (gotchas, "Void + TypeScript").
+  resolve: {
+    alias: [
+      {
+        find: /^#\//,
+        replacement: fileURLToPath(new URL("src/", import.meta.url)),
+      },
+      {
+        find: /^#test\//,
+        replacement: fileURLToPath(new URL("test/", import.meta.url)),
+      },
+    ],
+  },
   build: {
     rolldownOptions: { output: { sourcemapExcludeSources: true } },
   },
@@ -93,7 +115,8 @@ export default defineConfig({
       "test/**/*.test.ts",
       "scripts/**/*.test.ts",
     ],
-    exclude: ["**/node_modules/**"],
+    // test/db/ needs a database: pnpm test:db (vitest.db.config.ts).
+    exclude: ["**/node_modules/**", "test/db/**"],
     // CONSTRAINTS.md, "Coverage". Every source file is listed, tested or not,
     // so an untested file shows as 0% instead of hiding. Route files and the
     // two entry files are thin wiring that Playwright covers (DN-14); keep

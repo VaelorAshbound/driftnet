@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
-import { api } from "./api"
+import { createApi } from "./api"
+
+const api = createApi({ pingDatabase: async () => undefined })
 
 type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> }
 const allow: Limiter = { limit: async () => ({ success: true }) }

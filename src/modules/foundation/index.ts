@@ -12,6 +12,7 @@ export {
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
 export { timedFetch } from "./http/fetch.ts"
+export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
 export {
   MODULE_IDS,
   PERSONAL_DATA,

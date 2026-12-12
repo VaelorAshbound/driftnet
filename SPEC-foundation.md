@@ -216,8 +216,10 @@ export type JobRunId = Id<"JobRun">;
 | `UPSTREAM_FAILED` | 502 | A third-party service failed or answered something invalid |
 | `INTERNAL` | 500 | Anything else; details only in redacted logs |
 
-Plain Hono routes (webhooks, health, public pages' JSON) use the same body shape:
-`{ "error": { "code": "…", "message": "…" } }`.
+Plain Hono routes (webhooks, public pages' JSON) use the same body shape:
+`{ "error": { "code": "…", "message": "…" } }`. The exception is `GET /api/health`, a
+status document for monitors: 200 `{ "status": "ok" }` when the database answered
+`select 1` as the app role within 5 s, else 503 `{ "status": "down" }` (DN-5).
 
 **Lists.** Cursor pagination only (keyset on `(createdAt, id)`, which Postgres can read
 backward from a plain ascending index; see gotchas, Drizzle `.desc()`):

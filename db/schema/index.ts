@@ -1,0 +1,3 @@
+// Drizzle tables, one file per module (src/modules/<id>/schema.ts), are
+// re-exported here: Void's db reads this barrel (gotchas, "Void + TypeScript").
+export {}

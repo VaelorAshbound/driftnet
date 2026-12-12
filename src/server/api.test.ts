@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { api, apiErrorHandler } from "./api"
+import { apiErrorHandler, createApi } from "./api"
+
+const api = createApi({ pingDatabase: async () => undefined })
 
 describe("/api", () => {
   test("GET /api/health answers 200 with status ok", async () => {
