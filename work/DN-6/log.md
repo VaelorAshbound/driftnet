@@ -24,3 +24,6 @@ Owner approved (2026-12-12, 'approve region, fix all'): placement region aws:us-
 
 ### 2026-12-12T19:45:53Z
 Correction: owner changed their mind (2026-12-12, 'actually smart placement yea'): use Smart Placement as the spec says, not the region hint. Still fix all other review findings on PR #20.
+
+### 2026-12-12T19:48:03Z
+Review fixes on PR #20 (4 commits, not pushed): 87887a2 Smart Placement (owner) + html_handling comment; d40d1f3 rateLimited() sets cache-control no-store; 5ebc3c5 e2e/built-worker.spec.ts checks dist/server/wrangler.json (routes, workers_dev, preview_urls, placement smart, ratelimits, assets without binding/run_worker_first; fails on a changed build, checked); 5c525e1 headers set in place (one copy) + security-headers comment caveat. check:task 400 tests, changed lines 100%; test:e2e 7 passed.
