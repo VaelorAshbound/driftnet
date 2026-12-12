@@ -95,7 +95,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 | Tests | 221 in 19 files, 0.8 s; 2 e2e, 2.2 s | `vp test run`; `playwright test` |
 | CI run | about 1.5 min (check:full 19 s locally) | PRs #9–#12; installs, Chromium and scanner setup take the rest |
 | Client JS, entry chunk | 347 kB raw, 110.9 kB gzip | one route so far |
-| Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
+| Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
 | Mutation score, sample | 100% on `src/server/api.ts` | no money-and-safety code exists yet |
 
