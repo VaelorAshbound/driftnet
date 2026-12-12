@@ -52,7 +52,7 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 | Mutation score, money-and-safety code | at least 70% | A weak test on the spend cap, idempotency, sending or money loses money or mails the wrong person; strict, but those files are small | `node scripts/mutation.ts` (Stryker on changed files under `CRITICAL` in `stryker.config.mjs`) | CI, when those files change |
 | JS per route, gzip | at most 160 kB | Today 110.4 kB (React and Router); leaves room for Lighthouse Performance 95 on a phone | `vp build && size-limit` (`.size-limit.mjs`, routes from the build manifest) | CI |
 | Dependency vulnerabilities | at most 0 rated high or critical (CVSS 7.0+); unscored ones block | High and critical are the exploitable ones; lower ratings in build tools are mostly noise | `scripts/security.sh` (osv-scanner on `pnpm-lock.yaml`, `scripts/quality-gate.ts osv`) | CI |
-| Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers | `scripts/security.sh` (Semgrep, `scripts/quality-gate.ts semgrep`) | CI |
+| Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers. Workflows: zizmor, medium and above block (a public repo's CI is an attack surface) | `scripts/security.sh` (Semgrep with `scripts/quality-gate.ts semgrep`; zizmor) | CI |
 | PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
 
 Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
@@ -110,4 +110,6 @@ Stryker get their own TypeScript 6.0.3 through `packageExtensions`: they use the
 TypeScript API, which 7.0 doesn't have yet.
 
 Installed on the machine and in CI (checksums verified at install): gitleaks 8.30.1,
-osv-scanner 2.7.1, Semgrep 1.189.0 (`uv tool install`).
+osv-scanner 2.7.1, Semgrep 1.189.0 (`uv tool install`); zizmor 1.33.1 runs through `uvx`.
+CI pins every action to a commit SHA and every scanner binary to its SHA-256
+(`.github/workflows/ci.yml`).
