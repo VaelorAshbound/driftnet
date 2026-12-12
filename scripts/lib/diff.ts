@@ -49,9 +49,15 @@ export function baseRef(
   throw new GuardCannotRun("no origin/main or main to compare against")
 }
 
-/** A file's text at a commit, or "" when the file didn't exist there. */
+/** A file's text at a commit (path from the repo root), or "" if absent. */
 export function fileAt(ref: string, path: string): string {
-  const listed = git(["ls-tree", "--name-only", ref, path]).trim()
+  const listed = git([
+    "ls-tree",
+    "--full-tree",
+    "--name-only",
+    ref,
+    path,
+  ]).trim()
   return listed ? git(["show", `${ref}:${path}`]) : ""
 }
 

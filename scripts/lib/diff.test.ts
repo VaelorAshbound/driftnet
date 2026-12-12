@@ -54,4 +54,14 @@ describe("fileAt", () => {
     expect(fileAt("HEAD", "package.json")).toContain('"name"')
     expect(fileAt("HEAD", "no/such/file.md")).toBe("")
   })
+
+  test("reads from the repo root wherever it runs", () => {
+    const here = process.cwd()
+    process.chdir("scripts")
+    try {
+      expect(fileAt("HEAD", "package.json")).toContain('"name"')
+    } finally {
+      process.chdir(here)
+    }
+  })
 })
