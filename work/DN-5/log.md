@@ -6,3 +6,24 @@ From DN-29: wire the Neon branch cap into CI (CONSTRAINTS.md 'Switched on in DN-
 
 ### 2026-12-12T14:27:17Z
 From DN-20: feed the real Drizzle tables into the personal-data inventory test (src/modules/foundation/personal-data.test.ts, last test): getTableConfig over every src/modules/*/schema.ts table -> { table, columns }, then checkInventory(tables, PERSONAL_DATA) must be []. Add each new table's personal columns to PERSONAL_DATA in the same task.
+
+### 2026-12-12T15:50:54Z
+Owner 2026-12-12 'go DN-5': approved creating Neon projects driftnet (aws-us-east-1) and driftnet-ci, a Hyperdrive, and 2 GitHub secrets; show what the setup script creates before running it. Plan: PR1 provisioning script + run, PR2 void/db + health + test:db, PR3 CI DB job.
+
+### 2026-12-12T15:50:54Z
+phase: backlog -> build
+
+### 2026-12-12T15:56:40Z
+PR1 code done on feat/dn-5-neon-setup (2 commits, not pushed): pg pinned; scripts/lib/scram.ts (RFC 7677 vector test), scripts/lib/db-roles.ts, scripts/neon-setup.ts (--plan/--apply). check:task exit 0, 249 tests. Proposed to owner: Hyperdrive TLS 'require' (WebPKI-validated per CF docs) instead of pinning Neon's CA (Neon docs: root changes; moved RSA->ECDSA Dec 2026). Waiting for owner 'run setup' before --apply.
+
+### 2026-12-12T15:57:33Z
+Owner 2026-12-12 'run setup': approved --apply with Hyperdrive TLS require (no pinned CA).
+
+### 2026-12-12T16:03:09Z
+Setup ran 2026-12-12 (after 2 fixes: Neon refuses SCRAM verifiers; reset-password refuses passwordless roles -> throwaway SQL password then API reset). Created: Neon project driftnet = empty-hat-11144166 (aws-us-east-1, PG 18, 0.25-1 CU, suspend default), role app on main (SQL), branch dev = br-noisy-silence-aw2e1m5f, Hyperdrive driftnet = f98abb5d1e5443d2bc8c684017a9d2a2 (main, user app, caching disabled, TLS require), .env (600) DATABASE_URL + DATABASE_URL_OWNER (dev). Verified live (scratchpad script, booleans only): app select 1 ok; rolsuper/createdb/createrole/bypassrls/replication false; not in neon_superuser; create table/temp table/schema -> 42501; dev app and dev owner passwords rejected on main (28P01) => AC 'dev password differs from main' met. Decision (owner): Hyperdrive TLS require, no pinned CA (replaces 'Neon's CA' in description). Gotchas added. Next: push PR1 (ask), then PR2 void/db + health + test:db.
+
+### 2026-12-12T16:14:07Z
+Owner 2026-12-12 chose (a) on review R2: keep the main app password (cf --body argv exposure limited to root-only audit log + transient /proc); document the limit in the script. Fixing in PR1: R1 role check, JSON parse leak, password-free host lookup, ROLLBACK, chmod-first, header notes, parseArgs/setupStatements tests. Moved to PR2 first migration: revoke default EXECUTE on functions from PUBLIC, app statement_timeout + connection limit.
+
+### 2026-12-12T16:16:51Z
+Review fixes (PR #15): role check from pg_roles/pg_auth_members after each reset (checkAppRole); JSON parse errors get fixed messages (V8 quotes input); host from neon api endpoints (no password); ROLLBACK can't hide error; .env chmod before write; parseArgs + setupStatements tested; header notes (argv limit, main owner pw not kept, no resume after dev branch). Live checks found 2 real bugs: (1) node-postgres returns name[] as string -> cast ::text, fail closed if not array; (2) Node happy-eyeballs 250 ms attempt < ~370 ms TCP to us-east-1 -> intermittent AggregateError ETIMEDOUT (the earlier 'empty error'); script sets 2500 ms. For PR2: test:db and vite dev need NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 (or setDefault in setup). Live: dev app memberof [] -> limited; hostFor matches .env host.
