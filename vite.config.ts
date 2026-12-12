@@ -72,5 +72,22 @@ export default defineConfig({
       "scripts/**/*.test.ts",
     ],
     exclude: ["**/node_modules/**"],
+    // CONSTRAINTS.md, "Coverage". Every source file is listed, tested or not,
+    // so an untested file shows as 0% instead of hiding. Route files and the
+    // two entry files are thin wiring that Playwright covers (DN-14); keep
+    // this list in step with isCoveredSource in scripts/changed-coverage.ts.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/**/*.test.{ts,tsx}",
+        "src/**/*.d.ts",
+        "src/routeTree.gen.ts",
+        "src/routes/**",
+        "src/router.tsx",
+        "src/server.ts",
+      ],
+      reporter: ["text-summary", "lcov"],
+    },
   },
 })

@@ -1,0 +1,56 @@
+# Project rules for Semgrep (CONSTRAINTS.md, "Code-scan findings"). The
+# registry rulesets follow tainted data through Express-style handlers and
+# miss Hono and oRPC, so the risks this app actually has are named here, all
+# at ERROR (blocking). Each message says what to do instead.
+rules:
+  - id: driftnet-no-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Runs a string as code. Parse the data instead (Zod at the boundary).
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: setTimeout("...", ...)
+
+  - id: driftnet-no-child-process
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: Workers can't spawn processes, and app code never should.
+    paths: { include: ["/src/"] }
+    pattern-either:
+      - pattern: import "node:child_process"
+      - pattern: import $X from "node:child_process"
+      - pattern: import { $X } from "node:child_process"
+      - pattern: import "child_process"
+      - pattern: import { $X } from "child_process"
+
+  - id: driftnet-no-raw-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Raw HTML from leads' sites, emails or AI output is an XSS hole. Render
+      text, or sanitize in one reviewed helper with its own exception.
+    pattern-either:
+      - pattern: <$EL dangerouslySetInnerHTML={...} />
+      - pattern: <$EL dangerouslySetInnerHTML={...}>...</$EL>
+      - pattern: $X.innerHTML = $Y
+      - pattern: $X.outerHTML = $Y
+      - pattern: $X.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+
+  - id: driftnet-no-raw-sql
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      sql.raw() skips parameter binding. Use Drizzle's query builder or the sql
+      template tag with interpolated values.
+    pattern: sql.raw(...)
+
+  - id: driftnet-no-math-random
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      Math.random() is predictable. Ids are UUIDv7; tokens and nonces come
+      from crypto.getRandomValues().
+    paths: { include: ["/src/"] }
+    pattern: Math.random()

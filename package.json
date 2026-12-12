@@ -14,8 +14,8 @@
     "build": "vp build",
     "preview": "vp preview",
     "check:fast": "vp check && pnpm -s check:boundaries && pnpm -s check:secrets && node scripts/floor-guard.ts",
-    "check:task": "pnpm -s check:fast && vp test run",
-    "check:full": "pnpm -s check:task && vp build",
+    "check:task": "pnpm -s check:fast && vp test run --coverage && node scripts/changed-coverage.ts",
+    "check:full": "pnpm -s check:task && node scripts/pr-size.ts && vp build && size-limit && scripts/security.sh && node scripts/mutation.ts",
     "check:boundaries": "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",
     "check:secrets": "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . && gitleaks git --pre-commit --redact --no-banner --log-level warn ."
   },
@@ -28,15 +28,21 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@size-limit/file": "catalog:",
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "dependency-cruiser": "catalog:",
     "oxc-transform-react": "catalog:",
+    "size-limit": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "void": "catalog:"
   },
   "engines": {

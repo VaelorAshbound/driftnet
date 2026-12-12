@@ -14,8 +14,8 @@ the owner sets `FLOOR_CHANGE_APPROVED=DN-<n>` to let an approved one through.
 | Stage | Command | Runs | Time budget | Today |
 |---|---|---|---|---|
 | Commit | `pnpm check:fast` | pre-commit hook, every commit | under 10 s | 3.5 s |
-| Task end | `pnpm check:task` | before any task is handed back | under 90 s | 4 s |
-| CI | `pnpm check:full` | every PR (from DN-8) | under 10 min | 6 s locally |
+| Task end | `pnpm check:task` | before any task is handed back | under 90 s | 4.8 s |
+| CI | `pnpm check:full` | every PR (from DN-8) | under 10 min | 15 s locally |
 
 Why these budgets: a commit check that takes longer than about 10 s gets skipped; 90 s
 keeps the test-first loop tight; 10 minutes is the owner's limit for CI and keeps free
@@ -43,6 +43,23 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
   devDependencies in app code (`pnpm check:boundaries`, dependency-cruiser; the direction
   rules are generated from the map).
 
+## Enforced numbers
+
+| Rule | Bar | Why | Command | Runs at |
+|---|---|---|---|---|
+| Changed-line coverage | at least 90% of changed source lines | Every task is written test-first; 10% leaves room for config and defensive lines | `node scripts/changed-coverage.ts` (reads `coverage/lcov.info` from `vp test run --coverage`) | task, CI |
+| Project line coverage | 100% | must not fall more than 0.5 points; a floor, not a goal: today's value, raised by hand when it rises | same script | task, CI |
+| Mutation score, money-and-safety code | at least 70% | A weak test on the spend cap, idempotency, sending or money loses money or mails the wrong person; strict, but those files are small | `node scripts/mutation.ts` (Stryker on changed files under `CRITICAL` in `stryker.config.mjs`) | CI, when those files change |
+| JS per route, gzip | at most 160 kB | Today 110.4 kB (React and Router); leaves room for Lighthouse Performance 95 on a phone | `vp build && size-limit` (`.size-limit.mjs`, routes from the build manifest) | CI |
+| Dependency vulnerabilities | at most 0 rated high or critical (CVSS 7.0+); unscored ones block | High and critical are the exploitable ones; lower ratings in build tools are mostly noise | `scripts/security.sh` (osv-scanner on `pnpm-lock.yaml`, `scripts/quality-gate.ts osv`) | CI |
+| Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers | `scripts/security.sh` (Semgrep, `scripts/quality-gate.ts semgrep`) | CI |
+| PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
+
+Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
+`src/router.tsx` and `src/server.ts`: thin wiring that the Playwright suite covers
+(DN-14). The list lives in `vite.config.ts` (`test.coverage`) and
+`scripts/changed-coverage.ts`; keep them in step.
+
 ## Switched on in DN-6
 
 These need a live URL, and there is none until the first deploy. They are written down
@@ -52,6 +69,18 @@ now so DN-6 turns them on as they are; until then they are **not enforced**.
 |---|---|---|---|---|
 | Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces | `@axe-core/playwright` in the e2e suite | CI, from DN-6 |
 | Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone | Lighthouse CI on the preview URL | CI, from DN-6 |
+
+## Measured only
+
+Not enforced; recorded so a change is noticed. Values from 2026-12-12.
+
+| Metric | Today | Notes |
+|---|---|---|
+| Tests | 56 in 8 files, 0.4 s | `vp test run` |
+| Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
+| Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
+| Semgrep findings | 0 | |
+| Mutation score, sample | 100% on `src/server/api.ts` | no money-and-safety code exists yet |
 
 ## Exceptions
 
@@ -66,6 +95,10 @@ None yet.
 
 ## Tools and versions
 
-dependency-cruiser (pinned in the catalog) gets its own TypeScript 6.0.3 through
-`packageExtensions`: it reads imports with the TypeScript API, which 7.0 doesn't have
-yet. gitleaks 8.30.1 is installed on the machine (checksum verified at install).
+Dev dependencies (pinned in the catalog): dependency-cruiser, `@vitest/coverage-v8`,
+size-limit with `@size-limit/file`, Stryker with its Vitest runner. dependency-cruiser and
+Stryker get their own TypeScript 6.0.3 through `packageExtensions`: they use the
+TypeScript API, which 7.0 doesn't have yet.
+
+Installed on the machine and in CI (checksums verified at install): gitleaks 8.30.1,
+osv-scanner 2.7.1, Semgrep 1.189.0 (`uv tool install`).

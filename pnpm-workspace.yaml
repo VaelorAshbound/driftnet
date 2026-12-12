@@ -9,20 +9,26 @@ catalog:
   "@orpc/client": 1.17.3
   "@orpc/contract": 1.17.3
   "@orpc/server": 1.17.3
+  "@size-limit/file": 14.3.0
+  "@stryker-mutator/core": 10.1.1
+  "@stryker-mutator/vitest-runner": 10.1.1
   "@tanstack/react-router": 1.171.0
   "@tanstack/react-start": 1.170.1
   "@types/node": 24.19.5
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.1
+  "@vitest/coverage-v8": 5.1.2
   dependency-cruiser: 18.9.1
   hono: 4.13.24
   oxc-transform-react: 0.158.0
   react: 19.3.1
   react-dom: 19.3.1
+  size-limit: 14.3.0
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
   vite-plus: 1.10.0
+  vitest: 5.1.2
   void: 1.14.0
   zod: 4.6.7
 
@@ -39,10 +45,13 @@ peerDependencyRules:
   allowAny:
     - vite
 
-# dependency-cruiser loads `typescript` to read .ts imports, and its API is
-# missing from 7.0. It gets its own 6.0.3, used only for parsing; the app
-# builds and type-checks on TypeScript 7.
+# dependency-cruiser (reads .ts imports) and Stryker (rewrites tsconfig in
+# its sandbox) load `typescript` through its JS API, which 7.0 lacks. Each
+# gets its own 6.0.3 for that; the app builds and type-checks on TS 7.
 packageExtensions:
   dependency-cruiser:
+    dependencies:
+      typescript: 6.0.3
+  "@stryker-mutator/core":
     dependencies:
       typescript: 6.0.3
