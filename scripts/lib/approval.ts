@@ -14,6 +14,10 @@ import { pathToFileURL } from "node:url"
 
 const APPROVAL = /^floor-change-approved\/(DN-\d+)$/
 
+/** The task id an approval label names, or undefined for any other label. */
+const approvalId = (label: string | undefined) =>
+  APPROVAL.exec(label ?? "")?.[1]
+
 type PullRequestEvent = {
   action?: string
   label?: { name?: string }
@@ -32,12 +36,12 @@ export type Approval = {
 export function approvalFromEvent(event: PullRequestEvent): Approval {
   const sha = event.pull_request?.head?.sha
   const added =
-    event.action === "labeled" ? APPROVAL.exec(event.label?.name ?? "") : null
-  if (added) return { id: added[1], sha, stale: false }
-  const present = (event.pull_request?.labels ?? []).some((l) =>
-    APPROVAL.test(l.name ?? "")
+    event.action === "labeled" ? approvalId(event.label?.name) : undefined
+  if (added) return { id: added, sha, stale: false }
+  const stale = (event.pull_request?.labels ?? []).some((l) =>
+    approvalId(l.name)
   )
-  return { id: undefined, sha, stale: present }
+  return { id: undefined, sha, stale }
 }
 
 type MergedPull = {
@@ -55,14 +59,11 @@ export function approvalFromMergedPulls(
   sha: string
 ): string | undefined {
   if (!Array.isArray(pulls)) return undefined
-  for (const pull of pulls as MergedPull[]) {
-    if (!pull.merged_at || pull.merge_commit_sha !== sha) continue
-    for (const label of pull.labels ?? []) {
-      const match = APPROVAL.exec(label.name ?? "")
-      if (match) return match[1]
-    }
-  }
-  return undefined
+  return (pulls as MergedPull[])
+    .filter((pull) => pull.merged_at && pull.merge_commit_sha === sha)
+    .flatMap((pull) => pull.labels ?? [])
+    .map((label) => approvalId(label.name))
+    .find((id) => id !== undefined)
 }
 
 const readJson = (path: string | undefined): unknown =>
