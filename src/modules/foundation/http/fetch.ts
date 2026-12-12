@@ -1,7 +1,9 @@
 // Timed outbound fetch (DN-20): one log line per call with the service name,
 // host, method, status and duration. Never the path or query string: they
-// can carry ids, emails or tokens. Workers tracing records the subrequest
-// itself; this line is what we filter and count by service.
+// can carry ids, emails or tokens. This line is what we filter and count by
+// service. Workers tracing records the subrequest too, and its span keeps
+// url.full and url.query: so an outbound API key or token goes in a header,
+// never in the URL (AGENTS.md, Conventions).
 import { log } from "../log.ts"
 
 export async function timedFetch(

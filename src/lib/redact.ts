@@ -1,19 +1,31 @@
 // The one redactor for logs and stored job errors (SPEC-foundation §7):
-// cut length first, then drop query strings, tokens and emails. Error text is
-// kept only up to its first quote, and Drizzle's "params:" tail never
-// survives. Pure: no I/O, safe in the Worker, the browser and tests.
+// drop query strings, URL fragments, tokens, emails, IBANs and phone numbers,
+// then cut to length. Error text is kept only up to its first quote, and
+// Drizzle's "params:" tail never survives. Pure: no I/O, safe in the Worker,
+// the browser and tests.
 
 export const MAX_LOG_TEXT = 2000
 const CUT_MARK = "…[cut]"
 
+// Room past the limit so a value at the cut is redacted whole, not halved.
+const REDACT_MARGIN = 256
+
 const QUERY = /(https?:\/\/[^\s?#"'<>]+|\/[^\s?#"'<>]*)\?[^\s#"'<>]+/g
+const FRAGMENT = /(https?:\/\/[^\s#"'<>]+|\/[^\s#"'<>]*)#[^\s"'<>]+/g
 const BEARER = /\bBearer\s+[\w.~+/=-]+/gi
+const BASIC = /\bBasic\s+[A-Za-z0-9+/]{8,}={0,2}/g
 const JWT = /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g
 const PREFIXED =
   /\b(?:(?:sk|pk|rk)[-_][\w-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|re_\w{16,}|whsec_[\w+/=]{16,}|xox[abpr]-[\w-]{10,})/g
 const LONG_RUN = /[\w-]{32,}/g
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const EMAIL = /[\w.%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
+const EMAIL = /[\w.%+-]+(?:@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gi
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g
+// "+44 7700 900123", "(555) 010-0199", "555 010 0199", "+447700900123".
+// Dates, times, IPs, versions and ids have too few digits or other
+// separators; the digit count is checked in maskPhone.
+const PHONE =
+  /(?<![\w+-])(?:\+\d{9,15}|(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{2,4}(?:[ -]\d{2,6}){1,4})(?![\w-])/g
 
 function cut(text: string, max: number): string {
   return text.length > max ? text.slice(0, max) + CUT_MARK : text
@@ -25,14 +37,24 @@ function maskLongRun(run: string): string {
   return /\d/.test(run) && /[A-Za-z]/.test(run) ? "[token]" : run
 }
 
+function maskPhone(match: string): string {
+  const digits = match.replace(/\D/g, "").length
+  return digits >= 9 && digits <= 15 ? "[phone]" : match
+}
+
 export function redactText(input: string, max = MAX_LOG_TEXT): string {
-  return cut(input, max)
+  const redacted = cut(input, max + REDACT_MARGIN)
     .replace(QUERY, "$1?[query]")
+    .replace(FRAGMENT, "$1#[fragment]")
     .replace(BEARER, "[token]")
+    .replace(BASIC, "[token]")
     .replace(JWT, "[token]")
     .replace(PREFIXED, "[token]")
     .replace(LONG_RUN, maskLongRun)
     .replace(EMAIL, "[email]")
+    .replace(IBAN, "[iban]")
+    .replace(PHONE, maskPhone)
+  return cut(redacted.replace(/…\[cut\]$/, ""), max)
 }
 
 export type RedactedError = {
@@ -44,29 +66,43 @@ export type RedactedError = {
 
 const MAX_FRAMES = 5
 
-function messageOf(text: string): string {
+/**
+ * Error text up to its first quote, redacted: quoted parts are where values
+ * land ('Unexpected token "Jane Smith, +44…"'), and Drizzle's params tail
+ * goes too.
+ */
+export function redactMessage(text: string): string {
   const withoutParams = text.split(/\nparams:/)[0] ?? ""
   const beforeQuote = withoutParams.split(/["'`]/)[0] ?? ""
   return redactText(beforeQuote.trim())
 }
 
+// V8 ("at f (file:1:2)") and Firefox/Safari ("f@file:1:2") frames.
+const FRAME = /^(at .+|[^\s@]*@\S+:\d+:\d+)$/
+
+/** At most 5 stack frames, each redacted; the message lines are dropped. */
+export function redactStack(stack: string): string | undefined {
+  const frames = stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => FRAME.test(line))
+    .slice(0, MAX_FRAMES)
+    .map((line) => redactText(line, 300))
+  return frames.length > 0 ? frames.join("\n") : undefined
+}
+
 export function redactError(error: unknown): RedactedError {
   if (!(error instanceof Error)) {
-    return { name: "NonError", message: messageOf(String(error)) }
+    return { name: "NonError", message: redactMessage(String(error)) }
   }
   const out: RedactedError = {
-    name: error.name,
-    message: messageOf(error.message),
+    name: redactText(String(error.name), 60),
+    message: redactMessage(error.message),
   }
   const code = (error as { code?: unknown }).code
   if (typeof code === "string" && /^[A-Z0-9_]{1,20}$/.test(code))
     out.code = code
-  const frames = (error.stack ?? "")
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line.startsWith("at "))
-    .slice(0, MAX_FRAMES)
-    .map((line) => redactText(line, 300))
-  if (frames.length > 0) out.stack = frames.join("\n")
+  const stack = redactStack(error.stack ?? "")
+  if (stack) out.stack = stack
   return out
 }

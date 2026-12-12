@@ -90,6 +90,9 @@ private/                   local only, git-ignored: never reference its contents
 - **Untrusted input** (third-party APIs, scraped pages, public forms, AI output) is
   parsed with Zod where it enters. Strip `\p{Cf}` (except U+200C/U+200D) before any AI
   model sees text.
+- **Secrets never go in URLs.** Workers traces store every inbound and outbound URL
+  with its query string. Outbound API keys and tokens go in headers
+  (`Authorization`, `X-Goog-Api-Key`); links we send carry no long-lived token.
 - **Instrumentation:** every production feature logs named events
   (`module.thing.outcome`, with `requestId`, `runId` for jobs, never personal data) and
   its tests assert them with `expectLogged()` (from DN-20).

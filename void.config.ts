@@ -19,8 +19,9 @@ export default defineConfig({
     // Workers Logs and traces (DN-20). Every request and trace is kept: the
     // volume is one owner's. Invocation logs are off because our own
     // foundation.request.completed line carries the same facts with the
-    // request id (and Observability stores the full URL either way, so no
-    // token ever goes in a URL we control: gotchas).
+    // request id. Trace spans store full inbound and outbound URLs, query
+    // included (url.full, url.query), so no token or key ever goes in a URL
+    // we build or link to: secrets travel in headers (AGENTS.md).
     observability: {
       enabled: true,
       logs: { enabled: true, head_sampling_rate: 1, invocation_logs: false },

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { MAX_LOG_TEXT, redactError, redactText } from "./redact.ts"
+import {
+  MAX_LOG_TEXT,
+  redactError,
+  redactMessage,
+  redactStack,
+  redactText,
+} from "./redact.ts"
 
 describe("redactText", () => {
   test("replaces emails", () => {
@@ -35,6 +41,40 @@ describe("redactText", () => {
   test("keeps UUIDs (request and record ids) readable", () => {
     const id = "01938f5e-7c1a-7b2e-9f00-1a2b3c4d5e6f"
     expect(redactText(`request ${id}`)).toBe(`request ${id}`)
+  })
+
+  test.each([
+    ["call +44 7700 900123 now", "call [phone] now"],
+    ["call (555) 010-0199 now", "call [phone] now"],
+    ["ring 555 010 0199", "ring [phone]"],
+    ["IBAN DE89 3704 0044 0532 0130 00 ok", "IBAN [iban] ok"],
+    ["auth Basic dXNlcjpwYXNzd29yZA== ok", "auth [token] ok"],
+    ["mail jane%40example.com ok", "mail [email] ok"],
+    [
+      "https://h.com/reset#token=abc123 ok",
+      "https://h.com/reset#[fragment] ok",
+    ],
+  ])("redacts %s", (input, expected) => {
+    expect(redactText(input)).toBe(expected)
+  })
+
+  test.each([
+    "2026-12-12T10:00:00.000Z",
+    "1970-01-01",
+    "192.168.1.1",
+    "v1.65.2",
+    "01938f5e-7c1a-7b2e-9f00-1a2b3c4d5e6f",
+    "a.js:120:15",
+    "durationMs 1765000000123",
+  ])("leaves %s alone", (input) => {
+    expect(redactText(input)).toBe(input)
+  })
+
+  test("an email or token at the cut is still redacted", () => {
+    const out = redactText(`${"a".repeat(MAX_LOG_TEXT - 10)} jane@example.com`)
+    expect(out).not.toContain("jane")
+    expect(out).not.toContain("exam")
+    expect(out.length).toBeLessThanOrEqual(MAX_LOG_TEXT + 10)
   })
 
   test("cuts length first", () => {
@@ -80,10 +120,42 @@ describe("redactError", () => {
     expect(out.stack ?? "").not.toContain("boom")
   })
 
+  test("the error name is redacted and kept short", () => {
+    const e = new Error("x")
+    e.name = `Lead jane@example.com ${"N".repeat(200)}`
+    expect(redactError(e).name).not.toContain("jane")
+    expect(redactError(e).name.length).toBeLessThanOrEqual(70)
+  })
+
   test("non-Error values become a short description", () => {
     expect(redactError("x@y.com failed")).toEqual({
       name: "NonError",
       message: "[email] failed",
     })
+  })
+})
+
+describe("redactMessage and redactStack (browser reports)", () => {
+  test("a message keeps text up to its first quote, redacted", () => {
+    expect(
+      redactMessage(
+        `SyntaxError: Unexpected token 'J', "Jane Smith, +44..." is not valid JSON`
+      )
+    ).toBe("SyntaxError: Unexpected token")
+  })
+
+  test("a stack keeps at most 5 frames, Chrome or Firefox style", () => {
+    const chrome = [
+      "TypeError: lead Jane Smith",
+      ...Array.from(
+        { length: 7 },
+        (_, i) => `    at f${i} (https://a.test/a.js:${i}:1)`
+      ),
+    ].join("\n")
+    const firefox = "f@https://a.test/a.js:1:2\ng@https://a.test/a.js:3:4"
+    expect(redactStack(chrome)?.split("\n")).toHaveLength(5)
+    expect(redactStack(chrome)).not.toContain("Jane")
+    expect(redactStack(firefox)).toBe(firefox)
+    expect(redactStack("no frames here")).toBeUndefined()
   })
 })
