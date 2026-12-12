@@ -67,6 +67,22 @@ describe("personal-data inventory check", () => {
     expect(problems).toHaveLength(1)
   })
 
+  test("a column listed twice is reported once", () => {
+    const twice = { table: "t", columns: ["email", "email"] }
+    expect(
+      checkInventory([twice, twice], { personal: [], notPersonal: [] })
+    ).toHaveLength(1)
+  })
+
+  test("the column name is checked, even when the table name has a dot", () => {
+    const dotted = { table: "crm.people", columns: ["id", "email"] }
+    expect(checkInventory([dotted], { personal: [], notPersonal: [] })).toEqual(
+      [
+        "crm.people.email looks personal: list it in PERSONAL_DATA (or notPersonal with a reason)",
+      ]
+    )
+  })
+
   test("stale entries fail: the inventory must match the schema", () => {
     expect(checkInventory([leads], inventory)).toEqual([
       "contacts.email is listed but no such column exists",

@@ -85,13 +85,15 @@ export function checkInventory(
     ...inventory.notPersonal.map((n) => `${n.table}.${n.column}`),
   ])
   const existing = new Set(tables.flatMap((t) => keysOf(t.table, t.columns)))
-  const missing = tables
-    .flatMap((t) =>
+  const personalLooking = new Set(
+    tables.flatMap((t) =>
       keysOf(
         t.table,
         t.columns.filter((column) => PERSONAL_LOOKING.test(column))
       )
     )
+  )
+  const missing = [...personalLooking]
     .filter((key) => !classified.has(key))
     .map(
       (key) =>
