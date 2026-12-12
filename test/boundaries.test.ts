@@ -1,0 +1,50 @@
+// The module-direction rules come from CAPABILITY-MAP.md
+// (.dependency-cruiser.cjs). These tests pin how the map is read, so a
+// change to the table's format can't silently drop every rule.
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import { describe, expect, test } from "vite-plus/test"
+
+type ModuleMap = {
+  readModuleMap: (text: string) => Map<string, string[]>
+  allowedFrom: (map: Map<string, string[]>, id: string) => Set<string>
+}
+const require = createRequire(import.meta.url)
+const lib = require("../scripts/lib/module-map.cjs") as ModuleMap
+const config = require("../.dependency-cruiser.cjs") as {
+  forbidden: { name: string }[]
+}
+const map = lib.readModuleMap(readFileSync("CAPABILITY-MAP.md", "utf8"))
+
+describe("module boundaries from CAPABILITY-MAP.md", () => {
+  test("reads all 14 modules", () => {
+    expect(map.size).toBe(14)
+    expect(map.get("foundation")).toEqual([])
+    expect(map.get("scoring")).toEqual(["leads", "audit", "contacts"])
+  })
+
+  test("a module may use what it depends on, through any depth", () => {
+    const radar = lib.allowedFrom(map, "radar")
+    expect(radar.has("foundation")).toBe(true)
+    expect(radar.has("outreach")).toBe(true)
+  })
+
+  test("the direction never points backward", () => {
+    expect(lib.allowedFrom(map, "leads").has("outreach")).toBe(false)
+    expect(lib.allowedFrom(map, "foundation").size).toBe(0)
+  })
+
+  test("there is one direction rule per module, plus the shared rules", () => {
+    const names = config.forbidden.map((r) => r.name)
+    expect(names.filter((n) => n.startsWith("module-direction-"))).toHaveLength(
+      14
+    )
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "no-module-internals",
+        "no-circular",
+        "not-to-dev-dep",
+      ])
+    )
+  })
+})

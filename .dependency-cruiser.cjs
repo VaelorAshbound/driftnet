@@ -1,0 +1,103 @@
+// Module boundaries (CONSTRAINTS.md, "Architecture"). The allowed direction
+// between modules is read from CAPABILITY-MAP.md, so the map stays the one
+// source of truth: a module may import only the modules it depends on there,
+// directly or through them.
+// Run: pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type err
+const { readFileSync } = require("node:fs")
+const { join } = require("node:path")
+const { readModuleMap, allowedFrom } = require("./scripts/lib/module-map.cjs")
+
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")
+
+function directionRules(map) {
+  const ids = [...map.keys()]
+  return ids.map((id) => {
+    const allowed = allowedFrom(map, id)
+    const forbidden = ids.filter((m) => m !== id && !allowed.has(m))
+    return {
+      name: `module-direction-${id}`,
+      comment: `${id} may import only ${[...allowed].join(", ") || "no other module"} (CAPABILITY-MAP.md)`,
+      severity: "error",
+      from: { path: `^src/modules/${escape(id)}/` },
+      to: {
+        path: forbidden.length
+          ? `^src/modules/(${forbidden.map(escape).join("|")})/`
+          : "^$NEVER",
+      },
+    }
+  })
+}
+
+const moduleMap = readModuleMap(
+  readFileSync(join(__dirname, "CAPABILITY-MAP.md"), "utf8")
+)
+
+module.exports = {
+  forbidden: [
+    {
+      name: "no-module-internals",
+      comment:
+        "Another module is reached only through its index.ts or contract.ts (SPEC-foundation C0).",
+      severity: "error",
+      from: { path: "^src/modules/([^/]+)/" },
+      to: {
+        path: "^src/modules/[^/]+/",
+        pathNot: [
+          "^src/modules/$1/",
+          "^src/modules/[^/]+/(index|contract)\\.tsx?$",
+        ],
+      },
+    },
+    {
+      name: "app-uses-module-entry-points",
+      comment:
+        "Routes and the server reach a module through index.ts, contract.ts or its ui/ screens.",
+      severity: "error",
+      from: { path: "^src/(routes|server|lib|components)/|^src/[^/]+\\.tsx?$" },
+      to: {
+        path: "^src/modules/[^/]+/",
+        pathNot: "^src/modules/[^/]+/((index|contract)\\.tsx?$|ui/)",
+      },
+    },
+    {
+      name: "lib-is-pure",
+      comment: "src/lib holds pure helpers: no modules, no database.",
+      severity: "error",
+      from: { path: "^src/lib/" },
+      to: { path: "^src/modules/|^void/db$|node_modules/void/" },
+    },
+    ...directionRules(moduleMap),
+    {
+      name: "no-circular",
+      severity: "error",
+      from: {},
+      to: { circular: true },
+    },
+    {
+      name: "no-test-code-in-app",
+      comment: "App code never imports tests, test helpers or scripts.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "\\.(test|spec)\\.tsx?$" },
+      to: { path: "\\.(test|spec)\\.tsx?$|^test/|^scripts/" },
+    },
+    {
+      name: "not-to-dev-dep",
+      comment:
+        "App code ships to the Worker and the browser: no devDependencies there.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "\\.(test|spec)\\.tsx?$" },
+      to: { dependencyTypes: ["npm-dev"], dependencyTypesNot: ["type-only"] },
+    },
+  ],
+  options: {
+    doNotFollow: { path: "node_modules" },
+    exclude: { path: "routeTree\\.gen\\.ts$" },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+      extensions: [".ts", ".tsx", ".js", ".mjs", ".cjs", ".json"],
+    },
+  },
+}

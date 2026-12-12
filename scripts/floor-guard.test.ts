@@ -1,0 +1,165 @@
+import { describe, expect, test } from "vite-plus/test"
+import {
+  applyApprovals,
+  findFloorViolations,
+  readExceptions,
+} from "./floor-guard.ts"
+import { parseDiff } from "./lib/diff.ts"
+
+/** A one-file unified diff with the given added and removed lines. */
+function diffOf(file: string, added: string[], removed: string[] = []): string {
+  return [
+    `diff --git a/${file} b/${file}`,
+    `--- a/${file}`,
+    `+++ b/${file}`,
+    `@@ -1,${removed.length} +1,${added.length} @@`,
+    ...removed.map((l) => `-${l}`),
+    ...added.map((l) => `+${l}`),
+  ].join("\n")
+}
+const rules = (diff: string) =>
+  findFloorViolations(parseDiff(diff)).map((f) => f.rule)
+
+describe("floor guard", () => {
+  test("a clean change passes", () => {
+    expect(rules(diffOf("src/a.ts", ["export const a = 1"]))).toEqual([])
+  })
+
+  test.each([
+    ["// @ts-ignore", "silenced-checker"],
+    ["// oxlint-disable-next-line no-console", "silenced-checker"],
+    ["/* v8 ignore next */", "silenced-checker"],
+    ['throw new Error("not implemented")', "unfinished-work"],
+    ["try { go() } catch {}", "unfinished-work"],
+    ["// TODO wire this up", "unfinished-work"],
+  ])("flags %s in code", (line, rule) => {
+    expect(rules(diffOf("src/a.ts", [line]))).toEqual([rule])
+  })
+
+  test("words in Markdown are not code", () => {
+    expect(rules(diffOf("docs/notes.md", ["TODO: write more"]))).toEqual([])
+  })
+
+  test.each(["test.skip(", "it.only(", "describe.todo(", "xit("])(
+    "flags %s in a test file",
+    (line) => {
+      expect(rules(diffOf("src/a.test.ts", [`${line}"x", () => {})`]))).toEqual(
+        ["test-made-easier"]
+      )
+    }
+  )
+
+  test("a deleted test file and a removed assertion are flagged", () => {
+    const deleted = [
+      "diff --git a/src/b.test.ts b/src/b.test.ts",
+      "--- a/src/b.test.ts",
+      "+++ /dev/null",
+      "@@ -1 +0,0 @@",
+      "-expect(1).toBe(1)",
+    ].join("\n")
+    expect(rules(deleted)).toContain("test-deleted")
+    expect(
+      rules(diffOf("src/c.test.ts", [], ["  expect(total).toBe(3)"]))
+    ).toEqual(["assertion-removed"])
+  })
+
+  test("loosening a threshold in CONSTRAINTS.md is flagged, tightening is not", () => {
+    const row = (n: number) =>
+      `| Changed-line coverage | at least ${n}% | x | task |`
+    expect(rules(diffOf("CONSTRAINTS.md", [row(80)], [row(90)]))).toEqual([
+      "threshold-loosened",
+    ])
+    expect(rules(diffOf("CONSTRAINTS.md", [row(95)], [row(90)]))).toEqual([])
+  })
+
+  test("raising a maximum is loosening", () => {
+    const row = (n: number) =>
+      `| PR size | fail at ${n} changed lines | x | CI |`
+    expect(rules(diffOf("CONSTRAINTS.md", [row(2000)], [row(1000)]))).toEqual([
+      "threshold-loosened",
+    ])
+  })
+
+  test("removing a rule or adding an exception is flagged", () => {
+    expect(
+      rules(
+        diffOf("CONSTRAINTS.md", [], ["| Secrets | none | gitleaks | commit |"])
+      )
+    ).toEqual(["rule-removed"])
+    expect(
+      rules(
+        diffOf("CONSTRAINTS.md", [
+          "| W1 | coverage | src/x | why | owner | 2027-03-01 |",
+        ])
+      )
+    ).toEqual(["new-exception"])
+  })
+})
+
+describe("floor guard exemptions", () => {
+  test("the generated route tree keeps its generator's suppressions", () => {
+    expect(rules(diffOf("src/routeTree.gen.ts", ["// @ts-nocheck"]))).toEqual(
+      []
+    )
+  })
+})
+
+describe("floor guard approvals", () => {
+  const suppression = { rule: "silenced-checker", file: "src/a.ts", text: "x" }
+  const loosened = {
+    rule: "threshold-loosened",
+    file: "CONSTRAINTS.md",
+    text: "y",
+  }
+  const row =
+    "| W1 | silenced-checker | `src/a.ts` | why | owner | 2027-01-31 |"
+
+  test("reads exception rows with a date", () => {
+    expect(
+      readExceptions(`${row}\n| W2 | x | y | z | owner | someday |`)
+    ).toEqual([
+      {
+        id: "W1",
+        rule: "silenced-checker",
+        scope: "src/a.ts",
+        expires: "2027-01-31",
+      },
+    ])
+  })
+
+  test("an active exception allows its rule in its scope only", () => {
+    const exceptions = readExceptions(row)
+    expect(
+      applyApprovals([suppression], exceptions, "2026-12-12", undefined)
+        .blocking
+    ).toEqual([])
+    const other = { ...suppression, file: "src/b.ts" }
+    expect(
+      applyApprovals([other], exceptions, "2026-12-12", undefined).blocking
+    ).toEqual([other])
+  })
+
+  test("an expired exception allows nothing", () => {
+    expect(
+      applyApprovals(
+        [suppression],
+        readExceptions(row),
+        "2027-02-01",
+        undefined
+      ).blocking
+    ).toEqual([suppression])
+  })
+
+  test("owner approval covers CONSTRAINTS.md changes, never code", () => {
+    const result = applyApprovals(
+      [loosened, suppression],
+      [],
+      "2026-12-12",
+      "DN-31"
+    )
+    expect(result.blocking).toEqual([suppression])
+    expect(
+      applyApprovals([loosened], [], "2026-12-12", "yes").blocking
+    ).toEqual([loosened])
+  })
+})

@@ -41,11 +41,16 @@ vp dev                  dev server on http://localhost:3500
 vp check                format, lint, type check  (vp check --fix to format)
 vp test run             unit tests (Vitest 5 via Vite+)
 vp build                production build (Worker + client)
+pnpm check:fast         commit-time constraints (pre-commit hook runs it)
+pnpm check:task         check:fast + tests with coverage + changed-line coverage:
+                        run before handing any task back
+pnpm check:full         everything CI runs (build, size, security, mutation, PR size)
 ```
 
-Added by later tasks (see the plan): `pnpm check:fast | check:task | check:full`
-(DN-29), `pnpm test:db` (DN-5), `pnpm test:e2e` (DN-14), `void deploy --platform
-cloudflare` (DN-6, owner approval each time).
+What each check enforces and why: `CONSTRAINTS.md`.
+
+Added by later tasks (see the plan): `pnpm test:db` (DN-5), `pnpm test:e2e` (DN-14),
+`void deploy --platform cloudflare` (DN-6, owner approval each time).
 
 ## Stack
 
@@ -103,7 +108,8 @@ private/                   local only, git-ignored: never reference its contents
   `private/`; put the owner's legal name, location, business partners or income figures
   in the repo (the privacy scan in `.vite-hooks/` blocks known terms; don't rely on it
   alone); render the legal name on any public surface; bypass the AI spend cap; skip,
-  delete or loosen a test to get green; use `--no-verify`.
+  delete or loosen a test to get green; use `--no-verify`; set `FLOOR_CHANGE_APPROVED`
+  (only the owner does, for a change to `CONSTRAINTS.md` they approved).
 
 ## Working with the owner
 

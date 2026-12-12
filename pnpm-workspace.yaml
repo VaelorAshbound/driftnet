@@ -15,6 +15,7 @@ catalog:
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.1
+  dependency-cruiser: 18.9.1
   hono: 4.13.24
   oxc-transform-react: 0.158.0
   react: 19.3.1
@@ -37,3 +38,11 @@ overrides:
 peerDependencyRules:
   allowAny:
     - vite
+
+# dependency-cruiser loads `typescript` to read .ts imports, and its API is
+# missing from 7.0. It gets its own 6.0.3, used only for parsing; the app
+# builds and type-checks on TypeScript 7.
+packageExtensions:
+  dependency-cruiser:
+    dependencies:
+      typescript: 6.0.3

@@ -12,7 +12,12 @@
     "check": "vp check",
     "test": "vp test run",
     "build": "vp build",
-    "preview": "vp preview"
+    "preview": "vp preview",
+    "check:fast": "vp check && pnpm -s check:boundaries && pnpm -s check:secrets && node scripts/floor-guard.ts",
+    "check:task": "pnpm -s check:fast && vp test run",
+    "check:full": "pnpm -s check:task && vp build",
+    "check:boundaries": "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",
+    "check:secrets": "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . && gitleaks git --pre-commit --redact --no-banner --log-level warn ."
   },
   "dependencies": {
     "@tanstack/react-router": "catalog:",
@@ -27,6 +32,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
+    "dependency-cruiser": "catalog:",
     "oxc-transform-react": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

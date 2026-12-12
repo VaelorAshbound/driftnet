@@ -1,3 +1,5 @@
 # Privacy first: nothing denylisted (private/denylist.txt) gets committed.
 scripts/privacy-scan.sh staged
-pnpm -s check
+# The commit-time constraints (CONSTRAINTS.md): types, lint, format,
+# boundaries, secrets, floor guard.
+pnpm -s check:fast
