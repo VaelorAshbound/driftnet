@@ -42,3 +42,9 @@ Merged PR #9 as 09fa340 on 2026-12-12; main CI green afterwards. Still open: pus
 
 ### 2026-12-12T15:22:52Z
 Follow-ups done on fix/dn-29-follow-ups (not pushed): a30f895 1342df2 - push runs on main take the merged PR's approval (approvalFromMergedPulls, 4 tests; real lookup 4a3df1f -> DN-29, 79a8e8c -> none; replayed failed main run clean with DN-29); Measured only values updated (guard clean without approval). check:full exit 0, 221 tests.
+
+### 2026-12-12T15:29:18Z
+Dependabot fix on PR #13 (owner: 'fix dependabot'): 8fb1fb6 ignore @types/node majors (runs Node 24); closed #7 (@types/node 26) with a comment. Also found zizmor only scanned .github/workflows, missing dependabot.yml's 3-day cooldown (medium, pre-existing): scan now covers .github, npm cooldown 7 days. Proven: 3 days -> security.sh exit 1, 7 -> exit 0. check:full exit 0; CI green on #13. Not merged.
+
+### 2026-12-12T15:32:39Z
+Review of PR #13 (2026-12-12): no critical/required. Optional: allow squash-only merges on main (rebase merge unverified for merge_commit_sha lookup; owner setting); test approval.ts CLI with scripts/ in coverage. Nits: CONSTRAINTS.md:58 'Today 110.4 kB' stale in a rule row (needs approval to remove); PR body updated.
