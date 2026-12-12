@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type APIRequestContext } from "@playwright/test"
 import { SECURITY_HEADERS } from "../src/server/security-headers"
 
 // DN-6 acceptance, in workerd: the header list is on every answer, whether
@@ -11,10 +11,7 @@ const expected = Object.fromEntries(
   ])
 )
 
-async function headersOf(
-  request: import("@playwright/test").APIRequestContext,
-  path: string
-) {
+async function headersOf(request: APIRequestContext, path: string) {
   const res = await request.get(path)
   const sent = res.headers()
   return {

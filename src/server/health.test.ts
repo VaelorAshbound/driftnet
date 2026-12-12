@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
 import { HEALTH_DB_TIMEOUT_MS, createHealth } from "./health"
+import type { Limiter } from "./rate-limit"
 
 const ok = async () => undefined
 const down = () => Promise.reject(new Error("query health.ping failed"))
 const never = () => new Promise<void>(() => undefined)
 
-type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> }
 const allow: Limiter = { limit: async () => ({ success: true }) }
 const deny: Limiter = { limit: async () => ({ success: false }) }
 

@@ -20,9 +20,7 @@ export type ClientErrorsEnv = { Bindings: { CLIENT_ERRORS_LIMITER: Limiter } }
 
 const MAX_BODY = 16 * 1024
 
-const fail = (code: string, message: string, data?: unknown) => ({
-  error: data === undefined ? { code, message } : { code, message, data },
-})
+const fail = (code: string, message: string) => ({ error: { code, message } })
 
 export const clientErrors = new Hono<ClientErrorsEnv>().post(
   "/",
