@@ -63,6 +63,11 @@ jobs:
       - name: Install Semgrep
         run: uv tool install semgrep==1.189.0
 
+      # The e2e tests (DN-20) drive Chromium against the built Worker. The
+      # browser build comes from the pinned @playwright/test in the lockfile.
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Choose the base to compare against
         env:
           EVENT: ${{ github.event_name }}
