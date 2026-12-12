@@ -28,7 +28,7 @@ Actions minutes for many runs a day.
 
 Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 
-- Types, lint and format: `vp check` passes with zero errors and zero warnings
+- Types, lint and format: `vp check --deny-warnings` passes with zero errors and zero warnings
   (Oxlint type-aware, type check, oxc formatter).
 - No silenced checkers: no new `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error`,
   `oxlint-disable`, `eslint-disable`, `v8 ignore`, `istanbul ignore`, `nosemgrep`,

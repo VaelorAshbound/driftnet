@@ -21,3 +21,6 @@ phase: build -> done
 
 ### 2026-12-12T14:15:19Z
 Owner approved on 2026-12-12 ('Yes move today'): move the 'Today' column out of the stage table into 'Measured only', because a measured value in a rule row trips the floor guard. Committed with FLOOR_CHANGE_APPROVED=DN-29; the PR carries label floor-change-approved/DN-29.
+
+### 2026-12-12T14:33:58Z
+Owner approved 2026-12-12 (AskUserQuestion during DN-20): (1) floor guard skips the 'Measured only' section of CONSTRAINTS.md, rule rows stay protected; (2) every lint warning fails vp check. Owner said not to push DN-20 yet.
