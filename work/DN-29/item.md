@@ -1,11 +1,11 @@
 ---
 id: DN-29
 title: "F1b: Checkpoint 0: project context and constraints (CONSTRAINTS.md)"
-phase: build
+phase: done
 priority: high
 parent: DN-3
 created: 2026-12-12T12:57:14Z
-updated: 2026-12-12T13:04:57Z
+updated: 2026-12-12T13:37:38Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

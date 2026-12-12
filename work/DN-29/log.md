@@ -12,3 +12,9 @@ Constraints half built, owner answers 2026-12-12: all six dimensions; block on f
 
 ### 2026-12-12T13:29:35Z
 Owner additions 2026-12-12: (1) CONSTRAINTS.md rule 'Neon branches: at most 5 per Neon project, default included', check scripts/neon-branches.ts (cursor pages, Zod-parsed, fails closed with exit 2), switched on in DN-5. Proof against a local API stub: 6 branches exit 1, 5 exit 0, 5 with --room 1 exit 1; no key exit 2. (2) The always-on agent-skills block from ~/Projects/CLAUDE.md copied into CLAUDE.md. Branch feat/dn-29-neon-cap, 159 lines.
+
+### 2026-12-12T13:37:38Z
+Owner approved CONSTRAINTS.md on 2026-12-12 (checkpoint). Acceptance met: CLAUDE.md and AGENTS.md point at CONSTRAINTS.md; every number has a reason; each check failed on a planted violation and passed on a clean control (see entries above); check:fast 3.5 s (under 5 s), check:task 4.8 s (under 90 s). Commits 5a50ee8, 5ecd4e5, 8aa7199, 920aaf9 on stacked branches, not pushed. Next: DN-8 (CI).
+
+### 2026-12-12T13:37:38Z
+phase: build -> done
