@@ -1,0 +1,584 @@
+# Spec: foundation — V1
+
+Status: approved by the owner, 2026-12-12
+Module 1 of 14 in [CAPABILITY-MAP.md](CAPABILITY-MAP.md). Work item: DN-2.
+Intent: `private/intent/lead-engine.md` (local only, not in the repo)
+
+## Objective
+
+Everything the other 13 modules stand on, and nothing they own. When `foundation` is done,
+the owner can install Driftnet on the Xiaomi 17 Ultra and on desktop, sign in with a
+fingerprint, see an empty but finished-looking app, set their identity and offers, and get a
+push notification from a test job. Every later module plugs into this shell without
+touching auth, layout, jobs or spend control.
+
+### User stories
+
+1. As the owner, I install Driftnet from Chrome on my phone and it opens full-screen with
+   its own icon and splash, like a native app.
+2. As the owner, I sign in once with my fingerprint (passkey) and stay signed in on my own
+   devices; a stolen password alone can't get in.
+3. As the owner, I get a push notification ("8 drafts ready to approve") and one tap opens
+   the exact screen.
+4. As the owner, I set my public identity, my private legal name, the registered company's
+   footer details, my offers and prices once, and every later module reads them.
+5. As the owner, I set a monthly AI spend cap and a running-cost view, and nothing can
+   pass the cap.
+6. As the owner, I open the app on a bad connection and still see the last data I loaded,
+   with a clear "offline" state instead of a broken page.
+
+## Scope
+
+### 1. Sign-in (Better Auth, rules from `~/Projects/guides.md`)
+
+- One owner account, created by a one-time setup command. Sign-up is closed.
+- Session checked on the server, cookie-based sessions; `better-auth/minimal` with the
+  Drizzle adapter.
+- Sign-in methods: **passkey** (`@better-auth/passkey`, primary, phone fingerprint and
+  desktop), email + password as fallback, **two-factor (TOTP + backup codes)** required for
+  the password path.
+- Email verification, password reset, change password, change email (Resend).
+- Turnstile captcha on sign-in and reset; built-in rate limiter stored in the database.
+- "Last signed in with …" on the sign-in page.
+- A list of active sessions/devices with "sign out this device".
+
+### 2. App shell and PWA
+
+- Installable PWA: web app manifest, icons (including maskable and monochrome), standalone
+  display, theme color matched to light and dark mode, Android splash.
+- Service worker: app shell cached; last-loaded screens readable offline (read-only);
+  writes need a connection and say so plainly.
+- Web Push (VAPID) with notification actions that deep-link to a screen. Owner can mute
+  per kind (drafts ready, reply received, payment received, job failed).
+- Layout: bottom tab bar on phone (thumb reach), side rail on desktop. Tabs for the daily
+  loop: **Today**, **Leads**, **Approve**, **Inbox**, **Deals**; More for the rest.
+  Later modules fill the tabs; foundation ships them with designed empty states.
+- Safe areas (`env(safe-area-inset-*)`), edge-to-edge on Android, 120 Hz-smooth motion,
+  `prefers-reduced-motion` respected.
+- Gestures where they help: swipe a card to approve or skip (used by `outreach`), pull to
+  refresh. Foundation provides the gesture primitives; each has a visible button too.
+
+### 3. Design system
+
+- **Direction (owner, 2026-12-12):** its own look, not RuntimeDrift's. Apple-grade, in the
+  spirit of Liquid Glass: translucent, light-bending chrome (tab bar, sheets, toolbars,
+  notification surfaces) over content, physical spring motion, interruptible gestures. Plus
+  its own flair, so it is spectacular rather than an iOS copy.
+- **Guardrails for glass:** glass is for chrome, never behind body text. Text always sits
+  on a surface whose contrast is measurable (solid or near-solid fill), so axe can verify
+  it (see gotchas: axe `incomplete` on gradients and see-through colors). Every glass
+  surface has a solid fallback for `prefers-reduced-transparency` and for low-power
+  moments.
+- **Process:** every screen is prototyped first with `/prototype` (owner, 2026-12-12) and
+  approved by the owner before it is built into the app. Then the `apple-design` and
+  `emil-design-eng` skills drive motion, gestures and polish; `find-animation-opportunities` and `improve-animations` review each screen.
+  An AI-slop detector runs on every screen before review (the owner named "impeccable
+  detect"; to be checked against its docs before adoption).
+- Considered type scale, color tokens (light + dark), spacing, radius, blur and motion
+  tokens. Never default shadcn styling.
+- **Tuned for the Xiaomi 17 Ultra:** the first build task measures the phone itself (CSS
+  viewport, device pixel ratio, refresh rate, cutout and gesture-bar safe areas, browser)
+  with a tiny diagnostics page, and those numbers become the primary design target and the
+  Playwright device profile. Other sizes (360 px phones, tablets, desktop) must still work.
+- shadcn/ui + Tailwind v4 as the base layer, restyled with these tokens.
+- Designed states for every screen kind: loading (skeleton), empty, error, offline,
+  "nothing to do today" (a win state, not a blank).
+- A `/dev/kit` page showing every component and state (dev only, never built for
+  production).
+
+### 4. Settings (read by every module through one typed API)
+
+- **Identity:** public name (Vaelor Ashbound), brand (RuntimeDrift), portfolio and team
+  URLs, signature.
+- **Legal identity (private):** legal name, shown only in proposals, contracts and
+  invoices. Never rendered on proof pages, public audit, logs or analytics.
+- **Company footer:** the registered company's name and postal address, the
+  "RuntimeDrift is a team within <company>" line, past-client flag (off by default).
+- **Offers:** the catalogue (speed fix, fix-it sprint, AI assistant, small rebuild, care
+  plan, contract hourly, MVP) with price ranges and day ranges. Editable.
+- **Goals:** monthly income goals for the pipeline view.
+- **Working hours and time zone:** quiet hours for notifications and send windows.
+
+### 5. Jobs runtime
+
+- Crons and queues through Void, set up the way the gotchas require: hand-declared queues,
+  try/catch with logging around every handler, a `job_runs` table recording each run's
+  start, end, outcome and error (redacted).
+- A dead-letter path: a job that fails its last attempt writes a "failed" row and sends a
+  push notification.
+- Schedules no tighter than every 15 minutes against Neon (keeps the compute able to
+  sleep; see gotchas "Neon: a 5-minute cron").
+- The Void internal routes (`/__void/queue`, `/__void/scheduled`) patched out.
+
+### 6. AI and spend control
+
+- AI SDK + OpenRouter behind one module-level function per task (`classify`, `draft`,
+  `review-ui`…), each with a chosen model, input-size bound and output schema.
+- Monthly cap in dollars, read field by field (fallback $0, never a default).
+- Reserve-then-settle accounting under an advisory lock, so parallel calls can't pass the
+  cap.
+- A **Costs** screen: this month's spend by service (AI, browser runs, email, database),
+  against the $50–100 budget.
+
+### 7. Data and logging
+
+- Neon Postgres via Hyperdrive, Drizzle via `void/db`; app connects as a limited role,
+  migrations as owner.
+- Every table holding personal data is listed in one place (for later export/delete).
+- A redactor for logs and job errors: cut length first, drop emails, tokens, query params;
+  error text stored only up to its first quote.
+- Security headers set in the Worker entry and `_headers`; HSTS decided on purpose; strict
+  CSP (no `unsafe-inline`).
+
+### 8. Hosting
+
+- Owner app at **`app.runtimedrift.dev`** (owner, 2026-12-12), not indexed (`noindex`,
+  `robots.txt` disallow).
+- Database: Neon, region **`aws-us-east-1`** (owner, 2026-12-12): near the leads, the
+  prospects' pages and GitHub Actions. Worker Smart Placement keeps the owner's screens at
+  one long round trip per request; the full DB test suite runs in CI, locally only changed
+  files.
+- Plans already paid by the owner: **Cloudflare Workers Paid ($5/month)** and **Neon
+  Launch** (usage-based). Foundation must keep Neon able to scale to zero (no job more
+  often than every 15 minutes).
+- Public surfaces (proof pages, public audit) are separate routes or a separate Worker,
+  decided in their own specs; foundation only reserves the boundary.
+
+## Contracts
+
+Foundation is the provider for every other module, so its interfaces are fixed here,
+before any code. Designed with `api-and-interface-design`; oRPC v2 semantics checked
+against its docs (Context7, 2026-12-12). Changes after approval are **additive only**
+(new optional fields, new procedures, new enum members behind a default); a breaking change
+needs a delta spec.
+
+### C0. Shared rules (every module follows these)
+
+**Module boundary.** Each module exposes exactly two entry points:
+
+```
+src/modules/<id>/index.ts      → server-side API for other modules (functions + types)
+src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no server imports)
+```
+
+- Other modules import only `#/modules/<id>` (the index) or `#/modules/<id>/contract`.
+  Never a module's `schema.ts`, `db`, or internals. A test walks every import and fails
+  on a violation.
+- Cross-module foreign keys are written by hand in the migration, not with Drizzle
+  `.references()` across modules (gotchas, "Void migrations").
+- Dependencies follow `CAPABILITY-MAP.md` direction; the boundary test also fails on an
+  import that points the wrong way (e.g. `leads` importing `outreach`).
+
+**IDs.** UUIDv7 everywhere, branded per entity, made only by the database or one
+`newId()` helper:
+
+```ts
+type Id<B extends string> = string & { readonly __brand: B };
+export type OwnerId = Id<"Owner">;
+export type JobRunId = Id<"JobRun">;
+// later modules: LeadId, AuditId, DraftId, DealId …
+```
+
+**Errors: one rule, two shapes.**
+
+- *Expected outcomes* (cap reached, not found, conflict, nothing to do) are **values**:
+  discriminated unions with `ok: true | false` and a `reason` code.
+- *Bugs and infrastructure failures* (DB down, programmer error) **throw**.
+- At the oRPC boundary, expected failures become typed oRPC errors declared with
+  `.errors({...})` on the contract; the client gets `{ code, message, data? }`.
+  `message` is human-readable and never contains personal data, stack traces or SQL.
+- Error codes are `UPPER_SNAKE`, one shared list, mapped to HTTP once in the handler's
+  `errorStatusMap` (oRPC v2: unmapped codes fall back to 400, so every server-side code is
+  mapped to a 5xx explicitly):
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `UNAUTHORIZED` | 401 | No valid session |
+| `FORBIDDEN` | 403 | Signed in but not allowed (also: public route asked for owner data) |
+| `NOT_FOUND` | 404 | No such item |
+| `CONFLICT` | 409 | Stale `version`, or an in-flight duplicate of the same idempotency key |
+| `IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different payload |
+| `VALIDATION_FAILED` | 422 | Input failed its schema (`data` = field issues) |
+| `RATE_LIMITED` | 429 | `data.retryAfterSeconds` |
+| `SPEND_CAP_REACHED` | 402 | AI/service budget for the month is used up |
+| `UPSTREAM_FAILED` | 502 | A third-party service failed or answered something invalid |
+| `INTERNAL` | 500 | Anything else; details only in redacted logs |
+
+Plain Hono routes (webhooks, health, public pages' JSON) use the same body shape:
+`{ "error": { "code": "…", "message": "…" } }`.
+
+**Lists.** Cursor pagination only (keyset on `(createdAt, id)`, which Postgres can read
+backward from a plain ascending index; see gotchas, Drizzle `.desc()`):
+
+```ts
+type PageInput = { cursor?: string; limit?: number };      // limit 1–100, default 25
+type Page<T> = { items: T[]; nextCursor: string | null };  // cursor is opaque base64url
+```
+
+**Updates.** Partial (`patch`) with optimistic concurrency: every editable record has an
+integer `version`; an update sends `expectedVersion` and gets `CONFLICT` if it's stale.
+Two tabs or phone + desktop can't silently overwrite each other.
+
+**Idempotency.** Every state-changing call that can be retried (jobs, sends, push, spend)
+takes an `idempotencyKey` derived from the intent (e.g. `notify:v1:draft-batch:2026-12-12`),
+never from the attempt. The key is claimed with an `INSERT` into a table with a unique
+constraint on `(scope, key)`, storing a hash of the payload. Same key + same payload →
+replay the stored result; same key + different payload → `IDEMPOTENCY_KEY_REUSED`;
+same key still in flight → `CONFLICT`. Keys are kept 30 days, longer than any retry or
+dead-letter replay path (jobs give up after at most 24 h).
+
+**Time and money.** Timestamps are `Date` in code and `timestamptz` in the DB (oRPC's RPC
+protocol carries `Date` natively); money is integer cents with a `currency` field
+(`"USD"` in V1).
+
+**Untrusted data.** Anything from outside (third-party APIs, scraped pages, the public
+form, AI output) is parsed with Zod at the edge where it enters; internal calls between
+modules trust their types.
+
+### C1. Auth and session
+
+```ts
+// src/modules/foundation/index.ts
+export type OwnerSession = { ownerId: OwnerId; sessionId: string; method: "passkey" | "password" };
+
+/** For oRPC: every owner procedure is built from this. Throws UNAUTHORIZED. */
+export const ownerProcedure: /* oRPC builder with context { owner: OwnerSession } */;
+/** For public routes (proof pages, public audit). Context has no owner and no settings
+ *  that contain private fields. */
+export const publicProcedure: /* oRPC builder with context { requestIp: string } */;
+
+/** For TanStack Start server functions: same check, as Start middleware. */
+export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(...) */;
+```
+
+- A test lists every procedure in the root router and fails if any is built from neither
+  `ownerProcedure` nor `publicProcedure` (no third, unchecked kind).
+- Session is checked on the server on every call (Better Auth cookie session); nothing in
+  the client decides access.
+
+UI contract (`foundation/contract.ts`, all owner-only):
+
+| Procedure | Input | Output |
+|---|---|---|
+| `session.current` | — | `OwnerSession & { expiresAt }` |
+| `session.list` | — | `{ sessionId, device, lastSeenAt, isCurrent }[]` |
+| `session.revoke` | `{ sessionId }` | `{ revoked: boolean }` (idempotent: already gone → `false`) |
+
+Sign-in, passkey, TOTP and reset flows use Better Auth's own endpoints under
+`/api/auth/*`; Driftnet does not wrap them.
+
+### C2. Settings
+
+Settings are split into **sections**. Each section has its own schema, its own `version`,
+and its own visibility. Private data lives in a section only one module can read.
+
+```ts
+type SettingsSections = {
+  identity:   { publicName: string; brand: string; portfolioUrl: string; teamUrl: string; signature: string };
+  company:    { registeredName: string; postalAddress: PostalAddress; teamLine: string; isPastClient: boolean };
+  offers:     { items: Offer[] };                 // Offer as in Code Style
+  goals:      { monthlyTargetsCents: number[] };  // cents, one per milestone
+  schedule:   { timeZone: string; quietHours: { start: string; end: string }; sendWindow: { start: string; end: string } };
+  // V1 legal identity is a separate section with its own reader, below
+};
+type SectionName = keyof SettingsSections;
+
+/** Server API for other modules. A missing or invalid section returns its reason,
+ *  never a silent default. */
+export function readSettings<S extends SectionName>(section: S):
+  Promise<{ ok: true; value: SettingsSections[S]; version: number }
+        | { ok: false; reason: "NOT_SET" | "INVALID" }>;
+
+/** Legal identity: only `pipeline` may import this (boundary test enforces). */
+export function readLegalIdentity():
+  Promise<{ ok: true; value: { legalName: string; note: string } } | { ok: false; reason: "NOT_SET" }>;
+```
+
+UI contract:
+
+| Procedure | Input | Output | Errors |
+|---|---|---|---|
+| `settings.get` | `{ section }` | `{ value \| null, version }` | — |
+| `settings.update` | `{ section, patch, expectedVersion }` | `{ value, version }` | `CONFLICT`, `VALIDATION_FAILED` |
+| `legal.get` | — | `{ legalName \| null, version }` | — |
+| `legal.update` | `{ legalName, expectedVersion }` | `{ version }` | `CONFLICT`, `VALIDATION_FAILED` |
+
+- `publicProcedure` context has no access to `readSettings("company")` beyond the footer
+  fields, and none to `readLegalIdentity`. A test renders every public route with a
+  sentinel legal name stored and greps every response for it.
+
+### C3. Jobs runtime
+
+```ts
+type JobOutcome =
+  | { status: "done"; summary?: string }
+  | { status: "skipped"; reason: string }              // nothing to do; not an error
+  | { status: "retry"; afterSeconds: number; reason: string };
+
+type JobContext = {
+  runId: JobRunId;
+  attempt: number;                 // 1-based
+  isLastAttempt: boolean;
+  log: RedactingLogger;            // never logs raw payloads
+  idempotencyKey: string;
+};
+
+export function defineJob<P>(def: {
+  id: `${ModuleId}.${string}`;     // ModuleId = the 14 ids in CAPABILITY-MAP.md; e.g. "sources-places.import-month"
+  payload: z.ZodType<P>;           // parsed before run(); a bad payload fails at once, no retries
+  maxAttempts: number;             // 1–10
+  timeoutSeconds: number;
+  schedule?: string;               // cron; no more often than every 15 minutes
+  run: (payload: P, ctx: JobContext) => Promise<JobOutcome>;
+}): JobDefinition<P>;
+
+export function enqueue<P>(job: JobDefinition<P>, payload: P, opts: {
+  idempotencyKey: string;          // from the intent, e.g. "audit:v1:lead:<leadId>:<auditVersion>"
+  delaySeconds?: number;
+}): Promise<{ ok: true; runId: JobRunId; isDuplicate: boolean }>;
+```
+
+- Delivery is **at-least-once**; `run` must be safe to repeat. `enqueue` with a key that
+  already has a run returns that run (`isDuplicate: true`), it never starts a second one.
+- A throw counts as a failed attempt. After the last attempt the run is `failed`, the
+  error is stored redacted (cut first, text up to the first quote), and a `job-failed`
+  push goes out (deduped per job per hour).
+- `job_runs` row per run: `id, jobId, idempotencyKey, payloadHash, status
+  (queued|running|done|skipped|failed), attempt, startedAt, endedAt, summary, errorCode,
+  errorText`. Unique `(jobId, idempotencyKey)`.
+
+UI contract: `jobs.list({ status?, jobId?, ...PageInput }) → Page<JobRun>`,
+`jobs.get({ runId })`, `jobs.retry({ runId })` (only `failed` runs; new attempt, same
+key; otherwise `CONFLICT`).
+
+### C4. AI and spend control
+
+```ts
+export function defineAiTask<I, O>(def: {
+  id: `${ModuleId}.${string}`;      // e.g. "outreach.draft-first-email"
+  input: z.ZodType<I>;
+  output: z.ZodType<O>;
+  model: string;                    // OpenRouter id; changeable in settings per task
+  maxInputChars: number;            // bounds the worst case
+  maxOutputTokens: number;
+  worstCaseCents: number;           // reserved before the call
+}): AiTask<I, O>;
+
+export function runAi<I, O>(task: AiTask<I, O>, input: I, opts: { idempotencyKey: string }):
+  Promise<
+    | { ok: true; output: O; costCents: number }
+    | { ok: false; reason: "SPEND_CAP_REACHED" | "INPUT_TOO_LARGE" | "INVALID_OUTPUT" | "UPSTREAM_FAILED"; costCents: number }
+  >;
+
+/** Non-AI costs (browser runs, email sends, paid APIs) go through the same ledger. */
+export function recordSpend(entry: {
+  service: "openrouter" | "browser-run" | "email" | "neon" | "other";
+  cents: number; idempotencyKey: string; note?: string;
+}): Promise<void>;
+```
+
+- Flow: reserve `worstCaseCents` under a Postgres advisory lock → call → settle with the
+  real cost from AI SDK step usage (also when the output fails its schema) → release the
+  difference. A call whose outcome is **unknown** (timeout, crash) keeps its full
+  reservation as spent until a nightly job reconciles it with OpenRouter's usage.
+- Input is cleaned of every `\p{Cf}` character except U+200C/U+200D before any model sees
+  it (gotchas, prompt injection) and cut to `maxInputChars`.
+- Caps: one monthly cap overall plus optional per-task caps, read field by field,
+  fallback `$0`.
+
+UI contract: `spend.summary({ month }) → { capCents, spentCents, reservedCents, byService[], byTask[] }`,
+`spend.setCap({ capCents, expectedVersion })`.
+
+### C5. Push notifications
+
+```ts
+type NotificationKind = "drafts-ready" | "reply-received" | "payment-received" | "job-failed" | "system";
+
+export function notify(n: {
+  kind: NotificationKind;
+  title: string;              // ≤ 60 chars, no personal data of leads
+  body: string;               // ≤ 140 chars
+  url: `/${string}`;          // in-app path only; validated against the route tree
+  dedupeKey: string;          // e.g. "drafts-ready:2026-12-12"
+}): Promise<{ ok: true; status: "sent" | "held-for-quiet-hours" | "muted" | "duplicate" }>;
+```
+
+- Quiet hours hold everything except `job-failed` and `payment-received`, then deliver one
+  summary when they end.
+- An expired subscription (push service answers 404/410) is deleted, never retried.
+- Lead names and emails never go in a push payload (it passes through Google's push
+  service); the payload says "3 replies", the app shows who.
+
+UI contract: `push.subscribe({ subscription, deviceLabel })`,
+`push.unsubscribe({ endpoint })`, `push.preferences.get/update({ mutedKinds, expectedVersion })`,
+`push.test()`.
+
+## Tech Stack
+
+Default stack from `~/Projects/CLAUDE.md`. Exact versions are pinned when the project is
+scaffolded and recorded in `package.json`; this list names choices, not versions.
+
+- Cloudflare Workers, Void (framework mode, `voidPlugin()` before `tanstackStart()`)
+- Vite+ (`vp`) on pnpm, Node 24, TypeScript 7
+- React 19.3 + React Compiler (Rust port via `oxc-transform-react`, pinned exactly,
+  `logDiagnostics` on, `panicThreshold: "all_errors"`)
+- TanStack Start + Router, TanStack Query, TanStack Form, Zod v4
+- Hono at `/api/*`, oRPC for the typed API
+- Neon Postgres via Hyperdrive, Drizzle via `void/db`
+- Better Auth (+ `@better-auth/passkey`, two-factor, captcha, last-login-method)
+- Resend for the app's own mail (sign-in, reset)
+- AI SDK + OpenRouter
+- shadcn/ui + Tailwind v4 (restyled)
+- Vitest (Node, browser mode, `@cloudflare/vitest-plugin` for Workers), Playwright,
+  Chrome DevTools MCP, axe, Lighthouse
+
+## Commands
+
+```
+Install:        pnpm install
+Dev:            vp dev
+Type/lint/fmt:  vp check
+Fix format:     vp check --fix
+Unit tests:     vp test run
+DB tests:       pnpm test:db
+E2E:            pnpm test:e2e
+Build:          vp build
+Preview build:  vp build && vp preview
+DB migration:   void db generate   (then rename the file and its journal tag)
+Migrate:        pnpm db:migrate
+Owner setup:    pnpm owner:create   (one-time, prompts in a normal terminal)
+Deploy:         void deploy --platform cloudflare
+```
+
+## Project Structure
+
+```
+driftnet/
+  CAPABILITY-MAP.md        → module index (approved)
+  SPEC-<module>.md         → one spec per module
+  private/                 → local only, git-ignored: intent, denylist, private notes
+  docs/adr/                → architecture decisions
+  tasks/                   → plan.md per module, todo tracking via wi
+  work/                    → wi items
+  src/
+    routes/                → TanStack Start file routes (owner app)
+    modules/<module-id>/   → each module's server code, schema, UI
+      schema.ts            → Drizzle tables owned by the module
+      api.ts               → oRPC procedures
+      ui/                  → module screens and components
+    lib/                   → shared pure helpers (no DB imports)
+    components/ui/         → restyled shadcn primitives
+    server.ts              → Worker entry (Hono + Start)
+  db/schema/index.ts       → barrel re-exporting each module's schema
+  crons/  queues/          → Void job entry points, thin: call module code
+  public/                  → manifest, icons, _headers
+  test/                    → cross-module tests (boundaries, compiler, privacy)
+  e2e/                     → Playwright
+```
+
+Module boundary rule: a module imports another module only through that module's
+`api.ts` or exported types; a test enforces it.
+
+## Code Style
+
+```ts
+// src/modules/foundation/settings/read.ts
+import { z } from "zod";
+
+const OfferSchema = z.object({
+  id: z.enum(["speed-fix", "fix-sprint", "ai-assistant", "rebuild", "care-plan", "hourly", "mvp"]),
+  priceUsd: z.object({ min: z.int().nonnegative(), max: z.int().nonnegative() }),
+  days: z.object({ min: z.int().positive(), max: z.int().positive() }),
+});
+export type Offer = z.infer<typeof OfferSchema>;
+
+/** Reads each offer on its own: one bad row is reported, never replaced by a default. */
+export function readOffers(rows: readonly unknown[]): { offers: Offer[]; invalid: number } {
+  const offers: Offer[] = [];
+  let invalid = 0;
+  for (const row of rows) {
+    const parsed = OfferSchema.safeParse(row);
+    if (parsed.success) offers.push(parsed.data);
+    else invalid += 1;
+  }
+  return { offers, invalid };
+}
+```
+
+- Plain functions and data first; classes only where a library needs them.
+- Names say what a thing is in the owner's words (`draft`, `lead`, `proof page`), not
+  technical filler (`manager`, `handler2`).
+- Money in integer cents, times in UTC `timestamptz`, shown in the owner's time zone.
+- Untrusted input parsed with Zod at the boundary; nothing unparsed reaches the DB or AI.
+- No `finally`, no `??=` inside components (React Compiler limits).
+
+## Testing Strategy
+
+- **Unit (Vitest, Node):** settings parsing, redactor, spend-cap math, push payloads.
+- **Workers (`@cloudflare/vitest-plugin`):** the Worker entry, headers, job wrapper,
+  queue consumer failure path.
+- **DB (against a Neon dev branch):** auth tables, settings, `job_runs`, spend
+  reservation under concurrency, limited-role grants.
+- **Browser (Vitest browser mode, app CSS loaded):** shell, tab bar, empty/error/offline
+  states, axe in both themes with `incomplete` asserted empty.
+- **E2E (Playwright):** sign in with password + TOTP, sign in with a virtual passkey
+  authenticator, install criteria met (manifest + SW), offline read of a cached screen,
+  push subscription saved, sign out on another device.
+- **Compiler:** every `src/**/*.tsx` passes `oxc-transform-react` with `all_errors`.
+- **Real device check:** on the Xiaomi 17 Ultra: install, passkey sign-in, push
+  notification tap, safe areas, dark mode, 120 Hz scroll. Screenshots saved to the PR.
+- **Lighthouse (mobile, from a live preview):** Performance ≥ 95, Accessibility 100,
+  Best Practices 100, PWA installable.
+- Coverage target: every rule in this spec has at least one test that fails without it.
+
+## Boundaries
+
+- **Always:** run `vp check`, `vp test run` and the changed DB/e2e suites before a commit;
+  pin new dependencies exactly; check Context7 docs before using a library API; add to
+  `~/Projects/gotchas.md` when something bites; reference the wi id in commits.
+- **Ask first:** adding a paid service; changing the DB schema of another module; changing
+  the domain layout; anything that sends email or push to anyone but the owner.
+- **Never:** commit secrets or `.env`; show the legal name on any public surface; read or
+  touch `~/Projects/undertow`; bypass the spend cap; turn off a failing test to get green.
+
+## Success Criteria
+
+1. The owner installs Driftnet on the Xiaomi 17 Ultra and on desktop Chrome; it opens
+   standalone with its own icon and splash.
+2. Passkey sign-in works on both devices; password sign-in requires TOTP; sign-up is
+   closed (a sign-up request answers 403).
+3. A test job's failure produces a `job_runs` "failed" row and a push notification whose
+   tap opens the job's screen.
+4. Settings save and read back through the typed API; the legal name never appears in any
+   response of a public route (tested).
+5. 20 parallel AI calls against a $0.01 remaining cap: none passes it (DB test).
+6. Airplane mode after one visit: Today and Leads screens show cached data with an
+   offline banner; a write shows "needs a connection".
+7. axe: zero violations and zero incomplete on every foundation screen, both themes.
+8. Lighthouse mobile on the live preview: Performance ≥ 95, Accessibility 100.
+9. Monthly running cost of foundation alone, idle: Neon under $5 on top of the $5 Workers
+   plan (compute asleep most hours, checked on Neon's hourly `compute_unit_seconds`).
+10. Boundary tests pass and each fails on a planted violation: a cross-module internal
+    import, a wrong-direction import, a procedure built from neither `ownerProcedure` nor
+    `publicProcedure`, and an import of `readLegalIdentity` outside `pipeline`.
+11. Idempotency (DB tests): two concurrent `enqueue` calls with one key start one run;
+    same key + different payload answers `IDEMPOTENCY_KEY_REUSED`; a replay returns the
+    stored result.
+12. Every oRPC error code in C0 maps to its HTTP status (handler test), and no response
+    body contains a stack trace, SQL or a lead's personal data.
+
+## Out of Scope (Deferred)
+
+- Any lead, audit, outreach or deal screen content: owned by later modules.
+- Native Android app (the PWA covers it).
+- Multi-user, roles, teams: out of V1 by intent.
+- Data export/delete UI: the table list exists; the screen comes with `pipeline`.
+
+## Open Questions
+
+1. ~~Owner app domain~~ Answered: `app.runtimedrift.dev`.
+2. ~~Design direction~~ Answered: its own look, Apple Liquid Glass spirit with its own
+   flair (see Scope §3).
+3. ~~Neon region~~ Answered: `aws-us-east-1`.
+
+No open questions left.
