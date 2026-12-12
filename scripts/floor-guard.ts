@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url"
 import {
   GuardCannotRun,
   baseRef,
-  git,
+  fileAt,
   mergeBaseWith,
   parseDiff,
   workingDiff,
@@ -243,14 +243,7 @@ function main(): number {
     const constraints = existsSync("CONSTRAINTS.md")
       ? readFileSync("CONSTRAINTS.md", "utf8")
       : ""
-    const before = git([
-      "ls-tree",
-      "--name-only",
-      mergeBase,
-      "CONSTRAINTS.md",
-    ]).trim()
-      ? git(["show", `${mergeBase}:CONSTRAINTS.md`])
-      : ""
+    const before = fileAt(mergeBase, "CONSTRAINTS.md")
     const all = findFloorViolations(parseDiff(workingDiff(mergeBase)), {
       before,
       after: constraints,

@@ -49,6 +49,12 @@ export function baseRef(
   throw new GuardCannotRun("no origin/main or main to compare against")
 }
 
+/** A file's text at a commit, or "" when the file didn't exist there. */
+export function fileAt(ref: string, path: string): string {
+  const listed = git(["ls-tree", "--name-only", ref, path]).trim()
+  return listed ? git(["show", `${ref}:${path}`]) : ""
+}
+
 /** Moves to the top of the work tree; returns the merge base with `base`. */
 export function mergeBaseWith(base: string): string {
   process.chdir(git(["rev-parse", "--show-toplevel"]).trim())

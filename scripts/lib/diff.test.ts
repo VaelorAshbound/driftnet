@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { baseRef, parseDiff } from "./diff.ts"
+import { baseRef, fileAt, parseDiff } from "./diff.ts"
 
 describe("base ref", () => {
   test("--base wins over the environment", () => {
@@ -46,5 +46,12 @@ describe("diff parsing", () => {
     ])
     expect(parsed.deleted).toEqual(["src/b.ts"])
     expect(parsed.removed.map((l) => l.file)).toEqual(["src/a.ts", "src/b.ts"])
+  })
+})
+
+describe("fileAt", () => {
+  test("reads a file at a commit, or empty when it wasn't there", () => {
+    expect(fileAt("HEAD", "package.json")).toContain('"name"')
+    expect(fileAt("HEAD", "no/such/file.md")).toBe("")
   })
 })
