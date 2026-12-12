@@ -18,8 +18,12 @@
     "isolatedModules": true,
     "paths": {
       "#/*": ["./src/*"],
-      "#test/*": ["./test/*"]
+      "#test/*": ["./test/*"],
+      "void/db": ["./.void/db.d.ts"],
+      "@schema": ["./db/schema/index.ts"],
+      "@schema/*": ["./db/schema/*"]
     }
   },
-  "include": ["src", "test", "scripts", "e2e", "*.ts"]
+  "include": ["src", "test", "scripts", "e2e", "*.ts"],
+  "files": ["./.void/bindings.d.ts", "./.void/db.d.ts"]
 }

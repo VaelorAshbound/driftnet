@@ -1,6 +1,9 @@
 import { defineConfig } from "void/config"
 
 export default defineConfig({
+  // Neon Postgres (DN-5). Locally void/db connects with DATABASE_URL from
+  // .env (dev branch, app role); deployed, through the HYPERDRIVE binding.
+  database: "pg",
   worker: {
     compatibility_date: "2026-12-07",
     compatibility_flags: ["nodejs_compat"],
@@ -27,6 +30,12 @@ export default defineConfig({
       logs: { enabled: true, head_sampling_rate: 1, invocation_logs: false },
       traces: { enabled: true, head_sampling_rate: 1 },
     },
+    // main branch as the limited app role, caching off, TLS require
+    // (scripts/neon-setup.ts). Migrations never run through it: app can't
+    // create tables.
+    hyperdrive: [
+      { binding: "HYPERDRIVE", id: "f98abb5d1e5443d2bc8c684017a9d2a2" },
+    ],
     // POST /api/client-errors: 10 reports a minute per client IP.
     ratelimits: [
       {
