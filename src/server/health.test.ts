@@ -6,7 +6,15 @@ const ok = async () => undefined
 const down = () => Promise.reject(new Error("query health.ping failed"))
 const never = () => new Promise<void>(() => undefined)
 
-const get = (ping: () => Promise<void>) => createHealth(ping).request("/")
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> }
+const allow: Limiter = { limit: async () => ({ success: true }) }
+const deny: Limiter = { limit: async () => ({ success: false }) }
+
+const get = (
+  ping: () => Promise<void>,
+  limiter = allow,
+  headers: Record<string, string> = {}
+) => createHealth(ping).request("/", { headers }, { HEALTH_LIMITER: limiter })
 
 afterEach(() => {
   vi.useRealTimers()
@@ -58,5 +66,37 @@ describe("GET /api/health", () => {
   test("is never cached", async () => {
     const res = await get(ok)
     expect(res.headers.get("cache-control")).toBe("no-store")
+  })
+
+  test("answers 429 past the rate limit, without touching the database", async () => {
+    const logs = captureLogs()
+    let pinged = false
+    const res = await get(async () => {
+      pinged = true
+    }, deny)
+    expect(res.status).toBe(429)
+    expect(res.headers.get("retry-after")).toBe("60")
+    expect(await res.json()).toEqual({
+      error: {
+        code: "RATE_LIMITED",
+        message: "Too many health checks.",
+        data: { retryAfterSeconds: 60 },
+      },
+    })
+    expect(pinged).toBe(false)
+    logs.expectLogged("foundation.health.rate-limited", { level: "warn" })
+  })
+
+  test("counts per client IP, per /64 for IPv6", async () => {
+    const keys: string[] = []
+    const spy: Limiter = {
+      limit: async ({ key }) => {
+        keys.push(key)
+        return { success: true }
+      },
+    }
+    await get(ok, spy, { "cf-connecting-ip": "203.0.113.7" })
+    await get(ok, spy, { "cf-connecting-ip": "2001:db8:1:2:3:4:5:6" })
+    expect(keys).toEqual(["203.0.113.7", "2001:db8:1:2::/64"])
   })
 })
