@@ -1,5 +1,6 @@
 # Static files never pass through the Worker, so they get the security
-# headers here. Same list as src/server/security-headers.ts (a test checks).
+# headers here. Same list as src/server/security-headers.ts, plus
+# NO_CONTENT_CSP from src/lib/csp.ts (a test checks).
 /*
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
@@ -9,3 +10,4 @@
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
   X-Robots-Tag: noindex, nofollow
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'

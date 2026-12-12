@@ -1,3 +1,4 @@
+import { NO_CONTENT_CSP } from "#/lib/csp"
 import { handleWithRequestContext } from "#/modules/foundation"
 import { setSecurityHeaders } from "./security-headers"
 
@@ -21,5 +22,10 @@ export async function handleRequest(
   // x-request-id), so these headers are mutable even when the route's
   // weren't (a redirect, a fetch() answer): no second copy of the body.
   setSecurityHeaders(response.headers)
+  // Pages carry their own policy with this request's nonce (src/routes/
+  // __root.tsx); anything else may load and run nothing.
+  if (!response.headers.has("content-security-policy")) {
+    response.headers.set("content-security-policy", NO_CONTENT_CSP)
+  }
   return response
 }
