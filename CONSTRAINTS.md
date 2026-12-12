@@ -70,13 +70,22 @@ now so DN-6 turns them on as they are; until then they are **not enforced**.
 | Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces | `@axe-core/playwright` in the e2e suite | CI, from DN-6 |
 | Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone | Lighthouse CI on the preview URL | CI, from DN-6 |
 
+## Switched on in DN-5
+
+The Neon projects don't exist until DN-5 creates them, so this rule can't run yet. It
+is **not enforced** until DN-5 wires it into CI.
+
+| Rule | Bar | Why | Command | Runs at |
+|---|---|---|---|---|
+| Neon branches | at most 5 per Neon project, the default branch included | Owner's limit: keeps Neon Launch costs flat and stops stale preview branches piling up; CI checks for room before it creates a branch | `node scripts/neon-branches.ts` (`--room 1` before creating one; needs `NEON_API_KEY`, `NEON_PROJECT_IDS`) | CI on every PR, and before each branch is created |
+
 ## Measured only
 
 Not enforced; recorded so a change is noticed. Values from 2026-12-12.
 
 | Metric | Today | Notes |
 |---|---|---|
-| Tests | 56 in 8 files, 0.4 s | `vp test run` |
+| Tests | 62 in 9 files, 0.4 s | `vp test run` |
 | Client JS, entry chunk | 345 kB raw, 110.4 kB gzip | one route so far |
 | Dependency findings below high | 7 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) and qs 6.15.1 (4 at 6.3) through Stryker. They leave when those tools update |
 | Semgrep findings | 0 | |
