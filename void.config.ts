@@ -21,13 +21,14 @@ export default defineConfig({
     routes: [{ pattern: "app.runtimedrift.dev", custom_domain: true }],
     workers_dev: false,
     preview_urls: false,
-    // Pages render next to the database (Neon is in aws-us-east-1): a page
-    // makes several queries, each a round trip. A region hint, not Smart
-    // Placement: Smart needs traffic from many places to decide, and one
-    // owner sends it from one. Static files are still served nearest.
-    placement: { region: "aws:us-east-1" },
-    // /leads, not /leads/: no redirect on every link (gotchas, "TanStack
-    // Start prerender under Void").
+    // Smart Placement (SPEC-foundation §8, owner 2026-12-12): Cloudflare runs
+    // the Worker where requests finish fastest, usually near Neon
+    // (aws-us-east-1), once it has seen enough traffic. Static files are
+    // always served nearest.
+    placement: { mode: "smart" },
+    // /leads, not /leads/, for prerendered pages. None exist yet (every page
+    // is server-rendered), so this only matters once one is added (gotchas,
+    // "TanStack Start prerender under Void").
     assets: { html_handling: "drop-trailing-slash" },
     // Workers Logs and traces (DN-20). Every request and trace is kept: the
     // volume is one owner's. Invocation logs are off because our own

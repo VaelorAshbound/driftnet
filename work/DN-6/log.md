@@ -18,3 +18,9 @@ Plan approved by owner (go): PR 1a hardened entry (header list in Worker + _head
 
 ### 2026-12-12T19:35:19Z
 PR 1a done on branch feat/dn-6-hardened-entry (5 commits, not pushed): d2f697f security headers (src/server/security-headers.ts + entry.ts + public/_headers + robots.txt, e2e/security-headers.spec.ts); 03976d5 /api/health rate limit HEALTH_LIMITER 30/min per IP, shared rateLimited() in src/server/rate-limit.ts; 484c763 void.config.ts routes app.runtimedrift.dev custom_domain, placement region aws:us-east-1 (deviation from spec's Smart Placement: Smart needs multi-location traffic, one owner gives one location; Neon is aws-us-east-1), html_handling drop-trailing-slash, test/worker-config.test.ts; e872475 pnpm patch void@1.14.0 drops /__void/queue and /__void/scheduled from generateWrapperSource, test/void-patch.test.ts (original package has both routes, test fails there). Known exception: GET /__void/ready stays (Void deploy polls it) and answers outside our fetch, so without the header list; JSON {ready, versionId}. Verification: pnpm check:task 400 tests, changed-line coverage 100%; pnpm test:e2e 5 passed. Next: PR 1b strict CSP with nonce.
+
+### 2026-12-12T19:45:28Z
+Owner approved (2026-12-12, 'approve region, fix all'): placement region aws:us-east-1 instead of SPEC-foundation's Smart Placement; fix all review findings on PR #20.
+
+### 2026-12-12T19:45:53Z
+Correction: owner changed their mind (2026-12-12, 'actually smart placement yea'): use Smart Placement as the spec says, not the region hint. Still fix all other review findings on PR #20.

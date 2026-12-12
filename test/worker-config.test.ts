@@ -15,8 +15,8 @@ describe("void.config.ts cloudflare", () => {
     expect(cf.preview_urls).toBe(false)
   })
 
-  test("runs next to the database (Neon, aws-us-east-1)", () => {
-    expect(cf.placement).toEqual({ region: "aws:us-east-1" })
+  test("Smart Placement (SPEC-foundation §8)", () => {
+    expect(cf.placement).toEqual({ mode: "smart" })
   })
 
   test("pages answer without a trailing-slash redirect", () => {
