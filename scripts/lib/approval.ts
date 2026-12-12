@@ -5,6 +5,10 @@
 // approves nothing, so the owner re-adds it (remove, then add) after
 // reviewing the new commit. It binds an approval to a commit, not to a
 // person: on one GitHub account the owner and their agent look the same.
+//
+// The push to main that merging makes has no label of its own, so it carries
+// the approval of the PR merged as that commit. That PR could only merge with
+// its required check green, which an unapproved loosening can't be.
 import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 
@@ -36,15 +40,50 @@ export function approvalFromEvent(event: PullRequestEvent): Approval {
   return { id: undefined, sha, stale: present }
 }
 
-// CI: `node scripts/lib/approval.ts "$GITHUB_EVENT_PATH"` prints the id, or
-// nothing, and warns about a stale label.
+type MergedPull = {
+  merge_commit_sha?: string | null
+  merged_at?: string | null
+  labels?: { name?: string }[]
+}
+
+/**
+ * The approval a push to main carries: from the PR merged as `sha`, given
+ * the response of GET /repos/{repo}/commits/{sha}/pulls.
+ */
+export function approvalFromMergedPulls(
+  pulls: unknown,
+  sha: string
+): string | undefined {
+  if (!Array.isArray(pulls)) return undefined
+  for (const pull of pulls as MergedPull[]) {
+    if (!pull.merged_at || pull.merge_commit_sha !== sha) continue
+    for (const label of pull.labels ?? []) {
+      const match = APPROVAL.exec(label.name ?? "")
+      if (match) return match[1]
+    }
+  }
+  return undefined
+}
+
+const readJson = (path: string | undefined): unknown =>
+  path ? JSON.parse(readFileSync(path, "utf8")) : {}
+
+// CI, on a pull request: `node scripts/lib/approval.ts "$GITHUB_EVENT_PATH"`.
+// On a push: `node scripts/lib/approval.ts --merged pulls.json "$SHA"`.
+// Prints the approved id, or nothing; warns about a stale label.
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const path = process.argv[2]
-  const event = path ? JSON.parse(readFileSync(path, "utf8")) : {}
-  const { id, sha, stale } = approvalFromEvent(event)
-  if (stale)
-    console.error(
-      `::warning::The floor-change approval was given for an older commit. Review ${sha ?? "the new head"}, then remove and re-add the label.`
+  const [first, second, third] = process.argv.slice(2)
+  if (first === "--merged") {
+    const id = approvalFromMergedPulls(readJson(second), third ?? "")
+    if (id) console.log(id)
+  } else {
+    const { id, sha, stale } = approvalFromEvent(
+      readJson(first) as PullRequestEvent
     )
-  if (id) console.log(id)
+    if (stale)
+      console.error(
+        `::warning::The floor-change approval was given for an older commit. Review ${sha ?? "the new head"}, then remove and re-add the label.`
+      )
+    if (id) console.log(id)
+  }
 }

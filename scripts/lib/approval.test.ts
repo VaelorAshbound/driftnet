@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { approvalFromEvent } from "./approval.ts"
+import { approvalFromEvent, approvalFromMergedPulls } from "./approval.ts"
 
 const event = (action: string, added?: string, labels: string[] = []) => ({
   action,
@@ -52,5 +52,40 @@ describe("approvalFromEvent: an approval is bound to the commit it was given on"
       sha: undefined,
       stale: false,
     })
+  })
+})
+
+describe("approvalFromMergedPulls: a push to main carries its merged PR's approval", () => {
+  const LABEL = "floor-change-approved/DN-29"
+  const pull = (sha: string | null, labels: string[], merged = true) => ({
+    merge_commit_sha: sha,
+    merged_at: merged ? "2026-12-12T15:00:00Z" : null,
+    labels: labels.map((name) => ({ name })),
+  })
+
+  test("the PR merged as this commit, labelled, approves it", () => {
+    expect(approvalFromMergedPulls([pull("m1", [LABEL])], "m1")).toBe("DN-29")
+  })
+
+  test("a PR without the label approves nothing", () => {
+    expect(approvalFromMergedPulls([pull("m1", ["docs"])], "m1")).toBe(
+      undefined
+    )
+  })
+
+  test("a PR merged as another commit, or not merged, approves nothing", () => {
+    expect(approvalFromMergedPulls([pull("other", [LABEL])], "m1")).toBe(
+      undefined
+    )
+    expect(approvalFromMergedPulls([pull("m1", [LABEL], false)], "m1")).toBe(
+      undefined
+    )
+  })
+
+  test("no PRs, or not a list, approves nothing", () => {
+    expect(approvalFromMergedPulls([], "m1")).toBe(undefined)
+    expect(approvalFromMergedPulls({ message: "Not Found" }, "m1")).toBe(
+      undefined
+    )
   })
 })
