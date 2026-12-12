@@ -6,3 +6,6 @@ From DN-29: switch on the two rows in CONSTRAINTS.md 'Switched on in DN-6' as wr
 
 ### 2026-12-12T13:47:26Z
 From DN-8 (ci-cd-and-automation skill): the deploy needs a rollback path (void deploy of a previous version, or Workers versions rollback) documented and tried once, plus a deploy workflow that runs only after constraints pass on main.
+
+### 2026-12-12T15:04:27Z
+From DN-20 security review, owner approved 2026-12-12: add a Cloudflare WAF rate-limiting rule on /api/client-errors (blocks before the Worker runs: no request cost, no log line).

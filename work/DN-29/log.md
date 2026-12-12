@@ -25,5 +25,11 @@ Owner approved on 2026-12-12 ('Yes move today'): move the 'Today' column out of 
 ### 2026-12-12T14:33:58Z
 Owner approved 2026-12-12 (AskUserQuestion during DN-20): (1) floor guard skips the 'Measured only' section of CONSTRAINTS.md, rule rows stay protected; (2) every lint warning fails vp check. Owner said not to push DN-20 yet.
 
+### 2026-12-12T15:02:36Z
+Security review 2026-12-12 (security-auditor agent). Guard fixes on chore/guard-measured-and-lint-warnings, commit 276d396: diff with --text --no-ext-diff --no-textconv --no-renames; flag binary diffs of code/CONSTRAINTS.md, any .gitattributes change, any heading change in CONSTRAINTS.md; rules matched within their section; duplicate rule in a section flagged. Live replay of .gitattributes and heading-demotion attacks now block. check:full exit 0 (80 tests). Open for owner: H3 approval label not bound to commit/actor (CODEOWNERS + label removal on push).
+
+### 2026-12-12T15:04:27Z
+Owner 2026-12-12: H3 yes (bind the floor-change approval to a reviewed commit), M1 keep traces at 1.0, L2 yes (WAF rate-limit rule on /api/client-errors in DN-6).
+
 ### 2026-12-12T15:05:59Z
 H3 done: commit 5db9a97 on chore/guard-measured-and-lint-warnings. Approval label counts only in the 'labeled' run (scripts/lib/approval.ts, 5 tests); CONSTRAINTS.md line 10 documents re-adding after a push. CODEOWNERS dropped: owner can't approve own PRs and agent uses owner's login. check:full exit 0 (85 tests), actionlint + zizmor clean.
