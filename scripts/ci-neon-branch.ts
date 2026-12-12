@@ -42,17 +42,21 @@ const One = z.object({
 })
 const Uri = z.object({ uri: z.string() })
 
+/** The body of a 2xx answer; any other status is an error. */
+function ok(res: { status: number; json: unknown }): unknown {
+  if (res.status < 200 || res.status > 299) {
+    throw new Error(`Neon API answered ${res.status}`)
+  }
+  return res.json
+}
+
 async function call(
   api: Api,
   method: "GET" | "POST" | "DELETE",
   path: string,
   body?: unknown
 ): Promise<unknown> {
-  const res = await api(method, path, body)
-  if (res.status < 200 || res.status > 299) {
-    throw new Error(`Neon API answered ${res.status}`)
-  }
-  return res.json
+  return ok(await api(method, path, body))
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -110,12 +114,7 @@ export async function connectionUri(
     Uri,
     await call(api, "GET", `/projects/${projectId}/connection_uri?${query}`)
   )
-  let url: URL | undefined
-  try {
-    url = new URL(uri)
-  } catch {
-    url = undefined
-  }
+  const url = URL.canParse(uri) ? new URL(uri) : undefined
   if (
     !url ||
     !/^postgres(ql)?:$/.test(url.protocol) ||
@@ -148,18 +147,13 @@ export async function deleteCiBranch(
   const path = `/projects/${projectId}/branches/${branchId}`
   const found = await api("GET", path)
   if (found.status === 404) return "gone"
-  if (found.status < 200 || found.status > 299) {
-    throw new Error(`Neon API answered ${found.status}`)
-  }
-  const { branch } = parse(One, found.json)
+  const { branch } = parse(One, ok(found))
   if (!branch.name.startsWith("ci-") || branch.default) {
     throw new Refused(`${branch.name} is not a CI branch`)
   }
   const res = await api("DELETE", path)
   if (res.status === 404) return "gone"
-  if (res.status < 200 || res.status > 299) {
-    throw new Error(`Neon API answered ${res.status}`)
-  }
+  ok(res)
   return "deleted"
 }
 
