@@ -1,6 +1,6 @@
 // Live check after a deploy (DN-6): asks the deployed app what a visitor
 // would and checks every answer class carries the security headers, pages
-// their own nonce policy, no-store and no script Cloudflare injected, the
+// their own nonce policy, no-store and no script without its nonce, the
 // build's hashed files a year-long cache, plain http redirects to https on
 // the same host, the owner's health check reaches the database through
 // Hyperdrive, and the Void trigger routes we patched out stay gone. Prints
@@ -8,8 +8,8 @@
 // Usage: node scripts/live-check.ts [--origin https://app.runtimedrift.dev]
 // Token: LIVE_HEALTH_TOKEN from the shell or .env, the production
 // HEALTH_TOKEN secret. Its own name, so the local Worker under `vp dev`
-// never takes it as its own HEALTH_TOKEN. Sent only over https (or to this
-// machine).
+// never takes it as its own HEALTH_TOKEN. Sent only to the production app
+// over https, or to this machine.
 // Exit: 0 every check passed, 1 a check failed, 2 bad arguments.
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
 import { existsSync } from "node:fs"
@@ -45,9 +45,11 @@ function problems(res: Response, text: string, want: Expect): string[] {
       if (res.headers.get(name) !== value) out.push(`${name} missing or wrong`)
     }
     const policy = res.headers.get("content-security-policy") ?? ""
+    const nonce = nonceOf(policy)
     const expected =
-      want.csp === "page" ? pageCsp(nonceOf(policy) || "x") : NO_CONTENT_CSP
+      want.csp === "page" ? pageCsp(nonce || "x") : NO_CONTENT_CSP
     if (policy !== expected) out.push("Content-Security-Policy wrong")
+    if (want.csp === "page") out.push(...scriptProblems(text, nonce))
   }
   for (const [name, value] of Object.entries(want.headers ?? {})) {
     const got = res.headers.get(name)
@@ -60,13 +62,28 @@ function problems(res: Response, text: string, want: Expect): string[] {
   return out
 }
 
+/**
+ * Every script on a page carries the page's nonce: anything else was added
+ * on the way (Rocket Loader, email obfuscation, Web Analytics' beacon from
+ * static.cloudflareinsights.com, an app or a worker in front) and the page
+ * policy blocks it. The two Cloudflare names are a second guard.
+ */
+function scriptProblems(html: string, nonce: string): string[] {
+  const out: string[] = []
+  const tags = html.match(/<script\b[^>]*>/gi) ?? []
+  const unsigned = tags.filter((tag) => !tag.includes(`nonce="${nonce}"`))
+  if (!nonce || unsigned.length) {
+    out.push(`${unsigned.length || tags.length} script(s) without the nonce`)
+  }
+  for (const name of ["/cdn-cgi/", "cloudflareinsights.com"]) {
+    if (html.includes(name)) out.push(`Cloudflare injected ${name} into it`)
+  }
+  return out
+}
+
 const PAGE = {
   csp: "page",
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
-  // Rocket Loader, email obfuscation and Web Analytics auto-injection add
-  // scripts under /cdn-cgi/ without our nonce: the page CSP blocks them.
-  body: (t: string) =>
-    t.includes("/cdn-cgi/") ? "Cloudflare injected /cdn-cgi/ into it" : null,
 } as const
 
 /** Both health checks: 200 {"status":"ok"}, JSON headers, never stored. */
@@ -79,7 +96,7 @@ const HEALTH_OK: Expect = {
 
 /** The first hashed build script the home page loads. */
 function firstAsset(html: string): string | undefined {
-  return /<script[^>]*\ssrc="(\/assets\/[^"]+\.js)"/.exec(html)?.[1]
+  return /<script[^>]*\ssrc="(\/assets\/[\w.-]+\.js)"/.exec(html)?.[1]
 }
 
 function readyBody(text: string): string | null {
@@ -96,10 +113,29 @@ function readyBody(text: string): string | null {
 }
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"])
+const PRODUCTION_HOST = new URL(DEFAULT_ORIGIN).hostname
 
-/** The token travels only encrypted, or within this machine. */
+/**
+ * The production token goes to the production app over https, or to this
+ * machine: never to a typo, a lookalike host or another deploy.
+ */
 export function mayCarryToken(origin: URL): boolean {
-  return origin.protocol === "https:" || LOOPBACK.has(origin.hostname)
+  if (LOOPBACK.has(origin.hostname)) return true
+  return origin.protocol === "https:" && origin.hostname === PRODUCTION_HOST
+}
+
+/** The owner's check: select 1 as the app role through Hyperdrive. */
+function databaseStep(
+  step: Step,
+  origin: URL,
+  healthToken: string | undefined
+): Step {
+  if (!healthToken) return { ...step, cannotRun: "LIVE_HEALTH_TOKEN not set" }
+  if (!mayCarryToken(origin)) {
+    const cannotRun = `token only sent to ${PRODUCTION_HOST} or this machine`
+    return { ...step, cannotRun }
+  }
+  return { ...step, headers: { "x-health-token": healthToken } }
 }
 
 type Step = {
@@ -111,6 +147,8 @@ type Step = {
   headers?: Record<string, string>
   /** Set: the check fails with this reason, nothing is sent. */
   cannotRun?: string
+  /** The home page: later steps read its body. */
+  isHome?: true
 }
 
 /** `healthToken`: the production HEALTH_TOKEN, for the database check. */
@@ -126,13 +164,8 @@ export async function liveChecks(
     method,
     want,
   })
-  const tokenProblem = !healthToken
-    ? "LIVE_HEALTH_TOKEN not set"
-    : mayCarryToken(originUrl)
-      ? undefined
-      : "token only sent over https"
   const plan: Step[] = [
-    at("GET", "/", { status: 200, ...PAGE }),
+    { ...at("GET", "/", { status: 200, ...PAGE }), isHome: true },
     at("GET", "/no-such-page", { status: 404, ...PAGE }),
     {
       name: "GET /assets/ (first script on /)",
@@ -149,13 +182,11 @@ export async function liveChecks(
       },
     },
     at("GET", "/api/health", HEALTH_OK),
-    // The owner's check: select 1 as the app role through Hyperdrive.
-    {
-      ...at("GET", "/api/health/db", HEALTH_OK),
-      ...(tokenProblem
-        ? { cannotRun: tokenProblem }
-        : { headers: { "x-health-token": healthToken ?? "" } }),
-    },
+    databaseStep(
+      at("GET", "/api/health/db", HEALTH_OK),
+      originUrl,
+      healthToken
+    ),
     at("GET", "/api/nope", {
       status: 404,
       csp: "none",
@@ -182,18 +213,22 @@ export async function liveChecks(
   ]
 
   const checks: Check[] = []
-  let home = ""
+  let home: string | undefined
   for (const { name, method, want, headers, cannotRun, ...step } of plan) {
-    const url = typeof step.url === "string" ? step.url : step.url(home)
+    const url = typeof step.url === "string" ? step.url : step.url(home ?? "")
     if (cannotRun || url === null) {
-      const detail = cannotRun ?? "no /assets/ script on the home page"
+      const detail =
+        cannotRun ??
+        (home === undefined
+          ? "home page not loaded"
+          : "no /assets/ script on the home page")
       checks.push({ name, ok: false, detail })
       continue
     }
     try {
       const res = await fetchFn(url, { method, redirect: "manual", headers })
       const text = await res.text()
-      if (url === `${origin}/`) home = text
+      if (step.isHome) home = text
       const found = problems(res, text, want)
       checks.push(
         found.length
@@ -208,11 +243,17 @@ export async function liveChecks(
   return checks
 }
 
-/** The --origin URL, or null when it isn't an http(s) URL. */
+/**
+ * The origin to check: production with no arguments, or exactly
+ * `--origin <http(s) URL>`. Anything else is null (exit 2): a misspelt flag
+ * must not run the check, token and all, against production.
+ */
 export function parseOrigin(argv: string[]): URL | null {
-  const at = argv.indexOf("--origin")
-  const given = at >= 0 ? argv[at + 1] : DEFAULT_ORIGIN
-  if (!given || !URL.canParse(given)) return null
+  if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
+    return null
+  }
+  const given = argv[1] ?? DEFAULT_ORIGIN
+  if (!URL.canParse(given)) return null
   const url = new URL(given)
   return url.protocol === "https:" || url.protocol === "http:" ? url : null
 }
@@ -220,7 +261,7 @@ export function parseOrigin(argv: string[]): URL | null {
 async function main(argv: string[]): Promise<number> {
   const origin = parseOrigin(argv)
   if (!origin) {
-    console.error("live-check: --origin needs an http(s) URL")
+    console.error("usage: live-check [--origin <http(s) URL>]")
     return 2
   }
   // From the shell or .env; sent, never printed.

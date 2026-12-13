@@ -56,9 +56,11 @@ pnpm test:db            DB tests as the app role (test/db/): locally against the
 pnpm live-check         after a deploy: asks the live app what a visitor would and
                         checks headers, caching, the https redirect, robots, the
                         owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
-                        .env: the production HEALTH_TOKEN; sent only over https)
-                        and the patched-out Void routes. --origin URL for another
-                        host. Never prints a body or the token.
+                        .env: the production HEALTH_TOKEN, sent only to
+                        https://app.runtimedrift.dev or this machine), scripts
+                        without the page nonce, and the patched-out Void routes.
+                        --origin <URL> for another host. Never prints a body or
+                        the token.
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.

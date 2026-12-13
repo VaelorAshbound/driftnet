@@ -159,6 +159,9 @@ describe("GET /api/health/db: owner only", () => {
       level: "warn",
       reason: "mismatch",
     })
+    // What the caller sent never reaches the logs, not even a short guess
+    // the redaction rules would let through.
+    expect(JSON.stringify(logs.lines)).not.toContain(TOKEN.slice(0, 20))
   })
 
   test.each([
@@ -172,6 +175,7 @@ describe("GET /api/health/db: owner only", () => {
     // The reason is for the owner's logs only: the answer is the same.
     expect(await res.json()).toEqual(API_NOT_FOUND)
     logs.expectLogged("foundation.health.denied", { reason })
+    expect(JSON.stringify(logs.lines)).not.toContain(token ?? "unset")
   })
 
   test("the token in the query string is ignored", async () => {

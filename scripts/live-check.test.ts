@@ -8,7 +8,7 @@ import {
   type Fetch,
 } from "./live-check.ts"
 
-const ORIGIN = new URL("https://app.example.test")
+const ORIGIN = new URL("https://app.runtimedrift.dev")
 const NONCE = "abcdefghijklmnopqrstuv"
 const TOKEN = "0123456789abcdefghijklmnopqrstuvwxyzABCD"
 
@@ -27,8 +27,9 @@ const page = (status: number): Route => ({
     "x-request-id": "req-1",
   }),
   body:
-    '<!DOCTYPE html><html><head><script type="module" nonce="n" ' +
-    'src="/assets/main-AbC123.js"></script></head></html>',
+    `<!DOCTYPE html><html><head><script type="module" nonce="${NONCE}" ` +
+    `src="/assets/main-AbC123.js"></script><script nonce="${NONCE}">` +
+    "</script></head></html>",
 })
 const json = (status: number, body: unknown, extra = {}): Route => ({
   status,
@@ -43,9 +44,9 @@ const json = (status: number, body: unknown, extra = {}): Route => ({
 /** The live app as it should answer. */
 function healthyRoutes(): Routes {
   return {
-    "GET https://app.example.test/": page(200),
-    "GET https://app.example.test/no-such-page": page(404),
-    "GET https://app.example.test/assets/main-AbC123.js": {
+    "GET https://app.runtimedrift.dev/": page(200),
+    "GET https://app.runtimedrift.dev/no-such-page": page(404),
+    "GET https://app.runtimedrift.dev/assets/main-AbC123.js": {
       status: 200,
       headers: headersFor(NO_CONTENT_CSP, {
         "content-type": "text/javascript",
@@ -53,33 +54,33 @@ function healthyRoutes(): Routes {
       }),
       body: "export {}",
     },
-    "GET https://app.example.test/api/health": json(
+    "GET https://app.runtimedrift.dev/api/health": json(
       200,
       { status: "ok" },
       { "cache-control": "no-store" }
     ),
-    "GET https://app.example.test/api/health/db": json(
+    "GET https://app.runtimedrift.dev/api/health/db": json(
       200,
       { status: "ok" },
       { "cache-control": "no-store" }
     ),
-    "GET https://app.example.test/api/nope": json(
+    "GET https://app.runtimedrift.dev/api/nope": json(
       404,
       { error: {} },
       { "cache-control": "no-store" }
     ),
-    "GET https://app.example.test/robots.txt": {
+    "GET https://app.runtimedrift.dev/robots.txt": {
       status: 200,
       headers: headersFor(NO_CONTENT_CSP, { "content-type": "text/plain" }),
       body: "User-agent: *\nDisallow: /\n",
     },
-    "GET http://app.example.test/": {
+    "GET http://app.runtimedrift.dev/": {
       status: 301,
-      headers: { location: "https://app.example.test/" },
+      headers: { location: "https://app.runtimedrift.dev/" },
     },
-    "POST https://app.example.test/__void/queue": page(404),
-    "POST https://app.example.test/__void/scheduled": page(404),
-    "GET https://app.example.test/__void/ready": {
+    "POST https://app.runtimedrift.dev/__void/queue": page(404),
+    "POST https://app.runtimedrift.dev/__void/scheduled": page(404),
+    "GET https://app.runtimedrift.dev/__void/ready": {
       status: 200,
       headers: { "content-type": "application/json" },
       body: '{"ready":true,"versionId":"v1"}',
@@ -126,8 +127,8 @@ async function onlyFailure(routes: Routes, token: string | undefined = TOKEN) {
   return { name: failed[0]?.name, detail: failed[0]?.detail ?? "" }
 }
 
-const HEALTH = "GET https://app.example.test/api/health"
-const HOME = "GET https://app.example.test/"
+const HEALTH = "GET https://app.runtimedrift.dev/api/health"
+const HOME = "GET https://app.runtimedrift.dev/"
 
 describe("liveChecks", () => {
   test("a healthy deploy passes every check", async () => {
@@ -161,7 +162,7 @@ describe("liveChecks", () => {
 
   test("a page without a request id fails", async () => {
     const routes = healthyRoutes()
-    const notFound = "GET https://app.example.test/no-such-page"
+    const notFound = "GET https://app.runtimedrift.dev/no-such-page"
     delete route(routes, notFound).headers["x-request-id"]
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /no-such-page")
@@ -170,7 +171,7 @@ describe("liveChecks", () => {
 
   test("a database that is down fails the owner's health check", async () => {
     const routes = healthyRoutes()
-    routes["GET https://app.example.test/api/health/db"] = json(
+    routes["GET https://app.runtimedrift.dev/api/health/db"] = json(
       503,
       { status: "down" },
       { "cache-control": "no-store" }
@@ -189,7 +190,7 @@ describe("liveChecks", () => {
 
   test("without a token the database check fails, unsent", async () => {
     const routes = healthyRoutes()
-    delete routes["GET https://app.example.test/api/health/db"]
+    delete routes["GET https://app.runtimedrift.dev/api/health/db"]
     const checks = await liveChecks(fakeFetch(routes), ORIGIN, undefined)
     expect(checks.filter((c) => !c.ok)).toEqual([
       {
@@ -202,14 +203,14 @@ describe("liveChecks", () => {
 
   test("plain http that serves the page instead of redirecting fails", async () => {
     const routes = healthyRoutes()
-    routes["GET http://app.example.test/"] = page(200)
+    routes["GET http://app.runtimedrift.dev/"] = page(200)
     const { name } = await onlyFailure(routes)
     expect(name).toBe("GET http:// redirects")
   })
 
   test("a redirect to another host fails", async () => {
     const routes = healthyRoutes()
-    routes["GET http://app.example.test/"] = {
+    routes["GET http://app.runtimedrift.dev/"] = {
       status: 301,
       headers: { location: "https://evil.example/" },
     }
@@ -219,7 +220,7 @@ describe("liveChecks", () => {
 
   test("a Void trigger route that answers fails", async () => {
     const routes = healthyRoutes()
-    routes["POST https://app.example.test/__void/scheduled"] = {
+    routes["POST https://app.runtimedrift.dev/__void/scheduled"] = {
       status: 401,
       headers: {},
     }
@@ -229,7 +230,7 @@ describe("liveChecks", () => {
 
   test("robots.txt that allows crawling fails", async () => {
     const routes = healthyRoutes()
-    route(routes, "GET https://app.example.test/robots.txt").body =
+    route(routes, "GET https://app.runtimedrift.dev/robots.txt").body =
       "User-agent: *\nAllow: /\n"
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /robots.txt")
@@ -238,49 +239,103 @@ describe("liveChecks", () => {
 
   test("a request that can't be made fails its check, not the run", async () => {
     const routes = healthyRoutes()
-    delete routes["GET https://app.example.test/__void/ready"]
+    delete routes["GET https://app.runtimedrift.dev/__void/ready"]
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /__void/ready")
     expect(detail).toContain("request failed")
   })
-  test("over plain http the token is never sent", async () => {
-    const plain = new URL("http://app.example.test")
+  test.each([
+    ["plain http", "http://app.runtimedrift.dev"],
+    ["a lookalike host", "https://app.runtimedrift.dev.evil.example"],
+    ["another deploy", "https://staging.runtimedrift.dev"],
+  ])("to %s the token is never sent", async (_, origin) => {
     const sent: string[] = []
     const fetchFn: Fetch = (url, init) => {
       if (new Headers(init?.headers).has("x-health-token")) sent.push(url)
       return Promise.resolve(new Response(null, { status: 500 }))
     }
-    const checks = await liveChecks(fetchFn, plain, TOKEN)
+    const checks = await liveChecks(fetchFn, new URL(origin), TOKEN)
     expect(sent).toEqual([])
     expect(checks.find((c) => c.name === "GET /api/health/db")).toEqual({
       name: "GET /api/health/db",
       ok: false,
-      detail: "token only sent over https",
+      detail: "token only sent to app.runtimedrift.dev or this machine",
     })
   })
 
   test("a trailing slash or path on the origin is ignored", async () => {
-    const withPath = new URL("https://app.example.test/some/path/")
+    const withPath = new URL("https://app.runtimedrift.dev/some/path/")
     const checks = await liveChecks(fakeFetch(healthyRoutes()), withPath, TOKEN)
     expect(checks.filter((c) => !c.ok)).toEqual([])
   })
 
-  test("a page with a script Cloudflare injected fails", async () => {
+  test.each([
+    [
+      "Rocket Loader",
+      '<script src="/cdn-cgi/scripts/rocket-loader.min.js"></script>',
+      "1 script(s) without the nonce; Cloudflare injected /cdn-cgi/ into it",
+    ],
+    [
+      "the Web Analytics beacon",
+      "<script defer src='https://static.cloudflareinsights.com/beacon" +
+        '.min.js\' data-cf-beacon=\'{"token": "t"}\'></script>',
+      "1 script(s) without the nonce; " +
+        "Cloudflare injected cloudflareinsights.com into it",
+    ],
+    [
+      "any other script",
+      '<SCRIPT src="https://cdn.example/x.js"></SCRIPT>',
+      "1 script(s) without the nonce",
+    ],
+    [
+      "a script with another nonce",
+      '<script nonce="other">alert(1)</script>',
+      "1 script(s) without the nonce",
+    ],
+  ])("a page with %s added fails", async (_, script, expected) => {
     const routes = healthyRoutes()
-    route(routes, HOME).body +=
-      '<script src="/cdn-cgi/scripts/rocket-loader.min.js"></script>'
+    route(routes, HOME).body += script
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /")
-    expect(detail).toBe("Cloudflare injected /cdn-cgi/ into it")
+    expect(detail).toBe(expected)
+  })
+
+  test("a page whose policy has no nonce fails its scripts too", async () => {
+    const routes = healthyRoutes()
+    const notFound = "GET https://app.runtimedrift.dev/no-such-page"
+    route(routes, notFound).headers["content-security-policy"] =
+      "default-src 'self'"
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /no-such-page")
+    expect(detail).toBe(
+      "Content-Security-Policy wrong; 2 script(s) without the nonce"
+    )
   })
 
   test("a build script without the year-long cache fails", async () => {
     const routes = healthyRoutes()
-    const asset = "GET https://app.example.test/assets/main-AbC123.js"
+    const asset = "GET https://app.runtimedrift.dev/assets/main-AbC123.js"
     route(routes, asset).headers["cache-control"] = "public, max-age=0"
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /assets/ (first script on /)")
     expect(detail).toContain("Cache-Control is public, max-age=0")
+  })
+
+  test("a home page that didn't load fails the asset check", async () => {
+    const routes = healthyRoutes()
+    delete routes[HOME]
+    const checks = await liveChecks(fakeFetch(routes), ORIGIN, TOKEN)
+    const asset = checks.find((c) => c.name.startsWith("GET /assets/"))
+    expect(asset?.detail).toBe("home page not loaded")
+  })
+
+  test("an asset path that leaves /assets/ is not followed", async () => {
+    const routes = healthyRoutes()
+    route(routes, HOME).body =
+      `<script nonce="${NONCE}" src="/assets/../api/health/db.js"></script>`
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /assets/ (first script on /)")
+    expect(detail).toBe("no /assets/ script on the home page")
   })
 
   test("a home page with no build script fails the asset check", async () => {
@@ -293,11 +348,12 @@ describe("liveChecks", () => {
 
   test.each([
     ['{"ready":false}', "body is not ready: true"],
+    ['{"ready":"true"}', "body is not ready: true"],
     ["null", "body is not ready: true"],
     ["ok", "body is not JSON"],
   ])("/__void/ready answering %s fails", async (body, expected) => {
     const routes = healthyRoutes()
-    route(routes, "GET https://app.example.test/__void/ready").body = body
+    route(routes, "GET https://app.runtimedrift.dev/__void/ready").body = body
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /__void/ready")
     expect(detail).toBe(expected)
@@ -318,6 +374,10 @@ describe("parseOrigin", () => {
     ["no value", ["--origin"]],
     ["not a URL", ["--origin", "app.runtimedrift.dev"]],
     ["another scheme", ["--origin", "ftp://app.runtimedrift.dev"]],
+    ["the = form", ["--origin=https://staging.runtimedrift.dev"]],
+    ["a misspelt flag", ["--orgin", "https://staging.runtimedrift.dev"]],
+    ["--origin twice", ["--origin", "http://localhost:1", "--origin", "x"]],
+    ["a flag as the value", ["--origin", "--verbose"]],
   ])("rejects %s", (_, argv) => {
     expect(parseOrigin(argv)).toBeNull()
   })
@@ -326,6 +386,10 @@ describe("parseOrigin", () => {
 describe("mayCarryToken", () => {
   test.each([
     ["https://app.runtimedrift.dev", true],
+    ["https://APP.runtimedrift.dev:443/x", true],
+    ["https://app.runtimedrift.dev.evil.example", false],
+    ["https://staging.runtimedrift.dev", false],
+    ["https://localhost.evil.example", false],
     ["http://localhost:4319", true],
     ["http://127.0.0.1:4319", true],
     ["http://[::1]:4319", true],
