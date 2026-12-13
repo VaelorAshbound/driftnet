@@ -160,7 +160,10 @@ describe("public/_headers: static files get the same list", () => {
   // The service worker's own rule (DN-10) is checked by itself below; the
   // other two rules are checked without it.
   const swAt = all.indexOf("/sw.js")
-  const swEnd = all.findIndex((line, i) => i > swAt && !line.startsWith("  "))
+  const nextRule = all.findIndex(
+    (line, i) => i > swAt && !line.startsWith("  ")
+  )
+  const swEnd = nextRule < 0 ? all.length : nextRule
   const lines = swAt < 0 ? all : [...all.slice(0, swAt), ...all.slice(swEnd)]
   const assetsAt = lines.indexOf("/assets/*")
 

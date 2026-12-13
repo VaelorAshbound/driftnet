@@ -8,6 +8,7 @@ import {
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { pageTitle } from "#/modules/foundation/ui/not-found"
+import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
 
 export const Route = createRootRoute({
   // A 404, at any depth, gets its own title (not-found.tsx).
@@ -49,10 +50,14 @@ function RootComponent() {
     []
   )
   // The service worker exists only in a build (DN-10). A failed register
-  // rejects unhandled, so the error reporter above sends it to the server.
+  // or install is reported (foundation/ui/service-worker.ts).
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator)
-      void navigator.serviceWorker.register("/sw.js")
+      void registerServiceWorker(
+        navigator.serviceWorker,
+        errorReporter.report,
+        () => window.location.pathname
+      )
   }, [])
   return <Outlet />
 }

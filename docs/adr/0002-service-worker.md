@@ -41,15 +41,28 @@ sent `Cache-Control: private, no-store` (DN-6).
   A second chunk in the client build is not possible: Start's client build
   allows one entry ("multiple entries detected").
 - Precache list: every hashed `assets/` file of that build (URL only, no
-  revision needed) and every public file with a content hash as revision,
-  except `_headers`, `robots.txt` and the worker itself. Pages are never
-  precached.
+  revision needed), and from `public/` only an allowlist (`favicon.svg`,
+  `manifest.webmanifest`, `icons/`) with a content hash as revision. One URL
+  the host doesn't serve (`_redirects`, a dotfile) fails every install, so
+  it is never a denylist; an e2e test fetches every URL in the list. A
+  public file under `assets/` is a build error: it would be listed twice
+  and get the year-long cache. Pages are never precached.
+- `cleanupOutdatedCaches` only removes precaches of older Serwist versions;
+  entries a new build dropped are removed on activate anyway.
+- API calls (`/api/*`) never wake the worker: a Static Routing rule
+  (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
+  network where the browser supports it. Pages stay with the worker, for
+  F20.
 - `skipWaiting: false`, `clientsClaim: false`: a new worker waits until the
   app is closed, so an open screen never loses the build files it still
   needs. The shell (DN-14) adds an "update ready, reload" prompt.
-- The app registers `/sw.js` (scope `/`) in production builds only
-  (`src/routes/__root.tsx`). A failed registration is an unhandled rejection,
-  which the error reporter (DN-20) sends to the server.
+- The app registers `/sw.js` (scope `/`, `updateViaCache: "none"`) in
+  production builds only (`src/modules/foundation/ui/service-worker.ts`,
+  called from `src/routes/__root.tsx`). `register()` resolves before the
+  worker installs, so a failed install never rejects. The page watches the
+  installing worker: one that turns `redundant` without having installed
+  is reported to `/api/client-errors` (kind `serviceworker`, logged as
+  `client.error.reported`), and so is a failed registration.
 
 ## Security
 
@@ -63,6 +76,27 @@ sent `Cache-Control: private, no-store` (DN-6).
 - Workers static assets serve `/sw.js` with
   `Cache-Control: public, max-age=0, must-revalidate`, and browsers check the
   worker script for updates past the HTTP cache by default.
+
+## Removing the worker
+
+Deleting `/sw.js` doesn't uninstall it: an update check that gets a 404
+keeps the installed worker. An emergency worker that removes itself and
+every cache, with its deploy steps and test, follows in the next PR of
+DN-10, before the first deploy that ships a worker.
+
+The rule F20 must keep: navigations go to the network first, so a fix can
+always reach the phone.
+
+## Known limits
+
+- A deploy between a phone fetching `/sw.js` and fetching its precache list
+  can 404 that list (Cloudflare serves only the current version's files):
+  the install fails, is reported, and the next visit tries again. With
+  gradual deployments (two versions live) this would hit random installs,
+  unless version affinity is on.
+- An installed app kept in Android's recents is never closed, so a new
+  worker can wait for days. Harmless while the worker only precaches; DN-9
+  (push) needs the update prompt of DN-14 first.
 
 ## Caching strategy for F20 (offline, read-only)
 

@@ -14,9 +14,13 @@ export const PRECACHE_PLACEHOLDER = "self.__SW_MANIFEST"
 export type PrecacheEntry = { url: string; revision: string | null }
 type PublicFile = { path: string; content: string | Uint8Array }
 
-// Public files that are not part of the app: the host reads _headers,
-// crawlers read robots.txt, and the worker is never precached by itself.
-const NOT_PRECACHED = new Set(["_headers", "robots.txt", "sw.js"])
+// The public files that are part of the app. An allowlist: the host
+// doesn't serve _headers, _redirects or dotfiles, and one file in the list
+// that it doesn't serve fails every install (review of PR #29).
+const isPrecached = (path: string) =>
+  path === "favicon.svg" ||
+  path === "manifest.webmanifest" ||
+  path.startsWith("icons/")
 
 /**
  * Hashed build files (`assets/…`) need no revision: a new build is a new
@@ -29,8 +33,13 @@ export function precacheEntries(
   const hashed = bundleFiles
     .filter((name) => name.startsWith("assets/"))
     .map((name) => ({ url: `/${name}`, revision: null }))
+  const clash = publicFiles.find((file) => file.path.startsWith("assets/"))
+  if (clash)
+    throw new Error(
+      `service worker: public/${clash.path} is under assets/, which is for hashed build files only (listed twice, and cached for a year)`
+    )
   const named = publicFiles
-    .filter((file) => !NOT_PRECACHED.has(file.path))
+    .filter((file) => isPrecached(file.path))
     .map((file) => ({
       url: `/${file.path}`,
       revision: createHash("sha256")
@@ -66,10 +75,40 @@ function publicFiles(dir: string): PublicFile[] {
     })
 }
 
+/** Bundles one worker file as a single classic script (no imports, so
+ * every browser can run it) with a nested Vite build. */
+async function bundleWorker(entry: string): Promise<string> {
+  const result = await build({
+    configFile: false,
+    // Nothing from .env belongs in a worker.
+    envDir: false,
+    logLevel: "warn",
+    // Library mode leaves process.env.NODE_ENV in the code, and a
+    // worker has no `process`.
+    define: { "process.env.NODE_ENV": JSON.stringify("production") },
+    build: {
+      write: false,
+      minify: true,
+      lib: {
+        entry,
+        formats: ["iife"],
+        name: "driftnetServiceWorker",
+        fileName: () => "worker.js",
+      },
+    },
+  })
+  const outputs = Array.isArray(result) ? result : [result]
+  const chunk = outputs
+    .flatMap((o) => ("output" in o ? o.output : []))
+    .find((file) => file.type === "chunk")
+  if (!chunk) throw new Error(`service worker: no chunk built from ${entry}`)
+  return chunk.code
+}
+
 /**
- * Client build only. A nested Vite build bundles the worker as one classic
- * script (no imports, so every browser can run it), then it is added to the
- * client output, where the host serves it as a static file.
+ * Client build only. Adds /sw.js (the app's worker with this build's
+ * precache list) to the client output, where the host serves it as a
+ * static file.
  */
 export function serviceWorker(options: {
   entry: string
@@ -80,37 +119,12 @@ export function serviceWorker(options: {
     apply: "build",
     applyToEnvironment: (environment) => environment.name === "client",
     async generateBundle(_output, bundle) {
-      const result = await build({
-        configFile: false,
-        logLevel: "warn",
-        // Library mode leaves process.env.NODE_ENV in the code, and a
-        // worker has no `process`.
-        define: { "process.env.NODE_ENV": JSON.stringify("production") },
-        build: {
-          write: false,
-          minify: true,
-          lib: {
-            entry: options.entry,
-            formats: ["iife"],
-            name: "driftnetServiceWorker",
-            fileName: () => "sw.js",
-          },
-        },
-      })
-      const outputs = Array.isArray(result) ? result : [result]
-      const chunk = outputs
-        .flatMap((o) => ("output" in o ? o.output : []))
-        .find((file) => file.type === "chunk")
-      if (!chunk) throw new Error("service worker: the build made no chunk")
       const entries = precacheEntries(
         Object.keys(bundle),
         publicFiles(options.publicDir)
       )
-      this.emitFile({
-        type: "asset",
-        fileName: "sw.js",
-        source: injectPrecache(chunk.code, entries),
-      })
+      const code = injectPrecache(await bundleWorker(options.entry), entries)
+      this.emitFile({ type: "asset", fileName: "sw.js", source: code })
     },
   }
 }

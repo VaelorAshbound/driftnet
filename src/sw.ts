@@ -11,7 +11,16 @@ const serwist = new Serwist({
   // The app's hashed build files and public files (icons, manifest). No
   // pages: they are no-store, and each carries its own CSP nonce.
   precacheEntries: self.__SW_MANIFEST,
+  // Removes precaches left by older Serwist versions. Entries this build
+  // dropped are removed on activate anyway. F20: runtime cache names must
+  // not contain "-precache-", or this deletes them.
   precacheOptions: { cleanupOutdatedCaches: true },
+  // API calls never wake the worker: the browser sends them straight to
+  // the network (Static Routing API; ignored where unsupported). Pages stay
+  // with the worker for F20's offline fallback.
+  requestRules: [
+    { condition: { urlPattern: { pathname: "/api/*" } }, source: "network" },
+  ],
   // A new version waits until the app is closed, so an open screen never
   // asks for build files the new version has removed. The shell (DN-14)
   // adds an "update ready" prompt.

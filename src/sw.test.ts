@@ -24,13 +24,19 @@ afterEach(() => {
 })
 
 describe("src/sw.ts", () => {
-  test("precaches the build's list, cleans up old caches, waits to take over", async () => {
+  test("precaches the build's list, leaves /api/ to the network, waits to take over", async () => {
     const list = [{ url: "/assets/a.js", revision: null }]
     vi.stubGlobal("self", { __SW_MANIFEST: list })
     await import("./sw.ts")
     expect(created.options).toEqual({
       precacheEntries: list,
       precacheOptions: { cleanupOutdatedCaches: true },
+      requestRules: [
+        {
+          condition: { urlPattern: { pathname: "/api/*" } },
+          source: "network",
+        },
+      ],
       skipWaiting: false,
       clientsClaim: false,
       disableDevLogs: true,

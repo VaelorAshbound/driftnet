@@ -52,3 +52,32 @@ test("the worker installs, activates and precaches the page's files", async ({
   for (const path of [...scripts, "/favicon.svg"])
     expect(cached, path).toContain(path)
 })
+
+test("every URL in the precache list is served", async ({ request }) => {
+  // One URL the host doesn't serve fails every install (review of PR #29).
+  const code = await (await request.get("/sw.js")).text()
+  const urls = [...code.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
+  expect(urls.length).toBeGreaterThan(0)
+  const statuses = await Promise.all(
+    urls.map(async (url) => [url, (await request.get(url)).status()])
+  )
+  expect(statuses).toEqual(urls.map((url) => [url, 200]))
+})
+
+test("a worker that fails to install is reported", async ({ page }) => {
+  // The worker's precache fetch of the icon 404s, as after a bad deploy.
+  await page
+    .context()
+    .route("**/favicon.svg", (route) => route.fulfill({ status: 404 }))
+  const reported = page.waitForRequest(
+    (req) =>
+      req.url().endsWith("/api/client-errors") &&
+      req.postDataJSON()?.kind === "serviceworker"
+  )
+  await page.goto("/")
+  expect((await reported).postDataJSON()).toEqual({
+    kind: "serviceworker",
+    message: "Service worker install failed",
+    route: "/",
+  })
+})

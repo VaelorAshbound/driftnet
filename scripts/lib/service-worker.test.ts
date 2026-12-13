@@ -3,6 +3,7 @@ import {
   injectPrecache,
   PRECACHE_PLACEHOLDER,
   precacheEntries,
+  serviceWorker,
 } from "./service-worker.ts"
 
 // DN-10: the build hands the service worker its precache list.
@@ -47,6 +48,39 @@ describe("precacheEntries", () => {
   })
 })
 
+describe("precacheEntries: which public files", () => {
+  test("only the favicon, the manifest and icons/: an allowlist", () => {
+    const entries = precacheEntries(
+      [],
+      [
+        { path: "favicon.svg", content: "a" },
+        { path: "manifest.webmanifest", content: "b" },
+        { path: "icons/maskable-512.png", content: "c" },
+        // The host serves none of these, so precaching them would fail
+        // every install (review of PR #29).
+        { path: "_redirects", content: "d" },
+        { path: ".assetsignore", content: "e" },
+        { path: ".well-known/security.txt", content: "f" },
+        { path: "notes.txt", content: "g" },
+        { path: "sw-kill.js", content: "h" },
+      ]
+    )
+    expect(entries.map((e) => e.url)).toEqual([
+      "/favicon.svg",
+      "/manifest.webmanifest",
+      "/icons/maskable-512.png",
+    ])
+  })
+
+  test("a public file under assets/ is a build error", () => {
+    // It would be listed twice (Serwist then refuses to start) and get the
+    // year-long immutable cache meant for hashed build files.
+    expect(() =>
+      precacheEntries([], [{ path: "assets/logo.svg", content: "a" }])
+    ).toThrow(/public\/assets\/logo\.svg/)
+  })
+})
+
 describe("injectPrecache", () => {
   const entries = [{ url: "/assets/a.js", revision: null }]
 
@@ -63,4 +97,32 @@ describe("injectPrecache", () => {
   ])("throws when the placeholder is %s", (_case, code) => {
     expect(() => injectPrecache(code, entries)).toThrow(/placeholder/)
   })
+})
+
+// The real nested build (a few seconds): what the plugin adds to a build.
+async function emitted() {
+  const plugin = serviceWorker({ entry: "src/sw.ts", publicDir: "public" })
+  const files: Record<string, string> = {}
+  const context = {
+    emitFile: (file: { fileName: string; source: string }) => {
+      files[file.fileName] = file.source
+    },
+  }
+  const hook = plugin.generateBundle as unknown as (
+    this: typeof context,
+    output: object,
+    bundle: Record<string, object>
+  ) => Promise<void>
+  await hook.call(context, {}, { "assets/index-abc.js": {} })
+  return files
+}
+
+describe("serviceWorker plugin", () => {
+  test("a normal build: /sw.js with the list, one classic script", async () => {
+    const files = await emitted()
+    expect(files["sw.js"]).toContain(
+      '{"url":"/assets/index-abc.js","revision":null}'
+    )
+    expect(files["sw.js"]).not.toContain("process.env")
+  }, 60_000)
 })
