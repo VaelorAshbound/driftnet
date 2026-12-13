@@ -12,6 +12,15 @@ export {
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
 export { timedFetch } from "./http/fetch.ts"
+export {
+  isPushEndpoint,
+  sendPush,
+  type PushPayload,
+  type PushSubscriptionJson,
+  type SendOptions,
+  type SendOutcome,
+  type VapidKeys,
+} from "./push/send.ts"
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
 export {
   MODULE_IDS,

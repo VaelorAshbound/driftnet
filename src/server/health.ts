@@ -1,6 +1,11 @@
 import { Hono, type Context } from "hono"
 import { log } from "#/modules/foundation"
 import { API_NOT_FOUND } from "./not-found"
+import {
+  OWNER_TOKEN_MIN_LENGTH,
+  ownerTokenDenied,
+  type Denied,
+} from "./owner-token"
 import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 
 // Two health checks (DN-5, split in the DN-6 audit), both never cached and
@@ -19,7 +24,7 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 export const HEALTH_DB_TIMEOUT_MS = 5000
 
 /** Shorter than this, a configured token opens nothing. */
-export const HEALTH_TOKEN_MIN_LENGTH = 32
+export const HEALTH_TOKEN_MIN_LENGTH = OWNER_TOKEN_MIN_LENGTH
 
 type Outcome = "ok" | "error" | "timeout"
 
@@ -46,19 +51,6 @@ export type HealthEnv = {
   Bindings: { HEALTH_LIMITER: Limiter; HEALTH_TOKEN?: string }
 }
 
-/**
- * Equal strings, in time that doesn't depend on where they differ. A wrong
- * length returns at once: the length is no secret (HEALTH_TOKEN_MIN_LENGTH).
- */
-function sameSecret(given: string, secret: string): boolean {
-  if (given.length !== secret.length) return false
-  let diff = 0
-  for (let i = 0; i < secret.length; i++) {
-    diff |= given.charCodeAt(i) ^ secret.charCodeAt(i)
-  }
-  return diff === 0
-}
-
 async function overLimit(c: Context<HealthEnv>): Promise<boolean> {
   const key = rateKey(c.req.header("cf-connecting-ip"))
   const { success } = await c.env.HEALTH_LIMITER.limit({ key })
@@ -66,16 +58,9 @@ async function overLimit(c: Context<HealthEnv>): Promise<boolean> {
   return !success
 }
 
-type Denied = "no-secret" | "weak-secret" | "mismatch"
-
 /** Why this request may not run the database check, or null if it may. */
 function denied(c: Context<HealthEnv>): Denied | null {
-  const token = c.env.HEALTH_TOKEN
-  if (!token) return "no-secret"
-  if (token.length < HEALTH_TOKEN_MIN_LENGTH) return "weak-secret"
-  return sameSecret(c.req.header("x-health-token") ?? "", token)
-    ? null
-    : "mismatch"
+  return ownerTokenDenied(c.env.HEALTH_TOKEN, c.req.header("x-health-token"))
 }
 
 /** The health routes; `pingDatabase` runs `select 1` (src/server.ts). */
