@@ -39,11 +39,14 @@ const base64Url = (bytes: number) =>
     .regex(/^[A-Za-z0-9_-]+$/)
     .length(Math.ceil((bytes * 4) / 3))
 
-/** A point on P-256: importing it is the check (RFC 8291 needs one). */
+/**
+ * A point on P-256: importing it is the check (RFC 8291 needs one). Zod runs
+ * this even after the format check failed, so bad base64 is a false too.
+ */
 async function isP256Point(base64: string): Promise<boolean> {
-  const binary = atob(base64.replaceAll("-", "+").replaceAll("_", "/"))
-  const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0))
   try {
+    const binary = atob(base64.replaceAll("-", "+").replaceAll("_", "/"))
+    const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0))
     await crypto.subtle.importKey(
       "raw",
       raw,

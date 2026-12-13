@@ -215,6 +215,12 @@ describe("POST /api/spike/push", () => {
       }),
     ],
     [
+      "a p256dh that isn't base64url",
+      (sub: Sub) => ({
+        subscription: { ...sub, keys: { ...sub.keys, p256dh: "!".repeat(87) } },
+      }),
+    ],
+    [
       "an auth that isn't base64url",
       (sub: Sub) => ({
         subscription: { ...sub, keys: { ...sub.keys, auth: "!".repeat(22) } },
