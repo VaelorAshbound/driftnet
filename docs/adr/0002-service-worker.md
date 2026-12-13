@@ -150,6 +150,18 @@ answers "no errors", and a normal test context is incognito, which blocks
 install by itself. Checked: with `"display": "browser"` the test fails with
 `manifest-display-not-supported`.
 
+The test checks Chromium's install rules, not what Brave on Android does
+with them. Only Chrome is known to build a real installed app (a WebAPK:
+in the app drawer, themed icon, manifest updates picked up). Brave most
+likely adds a home-screen shortcut with a Brave badge instead, which keeps
+the icons and manifest from install day (web.dev "WebAPKs"; unconfirmed on
+Brave 158). The DN-10 phone check records what Brave does. If it is a
+shortcut: install from Chrome once (the app then runs on its own; browsing
+stays in Brave), or reinstall after the design (DN-12) changes the icons.
+The served icons' safe zones are checked on the pixels (maskable: 80%
+circle; monochrome: Android's 66/108 adaptive-icon zone), and
+`scripts/lib/icons.lock.json` ties the PNGs to the drawing (`pnpm icons`).
+
 ## Consequences
 
 - One runtime dependency in the worker, none in the page bundle. The worker

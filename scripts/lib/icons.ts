@@ -1,9 +1,12 @@
-// DN-10: the app icons, drawn once here. `node scripts/make-icons.ts`
-// writes public/favicon.svg and renders the PNGs the manifest lists.
-// Placeholder mark until the design (DN-11, DN-12) replaces it: change
-// INK, ACCENT and MARK, then run the script again.
+// DN-10: the app icons, drawn once here. `pnpm icons` writes
+// public/favicon.svg, renders the PNGs the manifest lists and records them
+// in icons.lock.json (test/manifest.test.ts). Placeholder mark until the
+// design (DN-11, DN-12) replaces it: change ACCENT and `mark`, then run
+// `pnpm icons` again.
+import { createHash } from "node:crypto"
+import { THEME_COLOR } from "../../src/lib/brand.ts"
 
-const INK = "#0b1020"
+const INK = THEME_COLOR.dark
 const ACCENT = "#5eead4"
 
 // A wave under a dot, on a 32-unit grid centered on (16, 16). With the
@@ -34,14 +37,19 @@ export function iconSvg(purpose: IconPurpose): string {
   }
 }
 
-export const ICONS: readonly {
-  file: string
-  size: number
-  purpose: IconPurpose
-}[] = [
+export type Icon = { file: string; size: number; purpose: IconPurpose }
+
+export const ICONS: readonly Icon[] = [
   { file: "icon-192.png", size: 192, purpose: "any" },
   { file: "icon-512.png", size: 512, purpose: "any" },
   { file: "maskable-192.png", size: 192, purpose: "maskable" },
   { file: "maskable-512.png", size: 512, purpose: "maskable" },
   { file: "monochrome-512.png", size: 512, purpose: "monochrome" },
 ]
+
+/** What a PNG is rendered from: changes whenever the drawing does. */
+export function drawingHash({ size, purpose }: Icon): string {
+  return createHash("sha256")
+    .update(`${size} ${iconSvg(purpose)}`)
+    .digest("hex")
+}

@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
-import { ICONS, iconSvg } from "../scripts/lib/icons"
+import { ICONS, drawingHash, iconSvg } from "../scripts/lib/icons"
 import { THEME_COLOR } from "../src/lib/brand"
 
 // DN-10: the installed app (SPEC-foundation §2). public/manifest.webmanifest
@@ -70,15 +71,26 @@ describe("scripts/lib/icons.ts", () => {
     )
   })
 
-  test("maskable and monochrome keep the mark inside the safe zone", () => {
-    // Android crops maskable icons to a circle of 80% of the width, and
-    // themed (monochrome) icons the same way. The mark is 23 x 17 units of
-    // 32 at full scale: its corners must stay within 12.8 of the center.
-    const reach = (["maskable", "monochrome"] as const).map((purpose) => {
-      const scale = Number(/scale\(([\d.]+)\)/.exec(iconSvg(purpose))?.[1])
-      return Math.hypot(11.5 * scale, 8.5 * scale)
-    })
-    expect(reach.every((r) => r > 0 && r < 12.8)).toBe(true)
+  test("the PNGs were rendered from today's drawing (pnpm icons)", () => {
+    // A changed drawing, or a PNG replaced by hand, without `pnpm icons`
+    // fails here. (The safe zones are checked on the served PNGs, in
+    // e2e/install.spec.ts.)
+    const sha256 = (bytes: Buffer) =>
+      createHash("sha256").update(bytes).digest("hex")
+    const lock = JSON.parse(
+      readFileSync("scripts/lib/icons.lock.json", "utf8")
+    ) as unknown
+    expect(lock).toEqual(
+      Object.fromEntries(
+        ICONS.map((icon) => [
+          icon.file,
+          {
+            drawing: drawingHash(icon),
+            png: sha256(readFileSync(`public/icons/${icon.file}`)),
+          },
+        ])
+      )
+    )
   })
 
   test("monochrome is the mark alone: no background, one opaque color", () => {
