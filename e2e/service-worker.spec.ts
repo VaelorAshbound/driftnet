@@ -121,3 +121,30 @@ test("the emergency worker removes the worker and every cache", async ({
   )
   await expect.poll(state).toEqual({ registrations: 0, caches: 0 })
 })
+
+test("on a controlled page, pages and /api come from the network, never the worker", async ({
+  page,
+}) => {
+  // Pages carry a fresh CSP nonce each time and are no-store; a worker that
+  // served them from a cache would reuse an old nonce (ADR 0002). The page
+  // that installs the worker isn't controlled (clientsClaim is off): the
+  // next load is.
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const first = await page.reload()
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.controller !== null)
+  ).toBe(true)
+  const second = await page.reload()
+  const nonce = (res: typeof first) =>
+    /'nonce-([A-Za-z0-9_-]+)'/.exec(
+      res?.headers()["content-security-policy"] ?? ""
+    )?.[1]
+  expect(first?.fromServiceWorker()).toBe(false)
+  expect(second?.fromServiceWorker()).toBe(false)
+  expect(nonce(second)).toMatch(/^[A-Za-z0-9_-]{22}$/)
+  expect(nonce(second)).not.toBe(nonce(first))
+  const api = page.waitForResponse((r) => r.url().endsWith("/api/health"))
+  await page.evaluate(() => fetch("/api/health").then((r) => r.status))
+  expect((await api).fromServiceWorker()).toBe(false)
+})

@@ -3,3 +3,6 @@ Created.
 
 ### 2026-12-13T21:48:26Z
 Started (/agent-skills:build DN-32; incremental-implementation + TDD loaded). Branch feat/dn-32-sw-hardening. Slice 1, precache per build: the build injects driftnet-<12 random hex> (self.__SW_CACHE_ID, injectCacheId) and sw.ts names the precache precacheOptions.cacheName = <id>-precache-<scope>; cleanupOutdatedCaches deletes the rest on activate. Found: Serwist 9.6 cacheId never reaches the precache (name computed before setCacheNameDetails) - first e2e run caught it; gotcha added. Random, not a hash of the list: a server-only fix leaves the list unchanged. Tests: 5 unit RED->GREEN; e2e 'older build deleted on activate' killed 2 mutants (fixed name, cleanup off). Floor guard flagged rewritten injectPrecache assertions -> kept old tests verbatim, id in its own function. check:task: 786 unit, floor clean. ADR 0002 Decision + Security updated.
+
+### 2026-12-13T21:49:43Z
+Slice 2 (M3): e2e 'on a controlled page, pages and /api come from the network' - reload so the page is controlled, two reloads: fromServiceWorker false and a new nonce each; /api/health fetch fromServiceWorker false. Passes on correct code; mutants killed: cache-first navigations (M3), /api through the worker (NetworkOnly route, no request rule).
