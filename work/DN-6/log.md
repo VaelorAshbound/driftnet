@@ -105,3 +105,21 @@ Owner 'Push' (review fixes): pushed 36acf8d, label floor-change-approved/DN-6 re
 
 ### 2026-12-13T09:34:17Z
 Owner 'add timeout': checkLive aborts after 10 s (AbortSignal.timeout) and the run exits 2 'did not answer within 10 s'; checkPort needs none (localhost connect is accepted or refused at once). Test RED (hung 5 s) then GREEN; real: live https exit 0, unroutable 10.255.255.1 exit 2 after 10 s. check:task exit 0.
+
+### 2026-12-13T09:35:09Z
+Owner 'push' (timeout): pushed 87ea682, label floor-change-approved/DN-6 removed and re-added for that head.
+
+### 2026-12-13T09:42:27Z
+Owner 'Merge': PR #25 squash-merged (axe + Lighthouse switched on, 404 page/title, preflight).
+
+### 2026-12-13T09:50:05Z
+/ship before deploy of b34a078 (prod runs 231f1fe): GO. code-reviewer APPROVE (0 critical/required); security-auditor 0 crit/high/med, 2 low (GH_TOKEN scope in check:full, live-check lacks /favicon.svg) + info (--no-sandbox on any CI value); test-engineer safe, gaps: favicon untested (M1/M2 survive), preflight exit codes untested (M7), SSR title only checked post-hydration, checkLive non-timeout error path, not-found.tsx comment partly wrong (nested unknown path sets _notFound; status notFound = loader notFound()). None blocks: lighthouse:live after deploy catches a missing favicon (BP). Follow-up PR planned. Infra: no env/db/config/headers/CI/server changes; new deps dev-only. Rollback: dashboard Workers > Deployments > Rollback, or redeploy 231f1fe.
+
+### 2026-12-13T09:50:41Z
+Owner 'Deploy': deploying main b34a078 (void deploy --platform cloudflare --skip-migrations, account from env).
+
+### 2026-12-13T09:52:43Z
+Deployed b34a078: void deploy exit 0. pnpm live-check: all passed (https redirect, headers on every response incl 404, X-Robots-Tag, /__void/queue+scheduled 404, DB health). /favicon.svg 200 image/svg+xml; /no-such-page 404 titled 'Page not found · Driftnet'. pnpm lighthouse:live: preflight ok, finalDisplayedUrl https://app.runtimedrift.dev/, 1/1/1. axe spec run once against production (scratch Playwright config, baseURL live): 5/5 pass. Observability last 15 min: 46 info, 1 warn = foundation.db.slow 888 ms (Neon wake-up), 0 errors. Acceptance: boxes 1-4 by live-check + earlier o11y check; box 5: Lighthouse live repeatable (pnpm lighthouse:live), axe live one-off; repeatable pnpm a11y:live proposed for the follow-up PR.
+
+### 2026-12-13T10:02:00Z
+Follow-up branch feat/dn-6-followup (owner 'follow-up first'), 7 commits, 224 lines, not pushed: 15f0162 favicon e2e (no link fails 1, no file fails 3; live-check favicon step dropped: changing its pinned count 11->12 is an assertion-removed floor finding with no approval path; lighthouse:live covers live); 5139f25 preflight exit codes via child process + network error path (both mutations caught); 9d8fbdb SSR 404 title + nav-back test (server-only wrong title fails both 404 runs), 404 comments corrected after a router probe (root-only notFoundComponent does catch nested paths; with defaultNotFoundComponent _notFound sits on the deepest layout match; loader notFound() sets status); 70d7113 pnpm a11y:live (E2E_BASE_URL, 6/6 live); 9d8efbf zizmor in scripts/zizmor.sh, CI token only on its own step (planted workflow: exit 1); da20270 --no-sandbox only GITHUB_ACTIONS=true and not live; CONSTRAINTS axe row + code-scan row (floor guard clean, same bars). check:task exit 0 (556 tests, 100%), e2e 23/23. Gotchas updated.
