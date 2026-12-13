@@ -123,6 +123,10 @@ export function serviceWorker(options: {
     apply: "build",
     applyToEnvironment: (environment) => environment.name === "client",
     async generateBundle(_output, bundle) {
+      if (options.kill)
+        this.warn(
+          "EMERGENCY: /sw.js is the kill worker (DRIFTNET_SW_KILL=1, ADR 0002)"
+        )
       const entries = precacheEntries(
         Object.keys(bundle),
         publicFiles(options.publicDir)

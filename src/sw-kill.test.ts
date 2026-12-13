@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 
 // DN-10 review: the emergency worker (ADR 0002, "Removing the worker"). It
 // replaces a broken /sw.js on every phone, then removes itself and every
-// cache. It must not reload the screens: in an emergency the reloaded page
-// registers this same worker again, which would reload it again.
+// cache. It doesn't reload the screens: the next navigation reaches the
+// network anyway.
 type Listener = (event: { waitUntil: (p: Promise<unknown>) => void }) => void
 
 function fakeSelf() {

@@ -3,8 +3,10 @@
 // /sw.js (DRIFTNET_SW_KILL=1), so every phone's next update check installs
 // it. It takes over at once, deletes every cache and unregisters itself.
 // No fetch handler: from then on every request goes to the network. It
-// doesn't reload the open screens: the reloaded page would register /sw.js
-// (this file, during an emergency) again, and reload again, forever.
+// doesn't reload the open screens: none is needed, the next navigation
+// reaches the network anyway. (A reload after unregister() would not loop:
+// matchAll() only returns pages this worker controls. Add one if a
+// stuck screen ever needs it.)
 
 type Lifecycle = { waitUntil: (work: Promise<unknown>) => void }
 

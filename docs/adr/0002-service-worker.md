@@ -82,9 +82,10 @@ sent `Cache-Control: private, no-store` (DN-6).
 Deleting `/sw.js` doesn't uninstall it: an update check that gets a 404
 keeps the installed worker. Every build therefore also ships the emergency
 worker, `/sw-kill.js` (`src/sw-kill.ts`): it takes over at once, deletes
-every cache and unregisters itself. It has no fetch handler, and it
-doesn't reload the open screens (the reloaded page would register it again,
-and reload again). The owner reloads once.
+every cache and unregisters itself. It has no fetch handler, so every
+request after it goes to the network. It doesn't reload the open screens:
+the next navigation reaches the network anyway (on an installed app:
+swipe it away and reopen once).
 
 1. Emergency deploy, owner approval: `DRIFTNET_SW_KILL=1` on the deploy
    command builds the kill worker as `/sw.js`. Each phone's next update
@@ -94,7 +95,9 @@ and reload again). The owner reloads once.
    `e2e/service-worker.spec.ts` puts the kill worker over the real one and
    finds no registration and no cache left.
 2. Fix forward, then deploy a normal build: the page registers the fixed
-   `/sw.js` again.
+   `/sw.js` again. `pnpm live-check` fails while `/sw.js` is the
+   emergency worker, and the build warns, so a leftover
+   `DRIFTNET_SW_KILL` can't ship unnoticed.
 3. Fallback that needs no working JavaScript: the Worker can send
    `Clear-Site-Data: "storage"` on a page response, which removes service
    workers per the spec. Not tested in Brave.
