@@ -4,10 +4,14 @@ import { readFileSync } from "node:fs"
 
 // CONSTRAINTS.md, accessibility: every screen, light and dark, has no axe
 // violations and no incomplete ("needs review") results. All of axe's
-// non-experimental rules run, best practices included. A new route fails
-// the coverage test below until it is listed here with the status it
-// answers.
-const SCREENS: Record<string, number> = { "/": 200, "/no-such-page": 404 }
+// non-experimental rules run, best practices included. Each screen has its
+// own title, so a screen reader announces which page it is (WCAG 2.4.2,
+// which axe can't judge). A new route fails the coverage test below until
+// it is listed here with the status and title it answers.
+const SCREENS: Record<string, { status: number; title: string }> = {
+  "/": { status: 200, title: "Driftnet" },
+  "/no-such-page": { status: 404, title: "Page not found · Driftnet" },
+}
 const THEMES = ["light", "dark"] as const
 
 test("every route has an axe screen", () => {
@@ -27,7 +31,7 @@ function findings(results: Result[]): string[] {
   )
 }
 
-for (const [path, status] of Object.entries(SCREENS)) {
+for (const [path, { status, title }] of Object.entries(SCREENS)) {
   for (const colorScheme of THEMES) {
     test(`${path} (${colorScheme}): no axe violations or incomplete results`, async ({
       page,
@@ -36,6 +40,7 @@ for (const [path, status] of Object.entries(SCREENS)) {
       const res = await page.goto(path)
       expect(res?.status()).toBe(status)
       await page.waitForLoadState("networkidle")
+      await expect(page).toHaveTitle(title)
       const { violations, incomplete } = await new AxeBuilder({
         page,
       }).analyze()

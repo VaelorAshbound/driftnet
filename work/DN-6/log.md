@@ -87,3 +87,9 @@ PR #25 CI with the label: floor guard allowed the 4 approved findings; Lighthous
 
 ### 2026-12-13T08:52:35Z
 Owner 'Push': commit the CI sandbox fix with FLOOR_CHANGE_APPROVED=DN-6 (same 4 approved CONSTRAINTS.md findings; the guard diffs the whole branch) and push.
+
+### 2026-12-13T08:57:32Z
+Owner 'relabel': label floor-change-approved/DN-6 removed and re-added on PR #25 for head c509329 (the CI sandbox fix), so the labeled run covers the reviewed commit.
+
+### 2026-12-13T09:05:02Z
+Owner 'fix title': 404 now titled 'Page not found · Driftnet' (WCAG 2.4.2; axe can't judge it). Root head() reads match._notFound (TanStack Router flags the root match on a global 404). e2e/a11y.spec.ts SCREENS carry status + title, toHaveTitle per screen and theme: RED on 404 (got 'Driftnet'), GREEN after; server-rendered HTML has the right title too (curl on vp preview). e2e 21/21.
