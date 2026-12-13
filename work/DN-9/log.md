@@ -33,3 +33,9 @@ PR 2 slice 1 (8e85343, branch feat/dn-9-push-receive): src/sw-push.ts (notificat
 
 ### 2026-12-13T20:17:59Z
 CSP: owner chose 'Allow img' (2026-12-13). SW_CSP gains img-src 'self' (src/lib/csp.ts, public/_headers, ADR 0002). Changing the exact-string assertion in src/lib/csp.test.ts trips floor-guard assertion-removed, which FLOOR_CHANGE_APPROVED doesn't cover: added CONSTRAINTS.md exception W1 (assertion-removed, src/lib/csp.test.ts, expires 2026-12-31). The commit runs with FLOOR_CHANGE_APPROVED=DN-9 set by the owner; the PR needs label floor-change-approved/DN-9. RED first: e2e 'the notification's icons load under the worker's CSP' failed with 2 img-src issues per run; green after.
+
+### 2026-12-13T20:24:34Z
+PR 2 slice 2 (staged, not committed): /spike/push page. src/modules/foundation/ui/push-spike.ts (pushState, enablePush, keyBytes; replaces a subscription made with another key), push-spike-view.tsx (states checking/unsupported/denied/ready/working/failed/subscribed; Copy + Share of the subscription JSON; ?from=push banner), src/routes/spike/push.tsx (ssr data-only, getRegistration not ready so the dev server doesn't hang). Checks: vp check clean, 762 unit tests, changed-line coverage 74/74, boundaries + secrets pass; e2e push.spec 12/12 (incl. a real Enable click in full Chromium: no push service there, so it shows 'Subscribing failed: AbortError' and offers Enable again) and a11y.spec with /spike/push light+dark pass. Mutations: key-length check was unguarded -> added 'only the start of ours' test, now caught. Floor guard on this branch needs FLOOR_CHANGE_APPROVED=DN-9 for every commit (W1 row is in the branch diff vs origin/main): owner commits.
+
+### 2026-12-13T20:24:44Z
+PR 2 split for the 1000-line limit (whole: 1188): PR 2a = feat/dn-9-push-receive (8e85343 handlers + c39226f CSP, 577 lines); PR 2b = feat/dn-9-push-page stacked on it (page, 635 lines, staged for the owner's commit).

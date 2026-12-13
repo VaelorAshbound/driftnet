@@ -1,0 +1,103 @@
+// DN-9: what the /spike/push page does (ADR 0001, "The spike"). It turns on
+// push for this browser and shows the subscription, for the owner to share
+// to the laptop (pnpm push:spike). The subscription never goes to the
+// server from here: the spike stores nothing. F20 (DN-23) replaces this
+// page with signed-in subscribe.
+
+export type PushState =
+  | { kind: "checking" }
+  /** No Push API, or no service worker (the dev server has none). */
+  | { kind: "unsupported" }
+  /** Notifications blocked: only the browser's settings can undo it. */
+  | { kind: "denied" }
+  | { kind: "ready" }
+  | { kind: "working" }
+  | { kind: "subscribed"; json: string }
+  | { kind: "failed"; message: string }
+
+export type Subscription = {
+  options: { applicationServerKey: ArrayBuffer | null }
+  toJSON(): unknown
+  unsubscribe(): Promise<boolean>
+}
+
+type Registration = {
+  pushManager: {
+    getSubscription(): Promise<Subscription | null>
+    subscribe(options: {
+      userVisibleOnly: true
+      applicationServerKey: Uint8Array<ArrayBuffer>
+    }): Promise<Subscription>
+  }
+}
+
+/** The browser, as far as this page needs it (src/routes/spike/push.tsx). */
+export type PushEnv = {
+  supported: boolean
+  permission(): NotificationPermission
+  requestPermission(): Promise<NotificationPermission>
+  registration(): Promise<Registration | undefined>
+}
+
+/** A base64url key as the bytes PushManager.subscribe() takes. */
+export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(base64url.replaceAll("-", "+").replaceAll("_", "/"))
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0))
+}
+
+function sameKey(subscription: Subscription, key: Uint8Array): boolean {
+  const own = subscription.options.applicationServerKey
+  if (!own) return false
+  const bytes = new Uint8Array(own)
+  return bytes.length === key.length && bytes.every((b, i) => b === key[i])
+}
+
+const subscribed = (subscription: Subscription): PushState => ({
+  kind: "subscribed",
+  json: JSON.stringify(subscription.toJSON(), null, 2),
+})
+
+/** Where this browser stands, on load. Asks nothing of the owner. */
+export async function pushState(env: PushEnv, key: string): Promise<PushState> {
+  if (!env.supported) return { kind: "unsupported" }
+  const registration = await env.registration()
+  if (!registration) return { kind: "unsupported" }
+  if (env.permission() === "denied") return { kind: "denied" }
+  const current = await registration.pushManager.getSubscription()
+  return current && sameKey(current, keyBytes(key))
+    ? subscribed(current)
+    : { kind: "ready" }
+}
+
+/**
+ * The Enable button: asks for permission (the browser needs a tap for
+ * that), then subscribes with our VAPID key. A subscription made with
+ * another key can't receive our messages, so it is replaced.
+ */
+export async function enablePush(
+  env: PushEnv,
+  key: string
+): Promise<PushState> {
+  const registration = await env.registration()
+  if (!registration) return { kind: "unsupported" }
+  const permission = await env.requestPermission()
+  if (permission === "denied") return { kind: "denied" }
+  if (permission !== "granted") return { kind: "ready" }
+  const applicationServerKey = keyBytes(key)
+  try {
+    const current = await registration.pushManager.getSubscription()
+    if (current && sameKey(current, applicationServerKey))
+      return subscribed(current)
+    await current?.unsubscribe()
+    return subscribed(
+      await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      })
+    )
+  } catch (error) {
+    const message =
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    return { kind: "failed", message }
+  }
+}

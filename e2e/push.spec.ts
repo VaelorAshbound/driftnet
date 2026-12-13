@@ -138,3 +138,41 @@ test("the notification's icons load under the worker's CSP", async ({
   await page.waitForTimeout(1000)
   expect(blocked).toEqual([])
 })
+
+// The page the spike notification opens. The worker is active and
+// notifications are granted (beforeEach), so the page offers the button.
+test("the push page offers Enable, and says when a tap opened it", async ({
+  page,
+}) => {
+  await page.goto("/spike/push?from=push")
+  await expect(page.getByRole("heading", { name: "Push test" })).toBeVisible()
+  await expect(
+    page.getByText("You opened this from the notification")
+  ).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Enable notifications" })
+  ).toBeEnabled()
+})
+
+test("opened directly, the push page has no notification message", async ({
+  page,
+}) => {
+  await page.goto("/spike/push")
+  await expect(
+    page.getByRole("button", { name: "Enable notifications" })
+  ).toBeVisible()
+  await expect(page.getByText("from the notification")).toHaveCount(0)
+})
+
+// Test Chromium has no push service, so subscribing fails: the page must
+// say so and offer the button again, not hang on "Enabling…".
+test("a failed subscribe shows its error and offers Enable again", async ({
+  page,
+}) => {
+  await page.goto("/spike/push")
+  await page.getByRole("button", { name: "Enable notifications" }).click()
+  await expect(page.getByText(/^Subscribing failed: \w+Error: /)).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Enable notifications" })
+  ).toBeEnabled()
+})
