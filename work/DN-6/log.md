@@ -27,3 +27,15 @@ Correction: owner changed their mind (2026-12-12, 'actually smart placement yea'
 
 ### 2026-12-12T19:48:03Z
 Review fixes on PR #20 (4 commits, not pushed): 87887a2 Smart Placement (owner) + html_handling comment; d40d1f3 rateLimited() sets cache-control no-store; 5ebc3c5 e2e/built-worker.spec.ts checks dist/server/wrangler.json (routes, workers_dev, preview_urls, placement smart, ratelimits, assets without binding/run_worker_first; fails on a changed build, checked); 5c525e1 headers set in place (one copy) + security-headers comment caveat. check:task 400 tests, changed lines 100%; test:e2e 7 passed.
+
+### 2026-12-12T19:52:41Z
+PR #20 (PR 1a) squash-merged as 7ade615, branch deleted, main CI green. Next: PR 1b strict CSP with per-request nonce.
+
+### 2026-12-12T19:57:20Z
+PR 1b done on branch feat/dn-6-csp (not pushed): 5b8d2e7 src/lib/csp.ts (pageCsp(nonce), NO_CONTENT_CSP, newNonce), entry sets NO_CONTENT_CSP when no policy, _headers too; 72ca60e router ssr.nonce via createIsomorphicFn + root route headers pageCsp, e2e/csp.spec.ts. Zod is not in the client bundle yet: when it arrives, the jitless global needs a nonced inline script (gotchas 'Zod's eval test under a strict CSP'); the violation e2e will catch it. Verification: check:task 410 tests, changed lines 100%; test:e2e 12 passed; vp dev loads / with 0 CSP errors. Next: PR 2 (security audit, first deploy).
+
+### 2026-12-13T06:19:55Z
+PR 1b review fixes (PR #21): RouteError as defaultErrorComponent (classes only, no error text, reload link) + root shellComponent; Cache-Control: private, no-store on pages; e2e asserts no unsafe-/wildcard and csp-nonce meta = header nonce. Deferred: /sw.js CSP rule noted on DN-10; CSP reporting + Trusted Types report-only filed as DN-31. Gotcha added: 'React style under a strict CSP'. Deviation: the error page is tested by a server-rendered loader crash in Vitest, not e2e, so production gets no deliberately throwing route. Verification: pnpm check:task 415/415, changed lines 10/10, project 100%; pnpm test:e2e 12/12; vp dev smoke on :3517 (headers, h1, no style=). Not pushed.
+
+### 2026-12-13T06:29:09Z
+Hydration check (owner asked before merge): new e2e asserts no console errors, warnings or page errors on / and /no-such-page (only the 404 page's own load is allowed). It caught 'Unrecognized feature: browsing-topics' on every page (Topics API pending removal per MDN; Chromium no longer knows it, and it would cost Lighthouse Best Practices 100), so browsing-topics is dropped from Permissions-Policy in security-headers.ts and public/_headers. A planted mismatch ({typeof window}) fails the test. check:task 415/415, 100% changed lines; e2e 14/14.

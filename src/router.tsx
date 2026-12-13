@@ -1,14 +1,27 @@
 import { createRouter } from "@tanstack/react-router"
+import { createIsomorphicFn } from "@tanstack/react-start"
+import { newNonce } from "#/lib/csp"
 import {
   errorReporter,
   toReport,
 } from "#/modules/foundation/ui/error-reporting"
+import { RouteError } from "#/modules/foundation/ui/route-error"
 import { routeTree } from "./routeTree.gen"
+
+// A fresh CSP nonce for each server render (DN-6). Start puts it on every
+// script and style tag it writes; the root route sends the matching
+// Content-Security-Policy. In the browser there is none to make.
+const ssrOptions = createIsomorphicFn()
+  .server(() => ({ nonce: newNonce() }))
+  .client(() => undefined)
 
 export function getRouter() {
   return createRouter({
     routeTree,
     defaultPreload: "intent",
+    ssr: ssrOptions(),
+    // The built-in error page breaks the strict CSP (route-error.tsx).
+    defaultErrorComponent: RouteError,
     // Route error boundaries report to /api/client-errors (DN-20).
     defaultOnCatch: (error) => {
       void errorReporter.report(

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
 import { handleRequest } from "./entry"
+import { NO_CONTENT_CSP } from "#/lib/csp"
 import { SECURITY_HEADERS } from "./security-headers"
 
 const page = () =>
@@ -75,6 +76,39 @@ describe("handleRequest: every answer the Worker makes carries the header list",
   })
 })
 
+describe("handleRequest: Content-Security-Policy", () => {
+  test("an answer without a policy gets the allow-nothing one", async () => {
+    for (const path of ["/api/health", "/no-such-page"]) {
+      const response = await run(path, {
+        start: () => new Response("Not Found", { status: 404 }),
+      })
+      expect(response.headers.get("content-security-policy")).toBe(
+        NO_CONTENT_CSP
+      )
+    }
+  })
+
+  test("a page keeps the policy Start set for it (its nonce)", async () => {
+    const pagePolicy = "default-src 'none'; script-src 'self' 'nonce-xyz'"
+    const response = await run("/", {
+      start: () =>
+        new Response("<!doctype html>", {
+          headers: { "content-security-policy": pagePolicy },
+        }),
+    })
+    expect(response.headers.get("content-security-policy")).toBe(pagePolicy)
+  })
+
+  test("a crash's 500 gets the allow-nothing policy", async () => {
+    const response = await run("/", {
+      start: () => {
+        throw new Error("boom")
+      },
+    })
+    expect(response.headers.get("content-security-policy")).toBe(NO_CONTENT_CSP)
+  })
+})
+
 describe("SECURITY_HEADERS", () => {
   test("HSTS for this host only: a year, no subdomains, no preload", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toBe(
@@ -88,12 +122,12 @@ describe("SECURITY_HEADERS", () => {
 })
 
 describe("public/_headers: static files get the same list", () => {
-  test("one rule for every path, the list exactly", () => {
+  test("one rule for every path: the list plus the allow-nothing policy", () => {
     const lines = readFileSync("public/_headers", "utf8")
       .split("\n")
       .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
     expect(lines[0]).toBe("/*")
-    const headers = Object.fromEntries(
+    const { "Content-Security-Policy": csp, ...headers } = Object.fromEntries(
       lines.slice(1).map((line) => {
         expect(line).toMatch(/^ {2}\S/)
         const at = line.indexOf(":")
@@ -101,6 +135,7 @@ describe("public/_headers: static files get the same list", () => {
       })
     )
     expect(headers).toEqual(SECURITY_HEADERS)
+    expect(csp).toBe(NO_CONTENT_CSP)
   })
 })
 
