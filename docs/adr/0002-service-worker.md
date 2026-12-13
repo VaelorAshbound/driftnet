@@ -106,15 +106,29 @@ swipe it away and reopen once).
    check (on navigation) installs it and removes everything. Checked with
    `DRIFTNET_SW_KILL=1 vp build` (`/sw.js` equals `/sw-kill.js`); on the
    first real use, confirm the deploy's build sees the variable. Tested:
-   `e2e/service-worker.spec.ts` puts the kill worker over the real one and
-   finds no registration and no cache left.
-2. Fix forward, then deploy a normal build: the page registers the fixed
+   `e2e/service-worker.spec.ts` puts the kill worker over the real one, on
+   a page it controls, and finds no registration and no cache left, and
+   the next load comes from the network.
+2. In the same build, every page the Worker answers also sends
+   `Clear-Site-Data: "cache", "storage"` (DN-32; `src/server/entry.ts`,
+   from `__DRIFTNET_SW_KILL__` in `vite.config.ts`). It needs no working
+   JavaScript and no worker update: "storage" removes service workers,
+   the Cache API and IndexedDB; "cache" the HTTP cache. Cookies stay, so
+   the owner stays signed in. `/api` answers don't send it. Checked on a
+   local emergency build: `/` sends it, `/api/health` doesn't, `/sw.js`
+   is the kill worker; a normal build sends it nowhere.
+3. Fix forward, then deploy a normal build: the page registers the fixed
    `/sw.js` again. `pnpm live-check` fails while `/sw.js` is the
-   emergency worker, and the build warns, so a leftover
-   `DRIFTNET_SW_KILL` can't ship unnoticed.
-3. Fallback that needs no working JavaScript: the Worker can send
-   `Clear-Site-Data: "storage"` on a page response, which removes service
-   workers per the spec. Not tested in Brave.
+   emergency worker or any answer still sends `Clear-Site-Data`, and the
+   build warns, so a leftover `DRIFTNET_SW_KILL` can't ship unnoticed.
+
+**Incident rule (DN-32):** after a suspected XSS, the first deploy is an
+emergency one (`DRIFTNET_SW_KILL=1`), with the fix or before it. A script
+that ran in the page could write into the precache and any other cache;
+the kill worker and `Clear-Site-Data` remove both, and the next normal
+deploy precaches into a cache with a new name (Security). Then fix
+forward as in step 3. Revoke sessions separately if the XSS could have
+acted as the owner.
 
 The rule F20 must keep: navigations go to the network first, so a fix can
 always reach the phone.

@@ -17,7 +17,13 @@ const app = !process.env.VITEST
 process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??=
   "postgres://unused:unused@127.0.0.1:9/unused"
 
+// Emergency only, owner approval (ADR 0002, "Removing the worker"):
+// /sw.js is the kill worker and pages clear site data.
+const EMERGENCY = process.env["DRIFTNET_SW_KILL"] === "1"
+
 export default defineConfig({
+  // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
+  define: { __DRIFTNET_SW_KILL__: JSON.stringify(EMERGENCY) },
   // 3300 and 3400 are taken by the other apps on this machine.
   server: { port: 3500, strictPort: true },
   preview: { port: 3501, strictPort: true },
@@ -58,7 +64,7 @@ export default defineConfig({
           publicDir: fileURLToPath(new URL("public", import.meta.url)),
           // Emergency only, owner approval: serve the kill worker as /sw.js
           // (ADR 0002, "Removing the worker").
-          kill: process.env["DRIFTNET_SW_KILL"] === "1",
+          kill: EMERGENCY,
         }),
       ]
     : [],

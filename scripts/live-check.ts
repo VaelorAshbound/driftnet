@@ -60,6 +60,10 @@ function problems(res: Response, text: string, want: Expect): string[] {
     }[want.csp]
     if (policy !== expected) out.push("Content-Security-Policy wrong")
     if (want.csp === "page") out.push(...scriptProblems(text, nonce))
+    if (res.headers.has("clear-site-data"))
+      out.push(
+        "Clear-Site-Data set: an emergency build left in place? (ADR 0002)"
+      )
   }
   for (const [name, value] of Object.entries(want.headers ?? {})) {
     const got = res.headers.get(name)

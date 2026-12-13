@@ -205,6 +205,20 @@ describe("liveChecks: every expectation is checked", () => {
     }
   )
 
+  test.each(STEPS)(
+    "%s still clearing site data fails %s",
+    async (key, check) => {
+      // An emergency build left in place would wipe the app on every load.
+      const routes = healthyRoutes()
+      route(routes, key).headers["clear-site-data"] = '"cache", "storage"'
+      const { name, detail } = await onlyFailure(routes)
+      expect(name).toBe(check)
+      expect(detail).toContain(
+        "Clear-Site-Data set: an emergency build left in place? (ADR 0002)"
+      )
+    }
+  )
+
   test.each(STEPS)("%s with the wrong policy fails %s", async (key, check) => {
     const routes = healthyRoutes()
     route(routes, key).headers["content-security-policy"] = "default-src *"
