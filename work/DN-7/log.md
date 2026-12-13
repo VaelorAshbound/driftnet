@@ -18,3 +18,6 @@ phase: build -> done
 
 ### 2026-12-13T11:14:22Z
 Owner: the phone was in power-saving mode while measuring (caps refresh at 60 Hz); normally peak performance. Layout values are unaffected. Doc updated; re-measure refresh with power saving off in DN-10 (installed).
+
+### 2026-12-13T11:36:37Z
+Review of PR #27 (fresh code-reviewer): 0 critical, 1 required, 4 optional, 3 nits. Fixed: per-project literal screen test (device-profile.spec), build check with 4 page-only markers, built-worker.spec only on desktop project, copy failed state + live region present from the start, uaData rejection recorded, doc 'Reading (condensed)' + manual-check line. Kept by choice: a11y:live runs at both sizes; DN-6 bookkeeping in this PR. Mutations: profile dropped -> fails; wrong height -> fails; page component shipped -> build check fails. check:task exit 0 (changed 30/30), e2e 53/53, dev: copy granted 'Copied', denied 'Copy failed', 0 errors.
