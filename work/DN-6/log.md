@@ -123,3 +123,9 @@ Deployed b34a078: void deploy exit 0. pnpm live-check: all passed (https redirec
 
 ### 2026-12-13T10:02:00Z
 Follow-up branch feat/dn-6-followup (owner 'follow-up first'), 7 commits, 224 lines, not pushed: 15f0162 favicon e2e (no link fails 1, no file fails 3; live-check favicon step dropped: changing its pinned count 11->12 is an assertion-removed floor finding with no approval path; lighthouse:live covers live); 5139f25 preflight exit codes via child process + network error path (both mutations caught); 9d8fbdb SSR 404 title + nav-back test (server-only wrong title fails both 404 runs), 404 comments corrected after a router probe (root-only notFoundComponent does catch nested paths; with defaultNotFoundComponent _notFound sits on the deepest layout match; loader notFound() sets status); 70d7113 pnpm a11y:live (E2E_BASE_URL, 6/6 live); 9d8efbf zizmor in scripts/zizmor.sh, CI token only on its own step (planted workflow: exit 1); da20270 --no-sandbox only GITHUB_ACTIONS=true and not live; CONSTRAINTS axe row + code-scan row (floor guard clean, same bars). check:task exit 0 (556 tests, 100%), e2e 23/23. Gotchas updated.
+
+### 2026-12-13T10:02:43Z
+Owner 'Push': pushed feat/dn-6-followup and opened the follow-up PR.
+
+### 2026-12-13T10:19:36Z
+PR #26 review (owner 'Fix as recommended'): 6ffae27 a11y:live own config playwright.live.config.ts (main config local-only again; stray E2E_BASE_URL: still 23 local tests; live: 6 tests 1 file, 6/6 pass); 8c027ec online zizmor as its own CI job (checkout + setup-uv only), zizmor.sh offline unless --online, --online without token exit 2 (checked: offline 0, no-token 2, token 0, exported token without flag stays offline), CONSTRAINTS wording 'only place third-party tooling gets the token'. zizmor low severity: no findings. e2e 23/23, check:task exit 0. Not changed: a11y:live route guard reads local route tree (matches after a deploy from main).
