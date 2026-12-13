@@ -37,7 +37,8 @@ sent `Cache-Control: private, no-store` (DN-6).
 - `scripts/lib/service-worker.ts` is a Vite plugin for the client environment
   only. In `generateBundle` it runs a nested Vite build of `src/sw.ts` as one
   classic script (IIFE, minified), puts the precache list in place of
-  `self.__SW_MANIFEST`, and adds the result to the client output as `/sw.js`.
+  `self.__SW_MANIFEST` and a new cache id in place of `self.__SW_CACHE_ID`,
+  and adds the result to the client output as `/sw.js`.
   A second chunk in the client build is not possible: Start's client build
   allows one entry ("multiple entries detected").
 - Precache list: every hashed `assets/` file of that build (URL only, no
@@ -47,8 +48,13 @@ sent `Cache-Control: private, no-store` (DN-6).
   it is never a denylist; an e2e test fetches every URL in the list. A
   public file under `assets/` is a build error: it would be listed twice
   and get the year-long cache. Pages are never precached.
-- `cleanupOutdatedCaches` only removes precaches of older Serwist versions;
-  entries a new build dropped are removed on activate anyway.
+- Each build names its precache anew: `driftnet-<12 random hex>-precache-<scope>`
+  (DN-32). On activate, `cleanupOutdatedCaches` deletes every other cache of
+  the scope whose name contains `-precache-`: older builds' and older
+  Serwist versions'. Set as `precacheOptions.cacheName`, not `cacheId`:
+  Serwist 9.6 names the precache before it applies `cacheId`, so `cacheId`
+  never reaches it. Cost: each deploy downloads the precache list again
+  (about 0.5 MB).
 - API calls (`/api/*`) never wake the worker: a Static Routing rule
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for
@@ -74,6 +80,13 @@ sent `Cache-Control: private, no-store` (DN-6).
   precaching. The rule detaches (`!`) that policy and comes after `/*`;
   otherwise Cloudflare joins both policies (checked: with the detach
   removed, both e2e tests in `e2e/service-worker.spec.ts` fail).
+- A page script can write into any cache of the origin. After an XSS, a
+  poisoned file in the precache would be served by the worker until the
+  entry changes, so a fix that left the file list as it was (a header, a
+  server-only change) would not remove it. The precache is named per build,
+  random rather than a hash of the list, so the next deploy's worker fills
+  a new cache and deletes the old one on activate (DN-32; security audit
+  of DN-10, Medium).
 - Workers static assets serve `/sw.js` with
   `Cache-Control: public, max-age=0, must-revalidate`, and browsers check the
   worker script for updates past the HTTP cache by default.

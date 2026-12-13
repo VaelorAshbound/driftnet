@@ -53,6 +53,27 @@ test("the worker installs, activates and precaches the page's files", async ({
     expect(cached, path).toContain(path)
 })
 
+test("the precache is this build's; an older build's is deleted on activate", async ({
+  page,
+}) => {
+  // An older build's precache, there before this worker installs, as on a
+  // phone that last ran the previous deploy. After an XSS it could hold a
+  // poisoned file (ADR 0002, "Security").
+  await page.addInitScript(() => {
+    void caches.open(`driftnet-000000000000-precache-${location.origin}/`)
+  })
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const names = await page.evaluate(() => caches.keys())
+  const origin = new URL(page.url()).origin
+  expect(names).toEqual([
+    expect.stringMatching(
+      new RegExp(`^driftnet-[0-9a-f]{12}-precache-${origin}/$`)
+    ),
+  ])
+  expect(names[0]).not.toContain("000000000000")
+})
+
 test("every URL in the precache list is served", async ({ request }) => {
   // One URL the host doesn't serve fails every install (review of PR #29).
   const code = await (await request.get("/sw.js")).text()
