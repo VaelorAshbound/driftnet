@@ -47,9 +47,9 @@ export const ICONS: readonly Icon[] = [
   { file: "monochrome-512.png", size: 512, purpose: "monochrome" },
 ]
 
+export const sha256 = (data: string | Uint8Array) =>
+  createHash("sha256").update(data).digest("hex")
+
 /** What a PNG is rendered from: changes whenever the drawing does. */
-export function drawingHash({ size, purpose }: Icon): string {
-  return createHash("sha256")
-    .update(`${size} ${iconSvg(purpose)}`)
-    .digest("hex")
-}
+export const drawingHash = ({ size, purpose }: Icon) =>
+  sha256(`${size} ${iconSvg(purpose)}`)

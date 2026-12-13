@@ -2,11 +2,10 @@
 // scripts/lib/icons.ts with Playwright's Chromium (already a dev tool here)
 // and records both in scripts/lib/icons.lock.json, which
 // test/manifest.test.ts checks. Run after changing the drawing: pnpm icons
-import { createHash } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "@playwright/test"
-import { ICONS, drawingHash, iconSvg } from "./lib/icons.ts"
+import { ICONS, drawingHash, iconSvg, sha256 } from "./lib/icons.ts"
 
 const root = join(import.meta.dirname, "..")
 const iconsDir = join(root, "public", "icons")
@@ -30,7 +29,7 @@ try {
     await page.screenshot({ path, omitBackground: true })
     lock[file] = {
       drawing: drawingHash(icon),
-      png: createHash("sha256").update(readFileSync(path)).digest("hex"),
+      png: sha256(readFileSync(path)),
     }
     console.log(`public/icons/${file} ${size}x${size} ${purpose}`)
   }

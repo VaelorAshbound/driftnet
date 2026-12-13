@@ -1,7 +1,6 @@
-import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
-import { ICONS, drawingHash, iconSvg } from "../scripts/lib/icons"
+import { ICONS, drawingHash, iconSvg, sha256 } from "../scripts/lib/icons"
 import { THEME_COLOR } from "../src/lib/brand"
 
 // DN-10: the installed app (SPEC-foundation §2). public/manifest.webmanifest
@@ -75,8 +74,6 @@ describe("scripts/lib/icons.ts", () => {
     // A changed drawing, or a PNG replaced by hand, without `pnpm icons`
     // fails here. (The safe zones are checked on the served PNGs, in
     // e2e/install.spec.ts.)
-    const sha256 = (bytes: Buffer) =>
-      createHash("sha256").update(bytes).digest("hex")
     const lock = JSON.parse(
       readFileSync("scripts/lib/icons.lock.json", "utf8")
     ) as unknown

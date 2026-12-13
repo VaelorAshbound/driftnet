@@ -102,63 +102,64 @@ test("the page takes the theme color, as the splash and status bar do", async ({
 // (themed icons): Android's adaptive-icon safe zone, 66 of 108 dp.
 const SAFE_REACH = { maskable: 0.4, monochrome: 33 / 108 }
 
+type Purpose = keyof typeof SAFE_REACH
+
+/** In the page: how far the mark reaches from the center (share of the
+ * width), the lowest alpha, and the colors of the solid pixels. */
+async function measure({ src, purpose }: { src: string; purpose: Purpose }) {
+  const bitmap = await createImageBitmap(await (await fetch(src)).blob())
+  const { width: w, height: h } = bitmap
+  const ctx = new OffscreenCanvas(w, h).getContext("2d")
+  if (!ctx) throw new Error("no 2d canvas")
+  ctx.drawImage(bitmap, 0, 0)
+  const d = ctx.getImageData(0, 0, w, h).data
+  const corner = d.slice(0, 4).join()
+  let reach = 0
+  let minAlpha = 255
+  const colors = new Set<string>()
+  for (let i = 0; i < d.length; i += 4) {
+    const alpha = d[i + 3] ?? 0
+    minAlpha = Math.min(minAlpha, alpha)
+    // Maskable: anything that isn't the background. Monochrome: anything
+    // drawn at all (only the alpha channel counts).
+    const isMark =
+      purpose === "maskable" ? d.slice(i, i + 4).join() !== corner : alpha > 0
+    if (!isMark) continue
+    // Half-transparent edge pixels come back rounded: color from the solid
+    // ones only.
+    if (alpha >= 128) colors.add(d.slice(i, i + 3).join())
+    const x = ((i / 4) % w) + 0.5 - w / 2
+    const y = Math.floor(i / 4 / w) + 0.5 - h / 2
+    reach = Math.max(reach, Math.hypot(x, y) / w)
+  }
+  return { reach, minAlpha, colors: [...colors] }
+}
+
 test("maskable and monochrome icons keep the mark in the safe zone", async ({
   page,
+  request,
 }) => {
   await page.goto("/")
-  const icons = await page.evaluate(async () => {
-    const res = await fetch("/manifest.webmanifest")
-    const { icons } = (await res.json()) as {
-      icons: { src: string; purpose: string }[]
-    }
-    const out = []
-    for (const { src, purpose } of icons) {
-      if (purpose !== "maskable" && purpose !== "monochrome") continue
-      const bitmap = await createImageBitmap(await (await fetch(src)).blob())
-      const { width: w, height: h } = bitmap
-      const ctx = new OffscreenCanvas(w, h).getContext("2d")
-      if (!ctx) throw new Error("no 2d canvas")
-      ctx.drawImage(bitmap, 0, 0)
-      const d = ctx.getImageData(0, 0, w, h).data
-      const corner = d.slice(0, 4).join()
-      let reach = 0
-      let minAlpha = 255
-      const colors = new Set<string>()
-      for (let i = 0; i < d.length; i += 4) {
-        const alpha = d[i + 3] ?? 0
-        minAlpha = Math.min(minAlpha, alpha)
-        // Maskable: anything that isn't the background. Monochrome:
-        // anything drawn at all (only the alpha channel counts).
-        const isMark =
-          purpose === "maskable"
-            ? d.slice(i, i + 4).join() !== corner
-            : alpha > 0
-        if (!isMark) continue
-        // Half-transparent edge pixels come back rounded: color from the
-        // solid ones only.
-        if (alpha >= 128) colors.add(d.slice(i, i + 3).join())
-        const x = ((i / 4) % w) + 0.5 - w / 2
-        const y = Math.floor(i / 4 / w) + 0.5 - h / 2
-        reach = Math.max(reach, Math.hypot(x, y) / w)
-      }
-      out.push({ src, purpose, reach, minAlpha, colors: [...colors] })
-    }
-    return out
-  })
-  expect(icons.map((i) => i.purpose).sort()).toEqual([
+  const { icons } = (await (
+    await request.get("/manifest.webmanifest")
+  ).json()) as { icons: { src: string; purpose: string }[] }
+  const cut = icons.filter(
+    (i): i is { src: string; purpose: Purpose } => i.purpose in SAFE_REACH
+  )
+  expect(cut.map((i) => i.purpose).sort()).toEqual([
     "maskable",
     "maskable",
     "monochrome",
   ])
-  for (const icon of icons) {
-    const limit = SAFE_REACH[icon.purpose as keyof typeof SAFE_REACH]
-    expect(icon.reach, icon.src).toBeGreaterThan(0)
-    expect(icon.reach, icon.src).toBeLessThan(limit)
-    if (icon.purpose === "maskable") {
+  for (const { src, purpose } of cut) {
+    const icon = await page.evaluate(measure, { src, purpose })
+    expect(icon.reach, src).toBeGreaterThan(0)
+    expect(icon.reach, src).toBeLessThan(SAFE_REACH[purpose])
+    if (purpose === "maskable") {
       // Full bleed: the launcher's shape must never show a hole.
-      expect(icon.minAlpha, icon.src).toBe(255)
+      expect(icon.minAlpha, src).toBe(255)
     } else {
-      expect(icon.colors, icon.src).toEqual(["255,255,255"])
+      expect(icon.colors, src).toEqual(["255,255,255"])
     }
   }
 })
