@@ -1,11 +1,11 @@
 ---
 id: DN-9
 title: "F6: Spike + ADR: web push from a Worker to the Xiaomi"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-13T18:55:07Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S
