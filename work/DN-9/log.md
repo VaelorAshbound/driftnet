@@ -24,3 +24,6 @@ Split for the PR size limit (1235 > 1000): PR A feat/dn-9-push-sender (6445269, 
 
 ### 2026-12-13T19:35:50Z
 Review of PR 1 (self-review + 5 mutations; 4 survived): fixed on #34 in c1fdcdd (sendPush redirect manual) and 5166cd8 (PUSH_SPIKE_LIMITER 10/min before token, namespace 7343; p256dh must import as a P-256 point -> 422; tests for topic, endpoint 2048 cap, expirationTime). All 4 mutants now killed. Simplify pass before: 681a167 (SendOutcome one type, on #33), e0ce2ac (src/server/json-api.ts shared helpers), 055df3f (test table). check:full on #34 vs #33: pass (706 unit, 70 e2e, osv 0 blocking, semgrep 0), pr-size 890.
+
+### 2026-12-13T19:56:50Z
+Fresh-context review (code-reviewer agent, probes in local workerd 1.20261208.1): claims hold in Node and workerd (redirect manual returns 307 untouched; off-curve/hybrid points refused in workerd). Found: 429 test didn't test order (Required), Node-only hybrid-point 500 (Optional), stale comment. Fixed in 2fbfe61 (atob in try, found by me) and the next commit (token:null in 429 test, 0x04 prefix check, comment + ADR). Mutants for both now fail. check:task pass.
