@@ -48,3 +48,9 @@ Owner instruction 2026-12-13 ('You run it'): Claude ran the PR 2a review-fix com
 
 ### 2026-12-13T20:36:22Z
 PR 2b review fixes staged and committed by Claude under the owner's 'You run it' (same DN-9 W1 scope): waiting state, rejections become 'failed', permission asked first via Promise.all, route uses serviceWorker.ready (10 s cap, PROD only), ADR 0001 proof steps. Reviewer's first-visit race did not reproduce (data-only page mounts after the root registers); kept ready for the installing-worker case, comments say so. Checks: 776 unit, changed coverage 79/79, e2e push+a11y 34/34, secrets/boundaries pass, pr-size 2b 795.
+
+### 2026-12-13T20:44:16Z
+code-simplify pass on PR 2 (owner ran /agent-skills:code-simplify): one commit a830591-amended on feat/dn-9-push-page (local, not pushed): copyMessage -> sendStatus (it carried Share failures too), subscribed() as a function declaration like failed(). Rejected: helper for the twice-used subscription lookup (two uses), dropping startsWith('/') in inAppPath (guarantees a path; the type relies on it). Worker code (PR #35) unchanged. Checks: vp check, 776 unit (100% coverage), build, push e2e 14/14.
+
+### 2026-12-13T20:50:27Z
+Gap fix (owner: 'Fix gap'): Copy/Share outcomes were untested in the route. Moved into copySubscription/shareSubscription (push-spike.ts), tests first (5 RED -> GREEN), route calls them. 3 mutants (no AbortError check, share never fails, copies nothing) all killed. Checks: 781 unit, changed coverage 88/88, build, push+a11y e2e 34/34.

@@ -122,3 +122,33 @@ export async function enablePush(
     return failed(error)
   }
 }
+
+/** Copy: puts the JSON on the clipboard. Returns the status line to show. */
+export async function copySubscription(
+  clipboard: { writeText(text: string): Promise<void> },
+  json: string
+): Promise<string> {
+  try {
+    await clipboard.writeText(json)
+    return "Copied"
+  } catch {
+    return "Copy failed: select the text and copy it"
+  }
+}
+
+/**
+ * Share: the share sheet, to send the JSON to the laptop by any app.
+ * Closing the sheet rejects with AbortError, which needs no message.
+ */
+export async function shareSubscription(
+  share: (data: ShareData) => Promise<void>,
+  json: string
+): Promise<string> {
+  try {
+    await share({ title: "Driftnet push subscription", text: json })
+    return ""
+  } catch (error) {
+    const closed = error instanceof Error && error.name === "AbortError"
+    return closed ? "" : "Share failed: use Copy instead"
+  }
+}

@@ -3,9 +3,11 @@ import { VAPID_PUBLIC_KEY } from "#/lib/vapid"
 import {
   type PushEnv,
   type Subscription,
+  copySubscription,
   enablePush,
   keyBytes,
   pushState,
+  shareSubscription,
 } from "./push-spike.ts"
 
 // DN-9: the /spike/push page's logic (ADR 0001). The browser's objects are
@@ -236,5 +238,55 @@ describe("review fixes", () => {
     const [asked] = requestPermission.mock.invocationCallOrder
     const [looked] = registration.mock.invocationCallOrder
     expect(asked).toBeLessThan(looked ?? 0)
+  })
+})
+
+// Copy and Share send the subscription JSON to the laptop. Each returns the
+// status line the page shows next to the buttons.
+describe("copySubscription", () => {
+  test("copies the JSON and says so", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(
+      async () => undefined
+    )
+    expect(await copySubscription({ writeText }, '{"a":1}')).toBe("Copied")
+    expect(writeText).toHaveBeenCalledWith('{"a":1}')
+  })
+
+  test("a refused copy says how to copy by hand", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {
+      throw new DOMException("Denied", "NotAllowedError")
+    })
+    expect(await copySubscription({ writeText }, "{}")).toBe(
+      "Copy failed: select the text and copy it"
+    )
+  })
+})
+
+describe("shareSubscription", () => {
+  test("shares the JSON as text, with nothing to say after", async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(
+      async () => undefined
+    )
+    expect(await shareSubscription(share, '{"a":1}')).toBe("")
+    expect(share).toHaveBeenCalledWith({
+      title: "Driftnet push subscription",
+      text: '{"a":1}',
+    })
+  })
+
+  test("closing the share sheet needs no message", async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(async () => {
+      throw new DOMException("Share canceled", "AbortError")
+    })
+    expect(await shareSubscription(share, "{}")).toBe("")
+  })
+
+  test("a share that fails points to Copy", async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>(async () => {
+      throw new DOMException("No activation", "NotAllowedError")
+    })
+    expect(await shareSubscription(share, "{}")).toBe(
+      "Share failed: use Copy instead"
+    )
   })
 })

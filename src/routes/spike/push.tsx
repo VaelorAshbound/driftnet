@@ -4,8 +4,10 @@ import { VAPID_PUBLIC_KEY } from "#/lib/vapid"
 import {
   type PushEnv,
   type PushState,
+  copySubscription,
   enablePush,
   pushState,
+  shareSubscription,
 } from "#/modules/foundation/ui/push-spike"
 import { PushSpikeView } from "#/modules/foundation/ui/push-spike-view"
 
@@ -63,23 +65,12 @@ function PushPage() {
   }
   const json = state.kind === "subscribed" ? state.json : ""
   const onCopy = () => {
-    void navigator.clipboard.writeText(json).then(
-      () => setSendStatus("Copied"),
-      () => setSendStatus("Copy failed: select the text and copy it")
-    )
+    void copySubscription(navigator.clipboard, json).then(setSendStatus)
   }
-  // Share sheet: send it to the laptop by any app. Closing the sheet
-  // rejects with AbortError, which needs no message.
   const onShare = () => {
-    void navigator
-      .share({ title: "Driftnet push subscription", text: json })
-      .then(
-        () => setSendStatus(""),
-        (error: unknown) => {
-          const closed = error instanceof Error && error.name === "AbortError"
-          setSendStatus(closed ? "" : "Share failed: use Copy instead")
-        }
-      )
+    void shareSubscription((data) => navigator.share(data), json).then(
+      setSendStatus
+    )
   }
 
   return (
