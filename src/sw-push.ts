@@ -53,13 +53,18 @@ function readPush(data: { json(): unknown } | null) {
   }
 }
 
+/** The first `max` characters (code points: an emoji is never split). */
+function cut(text: string, max: number): string {
+  return Array.from(text).slice(0, max).join("")
+}
+
 /** The notification for one push (PushEvent.data, or null). */
 export function notificationFor(data: { json(): unknown } | null): Shown {
   const push = readPush(data) ?? { ...FALLBACK, url: "/" }
   return {
-    title: push.title.slice(0, MAX_TITLE),
+    title: cut(push.title, MAX_TITLE),
     options: {
-      body: push.body.slice(0, MAX_BODY),
+      body: cut(push.body, MAX_BODY),
       // The app icon beside the text; the monochrome one in the status bar,
       // where Android masks it to a silhouette (MDN, showNotification).
       icon: "/icons/icon-192.png",
@@ -92,9 +97,10 @@ function targetOf(origin: string, data: unknown): string {
 
 /**
  * Brings the app to the notification's page: a window already there gets
- * focus; otherwise the app's open window moves there; otherwise (no window,
- * or one this worker doesn't control) a new one opens. In the installed
- * app, every one of these stays inside the app.
+ * focus; otherwise the most recently focused window gets focus and moves
+ * there; otherwise (no window, or one this worker doesn't control) a new one
+ * opens. A browser tab of the app counts as a window too: if one was used
+ * more recently than the installed app, the tap brings up that tab.
  */
 export async function openFromNotification(
   clients: Clients,
@@ -113,9 +119,12 @@ export async function openFromNotification(
   }
   const [open] = windows
   if (open) {
+    // Focus first: only focus needs the tap's permission, which lapses
+    // while a slow window loads. A window that refuses focus fails the tap
+    // rather than opening the page a second time.
+    await open.focus()
     try {
-      const moved = await open.navigate(target)
-      await (moved ?? open).focus()
+      await open.navigate(target)
       return
     } catch {
       // Only a window this worker controls can be moved: open a new one.

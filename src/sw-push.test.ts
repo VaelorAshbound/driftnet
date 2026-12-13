@@ -58,6 +58,8 @@ describe("notificationFor", () => {
       "a newline that hides a second slash",
       json({ title: "T", body: "x", url: "/\n/evil.example" }),
     ],
+    ["no body", json({ title: "T", url: "/" })],
+    ["a body that isn't a string", json({ title: "T", body: 3, url: "/" })],
   ])("%s shows the fallback", (_, data) => {
     expect(notificationFor(data)).toEqual({
       title: FALLBACK.title,
@@ -77,6 +79,18 @@ describe("notificationFor", () => {
     )
     expect(shown.title).toHaveLength(60)
     expect(shown.options.body).toHaveLength(140)
+  })
+
+  test("cutting counts characters, so an emoji is never split", () => {
+    const shown = notificationFor(
+      json({
+        title: `${"t".repeat(59)}😀!`,
+        body: `${"b".repeat(139)}😀!`,
+        url: "/",
+      })
+    )
+    expect(shown.title).toBe(`${"t".repeat(59)}😀`)
+    expect(shown.options.body).toBe(`${"b".repeat(139)}😀`)
   })
 })
 
@@ -126,6 +140,37 @@ describe("openFromNotification", () => {
     })
     expect(app.navigate).toHaveBeenCalledWith(`${ORIGIN}/spike/push?from=push`)
     expect(app.focus).toHaveBeenCalled()
+    expect(openWindow).not.toHaveBeenCalled()
+  })
+
+  test("moves the most recently focused window (matchAll's first)", async () => {
+    const recent = windowAt(`${ORIGIN}/`)
+    const older = windowAt(`${ORIGIN}/other`)
+    const { clients } = clientsWith([recent.client, older.client])
+    await openFromNotification(clients, ORIGIN, { url: "/spike/push" })
+    expect(recent.navigate).toHaveBeenCalledWith(`${ORIGIN}/spike/push`)
+    expect(older.navigate).not.toHaveBeenCalled()
+    expect(older.focus).not.toHaveBeenCalled()
+  })
+
+  // Only focus needs the tap's permission to act on a window, and it lapses:
+  // focus first, then move.
+  test("focuses the window before it moves it", async () => {
+    const app = windowAt(`${ORIGIN}/`)
+    const { clients } = clientsWith([app.client])
+    await openFromNotification(clients, ORIGIN, { url: "/spike/push" })
+    const [focused] = app.focus.mock.invocationCallOrder
+    const [moved] = app.navigate.mock.invocationCallOrder
+    expect(focused).toBeLessThan(moved ?? 0)
+  })
+
+  test("a window that won't take focus is not opened a second time", async () => {
+    const app = windowAt(`${ORIGIN}/`)
+    app.focus.mockRejectedValue(new TypeError("not allowed to focus"))
+    const { clients, openWindow } = clientsWith([app.client])
+    await expect(
+      openFromNotification(clients, ORIGIN, { url: "/spike/push" })
+    ).rejects.toThrow("not allowed to focus")
     expect(openWindow).not.toHaveBeenCalled()
   })
 

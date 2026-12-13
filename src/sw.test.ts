@@ -58,7 +58,7 @@ function workerGlobal() {
     })
     await work
   }
-  return { global, shown, opened, fire }
+  return { global, shown, opened, fire, listeners }
 }
 
 afterEach(() => {
@@ -127,5 +127,34 @@ describe("src/sw.ts", () => {
     expect(worker.opened).toEqual([
       "https://app.runtimedrift.dev/spike/push?from=push",
     ])
+  })
+
+  // Without waitUntil the push event ends before the notification exists,
+  // and Chrome shows its own "updated in the background" one instead.
+  test("a push hands showing its notification to waitUntil", async () => {
+    const worker = workerGlobal()
+    const showing = Promise.resolve()
+    const show = vi.fn<() => Promise<void>>(() => showing)
+    worker.global.registration.showNotification = show
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>()
+    worker.listeners.get("push")?.({ data: null, waitUntil })
+    expect(show).toHaveBeenCalled()
+    expect(waitUntil).toHaveBeenCalledWith(showing)
+  })
+
+  test("a tap hands opening the page to waitUntil", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>()
+    worker.listeners.get("notificationclick")?.({
+      notification: { data: { url: "/x" }, close: () => undefined },
+      waitUntil,
+    })
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await waitUntil.mock.calls[0]?.[0]
+    expect(worker.opened).toEqual(["https://app.runtimedrift.dev/x"])
   })
 })
