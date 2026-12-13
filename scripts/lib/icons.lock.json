@@ -1,22 +1,22 @@
 {
   "icon-192.png": {
-    "drawing": "c6612c915e1de67d8969e2ca94b36bc6636898541b6191bfe1c1ffaadd26d0d7",
+    "drawing": "9d67a3d4af6a02b31d135328e9bf7c75b70a6636460de37fca7353ccfea8f641",
     "png": "c3547229524dc04878de2b50db1320358b9178781efa75faee69d13e023ef2e1"
   },
   "icon-512.png": {
-    "drawing": "58b0d50de0ed5d22c5b50ee9ab2dd1fe6b185f66f586986bc29d6d9b3a53f219",
+    "drawing": "63ae295cf733c673562fdc978442e3e68f31ff4c89cee3a1b2803be3bcfb4e6c",
     "png": "3d1d70ffc11d77087496b27f302781ac97fe965af909e79fe1d69de7ee1bb237"
   },
   "maskable-192.png": {
-    "drawing": "e6a95d497f4ededc85947d70fd8affe0ce4ab4f3b190425308282acd7c899bb1",
+    "drawing": "f12edf834d3eca5407fec620841643e73c893dc6c509385d5addcc6107a3fede",
     "png": "45af6fff56c96bf01b21c87130180d7ba3a8f0953fe86dea7d28d2d59f8fae42"
   },
   "maskable-512.png": {
-    "drawing": "6fcd4b39136cab4209226e74159b414f683aae76371c84ca99410d46f1e22ef8",
+    "drawing": "21851d03320546daf3043c4bafac7998a61308c2ea89c9fe768ca01595f5ded9",
     "png": "271e8e176c4a8ecb85438013d975dea4dbc3cfc32f9f58b324386b7abcc8dbd4"
   },
   "monochrome-512.png": {
-    "drawing": "6e915f41ca1c04d2f5375b178650f40f0dd0596031f7a6e4c2f03d01707745ff",
+    "drawing": "22e831f2bc20ea84a9512122bcd0aafc22323328678c56c9100616334b7b8bf9",
     "png": "c0cf517c62e1e0a5ed8cf3bf92311e133d416f6994421ffeccf454e6069bc197"
   }
 }

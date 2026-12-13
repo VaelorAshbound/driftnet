@@ -27,3 +27,6 @@ Re-review: both branches approved. Optional items done: dotfiles never precached
 
 ### 2026-12-13T13:24:38Z
 Manifest review: request changes (2 Required) -> fixed: icons.lock.json + pnpm icons (stale PNGs fail test/manifest.test.ts), pixel safe-zone e2e on served icons (maskable 0.40, monochrome 33/108), color-scheme light dark (dark mode no longer white). Optional: install.spec only in desktop project, INK = THEME_COLOR.dark, theme metas compared to THEME_COLOR. Mutations: stale drawing, maskable scale 1.1, monochrome 0.85 all fail. Brave likely shortcut not WebAPK: record on phone; ADR updated. #29 merged (c3121fb), #30 rebased onto main.
+
+### 2026-12-13T13:53:23Z
+PR #31 re-review: approved. Optional fixes: monochrome must be fully opaque (maxAlpha 255; 80% opacity mutation fails), base.css colors unit-checked against THEME_COLOR, drawingHash covers the whole screenshot page (iconPage), ADR: what installing from Chrome means (Chrome profile, push via Chrome, no Shields). Left: scripts/lib/service-worker.ts keeps its own createHash (16-hex revisions; importing the icon module there would couple unrelated code).

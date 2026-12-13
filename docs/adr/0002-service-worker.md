@@ -158,6 +158,11 @@ the icons and manifest from install day (web.dev "WebAPKs"; unconfirmed on
 Brave 158). The DN-10 phone check records what Brave does. If it is a
 shortcut: install from Chrome once (the app then runs on its own; browsing
 stays in Brave), or reinstall after the design (DN-12) changes the icons.
+Installed from Chrome, the app runs in Chrome's profile, not Brave's: the
+owner signs in again there, push (DN-9) goes through Chrome (Brave's
+"Google services for push messaging" setting no longer matters), Brave
+Shields don't apply, and links to the app's site may open the app even
+with Brave as the default browser (unverified).
 The served icons' safe zones are checked on the pixels (maskable: 80%
 circle; monochrome: Android's 66/108 adaptive-icon zone), and
 `scripts/lib/icons.lock.json` ties the PNGs to the drawing (`pnpm icons`).

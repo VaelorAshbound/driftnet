@@ -30,8 +30,9 @@ export function iconSvg(purpose: IconPurpose): string {
     // into the safe zone (a circle of 80% of the width).
     case "maskable":
       return `${open}<rect width="32" height="32" fill="${INK}"/>${scaled(0.8, mark(ACCENT))}</svg>`
-    // Android's themed icons and notification badges use only the alpha
-    // channel, so: the mark alone, opaque, on nothing.
+    // Android's themed icons use only the alpha channel, so: the mark
+    // alone, opaque, on nothing. (A notification badge too, but only when
+    // the page passes it as `badge`: DN-9.)
     case "monochrome":
       return `${open}${scaled(0.7, mark("#ffffff"))}</svg>`
   }
@@ -50,6 +51,12 @@ export const ICONS: readonly Icon[] = [
 export const sha256 = (data: string | Uint8Array) =>
   createHash("sha256").update(data).digest("hex")
 
+/** The page `pnpm icons` screenshots: the SVG at its pixel size. */
+export const iconPage = ({ size, purpose }: Icon) =>
+  `<!doctype html><body style="margin:0">${iconSvg(purpose).replace(
+    "<svg ",
+    `<svg width="${size}" height="${size}" style="display:block" `
+  )}</body>`
+
 /** What a PNG is rendered from: changes whenever the drawing does. */
-export const drawingHash = ({ size, purpose }: Icon) =>
-  sha256(`${size} ${iconSvg(purpose)}`)
+export const drawingHash = (icon: Icon) => sha256(iconPage(icon))

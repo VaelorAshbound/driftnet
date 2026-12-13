@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { chromium } from "@playwright/test"
-import { ICONS, drawingHash, iconSvg, sha256 } from "./lib/icons.ts"
+import { ICONS, drawingHash, iconPage, iconSvg, sha256 } from "./lib/icons.ts"
 
 const root = join(import.meta.dirname, "..")
 const iconsDir = join(root, "public", "icons")
@@ -20,11 +20,7 @@ try {
   for (const icon of ICONS) {
     const { file, size, purpose } = icon
     await page.setViewportSize({ width: size, height: size })
-    const svg = iconSvg(purpose).replace(
-      "<svg ",
-      `<svg width="${size}" height="${size}" style="display:block" `
-    )
-    await page.setContent(`<!doctype html><body style="margin:0">${svg}</body>`)
+    await page.setContent(iconPage(icon))
     const path = join(iconsDir, file)
     await page.screenshot({ path, omitBackground: true })
     lock[file] = {

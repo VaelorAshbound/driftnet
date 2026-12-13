@@ -105,7 +105,7 @@ const SAFE_REACH = { maskable: 0.4, monochrome: 33 / 108 }
 type Purpose = keyof typeof SAFE_REACH
 
 /** In the page: how far the mark reaches from the center (share of the
- * width), the lowest alpha, and the colors of the solid pixels. */
+ * width), the lowest and highest alpha, and the mark's colors. */
 async function measure({ src, purpose }: { src: string; purpose: Purpose }) {
   const bitmap = await createImageBitmap(await (await fetch(src)).blob())
   const { width: w, height: h } = bitmap
@@ -116,23 +116,24 @@ async function measure({ src, purpose }: { src: string; purpose: Purpose }) {
   const corner = d.slice(0, 4).join()
   let reach = 0
   let minAlpha = 255
+  let maxAlpha = 0
   const colors = new Set<string>()
   for (let i = 0; i < d.length; i += 4) {
     const alpha = d[i + 3] ?? 0
     minAlpha = Math.min(minAlpha, alpha)
-    // Maskable: anything that isn't the background. Monochrome: anything
-    // drawn at all (only the alpha channel counts).
+    maxAlpha = Math.max(maxAlpha, alpha)
+    // Maskable: anything that isn't the background (the top-left pixel; a
+    // gradient background, DN-12, would need another rule). Monochrome:
+    // anything drawn at all.
     const isMark =
       purpose === "maskable" ? d.slice(i, i + 4).join() !== corner : alpha > 0
     if (!isMark) continue
-    // Half-transparent edge pixels come back rounded: color from the solid
-    // ones only.
-    if (alpha >= 128) colors.add(d.slice(i, i + 3).join())
+    colors.add(d.slice(i, i + 3).join())
     const x = ((i / 4) % w) + 0.5 - w / 2
     const y = Math.floor(i / 4 / w) + 0.5 - h / 2
     reach = Math.max(reach, Math.hypot(x, y) / w)
   }
-  return { reach, minAlpha, colors: [...colors] }
+  return { reach, minAlpha, maxAlpha, colors: [...colors] }
 }
 
 test("maskable and monochrome icons keep the mark in the safe zone", async ({
@@ -159,6 +160,9 @@ test("maskable and monochrome icons keep the mark in the safe zone", async ({
       // Full bleed: the launcher's shape must never show a hole.
       expect(icon.minAlpha, src).toBe(255)
     } else {
+      // Android keeps only the alpha channel: the mark must be fully
+      // opaque, not faded.
+      expect(icon.maxAlpha, src).toBe(255)
       expect(icon.colors, src).toEqual(["255,255,255"])
     }
   }
