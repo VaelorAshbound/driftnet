@@ -59,6 +59,8 @@ describe("newNonce", () => {
 
 describe("SW_CSP", () => {
   test("the service worker may fetch its own origin and nothing else", () => {
-    expect(SW_CSP).toBe("default-src 'none'; connect-src 'self'")
+    expect(SW_CSP).toBe(
+      "default-src 'none'; connect-src 'self'; img-src 'self'"
+    )
   })
 })

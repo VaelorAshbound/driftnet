@@ -92,8 +92,7 @@ The floor guard ignores a row whose date has passed.
 
 | ID | Rule | Scope | Why | Owner | Expires |
 |---|---|---|---|---|---|
-
-None yet.
+| W1 | assertion-removed | src/lib/csp.test.ts | DN-9: the worker CSP gains `img-src 'self'` (notification icons were blocked); the one exact-string assertion changes with it. Owner approved 2026-12-13. | owner | 2026-12-31 |
 
 ## Tools and versions
 

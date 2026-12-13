@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Browser, type Page } from "@playwright/test"
 
 // DN-9: a push delivered to the built worker (ADR 0001). The DevTools
 // Protocol hands the worker a push event with our payload, the way the
@@ -22,6 +22,38 @@ async function deliver(page: Page, data: string): Promise<void> {
     registrationId: await registrationId,
     data,
   })
+}
+
+/**
+ * Starts recording the worker's CSP violations (Chromium reports them on
+ * the worker's own DevTools target, not the page's). Returns the list.
+ */
+async function cspViolations(browser: Browser): Promise<string[]> {
+  const cdp = await browser.newBrowserCDPSession()
+  const { targetInfos } = await cdp.send("Target.getTargets")
+  const worker = targetInfos.find((t) => t.type === "service_worker")
+  if (!worker) throw new Error("no service worker target")
+  const { sessionId } = await cdp.send("Target.attachToTarget", {
+    targetId: worker.targetId,
+    flatten: false,
+  })
+  const blocked: string[] = []
+  cdp.on("Target.receivedMessageFromTarget", ({ message }) => {
+    const { method, params } = JSON.parse(message) as {
+      method?: string
+      params?: { issue?: { code: string; details: unknown } }
+    }
+    if (
+      method === "Audits.issueAdded" &&
+      params?.issue?.code === "ContentSecurityPolicyIssue"
+    )
+      blocked.push(JSON.stringify(params.issue.details))
+  })
+  await cdp.send("Target.sendMessageToTarget", {
+    sessionId,
+    message: JSON.stringify({ id: 1, method: "Audits.enable" }),
+  })
+  return blocked
 }
 
 /** The worker's notifications, once `count` of them are showing. */
@@ -91,4 +123,18 @@ test("a push that can't be read still shows a notification", async ({
       data: { url: "/" },
     },
   ])
+})
+
+// The icon and badge load inside the worker, under its own CSP (SW_CSP).
+// Blocked, Android shows Chrome's generic icons instead of the app's.
+test("the notification's icons load under the worker's CSP", async ({
+  page,
+  browser,
+}) => {
+  const blocked = await cspViolations(browser)
+  await deliver(page, JSON.stringify({ title: "T", body: "B", url: "/" }))
+  expect(await notifications(page, 1)).toHaveLength(1)
+  // Icon loads finish after the notification shows: give them a moment.
+  await page.waitForTimeout(1000)
+  expect(blocked).toEqual([])
 })

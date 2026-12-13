@@ -17,7 +17,7 @@
 # so the detach (!) removes the allow-nothing policy instead of joining it.
 /sw.js
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; connect-src 'self'
+  Content-Security-Policy: default-src 'none'; connect-src 'self'; img-src 'self'
 
 # Vite fingerprints every build file under /assets/: a new build is a new
 # name, so a year-long cache never serves an old file (DN-6 audit).
