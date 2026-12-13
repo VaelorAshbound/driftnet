@@ -52,8 +52,8 @@ function healthyRoutes(): Routes {
       status: 301,
       headers: { location: "https://app.example.test/" },
     },
-    "POST https://app.example.test/__void/queue": json(404, { error: {} }),
-    "POST https://app.example.test/__void/scheduled": json(404, { error: {} }),
+    "POST https://app.example.test/__void/queue": page(404),
+    "POST https://app.example.test/__void/scheduled": page(404),
     "GET https://app.example.test/__void/ready": {
       status: 200,
       headers: {},

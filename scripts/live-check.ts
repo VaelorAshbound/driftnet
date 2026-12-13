@@ -105,19 +105,19 @@ export async function liveChecks(
       "GET http:// redirects",
       { status: 301, headers: { Location: `https://${host}/` } },
     ],
-    // Patched out of Void's wrapper (patches/void@1.14.0.patch): the app's
-    // own 404, headers and all.
+    // Patched out of Void's wrapper (patches/void@1.14.0.patch): they fall
+    // through to the app's 404 page, headers, page policy and all.
     [
       "POST",
       `${origin}/__void/queue`,
       "POST /__void/queue",
-      { status: 404, csp: "none" },
+      { status: 404, ...PAGE },
     ],
     [
       "POST",
       `${origin}/__void/scheduled`,
       "POST /__void/scheduled",
-      { status: 404, csp: "none" },
+      { status: 404, ...PAGE },
     ],
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
