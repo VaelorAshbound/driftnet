@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
+import { serviceWorker } from "./scripts/lib/service-worker"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
 // Start stops Vitest at startup ("Could not resolve entry for router entry"),
@@ -49,6 +50,11 @@ export default defineConfig({
         // silently into a hard error, in dev, tests and the build.
         react({
           compiler: { logDiagnostics: true, panicThreshold: "all_errors" },
+        }),
+        // /sw.js with this build's precache list (DN-10, ADR 0002).
+        serviceWorker({
+          entry: fileURLToPath(new URL("src/sw.ts", import.meta.url)),
+          publicDir: fileURLToPath(new URL("public", import.meta.url)),
         }),
       ]
     : [],

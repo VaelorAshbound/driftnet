@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test"
+import { SW_CSP } from "../src/lib/csp"
+import { SECURITY_HEADERS } from "../src/server/security-headers"
+
+// DN-10: the service worker in workerd, as the host serves it (ADR 0002).
+
+test("/sw.js: the precache list, its own CSP, revalidated each time", async ({
+  request,
+}) => {
+  const res = await request.get("/sw.js")
+  expect(res.status()).toBe(200)
+  expect(res.headers()["content-type"]).toMatch(/javascript/)
+  // One policy, the worker's: the allow-nothing one from /* is replaced,
+  // not joined (a worker's fetches follow its own script's CSP).
+  const csp = res
+    .headersArray()
+    .filter((h) => h.name.toLowerCase() === "content-security-policy")
+  expect(csp.map((h) => h.value)).toEqual([SW_CSP])
+  for (const [name, value] of Object.entries(SECURITY_HEADERS))
+    expect(res.headers()[name.toLowerCase()], name).toBe(value)
+  expect(res.headers()["cache-control"]).toBe(
+    "public, max-age=0, must-revalidate"
+  )
+  const code = await res.text()
+  expect(code).not.toContain("__SW_MANIFEST")
+  expect(code).toMatch(/"url":"\/assets\/[^"]+\.js","revision":null/)
+})
+
+test("the worker installs, activates and precaches the page's files", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const scope = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    return registration.scope
+  })
+  expect(scope).toBe(new URL("/", page.url()).href)
+  const scripts = await page.evaluate(() =>
+    [...document.querySelectorAll("script[src]")].map(
+      (s) => new URL((s as HTMLScriptElement).src).pathname
+    )
+  )
+  expect(scripts.length).toBeGreaterThan(0)
+  const cached = await page.evaluate(async () => {
+    const urls: string[] = []
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      for (const req of await cache.keys()) urls.push(new URL(req.url).pathname)
+    }
+    return urls
+  })
+  for (const path of [...scripts, "/favicon.svg"])
+    expect(cached, path).toContain(path)
+})

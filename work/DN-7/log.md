@@ -36,3 +36,9 @@ PR #27 (part 1) squash-merged as b7bafad. Part 2 on branch feat/dn-7-phone-profi
 
 ### 2026-12-13T11:52:09Z
 Reviewer re-check: dropped spread, wrong height, wrong UA all fail; deleting the whole project still passed (NOT RESOLVED). Fixed: test 'every expected project exists in the config' (config projects == EXPECTED keys). Mutation: project deleted -> 1 failed. testIgnore confirmed correct. e2e 55/55.
+
+### 2026-12-13T11:56:59Z
+Owner 'Merge': PR #28 squash-merged as 6d3a4b9 (part 1 was #27, b7bafad). All acceptance and verification boxes checked with evidence (see log). Closing DN-7. Next in plan: DN-9 (web push spike, Brave needs Google push services on) or DN-10 (SW + install spike, installed-mode measurement + feature report).
+
+### 2026-12-13T11:56:59Z
+phase: review -> done

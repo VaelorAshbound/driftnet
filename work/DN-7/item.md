@@ -1,11 +1,11 @@
 ---
 id: DN-7
 title: "F4: Measure the Xiaomi 17 Ultra on a device diagnostics page"
-phase: review
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-13T11:39:41Z
+updated: 2026-12-13T11:56:59Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S

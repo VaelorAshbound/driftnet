@@ -48,6 +48,12 @@ function RootComponent() {
     () => errorReporter.install(window, () => window.location.pathname),
     []
   )
+  // The service worker exists only in a build (DN-10). A failed register
+  // rejects unhandled, so the error reporter above sends it to the server.
+  useEffect(() => {
+    if (import.meta.env.PROD && "serviceWorker" in navigator)
+      void navigator.serviceWorker.register("/sw.js")
+  }, [])
   return <Outlet />
 }
 

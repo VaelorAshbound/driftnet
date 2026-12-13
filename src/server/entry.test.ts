@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
 import { handleRequest } from "./entry"
-import { NO_CONTENT_CSP } from "#/lib/csp"
+import { NO_CONTENT_CSP, SW_CSP } from "#/lib/csp"
 import { SECURITY_HEADERS } from "./security-headers"
 
 const page = () =>
@@ -151,9 +151,14 @@ describe("SECURITY_HEADERS", () => {
 })
 
 describe("public/_headers: static files get the same list", () => {
-  const lines = readFileSync("public/_headers", "utf8")
+  const all = readFileSync("public/_headers", "utf8")
     .split("\n")
     .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+  // The service worker's own rule (DN-10) is checked by itself below; the
+  // other two rules are checked without it.
+  const swAt = all.indexOf("/sw.js")
+  const swEnd = all.findIndex((line, i) => i > swAt && !line.startsWith("  "))
+  const lines = swAt < 0 ? all : [...all.slice(0, swAt), ...all.slice(swEnd)]
   const assetsAt = lines.indexOf("/assets/*")
 
   test("the rule for every path: the list plus the allow-nothing policy", () => {
@@ -176,6 +181,23 @@ describe("public/_headers: static files get the same list", () => {
     expect(lines.slice(assetsAt)).toEqual([
       "/assets/*",
       "  Cache-Control: public, max-age=31536000, immutable",
+    ])
+  })
+})
+
+describe("public/_headers: the service worker's rule", () => {
+  const all = readFileSync("public/_headers", "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+
+  test("after /*, it swaps the allow-nothing policy for the worker's", () => {
+    const swAt = all.indexOf("/sw.js")
+    expect(swAt).toBeGreaterThan(all.indexOf("/*"))
+    expect(all.slice(swAt, swAt + 4)).toEqual([
+      "/sw.js",
+      "  ! Content-Security-Policy",
+      `  Content-Security-Policy: ${SW_CSP}`,
+      "/assets/*",
     ])
   })
 })
