@@ -129,3 +129,15 @@ Owner 'Push': pushed feat/dn-6-followup and opened the follow-up PR.
 
 ### 2026-12-13T10:19:36Z
 PR #26 review (owner 'Fix as recommended'): 6ffae27 a11y:live own config playwright.live.config.ts (main config local-only again; stray E2E_BASE_URL: still 23 local tests; live: 6 tests 1 file, 6/6 pass); 8c027ec online zizmor as its own CI job (checkout + setup-uv only), zizmor.sh offline unless --online, --online without token exit 2 (checked: offline 0, no-token 2, token 0, exported token without flag stays offline), CONSTRAINTS wording 'only place third-party tooling gets the token'. zizmor low severity: no findings. e2e 23/23, check:task exit 0. Not changed: a11y:live route guard reads local route tree (matches after a deploy from main).
+
+### 2026-12-13T10:24:54Z
+Owner 'Push': pushed PR #26 review fixes (bec4694).
+
+### 2026-12-13T10:30:39Z
+Owner 'Merge': PR #26 squash-merged as 1c4de2f (follow-up: favicon/preflight/title tests, pnpm a11y:live with its own config, online zizmor in its own job). No deploy needed (src/ comments only).
+
+### 2026-12-13T10:34:04Z
+Acceptance, all checked with evidence: (1) live-check: placeholder served, http->https 301; (2) live-check: POST /__void/queue and /__void/scheduled 404; (3) live-check: header list on every response incl the Worker 404, X-Robots-Tag noindex; (4) o11y: health request with requestId and DB connect span (first deploy) and post-deploy query 0 errors; (5) CONSTRAINTS axe row: CI + pnpm a11y:live (6/6 on production from main 1c4de2f), Lighthouse row: CI + pnpm lighthouse:live 1/1/1. Main CI green after #26 (constraints, db, db-cleanup, zizmor). Closing DN-6. Open follow-ups elsewhere: DN-14 (dynamic-route axe screens, shared screen list), DN-30, DN-31, DN-10 service-worker _headers rule.
+
+### 2026-12-13T10:34:04Z
+phase: build -> done

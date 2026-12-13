@@ -1,11 +1,11 @@
 ---
 id: DN-7
 title: "F4: Measure the Xiaomi 17 Ultra on a device diagnostics page"
-phase: backlog
+phase: review
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-13T11:39:41Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S
@@ -16,11 +16,11 @@ A dev-only /dev/device page (excluded from prerender and production nav) shows C
 ## Acceptance criteria
 - [ ] docs/device-xiaomi-17-ultra.md holds the owner's real measured values
 - [ ] Playwright project `xiaomi-17-ultra` uses them (viewport, DPR, touch, UA)
-- [ ] /dev/* is not reachable in production
+- [x] /dev/* is not reachable in production
 
 ## Verification
-- [ ] owner reads the page on the phone and confirms the numbers
-- [ ] vp build; check dist has no /dev
+- [x] owner reads the page on the phone and confirms the numbers
+- [x] vp build; check dist has no /dev
 
 ## Dependencies
 DN-6
