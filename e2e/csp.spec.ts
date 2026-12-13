@@ -78,6 +78,30 @@ test("the page runs without a single CSP violation", async ({ page }) => {
   expect(await page.evaluate(() => "__ranWithoutNonce" in window)).toBe(false)
 })
 
+// The root renders through shellComponent (DN-6 review): a hydration
+// mismatch would only show as a console error, which the CSP test filters.
+for (const path of ["/", "/no-such-page"]) {
+  test(`${path}: loads and hydrates with no console or page errors`, async ({
+    page,
+    baseURL,
+  }) => {
+    const ownUrl = new URL(path, baseURL).href
+    const errors: string[] = []
+    page.on("console", (m) => {
+      if (m.type() !== "error" && m.type() !== "warning") return
+      // The 404 page's own status is logged as a failed load: expected.
+      const own404 =
+        m.location().url === ownUrl && m.text().includes("status of 404")
+      if (!own404) errors.push(m.text())
+    })
+    page.on("pageerror", (e) => errors.push(e.message))
+    const res = await page.goto(path)
+    expect(res?.status()).toBe(path === "/" ? 200 : 404)
+    await page.waitForLoadState("networkidle")
+    expect(errors).toEqual([])
+  })
+}
+
 declare global {
   interface Window {
     __cspViolations: string[]
