@@ -27,3 +27,9 @@ phase: done -> review
 
 ### 2026-12-13T11:39:41Z
 CI on PR #27 failed only the PR size check (1015 > 1000 changed lines). Split, not loosened: PR #27 keeps the device page (metrics, report, route, prod 404 + build checks, wi). The phone profile (e2e/devices.ts, e2e/device-profile.spec.ts, playwright.config.ts project, docs/device-xiaomi-17-ultra.md) moves to a follow-up PR from local branch feat/dn-7-phone-profile, opened after #27 merges. Phase back to review until both merge.
+
+### 2026-12-13T11:47:42Z
+Owner asked: axe on the dev page itself (vp dev, @axe-core/playwright, same rules as e2e/a11y.spec.ts). Desktop and phone 400x697 DPR 3, light and dark, before and after Copy: 0 violations, 0 incomplete, 28 passes each (8 runs).
+
+### 2026-12-13T11:50:19Z
+PR #27 (part 1) squash-merged as b7bafad. Part 2 on branch feat/dn-7-phone-profile-pr: the 4 profile/doc files restored unchanged from the reviewed branch (git diff empty against it). check:task exit 0, e2e 53/53, pr-size 186.

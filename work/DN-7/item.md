@@ -14,8 +14,8 @@ Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md
 A dev-only /dev/device page (excluded from prerender and production nav) shows CSS viewport, DPR, measured refresh rate (rAF), safe-area insets, display-mode, browser and HyperOS gesture-bar inset, in portrait and landscape. The owner opens it on the phone (in Chrome and once installed); the numbers become docs/device-xiaomi-17-ultra.md and a Playwright device profile.
 
 ## Acceptance criteria
-- [ ] docs/device-xiaomi-17-ultra.md holds the owner's real measured values
-- [ ] Playwright project `xiaomi-17-ultra` uses them (viewport, DPR, touch, UA)
+- [x] docs/device-xiaomi-17-ultra.md holds the owner's real measured values
+- [x] Playwright project `xiaomi-17-ultra` uses them (viewport, DPR, touch, UA)
 - [x] /dev/* is not reachable in production
 
 ## Verification
