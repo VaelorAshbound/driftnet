@@ -27,6 +27,11 @@ module.exports = {
       numberOfRuns: 3,
       // The Chromium build the e2e suite already installs.
       chromePath: chromium.executablePath(),
+      // GitHub's Ubuntu runner blocks the user namespaces Chrome's sandbox
+      // needs (AppArmor), so Chrome stops with "No usable sandbox". In CI it
+      // runs without one, as Playwright starts Chromium by default; it only
+      // loads our own pages. Locally the sandbox stays on.
+      ...(process.env.CI ? { settings: { chromeFlags: "--no-sandbox" } } : {}),
     },
     assert: {
       assertions: {

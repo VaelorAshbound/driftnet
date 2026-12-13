@@ -78,3 +78,12 @@ PR 3 on feat/dn-6-a11y-lighthouse. ffdbbbb: e2e/a11y.spec.ts (axe, all non-exper
 
 ### 2026-12-13T08:42:26Z
 Owner approved the CONSTRAINTS.md move (axe + Lighthouse rows to Enforced numbers, same bars) after reviewing it in chat, and told the agent to run the commit for them ('You run it'): committed with FLOOR_CHANGE_APPROVED=DN-6 on that instruction.
+
+### 2026-12-13T08:45:59Z
+PR #25: owner asked the agent to add the label floor-change-approved/DN-6 for them ('You think you can do it?' after approving the CONSTRAINTS.md move in chat); added with gh as the owner's account.
+
+### 2026-12-13T08:50:28Z
+PR #25 CI with the label: floor guard allowed the 4 approved findings; Lighthouse failed: Chrome 'No usable sandbox' on ubuntu-latest (AppArmor userns), chrome-launcher timed out. Fix: chromeFlags --no-sandbox when CI is set (Playwright's default for Chromium); local keeps the sandbox. CI=1 pnpm lighthouse: 1/1/1. Gotcha added.
+
+### 2026-12-13T08:52:35Z
+Owner 'Push': commit the CI sandbox fix with FLOOR_CHANGE_APPROVED=DN-6 (same 4 approved CONSTRAINTS.md findings; the guard diffs the whole branch) and push.
