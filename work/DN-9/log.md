@@ -21,3 +21,6 @@ PR 1 (branch feat/dn-9-push-send), 4 commits: 6445269 refactor owner-token; 1f0b
 
 ### 2026-12-13T19:04:11Z
 Split for the PR size limit (1235 > 1000): PR A feat/dn-9-push-sender (6445269, 1f0bcd7, ~490 lines), PR B feat/dn-9-push-route stacked on A (8dba66b, 5882ba1 + this log, 748 lines). check:full on B against A: pass (700 unit, 70 e2e, Lighthouse, osv 3 non-blocking pre-existing dev findings: esbuild 0.18.20, minimatch 10.2.6; Semgrep 0; zizmor; mutation not triggered). pnpm audit --prod: none.
+
+### 2026-12-13T19:35:50Z
+Review of PR 1 (self-review + 5 mutations; 4 survived): fixed on #34 in c1fdcdd (sendPush redirect manual) and 5166cd8 (PUSH_SPIKE_LIMITER 10/min before token, namespace 7343; p256dh must import as a P-256 point -> 422; tests for topic, endpoint 2048 cap, expirationTime). All 4 mutants now killed. Simplify pass before: 681a167 (SendOutcome one type, on #33), e0ce2ac (src/server/json-api.ts shared helpers), 055df3f (test table). check:full on #34 vs #33: pass (706 unit, 70 e2e, osv 0 blocking, semgrep 0), pr-size 890.
