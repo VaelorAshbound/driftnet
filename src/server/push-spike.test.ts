@@ -30,6 +30,13 @@ async function subscription(
 
 type Sub = Awaited<ReturnType<typeof subscription>>
 
+/** The same point with the hybrid prefix: 0x06 for an even y, 0x07 odd. */
+function hybrid(sub: Sub): string {
+  const raw = Buffer.from(sub.keys.p256dh, "base64url")
+  raw[0] = 6 + ((raw[64] ?? 0) & 1)
+  return raw.toString("base64url")
+}
+
 /** An uncompressed point (0x04 prefix, right length) that isn't on P-256. */
 const OFF_CURVE = Buffer.from([4, ...Array<number>(64).fill(1)]).toString(
   "base64url"
@@ -154,7 +161,7 @@ describe("POST /api/spike/push", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
     const res = await post(
       { subscription: await subscription() },
-      { allowed: false }
+      { allowed: false, token: null }
     )
     expect(res.status).toBe(429)
     expect(res.headers.get("cache-control")).toBe("no-store")
@@ -212,6 +219,12 @@ describe("POST /api/spike/push", () => {
       "a p256dh that isn't a P-256 point",
       (sub: Sub) => ({
         subscription: { ...sub, keys: { ...sub.keys, p256dh: OFF_CURVE } },
+      }),
+    ],
+    [
+      "a point in hybrid form (0x06/0x07), which only Node would accept",
+      (sub: Sub) => ({
+        subscription: { ...sub, keys: { ...sub.keys, p256dh: hybrid(sub) } },
       }),
     ],
     [

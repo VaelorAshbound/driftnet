@@ -11,8 +11,10 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 // POST /api/spike/push (DN-9 spike, ADR 0001): the live Worker sends one
 // fixed test message to the subscription in the body. The owner's laptop
 // calls it (pnpm push:spike) with the PUSH_SPIKE_TOKEN secret in the
-// x-push-spike-token header; without it, the API's 404 before anything
-// else. Nothing is stored. F20 (DN-23) replaces it with signed-in
+// x-push-spike-token header; without it, the API's 404. A per-IP rate
+// limit (429) runs first, as on /api/health, so a stranger can't fill the
+// logs; past it, a stranger can tell the route exists, which a public repo
+// shows anyway. Nothing is stored. F20 (DN-23) replaces it with signed-in
 // subscribe and notify().
 
 export type PushSpikeEnv = {
@@ -40,13 +42,16 @@ const base64Url = (bytes: number) =>
     .length(Math.ceil((bytes * 4) / 3))
 
 /**
- * A point on P-256: importing it is the check (RFC 8291 needs one). Zod runs
- * this even after the format check failed, so bad base64 is a false too.
+ * An uncompressed point on P-256 (RFC 8291 needs one): importing it is the
+ * check. The 0x04 prefix is checked first because Node also imports the
+ * hybrid form (0x06/0x07), which workerd refuses. Zod runs this even after
+ * the format check failed, so bad base64 is a false too.
  */
 async function isP256Point(base64: string): Promise<boolean> {
   try {
     const binary = atob(base64.replaceAll("-", "+").replaceAll("_", "/"))
     const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+    if (raw[0] !== 4) return false
     await crypto.subtle.importKey(
       "raw",
       raw,

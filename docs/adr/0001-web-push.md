@@ -85,7 +85,8 @@ It stores nothing on the server:
    `private/push-subscription.json`.
 2. `pnpm push:spike` posts it to `POST /api/spike/push` with the
    `PUSH_SPIKE_TOKEN` secret in the `x-push-spike-token` header (the same
-   owner-token rule as `/api/health/db`: without it, the API's 404).
+   owner-token rule as `/api/health/db`: without it, the API's 404),
+   behind a rate limit of 10 a minute per IP that runs first.
 3. The Worker sends one fixed message (TTL 10 minutes, urgency high) whose
    tap opens `/spike/push?from=push`.
 
