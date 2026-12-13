@@ -1,5 +1,6 @@
 // DN-10: builds the service worker (src/sw.ts) into the client output as
-// /sw.js, with the precache list of that same build injected. ADR 0002 says
+// /sw.js, with the precache list of that same build injected, and the
+// emergency worker (src/sw-kill.ts) as /sw-kill.js. ADR 0002 says
 // why this small plugin and not @serwist/vite: Start and Void build in
 // several Vite environments, and that plugin's worker was written outside
 // the client output or deleted by a later step.
@@ -108,24 +109,35 @@ async function bundleWorker(entry: string): Promise<string> {
 
 /**
  * Client build only. Adds /sw.js (the app's worker with this build's
- * precache list) to the client output, where the host serves it as a
- * static file.
+ * precache list) and /sw-kill.js (the emergency worker, ADR 0002) to the
+ * client output, where the host serves them as static files. With `kill`,
+ * /sw.js is the emergency worker too: the deploy that removes a broken one.
  */
 export function serviceWorker(options: {
   entry: string
+  killEntry: string
   publicDir: string
+  kill: boolean
 }): Plugin {
   return {
     name: "driftnet:service-worker",
     apply: "build",
     applyToEnvironment: (environment) => environment.name === "client",
     async generateBundle(_output, bundle) {
+      if (options.kill)
+        this.warn(
+          "EMERGENCY: /sw.js is the kill worker (DRIFTNET_SW_KILL=1, ADR 0002)"
+        )
       const entries = precacheEntries(
         Object.keys(bundle),
         publicFiles(options.publicDir)
       )
-      const code = injectPrecache(await bundleWorker(options.entry), entries)
-      this.emitFile({ type: "asset", fileName: "sw.js", source: code })
+      const killCode = await bundleWorker(options.killEntry)
+      const swCode = options.kill
+        ? killCode
+        : injectPrecache(await bundleWorker(options.entry), entries)
+      this.emitFile({ type: "asset", fileName: "sw.js", source: swCode })
+      this.emitFile({ type: "asset", fileName: "sw-kill.js", source: killCode })
     },
   }
 }

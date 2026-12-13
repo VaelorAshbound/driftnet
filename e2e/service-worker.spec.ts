@@ -81,3 +81,22 @@ test("a worker that fails to install is reported", async ({ page }) => {
     route: "/",
   })
 })
+
+test("the emergency worker removes the worker and every cache", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const state = () =>
+    page.evaluate(async () => ({
+      registrations: (await navigator.serviceWorker.getRegistrations()).length,
+      caches: (await caches.keys()).length,
+    }))
+  expect(await state()).toEqual({ registrations: 1, caches: 1 })
+  // What a phone does on its next update check after an emergency deploy:
+  // the same scope gets a new script, /sw-kill.js standing in for /sw.js.
+  await page.evaluate(() =>
+    navigator.serviceWorker.register("/sw-kill.js", { scope: "/" })
+  )
+  await expect.poll(state).toEqual({ registrations: 0, caches: 0 })
+})

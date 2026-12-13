@@ -14,7 +14,7 @@
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
 import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
-import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp.ts"
+import { NO_CONTENT_CSP, pageCsp, SW_CSP } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 
 export const DEFAULT_ORIGIN = "https://app.runtimedrift.dev"
@@ -30,8 +30,9 @@ export type Check = { name: string; ok: boolean; detail?: string }
 
 type Expect = {
   status: number
-  /** "page": the nonce policy; "none": the allow-nothing one. */
-  csp?: "page" | "none"
+  /** "page": the nonce policy; "none": the allow-nothing one; "worker":
+   * the service worker's (same origin only, DN-10). */
+  csp?: "page" | "none" | "worker"
   headers?: Record<string, string>
   /** Checked against the body text. */
   body?: (text: string) => string | null
@@ -52,8 +53,11 @@ function problems(res: Response, text: string, want: Expect): string[] {
     }
     const policy = res.headers.get("content-security-policy") ?? ""
     const nonce = nonceOf(policy)
-    const expected =
-      want.csp === "page" ? pageCsp(nonce || "x") : NO_CONTENT_CSP
+    const expected = {
+      page: pageCsp(nonce || "x"),
+      none: NO_CONTENT_CSP,
+      worker: SW_CSP,
+    }[want.csp]
     if (policy !== expected) out.push("Content-Security-Policy wrong")
     if (want.csp === "page") out.push(...scriptProblems(text, nonce))
   }
@@ -303,6 +307,40 @@ export async function liveChecks(
  * passes it). Anything else is null (exit 2): a misspelt flag must not run
  * the check, token and all, against production.
  */
+// The app's service worker (DN-10), with its own policy, and not the
+// emergency one left in place by a deploy with DRIFTNET_SW_KILL=1 still set
+// (ADR 0002, "Removing the worker").
+const WORKER: Expect = {
+  status: 200,
+  csp: "worker",
+  headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
+  body: (t) =>
+    t.includes('"url":"/assets/')
+      ? null
+      : "no precache list: the emergency worker? (DRIFTNET_SW_KILL, ADR 0002)",
+}
+
+export async function workerCheck(
+  fetchFn: Fetch,
+  originUrl: URL
+): Promise<Check> {
+  const name = "GET /sw.js"
+  try {
+    const res = await fetchFn(`${originUrl.origin}/sw.js`, {
+      method: "GET",
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+    const found = problems(res, await res.text(), WORKER)
+    return found.length
+      ? { name, ok: false, detail: found.join("; ") }
+      : { name, ok: true }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { name, ok: false, detail: `request failed: ${message}` }
+  }
+}
+
 export function parseOrigin(args: string[]): URL | null {
   const argv = args[0] === "--" ? args.slice(1) : args
   if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
@@ -324,11 +362,11 @@ async function main(argv: string[]): Promise<number> {
   if (!process.env.LIVE_HEALTH_TOKEN && existsSync(".env")) {
     process.loadEnvFile(".env")
   }
-  const checks = await liveChecks(
-    (url, init) => fetch(url, init),
-    origin,
-    process.env.LIVE_HEALTH_TOKEN
-  )
+  const send: Fetch = (url, init) => fetch(url, init)
+  const checks = [
+    ...(await liveChecks(send, origin, process.env.LIVE_HEALTH_TOKEN)),
+    await workerCheck(send, origin),
+  ]
   for (const c of checks) {
     console.log(
       `${c.ok ? "pass" : "FAIL"}  ${c.name}${c.detail ? `: ${c.detail}` : ""}`

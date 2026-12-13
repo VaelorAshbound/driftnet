@@ -54,7 +54,11 @@ export default defineConfig({
         // /sw.js with this build's precache list (DN-10, ADR 0002).
         serviceWorker({
           entry: fileURLToPath(new URL("src/sw.ts", import.meta.url)),
+          killEntry: fileURLToPath(new URL("src/sw-kill.ts", import.meta.url)),
           publicDir: fileURLToPath(new URL("public", import.meta.url)),
+          // Emergency only, owner approval: serve the kill worker as /sw.js
+          // (ADR 0002, "Removing the worker").
+          kill: process.env["DRIFTNET_SW_KILL"] === "1",
         }),
       ]
     : [],
