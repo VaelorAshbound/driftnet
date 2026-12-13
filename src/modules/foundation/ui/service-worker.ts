@@ -34,19 +34,18 @@ export async function registerServiceWorker(
     })
   }
 
-  let registration: Registration
-  try {
-    // updateViaCache "none": update checks for /sw.js skip the HTTP cache.
-    registration = await container.register("/sw.js", {
-      scope: "/",
-      updateViaCache: "none",
+  // updateViaCache "none": update checks for /sw.js skip the HTTP cache.
+  const registration = await container
+    .register("/sw.js", { scope: "/", updateViaCache: "none" })
+    .catch((error: unknown) => {
+      const reason =
+        error instanceof Error
+          ? `${error.name}: ${error.message}`
+          : String(error)
+      fail(`Service worker registration failed: ${reason}`)
+      return null
     })
-  } catch (error) {
-    const reason =
-      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
-    fail(`Service worker registration failed: ${reason}`)
-    return
-  }
+  if (!registration) return
   watch(registration.installing)
   registration.addEventListener("updatefound", () =>
     watch(registration.installing)
