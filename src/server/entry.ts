@@ -27,5 +27,11 @@ export async function handleRequest(
   if (!response.headers.has("content-security-policy")) {
     response.headers.set("content-security-policy", NO_CONTENT_CSP)
   }
+  // Nothing the Worker answers is meant for a shared cache: pages are
+  // per-request (their nonce), the API is private. A route that knows
+  // better sets its own.
+  if (!response.headers.has("cache-control")) {
+    response.headers.set("cache-control", "no-store")
+  }
   return response
 }

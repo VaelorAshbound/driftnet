@@ -42,7 +42,11 @@ function healthyRoutes(): Routes {
       { status: "ok" },
       { "cache-control": "no-store" }
     ),
-    "GET https://app.example.test/api/nope": json(404, { error: {} }),
+    "GET https://app.example.test/api/nope": json(
+      404,
+      { error: {} },
+      { "cache-control": "no-store" }
+    ),
     "GET https://app.example.test/robots.txt": {
       status: 200,
       headers: headersFor(NO_CONTENT_CSP, { "content-type": "text/plain" }),

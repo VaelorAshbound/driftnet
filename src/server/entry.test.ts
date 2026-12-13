@@ -109,6 +109,35 @@ describe("handleRequest: Content-Security-Policy", () => {
   })
 })
 
+describe("handleRequest: Cache-Control", () => {
+  test("an answer without one is never stored", async () => {
+    const json = await run("/api/nope", {
+      api: () => Response.json({ error: {} }, { status: 404 }),
+    })
+    expect(json.headers.get("cache-control")).toBe("no-store")
+  })
+
+  test("a crash's 500 is never stored", async () => {
+    const crash = await run("/", {
+      start: () => {
+        throw new Error("boom")
+      },
+    })
+    expect(crash.status).toBe(500)
+    expect(crash.headers.get("cache-control")).toBe("no-store")
+  })
+
+  test("a route's own Cache-Control is kept", async () => {
+    const own = await run("/", {
+      start: () =>
+        new Response("<!doctype html>", {
+          headers: { "cache-control": "private, no-store" },
+        }),
+    })
+    expect(own.headers.get("cache-control")).toBe("private, no-store")
+  })
+})
+
 describe("SECURITY_HEADERS", () => {
   test("HSTS for this host only: a year, no subdomains, no preload", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toBe(

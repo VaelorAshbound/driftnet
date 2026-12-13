@@ -87,7 +87,11 @@ export async function liveChecks(
       "GET",
       `${origin}/api/nope`,
       "GET /api/nope",
-      { status: 404, csp: "none", headers: { "x-request-id": "*" } },
+      {
+        status: 404,
+        csp: "none",
+        headers: { "Cache-Control": "no-store", "x-request-id": "*" },
+      },
     ],
     [
       "GET",
