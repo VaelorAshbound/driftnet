@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react"
 import {
   HeadContent,
+  Link,
   Outlet,
   Scripts,
   createRootRoute,
@@ -35,7 +36,21 @@ export const Route = createRootRoute({
   // so a crash still gets the nonced scripts and the head.
   shellComponent: RootDocument,
   component: RootComponent,
+  notFoundComponent: NotFound,
 })
+
+// Placeholder until the shell (DN-14) designs it. The router's default is a
+// bare <p>, which fails axe (no main landmark, no h1).
+function NotFound() {
+  return (
+    <main>
+      <h1>Page not found</h1>
+      <p>
+        <Link to="/">Back to Driftnet</Link>
+      </p>
+    </main>
+  )
+}
 
 function RootComponent() {
   // Uncaught errors and rejections report to /api/client-errors (DN-20).
