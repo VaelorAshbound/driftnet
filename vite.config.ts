@@ -105,6 +105,8 @@ export default defineConfig({
       "private/**",
       "*.md",
       "void.lock.json",
+      // drizzle-kit writes and rewrites these: keep them as it writes them
+      "db/migrations/meta/",
       ".void/",
       "dist/",
     ],
