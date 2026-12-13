@@ -1,0 +1,78 @@
+import {
+  Outlet,
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  notFound,
+} from "@tanstack/react-router"
+import { renderToString } from "react-dom/server"
+import { describe, expect, test } from "vite-plus/test"
+import { NotFound, pageTitle } from "./not-found.tsx"
+
+// DN-6 review: TanStack Router hands a 404 to the deepest matched route
+// (fuzzy mode), not the root. With only a root notFoundComponent and a
+// title read from the root match, /settings/xyz under a nested layout got
+// the router's bare <p> (fails axe) and the home page's title.
+async function renderAt(path: string) {
+  const root = createRootRoute({
+    component: Outlet,
+    head: ({ matches }) => ({ meta: [{ title: pageTitle(matches) }] }),
+  })
+  const home = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <h1>Home</h1>,
+  })
+  const settings = createRoute({
+    getParentRoute: () => root,
+    path: "/settings",
+    component: Outlet,
+  })
+  const general = createRoute({
+    getParentRoute: () => settings,
+    path: "/general",
+    component: () => <h1>General</h1>,
+  })
+  const missing = createRoute({
+    getParentRoute: () => settings,
+    path: "/gone",
+    loader: () => {
+      throw notFound()
+    },
+  })
+  const router = createRouter({
+    routeTree: root.addChildren([
+      home,
+      settings.addChildren([general, missing]),
+    ]),
+    history: createMemoryHistory({ initialEntries: [path] }),
+    defaultNotFoundComponent: NotFound,
+    isServer: true,
+  })
+  await router.load()
+  const title = router.state.matches[0]?.meta?.find((m) => m?.title)?.title
+  return { html: renderToString(<RouterProvider router={router} />), title }
+}
+
+describe("NotFound", () => {
+  test.each([
+    ["an unknown top-level path", "/nope"],
+    ["an unknown path under a nested layout", "/settings/xyz"],
+    ["a loader that throws notFound()", "/settings/gone"],
+  ])("%s: the 404 page, titled as one", async (_case, path) => {
+    const { html, title } = await renderAt(path)
+    expect(html).toContain("<main>")
+    expect(html).toContain("<h1>Page not found</h1>")
+    expect(html).toContain('href="/"')
+    expect(title).toBe("Page not found · Driftnet")
+  })
+
+  test("a page that exists keeps the plain title", async () => {
+    const { html, title } = await renderAt("/settings/general")
+    expect(html).toContain("<h1>General</h1>")
+    expect(html).not.toContain("Page not found")
+    expect(title).toBe("Driftnet")
+  })
+})

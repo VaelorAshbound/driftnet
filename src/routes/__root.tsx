@@ -1,18 +1,17 @@
 import { useEffect, type ReactNode } from "react"
 import {
   HeadContent,
-  Link,
   Outlet,
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
+import { pageTitle } from "#/modules/foundation/ui/not-found"
 
 export const Route = createRootRoute({
-  // A 404 marks the root match _notFound (TanStack Router): it gets its own
-  // title, so a screen reader announces which page it is (WCAG 2.4.2).
-  head: ({ match }) => ({
+  // A 404, at any depth, gets its own title (not-found.tsx).
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       {
@@ -21,7 +20,7 @@ export const Route = createRootRoute({
       },
       // The owner's private app: never indexed (SPEC-foundation.md §8).
       { name: "robots", content: "noindex, nofollow" },
-      { title: match._notFound ? "Page not found · Driftnet" : "Driftnet" },
+      { title: pageTitle(matches) },
     ],
     // Without a linked icon the browser asks for /favicon.ico, gets a 404 and
     // logs it (Lighthouse Best Practices). Placeholder until the PWA icons.
@@ -41,21 +40,7 @@ export const Route = createRootRoute({
   // so a crash still gets the nonced scripts and the head.
   shellComponent: RootDocument,
   component: RootComponent,
-  notFoundComponent: NotFound,
 })
-
-// Placeholder until the shell (DN-14) designs it. The router's default is a
-// bare <p>, which fails axe (no main landmark, no h1).
-function NotFound() {
-  return (
-    <main>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/">Back to Driftnet</Link>
-      </p>
-    </main>
-  )
-}
 
 function RootComponent() {
   // Uncaught errors and rejections report to /api/client-errors (DN-20).
