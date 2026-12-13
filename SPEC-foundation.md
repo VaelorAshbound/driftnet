@@ -217,9 +217,12 @@ export type JobRunId = Id<"JobRun">;
 | `INTERNAL` | 500 | Anything else; details only in redacted logs |
 
 Plain Hono routes (webhooks, public pages' JSON) use the same body shape:
-`{ "error": { "code": "…", "message": "…" } }`. The exception is `GET /api/health`, a
-status document for monitors: 200 `{ "status": "ok" }` when the database answered
-`select 1` as the app role within 5 s, else 503 `{ "status": "down" }` (DN-5).
+`{ "error": { "code": "…", "message": "…" } }`. The exceptions are the health checks,
+status documents for monitors (DN-5, split in DN-6): public `GET /api/health` answers
+200 `{ "status": "ok" }` from the Worker alone, never touching the database; the
+owner's `GET /api/health/db` (HEALTH_TOKEN secret in the `x-health-token` header,
+otherwise the API's 404) answers 200 `{ "status": "ok" }` when the database answered
+`select 1` as the app role within 5 s, else 503 `{ "status": "down" }`.
 
 **Lists.** Cursor pagination only (keyset on `(createdAt, id)`, which Postgres can read
 backward from a plain ascending index; see gotchas, Drizzle `.desc()`):
