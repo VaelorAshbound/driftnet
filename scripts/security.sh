@@ -30,8 +30,8 @@ else
 fi
 
 echo "== workflows and Dependabot: zizmor (GitHub Actions security, medium and above block)"
-# Offline here: CI runs the online audits as their own step, the only one
-# that gets a token (scripts/zizmor.sh).
+# Offline here: CI runs the online audits as their own job, the only place
+# third-party tooling gets the token (scripts/zizmor.sh --online).
 scripts/zizmor.sh
 case $? in
   0) ;;
