@@ -6,6 +6,7 @@ import { isPushEndpoint, log, sendPush } from "#/modules/foundation"
 import { API_NOT_FOUND } from "./not-found"
 import { apiError, isJson } from "./json-api"
 import { ownerTokenDenied } from "./owner-token"
+import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 
 // POST /api/spike/push (DN-9 spike, ADR 0001): the live Worker sends one
 // fixed test message to the subscription in the body. The owner's laptop
@@ -15,7 +16,11 @@ import { ownerTokenDenied } from "./owner-token"
 // subscribe and notify().
 
 export type PushSpikeEnv = {
-  Bindings: { PUSH_SPIKE_TOKEN?: string; VAPID_PRIVATE_KEY?: string }
+  Bindings: {
+    PUSH_SPIKE_LIMITER: Limiter
+    PUSH_SPIKE_TOKEN?: string
+    VAPID_PRIVATE_KEY?: string
+  }
 }
 
 /** What the phone shows; the tap opens the spike page (DN-9 PR 2). */
@@ -34,12 +39,33 @@ const base64Url = (bytes: number) =>
     .regex(/^[A-Za-z0-9_-]+$/)
     .length(Math.ceil((bytes * 4) / 3))
 
+/** A point on P-256: importing it is the check (RFC 8291 needs one). */
+async function isP256Point(base64: string): Promise<boolean> {
+  const binary = atob(base64.replaceAll("-", "+").replaceAll("_", "/"))
+  const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  try {
+    await crypto.subtle.importKey(
+      "raw",
+      raw,
+      { name: "ECDH", namedCurve: "P-256" },
+      false,
+      []
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 const Body = z.object({
   subscription: z.object({
     endpoint: z.string().max(2048).refine(isPushEndpoint),
     expirationTime: z.number().nullable().default(null),
     // An uncompressed P-256 point and a 16-byte auth secret (RFC 8291).
-    keys: z.object({ p256dh: base64Url(65), auth: base64Url(16) }),
+    keys: z.object({
+      p256dh: base64Url(65).refine(isP256Point),
+      auth: base64Url(16),
+    }),
   }),
 })
 
@@ -49,6 +75,14 @@ export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
     "/",
     async (c, next) => {
       c.header("cache-control", "no-store")
+      // Before the token check, so a stranger can't fill the logs with
+      // denied lines either.
+      const key = rateKey(c.req.header("cf-connecting-ip"))
+      const { success } = await c.env.PUSH_SPIKE_LIMITER.limit({ key })
+      if (!success) {
+        log.warn("foundation.push-spike.rate-limited")
+        return rateLimited("Too many push tests.")
+      }
       const reason = ownerTokenDenied(
         c.env.PUSH_SPIKE_TOKEN,
         c.req.header("x-push-spike-token")
@@ -68,7 +102,9 @@ export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
         c.json(apiError("VALIDATION_FAILED", "Body too large."), 413),
     }),
     async (c) => {
-      const parsed = Body.safeParse(await c.req.json().catch(() => undefined))
+      const parsed = await Body.safeParseAsync(
+        await c.req.json().catch(() => undefined)
+      )
       if (!parsed.success) {
         return c.json(
           apiError("VALIDATION_FAILED", "Not a push subscription."),

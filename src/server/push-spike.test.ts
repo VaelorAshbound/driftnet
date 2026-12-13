@@ -30,6 +30,11 @@ async function subscription(
 
 type Sub = Awaited<ReturnType<typeof subscription>>
 
+/** An uncompressed point (0x04 prefix, right length) that isn't on P-256. */
+const OFF_CURVE = Buffer.from([4, ...Array<number>(64).fill(1)]).toString(
+  "base64url"
+)
+
 /** A VAPID key pair: the raw public point and the private `d`. */
 async function vapidPair() {
   const pair = await crypto.subtle.generateKey(
@@ -53,6 +58,7 @@ async function post(
     secret?: string
     vapid?: string | null
     type?: string
+    allowed?: boolean
   } = {}
 ) {
   const { token = TOKEN, secret = TOKEN, type = "application/json" } = options
@@ -66,7 +72,13 @@ async function post(
       headers,
       body: typeof body === "string" ? body : JSON.stringify(body),
     },
-    { PUSH_SPIKE_TOKEN: secret, VAPID_PRIVATE_KEY: vapid ?? undefined }
+    {
+      PUSH_SPIKE_TOKEN: secret,
+      VAPID_PRIVATE_KEY: vapid ?? undefined,
+      PUSH_SPIKE_LIMITER: {
+        limit: async () => ({ success: options.allowed ?? true }),
+      },
+    }
   )
 }
 
@@ -88,6 +100,7 @@ describe("POST /api/spike/push", () => {
     expect(sent.url).toBe(sub.endpoint)
     expect(sent.headers.get("ttl")).toBe("600")
     expect(sent.headers.get("urgency")).toBe("high")
+    expect(sent.headers.get("topic")).toBe("spike")
     expect(sent.headers.get("authorization")).toMatch(/^vapid t=.+, k=B/)
     logs.expectLogged("foundation.push.sent", { pushStatus: 201 })
   })
@@ -136,6 +149,22 @@ describe("POST /api/spike/push", () => {
     logs.expectLogged("foundation.push-spike.denied", { level: "warn", reason })
   })
 
+  test("over the rate limit: a 429 before the token is even checked", async () => {
+    const logs = captureLogs()
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const res = await post(
+      { subscription: await subscription() },
+      { allowed: false }
+    )
+    expect(res.status).toBe(429)
+    expect(res.headers.get("cache-control")).toBe("no-store")
+    expect(fetchSpy).not.toHaveBeenCalled()
+    logs.expectLogged("foundation.push-spike.rate-limited", { level: "warn" })
+    expect(logs.lines.map((line) => line.event)).not.toContain(
+      "foundation.push-spike.denied"
+    )
+  })
+
   test("a stranger gets the 404 even with a bad body", async () => {
     const res = await post("not json", { token: null, type: "text/plain" })
     expect(res.status).toBe(404)
@@ -164,6 +193,25 @@ describe("POST /api/spike/push", () => {
       "a short p256dh",
       (sub: Sub) => ({
         subscription: { ...sub, keys: { ...sub.keys, p256dh: "AAAA" } },
+      }),
+    ],
+    [
+      "an endpoint over 2048 characters",
+      (sub: Sub) => ({
+        subscription: {
+          ...sub,
+          endpoint: `${sub.endpoint}${"x".repeat(2048)}`,
+        },
+      }),
+    ],
+    [
+      "an expirationTime that isn't a number",
+      (sub: Sub) => ({ subscription: { ...sub, expirationTime: "soon" } }),
+    ],
+    [
+      "a p256dh that isn't a P-256 point",
+      (sub: Sub) => ({
+        subscription: { ...sub, keys: { ...sub.keys, p256dh: OFF_CURVE } },
       }),
     ],
     [

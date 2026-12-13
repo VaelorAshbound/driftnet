@@ -4,7 +4,8 @@ import { HTTPException } from "hono/http-exception"
 import { apiErrorHandler, createApi } from "./api"
 
 const api = createApi({ pingDatabase: async () => undefined })
-const env = { HEALTH_LIMITER: { limit: async () => ({ success: true }) } }
+const allow = { limit: async () => ({ success: true }) }
+const env = { HEALTH_LIMITER: allow, PUSH_SPIKE_LIMITER: allow }
 
 describe("/api", () => {
   test("GET /api/health answers 200 with status ok", async () => {
