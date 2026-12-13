@@ -48,3 +48,6 @@ PR #22 review (code-reviewer agent): approve with changes, 0 critical. Fixed: R1
 
 ### 2026-12-13T07:28:26Z
 Second review of #22 (fix commits): approve with changes, 0 critical. Fixed: R-A page check now requires the nonce on every <script> (Web Analytics beacon loads from static.cloudflareinsights.com, so the /cdn-cgi/ check alone missed it); R-B token pinned to https://app.runtimedrift.dev or loopback; args exactly none or --origin <URL> (else exit 2); isHome flag; 'home page not loaded'; stricter /assets/ pattern; ready "true" string test; denial logs never contain the sent value. Evidence: check:task 484 tests, changed lines 100%, floor guard clean; e2e 16/16; live-check vs vp preview 8/11 with the 3 expected local failures, real build passes the nonce rule; 6 planted mutations caught. Not pushed.
+
+### 2026-12-13T07:31:20Z
+PR #22 CI failed on pr-size: 1081 changed lines (fail at 1000). Split: the live check (scripts/live-check.ts + test, package.json script, AGENTS.md entry, ~705 lines) moves to its own PR, opened after #22 merges; its files are kept on local branch dn-6-live-check-source (5ad9c8a). #22 keeps the hardening and the health split. The live check is only needed after the deploy, so the order stays: merge #22, merge the live-check PR, then deploy.

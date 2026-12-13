@@ -53,22 +53,12 @@ pnpm test:db            DB tests as the app role (test/db/): locally against the
                         never the shell's DATABASE_URL; not part of check:task);
                         in CI's db job against a fresh branch of the separate
                         driftnet-ci project (scripts/ci-neon-branch.ts)
-pnpm live-check         after a deploy: asks the live app what a visitor would and
-                        checks headers, caching, the https redirect, robots, the
-                        owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
-                        .env: the production HEALTH_TOKEN, sent only to
-                        https://app.runtimedrift.dev or this machine), scripts
-                        without the page nonce, and the patched-out Void routes.
-                        --origin <URL> for another host. Never prints a body or
-                        the token.
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.
 
 Added by later tasks (see the plan): `void deploy --platform cloudflare` (DN-6, owner
-approval each time). Zone settings the live check can't see (minimum TLS version, WAF
-rate-limit rule, billing notifications) are checked by hand in the Cloudflare
-dashboard after each change to them.
+approval each time).
 
 Database code: run every query through `timedQuery("<module>.<thing>", …)` from
 `#/modules/foundation` (logs `foundation.db.failed` with the SQLSTATE and
