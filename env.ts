@@ -6,4 +6,10 @@ export default defineEnv({
   // GET /api/health/db (src/server/health.ts): the owner's token, sent in
   // the x-health-token header. Optional: unset, the route opens for nobody.
   HEALTH_TOKEN: string().optional(),
+  // POST /api/spike/push (src/server/push-spike.ts, DN-9): the owner's token,
+  // sent in the x-push-spike-token header. Unset, the route opens for nobody.
+  PUSH_SPIKE_TOKEN: string().optional(),
+  // Web Push signing key (ADR 0001): the private `d` of the pair whose public
+  // half is VAPID_PUBLIC_KEY in src/lib/vapid.ts.
+  VAPID_PRIVATE_KEY: string().optional(),
 })

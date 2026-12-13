@@ -3,6 +3,7 @@ import { HTTPException } from "hono/http-exception"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
+import { createPushSpike, type PushSpikeEnv } from "./push-spike"
 
 /**
  * Bugs go back up to the Worker entry (handleWithRequestContext), which logs
@@ -16,7 +17,9 @@ export const apiErrorHandler: ErrorHandler = (error) => {
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
-  Bindings: ClientErrorsEnv["Bindings"] & HealthEnv["Bindings"]
+  Bindings: ClientErrorsEnv["Bindings"] &
+    HealthEnv["Bindings"] &
+    PushSpikeEnv["Bindings"]
 }
 
 export type ApiDeps = {
@@ -35,5 +38,6 @@ export function createApi(deps: ApiDeps) {
     .onError(apiErrorHandler)
     .route("/health", createHealth(deps.pingDatabase))
     .route("/client-errors", clientErrors)
+    .route("/spike/push", createPushSpike())
     .notFound((c) => c.json(API_NOT_FOUND, 404))
 }
