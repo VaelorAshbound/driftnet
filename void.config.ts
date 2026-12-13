@@ -54,8 +54,9 @@ export default defineConfig({
         namespace_id: "7341",
         simple: { limit: 10, period: 60 },
       },
-      // GET /api/health: 30 a minute per client IP, so nobody can keep
-      // the database awake (DN-6). Uptime checks need one a minute.
+      // GET /api/health and /api/health/db: 30 a minute per client IP
+      // (DN-6). Only /db touches the database, and only with the owner's
+      // token; uptime monitors use /api/health.
       {
         name: "HEALTH_LIMITER",
         namespace_id: "7342",

@@ -222,7 +222,9 @@ status documents for monitors (DN-5, split in DN-6): public `GET /api/health` an
 200 `{ "status": "ok" }` from the Worker alone, never touching the database; the
 owner's `GET /api/health/db` (HEALTH_TOKEN secret in the `x-health-token` header,
 otherwise the API's 404) answers 200 `{ "status": "ok" }` when the database answered
-`select 1` as the app role within 5 s, else 503 `{ "status": "down" }`.
+`select 1` as the app role within 5 s, else 503 `{ "status": "down" }`. Uptime monitors
+poll `/api/health` only: polling `/db` would keep Neon's compute awake (and billed)
+around the clock.
 
 **Lists.** Cursor pagination only (keyset on `(createdAt, id)`, which Postgres can read
 backward from a plain ascending index; see gotchas, Drizzle `.desc()`):

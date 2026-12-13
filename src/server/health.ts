@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono"
 import { log } from "#/modules/foundation"
+import { API_NOT_FOUND } from "./not-found"
 import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 
 // Two health checks (DN-5, split in the DN-6 audit), both never cached and
@@ -8,12 +9,13 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 // GET /api/health, public: 200 {status: "ok"} means the Worker runs. It
 //   never touches the database, so a stranger can't keep Neon awake (its
 //   compute is billed while awake) or learn whether it is up.
-// GET /api/health/db, the owner's (pnpm live-check, uptime checks): the
-//   same, plus `select 1` as the app role through Hyperdrive; 503 {status:
-//   "down"} when it fails or takes too long (the log line says which). It
-//   needs the HEALTH_TOKEN secret in the x-health-token header, never in a
-//   URL (traces keep URLs). Without it, the API's own 404: nothing shows
-//   the route exists.
+// GET /api/health/db, the owner's (pnpm live-check, a rare manual run):
+//   the same, plus `select 1` as the app role through Hyperdrive; 503
+//   {status: "down"} when it fails or takes too long (the log line says
+//   which). It needs the HEALTH_TOKEN secret in the x-health-token header,
+//   never in a URL (traces keep URLs). Without it, the API's own 404:
+//   nothing shows the route exists. Uptime monitors use /api/health: one
+//   that polled this would keep Neon awake around the clock.
 export const HEALTH_DB_TIMEOUT_MS = 5000
 
 /** Shorter than this, a configured token opens nothing. */
@@ -64,10 +66,16 @@ async function overLimit(c: Context<HealthEnv>): Promise<boolean> {
   return !success
 }
 
-function isOwner(c: Context<HealthEnv>): boolean {
+type Denied = "no-secret" | "weak-secret" | "mismatch"
+
+/** Why this request may not run the database check, or null if it may. */
+function denied(c: Context<HealthEnv>): Denied | null {
   const token = c.env.HEALTH_TOKEN
-  if (!token || token.length < HEALTH_TOKEN_MIN_LENGTH) return false
+  if (!token) return "no-secret"
+  if (token.length < HEALTH_TOKEN_MIN_LENGTH) return "weak-secret"
   return sameSecret(c.req.header("x-health-token") ?? "", token)
+    ? null
+    : "mismatch"
 }
 
 /** The health routes; `pingDatabase` runs `select 1` (src/server.ts). */
@@ -80,12 +88,11 @@ export function createHealth(pingDatabase: () => Promise<void>) {
     })
     .get("/", (c) => c.json({ status: "ok" }))
     .get("/db", async (c) => {
-      if (!isOwner(c)) {
-        log.warn("foundation.health.denied")
-        return c.json(
-          { error: { code: "NOT_FOUND", message: "No such API route." } },
-          404
-        )
+      const reason = denied(c)
+      if (reason) {
+        // The reason is for the owner's logs; every caller sees the 404.
+        log.warn("foundation.health.denied", { reason })
+        return c.json(API_NOT_FOUND, 404)
       }
       const outcome = await ping(pingDatabase)
       if (outcome === "ok") return c.json({ status: "ok" })
