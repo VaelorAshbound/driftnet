@@ -33,6 +33,7 @@ function html(props: Partial<Parameters<typeof DeviceReport>[0]> = {}) {
       json='{"ok":true}'
       canCopy={false}
       copied={false}
+      copyFailed={false}
       onCopy={() => undefined}
       {...props}
     />
@@ -87,6 +88,13 @@ describe("DeviceReport", () => {
     expect(html({ canCopy: true })).toContain(">Copy report</button>")
     expect(html({ canCopy: true, copied: true })).toContain(
       "<output>Copied</output>"
+    )
+  })
+
+  test("the status region is there before a copy, and says when it failed", () => {
+    expect(html({ canCopy: true })).toContain("<output></output>")
+    expect(html({ canCopy: true, copyFailed: true })).toContain(
+      "<output>Copy failed: select the report and copy it</output>"
     )
   })
 })

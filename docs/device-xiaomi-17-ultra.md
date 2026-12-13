@@ -51,7 +51,10 @@ every e2e test, axe included, runs on it.
   - **Install (DN-10):** test "Install app" in Brave. Brave's Shields must not block
     the service worker or the manifest.
 
-## Raw reading
+## Reading (condensed)
+
+The page's report, shortened by hand: both orientations' shared values are under
+`both`, and sizes are written as "width × height".
 
 ```json
 {
@@ -82,6 +85,9 @@ every e2e test, axe included, runs on it.
   }
 }
 ```
+
+The page itself is checked by hand (dev server, emulated phone, then the real one):
+it never ships, and its measuring logic is unit-tested.
 
 Still to measure, installed (DN-10): display mode `standalone`, the gesture-bar
 inset at the bottom, and the refresh rate outside the browser.

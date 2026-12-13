@@ -11,6 +11,7 @@ type Props = {
   /** navigator.clipboard exists only in a secure context. */
   canCopy: boolean
   copied: boolean
+  copyFailed: boolean
   onCopy: () => void
 }
 
@@ -55,6 +56,12 @@ function rows(r: Reading): [string, string][] {
   ]
 }
 
+function copyMessage(props: Props): string {
+  if (props.copied) return "Copied"
+  if (props.copyFailed) return "Copy failed: select the report and copy it"
+  return ""
+}
+
 export function DeviceReport(props: Props) {
   const { refresh } = props
   return (
@@ -96,14 +103,16 @@ export function DeviceReport(props: Props) {
         <h2 id="device-report-heading">Report</h2>
         <label htmlFor="device-report">Report (JSON)</label>
         <textarea id="device-report" readOnly rows={12} value={props.json} />
+        {/* The <output> (a status live region) is there before the click, so
+            screen readers announce the text that appears in it. */}
         {props.canCopy && (
           <p>
             <button type="button" onClick={props.onCopy}>
               Copy report
-            </button>
+            </button>{" "}
+            <output>{copyMessage(props)}</output>
           </p>
         )}
-        {props.copied && <output>Copied</output>}
       </section>
     </main>
   )

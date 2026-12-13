@@ -74,7 +74,9 @@ function DevicePage() {
   const [readings, setReadings] = useState(currentReading)
   const [refresh, setRefresh] = useState<Refresh | null>(null)
   const [uaData, setUaData] = useState<Record<string, unknown> | null>(null)
-  const [copied, setCopied] = useState(false)
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle"
+  )
 
   useEffect(() => {
     const measure = () =>
@@ -99,7 +101,7 @@ function DevicePage() {
       .userAgentData
     void ua
       ?.getHighEntropyValues(["model", "platformVersion", "fullVersionList"])
-      .then(setUaData)
+      .then(setUaData, () => setUaData({ error: "unavailable" }))
 
     return () => {
       clearTimeout(settle)
@@ -116,7 +118,10 @@ function DevicePage() {
     uaData,
   })
   const onCopy = () => {
-    void navigator.clipboard.writeText(json).then(() => setCopied(true))
+    void navigator.clipboard.writeText(json).then(
+      () => setCopyStatus("copied"),
+      () => setCopyStatus("failed")
+    )
   }
   return (
     <DeviceReport
@@ -124,7 +129,8 @@ function DevicePage() {
       refresh={refresh}
       json={json}
       canCopy={Boolean(navigator.clipboard)}
-      copied={copied}
+      copied={copyStatus === "copied"}
+      copyFailed={copyStatus === "failed"}
       onCopy={onCopy}
     />
   )
