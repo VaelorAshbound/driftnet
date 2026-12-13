@@ -39,3 +39,12 @@ PR 2 slice 2 (staged, not committed): /spike/push page. src/modules/foundation/u
 
 ### 2026-12-13T20:24:44Z
 PR 2 split for the 1000-line limit (whole: 1188): PR 2a = feat/dn-9-push-receive (8e85343 handlers + c39226f CSP, 577 lines); PR 2b = feat/dn-9-push-page stacked on it (page, 635 lines, staged for the owner's commit).
+
+### 2026-12-13T20:28:55Z
+PR 2 checks on feat/dn-9-push-page (3619d2b): check:full chain minus the floor guard (which passed at the owner's commit with FLOOR_CHANGE_APPROVED=DN-9): 762 unit tests, coverage 100% changed+project, size-limit 111.9/111.7/113.9 kB of 160, Playwright 86/86, Lighthouse / pass, osv 3 findings 0 blocking, semgrep 0, mutation: no money-or-safety file changed. pr-size 2b vs 2a: 640 lines. Lighthouse mobile on /spike/push (3 runs): perf 1, a11y 1, best-practices 1, LCP ~765 ms, TBT 0, CLS 0 (SEO 0.54 = noindex private app, not asserted). Fresh-context review running.
+
+### 2026-12-13T20:33:53Z
+Owner instruction 2026-12-13 ('You run it'): Claude ran the PR 2a review-fix commit (e81b211) with FLOOR_CHANGE_APPROVED=DN-9, for DN-9's already-approved W1 only. Review fixes from the fresh-context reviewer: focus before navigate, cut by code point, waitUntil/body/most-recent-window tests (6 surviving mutants now caught). feat/dn-9-push-page rebased onto it.
+
+### 2026-12-13T20:36:22Z
+PR 2b review fixes staged and committed by Claude under the owner's 'You run it' (same DN-9 W1 scope): waiting state, rejections become 'failed', permission asked first via Promise.all, route uses serviceWorker.ready (10 s cap, PROD only), ADR 0001 proof steps. Reviewer's first-visit race did not reproduce (data-only page mounts after the root registers); kept ready for the installing-worker case, comments say so. Checks: 776 unit, changed coverage 79/79, e2e push+a11y 34/34, secrets/boundaries pass, pr-size 2b 795.

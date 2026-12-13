@@ -35,6 +35,10 @@ function env(
     worker?: boolean
     existing?: Subscription | null
     subscribe?: () => Promise<Subscription>
+    /** A newer worker installed but not yet in charge. */
+    waiting?: boolean
+    /** What the browser throws on any service worker call. */
+    broken?: Error
   } = {}
 ) {
   const subscribe = vi.fn<() => Promise<Subscription>>(
@@ -43,21 +47,25 @@ function env(
   const requestPermission = vi.fn<() => Promise<NotificationPermission>>(
     async () => options.answer ?? "granted"
   )
+  const registration = vi.fn<PushEnv["registration"]>(async () => {
+    if (options.broken) throw options.broken
+    return options.worker === false
+      ? undefined
+      : {
+          waiting: options.waiting ? {} : null,
+          pushManager: {
+            getSubscription: async () => options.existing ?? null,
+            subscribe,
+          },
+        }
+  })
   const pushEnv: PushEnv = {
     supported: true,
     permission: () => options.permission ?? "default",
     requestPermission,
-    registration: async () =>
-      options.worker === false
-        ? undefined
-        : {
-            pushManager: {
-              getSubscription: async () => options.existing ?? null,
-              subscribe,
-            },
-          },
+    registration,
   }
-  return { pushEnv, subscribe, requestPermission }
+  return { pushEnv, subscribe, requestPermission, registration }
 }
 
 describe("keyBytes", () => {
@@ -180,5 +188,53 @@ describe("enablePush", () => {
   test("without a service worker it is unsupported, and nothing subscribes", async () => {
     const { pushEnv } = env({ worker: false })
     expect(await enablePush(pushEnv, KEY)).toEqual({ kind: "unsupported" })
+  })
+})
+
+describe("review fixes", () => {
+  // A push goes to the worker in charge. An older one has no push
+  // listener, and Chrome shows its generic notification instead.
+  test("a newer version waiting says to reopen the app first", async () => {
+    const { pushEnv } = env({ waiting: true })
+    expect(await pushState(pushEnv, KEY)).toEqual({ kind: "waiting" })
+  })
+
+  test("a browser that throws while checking shows the error, not 'Checking…'", async () => {
+    const { pushEnv } = env({
+      broken: new DOMException("Access denied", "SecurityError"),
+    })
+    expect(await pushState(pushEnv, KEY)).toEqual({
+      kind: "failed",
+      message: "SecurityError: Access denied",
+    })
+  })
+
+  test("a browser that throws on Enable shows the error, not 'Enabling…'", async () => {
+    const { pushEnv } = env({
+      broken: new DOMException("Access denied", "SecurityError"),
+    })
+    expect(await enablePush(pushEnv, KEY)).toEqual({
+      kind: "failed",
+      message: "SecurityError: Access denied",
+    })
+  })
+
+  test("a permission prompt that throws shows the error", async () => {
+    const { pushEnv, requestPermission } = env()
+    requestPermission.mockRejectedValue(new TypeError("no prompt"))
+    expect(await enablePush(pushEnv, KEY)).toEqual({
+      kind: "failed",
+      message: "TypeError: no prompt",
+    })
+  })
+
+  // Firefox only shows the prompt when it is asked for inside the tap
+  // itself, before anything is awaited.
+  test("Enable asks for permission before anything else", async () => {
+    const { pushEnv, requestPermission, registration } = env()
+    await enablePush(pushEnv, KEY)
+    const [asked] = requestPermission.mock.invocationCallOrder
+    const [looked] = registration.mock.invocationCallOrder
+    expect(asked).toBeLessThan(looked ?? 0)
   })
 })

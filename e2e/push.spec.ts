@@ -176,3 +176,23 @@ test("a failed subscribe shows its error and offers Enable again", async ({
     page.getByRole("button", { name: "Enable notifications" })
   ).toBeEnabled()
 })
+
+// A first visit straight to the page, with no worker installed yet: the
+// page must wait for one, not call the browser unsupported. (The page
+// renders in the browser only, after the root has registered the worker.)
+test("a first visit straight to the push page still finds the worker", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({ baseURL })
+  await context.grantPermissions(["notifications"], { origin: baseURL })
+  try {
+    const page = await context.newPage()
+    await page.goto("/spike/push")
+    await expect(
+      page.getByRole("button", { name: "Enable notifications" })
+    ).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})

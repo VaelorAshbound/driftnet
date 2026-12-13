@@ -29,10 +29,23 @@ function browserEnv(): PushEnv {
       "Notification" in window,
     permission: () => Notification.permission,
     requestPermission: () => Notification.requestPermission(),
-    // getRegistration, not ready: ready never settles without a worker
-    // (the dev server registers none).
-    registration: () => navigator.serviceWorker.getRegistration(),
+    registration: workerRegistration,
   }
+}
+
+/**
+ * The app's worker registration, once it has an active worker. `ready`, not
+ * getRegistration(): on a first visit the worker may still be installing,
+ * and subscribe() needs an active one. The dev server registers none
+ * (src/routes/__root.tsx), where `ready` would never settle: no worker
+ * there, and none after 10 s either (a failed install).
+ */
+function workerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
+  if (!import.meta.env.PROD) return Promise.resolve(undefined)
+  const timeout = new Promise<undefined>((resolve) => {
+    setTimeout(() => resolve(undefined), 10_000)
+  })
+  return Promise.race([navigator.serviceWorker.ready, timeout])
 }
 
 function PushPage() {

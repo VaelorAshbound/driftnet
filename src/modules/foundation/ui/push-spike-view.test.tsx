@@ -83,4 +83,10 @@ describe("PushSpikeView", () => {
   test("opened directly: no such message", () => {
     expect(html({ kind: "checking" })).not.toContain("from the notification")
   })
+
+  test("waiting: says to close and reopen the app, no button", () => {
+    const page = html({ kind: "waiting" })
+    expect(page).toContain("A new version of Driftnet is waiting")
+    expect(page).not.toContain("<button")
+  })
 })

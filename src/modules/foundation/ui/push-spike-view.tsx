@@ -28,6 +28,13 @@ function Status({ state }: { state: PushState }) {
           home-screen icon (the installed app), then come back to this page.
         </p>
       )
+    case "waiting":
+      return (
+        <p>
+          A new version of Driftnet is waiting. Close Driftnet from your recent
+          apps, open it again, then come back to this page.
+        </p>
+      )
     case "denied":
       return (
         <p>

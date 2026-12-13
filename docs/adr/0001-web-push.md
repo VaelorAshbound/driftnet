@@ -80,8 +80,8 @@ every message to the same size, so the length reveals nothing either.
 Sign-in doesn't exist yet (DN-17), so the spike stays owner-only without it.
 It stores nothing on the server:
 
-1. The phone page `/spike/push` (DN-9 part 2) subscribes and shows the
-   subscription, to share to the laptop. The owner saves it as
+1. The phone page `/spike/push` subscribes and shows the subscription,
+   with Share and Copy, to send to the laptop. The owner saves it as
    `private/push-subscription.json`.
 2. `pnpm push:spike` posts it to `POST /api/spike/push` with the
    `PUSH_SPIKE_TOKEN` secret in the `x-push-spike-token` header (the same
@@ -101,12 +101,30 @@ printf 'PUSH_SPIKE_TOKEN=%s\n' "$T" >> .env
 F20 (DN-23) replaces the spike route with signed-in subscribe, stored
 subscriptions and `notify()`. Then the route, the script and the token go.
 
+The service worker (`src/sw.ts`, `src/sw-push.ts`) shows every push, with
+a fallback text for one it can't read (Chrome requires a notification per
+push), and on a tap focuses the open window and moves it to the message's
+in-app path, or opens one. Its CSP allows same-origin images for the icon
+and badge (`img-src 'self'`, CONSTRAINTS.md W1).
+
 ## Proof
 
 Not done yet: a message sent by the live Worker arrives on the phone and its
-tap opens the deep link. It needs the service worker's `push` and
-`notificationclick` handlers (DN-9 part 2) and waits for the DN-32 hardening,
-which must land before the next deploy.
+tap opens the deep link. It waits for the DN-32 hardening, which must land
+before the next deploy. The phone test, after that deploy:
+
+1. Close Driftnet from recent apps, then open it from its icon: a new
+   worker waits while the old one is in charge, and a push would reach the
+   old one (no `push` listener, so Chrome's generic notification). The page
+   says so when a new version is waiting.
+2. Open `/spike/push`, tap Enable, allow notifications, share the
+   subscription to the laptop and save it.
+3. Lock the phone, run `pnpm push:spike`: the notification shows the app
+   icon, the monochrome badge and the fixed text.
+4. Tap it: Driftnet opens on `/spike/push?from=push`, which says the tap
+   worked.
+5. Again with a Chrome tab of the app open as well: note which one the tap
+   brings up (a tap picks the most recently used window, and a tab counts).
 
 ## Consequences
 

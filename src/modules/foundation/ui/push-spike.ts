@@ -10,6 +10,11 @@ export type PushState =
   | { kind: "unsupported" }
   /** Notifications blocked: only the browser's settings can undo it. */
   | { kind: "denied" }
+  /**
+   * A newer worker is installed but the old one is still in charge (the
+   * app stays open in recents): pushes would reach the old one.
+   */
+  | { kind: "waiting" }
   | { kind: "ready" }
   | { kind: "working" }
   | { kind: "subscribed"; json: string }
@@ -22,6 +27,7 @@ export type Subscription = {
 }
 
 type Registration = {
+  waiting: unknown
   pushManager: {
     getSubscription(): Promise<Subscription | null>
     subscribe(options: {
@@ -57,34 +63,49 @@ const subscribed = (subscription: Subscription): PushState => ({
   json: JSON.stringify(subscription.toJSON(), null, 2),
 })
 
+function failed(error: unknown): PushState {
+  const message =
+    error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+  return { kind: "failed", message }
+}
+
 /** Where this browser stands, on load. Asks nothing of the owner. */
 export async function pushState(env: PushEnv, key: string): Promise<PushState> {
   if (!env.supported) return { kind: "unsupported" }
-  const registration = await env.registration()
-  if (!registration) return { kind: "unsupported" }
-  if (env.permission() === "denied") return { kind: "denied" }
-  const current = await registration.pushManager.getSubscription()
-  return current && sameKey(current, keyBytes(key))
-    ? subscribed(current)
-    : { kind: "ready" }
+  try {
+    const registration = await env.registration()
+    if (!registration) return { kind: "unsupported" }
+    if (registration.waiting) return { kind: "waiting" }
+    if (env.permission() === "denied") return { kind: "denied" }
+    const current = await registration.pushManager.getSubscription()
+    return current && sameKey(current, keyBytes(key))
+      ? subscribed(current)
+      : { kind: "ready" }
+  } catch (error) {
+    return failed(error)
+  }
 }
 
 /**
- * The Enable button: asks for permission (the browser needs a tap for
- * that), then subscribes with our VAPID key. A subscription made with
- * another key can't receive our messages, so it is replaced.
+ * The Enable button: asks for permission first (Firefox shows the prompt
+ * only when asked inside the tap, before anything is awaited), then
+ * subscribes with our VAPID key. A subscription made with another key
+ * can't receive our messages, so it is replaced.
  */
 export async function enablePush(
   env: PushEnv,
   key: string
 ): Promise<PushState> {
-  const registration = await env.registration()
-  if (!registration) return { kind: "unsupported" }
-  const permission = await env.requestPermission()
-  if (permission === "denied") return { kind: "denied" }
-  if (permission !== "granted") return { kind: "ready" }
-  const applicationServerKey = keyBytes(key)
   try {
+    // Both start now, the prompt first; Promise.all catches either failing.
+    const [permission, registration] = await Promise.all([
+      env.requestPermission(),
+      env.registration(),
+    ])
+    if (!registration) return { kind: "unsupported" }
+    if (permission === "denied") return { kind: "denied" }
+    if (permission !== "granted") return { kind: "ready" }
+    const applicationServerKey = keyBytes(key)
     const current = await registration.pushManager.getSubscription()
     if (current && sameKey(current, applicationServerKey))
       return subscribed(current)
@@ -96,8 +117,6 @@ export async function enablePush(
       })
     )
   } catch (error) {
-    const message =
-      error instanceof Error ? `${error.name}: ${error.message}` : String(error)
-    return { kind: "failed", message }
+    return failed(error)
   }
 }
