@@ -42,6 +42,26 @@ test("static files carry the list too", async ({ request, page }) => {
   expect(asset.list).toEqual(expected)
 })
 
+test("hashed /assets/ files are cached for a year, others revalidate", async ({
+  request,
+  page,
+}) => {
+  await page.goto("/")
+  const script = await page
+    .locator('script[type="module"][src^="/assets/"]')
+    .first()
+    .getAttribute("src")
+  const asset = await request.get(script ?? "")
+  expect(asset.headers()["cache-control"]).toBe(
+    "public, max-age=31536000, immutable"
+  )
+  // Not fingerprinted: a change must show at once.
+  const robots = await request.get("/robots.txt")
+  expect(robots.headers()["cache-control"]).toBe(
+    "public, max-age=0, must-revalidate"
+  )
+})
+
 test("robots.txt keeps every crawler out", async ({ request }) => {
   const res = await request.get("/robots.txt")
   expect(await res.text()).toBe("User-agent: *\nDisallow: /\n")
