@@ -2,6 +2,7 @@ import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
+import { API_NOT_FOUND } from "./not-found"
 
 /**
  * Bugs go back up to the Worker entry (handleWithRequestContext), which logs
@@ -34,10 +35,5 @@ export function createApi(deps: ApiDeps) {
     .onError(apiErrorHandler)
     .route("/health", createHealth(deps.pingDatabase))
     .route("/client-errors", clientErrors)
-    .notFound((c) =>
-      c.json(
-        { error: { code: "NOT_FOUND", message: "No such API route." } },
-        404
-      )
-    )
+    .notFound((c) => c.json(API_NOT_FOUND, 404))
 }

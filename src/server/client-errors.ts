@@ -22,6 +22,10 @@ const MAX_BODY = 16 * 1024
 
 const fail = (code: string, message: string) => ({ error: { code, message } })
 
+/** `application/json` itself, any case, with or without parameters. */
+const isJson = (type: string | undefined) =>
+  type?.split(";")[0]?.trim().toLowerCase() === "application/json"
+
 export const clientErrors = new Hono<ClientErrorsEnv>().post(
   "/",
   async (c, next) => {
@@ -29,7 +33,7 @@ export const clientErrors = new Hono<ClientErrorsEnv>().post(
     if (site !== undefined && site !== "same-origin") {
       return c.json(fail("FORBIDDEN", "Cross-site reports are refused."), 403)
     }
-    if (!c.req.header("content-type")?.startsWith("application/json")) {
+    if (!isJson(c.req.header("content-type"))) {
       return c.json(fail("VALIDATION_FAILED", "Send JSON."), 415)
     }
     return next()

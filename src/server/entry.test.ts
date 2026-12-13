@@ -109,6 +109,35 @@ describe("handleRequest: Content-Security-Policy", () => {
   })
 })
 
+describe("handleRequest: Cache-Control", () => {
+  test("an answer without one is never stored", async () => {
+    const json = await run("/api/nope", {
+      api: () => Response.json({ error: {} }, { status: 404 }),
+    })
+    expect(json.headers.get("cache-control")).toBe("no-store")
+  })
+
+  test("a crash's 500 is never stored", async () => {
+    const crash = await run("/", {
+      start: () => {
+        throw new Error("boom")
+      },
+    })
+    expect(crash.status).toBe(500)
+    expect(crash.headers.get("cache-control")).toBe("no-store")
+  })
+
+  test("a route's own Cache-Control is kept", async () => {
+    const own = await run("/", {
+      start: () =>
+        new Response("<!doctype html>", {
+          headers: { "cache-control": "private, no-store" },
+        }),
+    })
+    expect(own.headers.get("cache-control")).toBe("private, no-store")
+  })
+})
+
 describe("SECURITY_HEADERS", () => {
   test("HSTS for this host only: a year, no subdomains, no preload", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toBe(
@@ -122,13 +151,15 @@ describe("SECURITY_HEADERS", () => {
 })
 
 describe("public/_headers: static files get the same list", () => {
-  test("one rule for every path: the list plus the allow-nothing policy", () => {
-    const lines = readFileSync("public/_headers", "utf8")
-      .split("\n")
-      .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+  const lines = readFileSync("public/_headers", "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+  const assetsAt = lines.indexOf("/assets/*")
+
+  test("the rule for every path: the list plus the allow-nothing policy", () => {
     expect(lines[0]).toBe("/*")
     const { "Content-Security-Policy": csp, ...headers } = Object.fromEntries(
-      lines.slice(1).map((line) => {
+      lines.slice(1, assetsAt).map((line) => {
         expect(line).toMatch(/^ {2}\S/)
         const at = line.indexOf(":")
         return [line.slice(0, at).trim(), line.slice(at + 1).trim()]
@@ -136,6 +167,16 @@ describe("public/_headers: static files get the same list", () => {
     )
     expect(headers).toEqual(SECURITY_HEADERS)
     expect(csp).toBe(NO_CONTENT_CSP)
+  })
+
+  test("then hashed build files: cached for a year, nothing else", () => {
+    // Vite fingerprints every file under /assets/, so a new build is a
+    // new name; the long cache never serves an old file for a new page.
+    expect(assetsAt).toBeGreaterThan(1)
+    expect(lines.slice(assetsAt)).toEqual([
+      "/assets/*",
+      "  Cache-Control: public, max-age=31536000, immutable",
+    ])
   })
 })
 

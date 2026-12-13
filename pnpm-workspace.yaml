@@ -1,4 +1,8 @@
 catalogMode: prefer
+# Set explicitly so pnpm enforces it (minimumReleaseAgeStrict turns on only
+# when this is configured; the built-in 1440 default silently falls back to
+# a younger release). DN-6 audit.
+minimumReleaseAge: 1440
 
 # Exact versions only: the latest stable release that is at least one day old
 # (pnpm's minimumReleaseAge). Check the diff after every `vp add`: it can write

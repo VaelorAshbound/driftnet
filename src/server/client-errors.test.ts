@@ -119,6 +119,18 @@ describe("POST /api/client-errors", () => {
     )
   })
 
+  test.each([["application/jsonx"], ["application/json-patch+json"], [""]])(
+    "rejects the content type %j: only JSON itself",
+    async (type) => {
+      expect((await post(report, { "content-type": type })).status).toBe(415)
+    }
+  )
+
+  test("accepts JSON with parameters, in any case", async () => {
+    const type = "Application/JSON; charset=utf-8"
+    expect((await post(report, { "content-type": type })).status).toBe(204)
+  })
+
   test("rejects a body over 16 kB", async () => {
     const res = await post({ ...report, stack: "x".repeat(17_000) })
     expect(res.status).toBe(413)

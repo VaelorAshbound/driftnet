@@ -25,5 +25,5 @@
     }
   },
   "include": ["src", "test", "scripts", "e2e", "*.ts"],
-  "files": ["./.void/bindings.d.ts", "./.void/db.d.ts"]
+  "files": ["./.void/bindings.d.ts", "./.void/db.d.ts", "./.void/env.d.ts"]
 }
