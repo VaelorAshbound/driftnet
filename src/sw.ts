@@ -2,10 +2,52 @@
 // bundles it and puts the build's precache list where the placeholder is.
 // ADR docs/adr/0002-service-worker.md: what it caches now and later (F20).
 import { type PrecacheEntry, Serwist } from "serwist"
+import {
+  type Clients,
+  type Shown,
+  notificationFor,
+  openFromNotification,
+} from "./sw-push.ts"
+
+type Extendable = { waitUntil(work: Promise<unknown>): void }
+type PushEvent = Extendable & { data: { json(): unknown } | null }
+type ClickEvent = Extendable & {
+  notification: { data: unknown; close(): void }
+}
 
 // Only what this file reads. The WebWorker lib's types would clash with the
 // DOM lib in the one tsconfig.
-declare const self: { __SW_MANIFEST: (PrecacheEntry | string)[] | undefined }
+declare const self: {
+  __SW_MANIFEST: (PrecacheEntry | string)[] | undefined
+  location: { origin: string }
+  registration: {
+    showNotification(title: string, options: Shown["options"]): Promise<void>
+  }
+  clients: Clients
+  addEventListener(type: "push", fn: (event: PushEvent) => void): void
+  addEventListener(
+    type: "notificationclick",
+    fn: (event: ClickEvent) => void
+  ): void
+}
+
+// Web Push (DN-9, ADR 0001), before Serwist's listeners as its docs ask.
+// Every push shows a notification: Chrome requires one (userVisibleOnly).
+self.addEventListener("push", (event) => {
+  const { title, options } = notificationFor(event.data)
+  event.waitUntil(self.registration.showNotification(title, options))
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  event.waitUntil(
+    openFromNotification(
+      self.clients,
+      self.location.origin,
+      event.notification.data
+    )
+  )
+})
 
 const serwist = new Serwist({
   // The app's hashed build files and public files (icons, manifest). No

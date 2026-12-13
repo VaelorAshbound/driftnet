@@ -27,3 +27,9 @@ Review of PR 1 (self-review + 5 mutations; 4 survived): fixed on #34 in c1fdcdd 
 
 ### 2026-12-13T19:56:50Z
 Fresh-context review (code-reviewer agent, probes in local workerd 1.20261208.1): claims hold in Node and workerd (redirect manual returns 307 untouched; off-curve/hybrid points refused in workerd). Found: 429 test didn't test order (Required), Node-only hybrid-point 500 (Optional), stale comment. Fixed in 2fbfe61 (atob in try, found by me) and the next commit (token:null in 429 test, 0x04 prefix check, comment + ADR). Mutants for both now fail. check:task pass.
+
+### 2026-12-13T20:15:31Z
+PR 2 slice 1 (8e85343, branch feat/dn-9-push-receive): src/sw-push.ts (notificationFor, openFromNotification; in-app paths checked by URL parse after finding '/<tab>/host' escapes a prefix check) wired in src/sw.ts before Serwist's listeners; e2e/push.spec.ts delivers a push via CDP ServiceWorker.deliverPushMessage in full Chromium (headless shell denies notifications). Found: SW_CSP default-src 'none' blocks the notification icon and badge (Chromium: 'Loading the image ... violates img-src'); notification still shows. Proposed fix: img-src 'self' in SW_CSP, needs owner OK (security header + csp.test expectation).
+
+### 2026-12-13T20:17:59Z
+CSP: owner chose 'Allow img' (2026-12-13). SW_CSP gains img-src 'self' (src/lib/csp.ts, public/_headers, ADR 0002). Changing the exact-string assertion in src/lib/csp.test.ts trips floor-guard assertion-removed, which FLOOR_CHANGE_APPROVED doesn't cover: added CONSTRAINTS.md exception W1 (assertion-removed, src/lib/csp.test.ts, expires 2026-12-31). The commit runs with FLOOR_CHANGE_APPROVED=DN-9 set by the owner; the PR needs label floor-change-approved/DN-9. RED first: e2e 'the notification's icons load under the worker's CSP' failed with 2 img-src issues per run; green after.

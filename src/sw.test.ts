@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 const created = vi.hoisted(() => ({
   options: undefined as unknown,
   listening: false,
+  order: [] as string[],
 }))
 vi.mock("serwist", () => ({
   Serwist: class {
@@ -14,11 +15,54 @@ vi.mock("serwist", () => ({
     }
     addEventListeners() {
       created.listening = true
+      created.order.push("serwist")
     }
   },
 }))
 
+type Listener = (event: Record<string, unknown>) => void
+
+/** A worker global that records its listeners and what they ask for. */
+function workerGlobal() {
+  const listeners = new Map<string, Listener>()
+  const shown: unknown[][] = []
+  const opened: string[] = []
+  const global = {
+    __SW_MANIFEST: [],
+    location: { origin: "https://app.runtimedrift.dev" },
+    registration: {
+      showNotification: async (...args: unknown[]) => {
+        shown.push(args)
+      },
+    },
+    clients: {
+      matchAll: async () => [],
+      openWindow: async (url: string) => {
+        opened.push(url)
+        return null
+      },
+    },
+    addEventListener: (type: string, fn: Listener) => {
+      listeners.set(type, fn)
+      created.order.push(type)
+    },
+  }
+  /** Fires one event and waits for what it handed to waitUntil(). */
+  const fire = async (type: string, fields: Record<string, unknown>) => {
+    let work: Promise<unknown> = Promise.resolve()
+    listeners.get(type)?.({
+      ...fields,
+      waitUntil: (p: Promise<unknown>) => {
+        work = p
+      },
+    })
+    await work
+  }
+  return { global, shown, opened, fire, listeners }
+}
+
 afterEach(() => {
+  created.order = []
   vi.unstubAllGlobals()
   vi.resetModules()
 })
@@ -26,7 +70,7 @@ afterEach(() => {
 describe("src/sw.ts", () => {
   test("precaches the build's list, leaves /api/ to the network, waits to take over", async () => {
     const list = [{ url: "/assets/a.js", revision: null }]
-    vi.stubGlobal("self", { __SW_MANIFEST: list })
+    vi.stubGlobal("self", { ...workerGlobal().global, __SW_MANIFEST: list })
     await import("./sw.ts")
     expect(created.options).toEqual({
       precacheEntries: list,
@@ -42,5 +86,75 @@ describe("src/sw.ts", () => {
       disableDevLogs: true,
     })
     expect(created.listening).toBe(true)
+  })
+
+  test("listens for pushes and taps before Serwist adds its own", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    expect(created.order).toEqual(["push", "notificationclick", "serwist"])
+  })
+
+  test("a push shows its notification", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const data = { json: () => ({ title: "T", body: "B", url: "/x" }) }
+    await worker.fire("push", { data })
+    expect(worker.shown).toEqual([
+      [
+        "T",
+        {
+          body: "B",
+          icon: "/icons/icon-192.png",
+          badge: "/icons/monochrome-512.png",
+          lang: "en",
+          data: { url: "/x" },
+        },
+      ],
+    ])
+  })
+
+  test("a tap closes the notification and opens its page", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const close = vi.fn<() => void>()
+    await worker.fire("notificationclick", {
+      notification: { data: { url: "/spike/push?from=push" }, close },
+    })
+    expect(close).toHaveBeenCalled()
+    expect(worker.opened).toEqual([
+      "https://app.runtimedrift.dev/spike/push?from=push",
+    ])
+  })
+
+  // Without waitUntil the push event ends before the notification exists,
+  // and Chrome shows its own "updated in the background" one instead.
+  test("a push hands showing its notification to waitUntil", async () => {
+    const worker = workerGlobal()
+    const showing = Promise.resolve()
+    const show = vi.fn<() => Promise<void>>(() => showing)
+    worker.global.registration.showNotification = show
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>()
+    worker.listeners.get("push")?.({ data: null, waitUntil })
+    expect(show).toHaveBeenCalled()
+    expect(waitUntil).toHaveBeenCalledWith(showing)
+  })
+
+  test("a tap hands opening the page to waitUntil", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>()
+    worker.listeners.get("notificationclick")?.({
+      notification: { data: { url: "/x" }, close: () => undefined },
+      waitUntil,
+    })
+    expect(waitUntil).toHaveBeenCalledTimes(1)
+    await waitUntil.mock.calls[0]?.[0]
+    expect(worker.opened).toEqual(["https://app.runtimedrift.dev/x"])
   })
 })

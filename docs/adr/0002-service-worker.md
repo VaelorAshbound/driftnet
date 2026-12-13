@@ -67,8 +67,9 @@ sent `Cache-Control: private, no-store` (DN-6).
 ## Security
 
 - `/sw.js` is a static file. `public/_headers` gives it the shared security
-  headers and its own CSP, `default-src 'none'; connect-src 'self'`
-  (`SW_CSP`). A worker's own fetches follow its script's CSP, and the
+  headers and its own CSP, `default-src 'none'; connect-src 'self';
+  img-src 'self'` (`SW_CSP`; `img-src` since DN-9: notification icons load
+  under it). A worker's own fetches follow its script's CSP, and the
   allow-nothing policy that every other static file gets would block
   precaching. The rule detaches (`!`) that policy and comes after `/*`;
   otherwise Cloudflare joins both policies (checked: with the detach

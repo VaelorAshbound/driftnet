@@ -33,8 +33,10 @@ export const NO_CONTENT_CSP =
 /**
  * For /sw.js (public/_headers, DN-10). A worker's own fetches follow its
  * script's CSP, and precaching fetches the app's files: same origin only.
+ * img-src: a notification's icon and badge load under this policy too
+ * (DN-9; e2e/push.spec.ts catches them being blocked).
  */
-export const SW_CSP = "default-src 'none'; connect-src 'self'"
+export const SW_CSP = "default-src 'none'; connect-src 'self'; img-src 'self'"
 
 /** 128 random bits, base64url (22 characters). */
 export function newNonce(): string {
