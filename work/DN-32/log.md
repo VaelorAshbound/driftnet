@@ -18,3 +18,6 @@ Slice 5, incident rule: emergency builds (DRIFTNET_SW_KILL=1 -> vite define __DR
 
 ### 2026-12-13T21:57:28Z
 Nit fixed: false 'install failed' when a newer worker replaces one mid-install. Per the SW spec Install algorithm the newer worker is registration.installing before the old one's redundant statechange; after a failed install installing is null. Watcher now skips a redundant worker when installing is another worker. 2 unit tests RED->GREEN, 2 mutants killed; e2e 'a worker that fails to install is reported' still passes in real Chromium (rebuilt); service-worker e2e 16/16.
+
+### 2026-12-13T21:58:23Z
+Light-mode gesture strip: cause found, not fixable from the page. Chromium issue 575053132 (open, P2): since M155 the WebAPK window background behind the gesture bar is the manifest background_color, ignoring night mode; theme-color only colours the handle; no manifest/page setting; flag web-app-short-edges-cutout-mode fixes it but is off by default. Recorded in ADR 0002 with the owner's Chrome WebAPK choice (and the HyperOS Home screen shortcuts permission). Owner to choose: keep navy background_color (light mode mismatch) or go light (dark mode mismatch + light splash).

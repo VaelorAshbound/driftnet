@@ -191,6 +191,28 @@ owner signs in again there, push (DN-9) goes through Chrome (Brave's
 "Google services for push messaging" setting no longer matters), Brave
 Shields don't apply, and links to the app's site may open the app even
 with Brave as the default browser (unverified).
+
+**Owner's choice (2026-12-13, DN-10 phone check): Driftnet runs as a
+Chrome WebAPK, not a Brave shortcut.** On the Xiaomi (HyperOS 4), Brave's
+Install did nothing at first: HyperOS turns a browser's "Home screen
+shortcuts" permission off by default (App info > Other permissions), and
+the dialog closes without a message. With it on, Brave added a shortcut
+that opens standalone but is not an app (not in Settings > Apps or
+launcher search). Installed from Chrome, Driftnet is a WebAPK: in
+Settings > Apps, in launcher search, standalone. Its Android
+notifications start off (DN-9 asks), and "Pause app activity if unused"
+is on, which can stop notifications.
+
+**Gesture bar strip (DN-32):** in the installed app, the strip behind
+Android's gesture bar always shows the manifest's `background_color`
+(`#0b1020`, navy), in light mode too, under a white page. A Chrome
+regression since M155 (Chromium issue 575053132, open): the WebAPK's
+window background ignores night mode, the page isn't drawn behind the
+bar in standalone mode, and `theme-color` only colours the handle. No
+manifest or page setting fixes it; a light `background_color` only moves
+the mismatch to dark mode (and makes the launch splash light). Recheck
+on each Chrome update; the flag `web-app-short-edges-cutout-mode`
+("standalone also enabled") fixes it on one phone but is off by default.
 The served icons' safe zones are checked on the pixels (maskable: 80%
 circle; monochrome: Android's 66/108 adaptive-icon zone), and
 `scripts/lib/icons.lock.json` ties the PNGs to the drawing (`pnpm icons`).
