@@ -101,8 +101,13 @@ describe("injectPrecache", () => {
 })
 
 // The real nested build (a few seconds): what the plugin adds to a build.
-async function emitted() {
-  const plugin = serviceWorker({ entry: "src/sw.ts", publicDir: "public" })
+async function emitted(kill = false) {
+  const plugin = serviceWorker({
+    entry: "src/sw.ts",
+    killEntry: "src/sw-kill.ts",
+    publicDir: "public",
+    kill,
+  })
   const files: Record<string, string> = {}
   const context = {
     emitFile: (file: { fileName: string; source: string }) => {
@@ -125,5 +130,17 @@ describe("serviceWorker plugin", () => {
       '{"url":"/assets/index-abc.js","revision":null}'
     )
     expect(files["sw.js"]).not.toContain("process.env")
+  }, 60_000)
+
+  test("every build also ships the emergency worker as /sw-kill.js", async () => {
+    const files = await emitted()
+    expect(Object.keys(files).sort()).toEqual(["sw-kill.js", "sw.js"])
+    expect(files["sw-kill.js"]).toContain("unregister")
+  }, 60_000)
+
+  test("an emergency build serves the kill worker as /sw.js", async () => {
+    const files = await emitted(true)
+    expect(files["sw.js"]).toBe(files["sw-kill.js"])
+    expect(files["sw.js"]).not.toContain("precache")
   }, 60_000)
 })

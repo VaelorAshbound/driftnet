@@ -108,12 +108,15 @@ async function bundleWorker(entry: string): Promise<string> {
 
 /**
  * Client build only. Adds /sw.js (the app's worker with this build's
- * precache list) to the client output, where the host serves it as a
- * static file.
+ * precache list) and /sw-kill.js (the emergency worker, ADR 0002) to the
+ * client output, where the host serves them as static files. With `kill`,
+ * /sw.js is the emergency worker too: the deploy that removes a broken one.
  */
 export function serviceWorker(options: {
   entry: string
+  killEntry: string
   publicDir: string
+  kill: boolean
 }): Plugin {
   return {
     name: "driftnet:service-worker",
@@ -124,8 +127,12 @@ export function serviceWorker(options: {
         Object.keys(bundle),
         publicFiles(options.publicDir)
       )
-      const code = injectPrecache(await bundleWorker(options.entry), entries)
-      this.emitFile({ type: "asset", fileName: "sw.js", source: code })
+      const killCode = await bundleWorker(options.killEntry)
+      const swCode = options.kill
+        ? killCode
+        : injectPrecache(await bundleWorker(options.entry), entries)
+      this.emitFile({ type: "asset", fileName: "sw.js", source: swCode })
+      this.emitFile({ type: "asset", fileName: "sw-kill.js", source: killCode })
     },
   }
 }
