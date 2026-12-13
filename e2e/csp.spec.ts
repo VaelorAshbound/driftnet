@@ -17,12 +17,17 @@ for (const path of ["/", "/no-such-page"]) {
     const nonce = nonceOf(policy)
     expect(nonce).toMatch(/^[A-Za-z0-9_-]{22}$/)
     expect(policy).toBe(pageCsp(nonce))
+    expect(policy).not.toMatch(/unsafe-|\*/)
+    // A stored copy would reuse the nonce.
+    expect(res.headers()["cache-control"]).toBe("private, no-store")
 
     const html = await res.text()
     const tags = html.match(/<(script|style)\b[^>]*>/g) ?? []
     expect(tags.length).toBeGreaterThan(0)
     for (const tag of tags) expect(tag).toContain(`nonce="${nonce}"`)
     expect(html).not.toMatch(/\sstyle="/)
+    // The nonce Start hands to client code matches the header's.
+    expect(html).toContain(`<meta property="csp-nonce" content="${nonce}"`)
   })
 }
 
