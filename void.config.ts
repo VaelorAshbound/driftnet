@@ -62,6 +62,13 @@ export default defineConfig({
         namespace_id: "7342",
         simple: { limit: 30, period: 60 },
       },
+      // POST /api/spike/push (DN-9): 10 a minute per client IP, checked
+      // before the owner's token.
+      {
+        name: "PUSH_SPIKE_LIMITER",
+        namespace_id: "7343",
+        simple: { limit: 10, period: 60 },
+      },
     ],
   },
 })

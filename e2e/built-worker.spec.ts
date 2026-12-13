@@ -27,6 +27,11 @@ test("the built Worker keeps the DN-6 settings", () => {
       namespace_id: "7342",
       simple: { limit: 30, period: 60 },
     },
+    {
+      name: "PUSH_SPIKE_LIMITER",
+      namespace_id: "7343",
+      simple: { limit: 10, period: 60 },
+    },
   ])
 })
 

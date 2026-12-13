@@ -243,6 +243,14 @@ describe("sendPush", () => {
     }
   )
 
+  test("never follows a redirect off the push service", async () => {
+    const logs = captureLogs()
+    const { request, outcome } = await send(301)
+    expect(request.redirect).toBe("manual")
+    expect(outcome).toEqual({ status: "rejected", pushStatus: 301 })
+    logs.expectLogged("foundation.push.rejected", { pushStatus: 301 })
+  })
+
   test("refuses an endpoint outside the push services, without fetching", async () => {
     const { subscription } = await browser()
     const { vapid } = await vapidPair()

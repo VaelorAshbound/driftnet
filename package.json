@@ -21,6 +21,7 @@
     "check:secrets": "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . && gitleaks git --pre-commit --redact --no-banner --log-level warn .",
     "test:e2e": "vp build && playwright test",
     "live-check": "node scripts/live-check.ts",
+    "push:spike": "node scripts/push-spike.ts",
     "icons": "node scripts/make-icons.ts",
     "lighthouse": "node scripts/lighthouse-preflight.ts && lhci autorun --config=lighthouserc.cjs",
     "lighthouse:live": "LIGHTHOUSE_URL=https://app.runtimedrift.dev/ pnpm -s lighthouse",

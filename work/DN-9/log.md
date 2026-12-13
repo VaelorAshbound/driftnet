@@ -6,3 +6,24 @@ Depends on DN-14's update prompt (review of PR #29): an installed app kept in re
 
 ### 2026-12-13T13:24:38Z
 Notification badge: the manifest's monochrome icon isn't used automatically; pass /icons/monochrome-512.png as badge in showNotification, and check it reads at status-bar size (review of the DN-10 manifest).
+
+### 2026-12-13T18:55:07Z
+phase: backlog -> build
+
+### 2026-12-13T18:55:07Z
+Research (2026-12-13). Candidates: (1) @block65/webcrypto-web-push 2.0.0 (2026-09-03, MIT, provenance, 2 maintainers, 1 dep uint8array-extras 1.6.0 with no deps): WebCrypto only, RFC 8291 aes128gcm, RFC 8292 'vapid t=,k=' header, JWT exp 12 h, pads every payload to the maximum (hides payload length). Default TTL is 60 s: always pass ttl. Urgency low|normal|high, Topic. (2) @pushforge/builder 2.0.5: rejected, its code sends the legacy 'aesgcm' encoding (Encryption/Crypto-Key headers), not RFC 8291 aes128gcm, though its docs say otherwise. (3) web-push 4.0.0: rejected, jws/asn1.js fail on Workers (web-push issue 718). (4) Hand-rolled RFC 8291/8292 (~120 lines): fallback if block65 fails on the phone. Leaning to (1).
+
+### 2026-12-13T18:55:47Z
+Owner chose order A: build DN-9 (PR 1 server send + ADR, PR 2 SW handlers + page), then DN-32, then one deploy for both, then the phone test. Approved design: token-guarded POST /api/spike/push, push-service host allowlist, subject https://app.runtimedrift.dev, server stores no subscription; exact secret commands shown before creating.
+
+### 2026-12-13T19:02:30Z
+PR 1 (branch feat/dn-9-push-send), 4 commits: 6445269 refactor owner-token; 1f0bcd7 sendPush (block65 2.0.0 pinned; RFC 8291 decrypt test, JWT verify, push host allowlist); 8dba66b POST /api/spike/push (PUSH_SPIKE_TOKEN header, 404 otherwise; 422 bad subscription; 502 UPSTREAM_FAILED); 5882ba1 ADR 0001 + scripts/vapid-keys.ts + pnpm push:spike. VAPID pair made locally: public key in src/lib/vapid.ts, private key in private/vapid-private-key (600, not printed). check:task pass, 100% coverage. Secrets not uploaded yet (owner approval; commands in ADR 0001). Next: check:full, PR, then PR 2 (SW push/notificationclick handlers + /spike/push page).
+
+### 2026-12-13T19:04:11Z
+Split for the PR size limit (1235 > 1000): PR A feat/dn-9-push-sender (6445269, 1f0bcd7, ~490 lines), PR B feat/dn-9-push-route stacked on A (8dba66b, 5882ba1 + this log, 748 lines). check:full on B against A: pass (700 unit, 70 e2e, Lighthouse, osv 3 non-blocking pre-existing dev findings: esbuild 0.18.20, minimatch 10.2.6; Semgrep 0; zizmor; mutation not triggered). pnpm audit --prod: none.
+
+### 2026-12-13T19:35:50Z
+Review of PR 1 (self-review + 5 mutations; 4 survived): fixed on #34 in c1fdcdd (sendPush redirect manual) and 5166cd8 (PUSH_SPIKE_LIMITER 10/min before token, namespace 7343; p256dh must import as a P-256 point -> 422; tests for topic, endpoint 2048 cap, expirationTime). All 4 mutants now killed. Simplify pass before: 681a167 (SendOutcome one type, on #33), e0ce2ac (src/server/json-api.ts shared helpers), 055df3f (test table). check:full on #34 vs #33: pass (706 unit, 70 e2e, osv 0 blocking, semgrep 0), pr-size 890.
+
+### 2026-12-13T19:56:50Z
+Fresh-context review (code-reviewer agent, probes in local workerd 1.20261208.1): claims hold in Node and workerd (redirect manual returns 307 untouched; off-curve/hybrid points refused in workerd). Found: 429 test didn't test order (Required), Node-only hybrid-point 500 (Optional), stale comment. Fixed in 2fbfe61 (atob in try, found by me) and the next commit (token:null in 429 test, 0x04 prefix check, comment + ADR). Mutants for both now fail. check:task pass.
