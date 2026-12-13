@@ -150,10 +150,13 @@ describe("SECURITY_HEADERS", () => {
   })
 })
 
+// public/_headers without blank lines and comments.
+const headersRules = readFileSync("public/_headers", "utf8")
+  .split("\n")
+  .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+
 describe("public/_headers: static files get the same list", () => {
-  const all = readFileSync("public/_headers", "utf8")
-    .split("\n")
-    .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+  const all = headersRules
   // The service worker's own rule (DN-10) is checked by itself below; the
   // other two rules are checked without it.
   const swAt = all.indexOf("/sw.js")
@@ -186,9 +189,7 @@ describe("public/_headers: static files get the same list", () => {
 })
 
 describe("public/_headers: the service worker's rule", () => {
-  const all = readFileSync("public/_headers", "utf8")
-    .split("\n")
-    .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"))
+  const all = headersRules
 
   test("after /*, it swaps the allow-nothing policy for the worker's", () => {
     const swAt = all.indexOf("/sw.js")

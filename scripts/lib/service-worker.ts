@@ -83,7 +83,8 @@ export function serviceWorker(options: {
       const result = await build({
         configFile: false,
         logLevel: "warn",
-        mode: "production",
+        // Library mode leaves process.env.NODE_ENV in the code, and a
+        // worker has no `process`.
         define: { "process.env.NODE_ENV": JSON.stringify("production") },
         build: {
           write: false,
