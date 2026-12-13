@@ -55,7 +55,8 @@ pnpm test:db            DB tests as the app role (test/db/): locally against the
                         driftnet-ci project (scripts/ci-neon-branch.ts)
 pnpm live-check         after a deploy: asks the live app what a visitor would and
                         checks headers, caching, the https redirect, robots, the
-                        service worker (not the emergency one), the
+                        service worker (not the emergency one) and every
+                        URL in its precache list, the
                         owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
                         .env: the production HEALTH_TOKEN, sent only to
                         https://app.runtimedrift.dev or this machine), scripts

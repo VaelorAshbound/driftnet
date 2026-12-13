@@ -341,6 +341,47 @@ export async function workerCheck(
   }
 }
 
+/**
+ * Every URL in the live precache list, fetched as the worker's install
+ * would (DN-32): one the host doesn't serve fails every phone's update.
+ * Only paths on this origin are requested; the list is the live site's
+ * word, so anything else is reported, not fetched.
+ */
+export async function precacheCheck(
+  fetchFn: Fetch,
+  originUrl: URL
+): Promise<Check> {
+  const name = "GET every precache URL"
+  const get = (path: string) =>
+    fetchFn(`${originUrl.origin}${path}`, {
+      method: "GET",
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
+  try {
+    const worker = await (await get("/sw.js")).text()
+    const urls = [...worker.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
+    if (urls.length === 0)
+      return { name, ok: false, detail: "no precache list in /sw.js" }
+    const found = await Promise.all(
+      urls.map(async (url) => {
+        if (!url.startsWith("/") || url.startsWith("//"))
+          return `${url} not a path here`
+        const { status } = await get(url)
+        return status === 200 ? null : `${url} ${status}`
+      })
+    )
+    const failed = found.filter((f) => f !== null)
+    const counted = `${name} (${urls.length})`
+    return failed.length
+      ? { name: counted, ok: false, detail: failed.join("; ") }
+      : { name: counted, ok: true }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { name, ok: false, detail: `request failed: ${message}` }
+  }
+}
+
 export function parseOrigin(args: string[]): URL | null {
   const argv = args[0] === "--" ? args.slice(1) : args
   if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
@@ -366,6 +407,7 @@ async function main(argv: string[]): Promise<number> {
   const checks = [
     ...(await liveChecks(send, origin, process.env.LIVE_HEALTH_TOKEN)),
     await workerCheck(send, origin),
+    await precacheCheck(send, origin),
   ]
   for (const c of checks) {
     console.log(

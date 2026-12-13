@@ -9,3 +9,6 @@ Slice 2 (M3): e2e 'on a controlled page, pages and /api come from the network' -
 
 ### 2026-12-13T21:50:51Z
 Slice 3 (M1, M2): e2e 'a new version waits while a page is open' (controlled page registers /sw.js?next; after install + 1 s: waiting=next, active+controller=/sw.js) kills skipWaiting:true (M1). Kill e2e now reloads first so the page is controlled, and reloads after: 200, not from the worker, no controller; kills a kill worker without skipWaiting (M2).
+
+### 2026-12-13T21:51:59Z
+Slice 4: precacheCheck in scripts/live-check.ts (main runs it after workerCheck): fetches /sw.js, then every listed URL (redirect manual, 15 s timeout); each must be 200; only same-origin paths are fetched (absolute and // URLs reported, not requested); no list fails. 6 unit tests RED->GREEN; 3 mutants killed (// fetched, redirect accepted, empty list passes). Real run vs vp preview: 'pass GET every precache URL (12)'. AGENTS.md command text updated.
