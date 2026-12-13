@@ -4,6 +4,7 @@ import { z } from "zod"
 import { VAPID_PUBLIC_KEY, VAPID_SUBJECT } from "#/lib/vapid"
 import { isPushEndpoint, log, sendPush } from "#/modules/foundation"
 import { API_NOT_FOUND } from "./not-found"
+import { apiError, isJson } from "./json-api"
 import { ownerTokenDenied } from "./owner-token"
 
 // POST /api/spike/push (DN-9 spike, ADR 0001): the live Worker sends one
@@ -42,12 +43,6 @@ const Body = z.object({
   }),
 })
 
-const fail = (code: string, message: string) => ({ error: { code, message } })
-
-/** `application/json` itself, any case, with or without parameters. */
-const isJson = (type: string | undefined) =>
-  type?.split(";")[0]?.trim().toLowerCase() === "application/json"
-
 /** The route; tests pass the public half of their own key pair. */
 export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
   new Hono<PushSpikeEnv>().post(
@@ -63,19 +58,20 @@ export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
         return c.json(API_NOT_FOUND, 404)
       }
       if (!isJson(c.req.header("content-type"))) {
-        return c.json(fail("VALIDATION_FAILED", "Send JSON."), 415)
+        return c.json(apiError("VALIDATION_FAILED", "Send JSON."), 415)
       }
       return next()
     },
     bodyLimit({
       maxSize: MAX_BODY,
-      onError: (c) => c.json(fail("VALIDATION_FAILED", "Body too large."), 413),
+      onError: (c) =>
+        c.json(apiError("VALIDATION_FAILED", "Body too large."), 413),
     }),
     async (c) => {
       const parsed = Body.safeParse(await c.req.json().catch(() => undefined))
       if (!parsed.success) {
         return c.json(
-          fail("VALIDATION_FAILED", "Not a push subscription."),
+          apiError("VALIDATION_FAILED", "Not a push subscription."),
           422
         )
       }
@@ -90,7 +86,7 @@ export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
       )
       if (outcome.status === "rejected") {
         return c.json(
-          fail(
+          apiError(
             "UPSTREAM_FAILED",
             `The push service answered ${outcome.pushStatus}.`
           ),
