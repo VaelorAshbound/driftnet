@@ -21,3 +21,9 @@ Owner: the phone was in power-saving mode while measuring (caps refresh at 60 Hz
 
 ### 2026-12-13T11:36:37Z
 Review of PR #27 (fresh code-reviewer): 0 critical, 1 required, 4 optional, 3 nits. Fixed: per-project literal screen test (device-profile.spec), build check with 4 page-only markers, built-worker.spec only on desktop project, copy failed state + live region present from the start, uaData rejection recorded, doc 'Reading (condensed)' + manual-check line. Kept by choice: a11y:live runs at both sizes; DN-6 bookkeeping in this PR. Mutations: profile dropped -> fails; wrong height -> fails; page component shipped -> build check fails. check:task exit 0 (changed 30/30), e2e 53/53, dev: copy granted 'Copied', denied 'Copy failed', 0 errors.
+
+### 2026-12-13T11:39:41Z
+phase: done -> review
+
+### 2026-12-13T11:39:41Z
+CI on PR #27 failed only the PR size check (1015 > 1000 changed lines). Split, not loosened: PR #27 keeps the device page (metrics, report, route, prod 404 + build checks, wi). The phone profile (e2e/devices.ts, e2e/device-profile.spec.ts, playwright.config.ts project, docs/device-xiaomi-17-ultra.md) moves to a follow-up PR from local branch feat/dn-7-phone-profile, opened after #27 merges. Phase back to review until both merge.
