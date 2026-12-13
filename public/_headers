@@ -12,6 +12,13 @@
   X-Robots-Tag: noindex, nofollow
   Content-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
 
+# The service worker precaches the app's files, and its fetches follow its
+# own script's CSP: same origin only (SW_CSP in src/lib/csp.ts). After /*,
+# so the detach (!) removes the allow-nothing policy instead of joining it.
+/sw.js
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; connect-src 'self'
+
 # Vite fingerprints every build file under /assets/: a new build is a new
 # name, so a year-long cache never serves an old file (DN-6 audit).
 /assets/*

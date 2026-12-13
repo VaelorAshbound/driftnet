@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { NO_CONTENT_CSP, newNonce, pageCsp } from "./csp"
+import { NO_CONTENT_CSP, newNonce, pageCsp, SW_CSP } from "./csp"
 
 const directives = (policy: string) =>
   Object.fromEntries(
@@ -54,5 +54,11 @@ describe("newNonce", () => {
     const seen = new Set(Array.from({ length: 50 }, () => newNonce()))
     expect(seen.size).toBe(50)
     for (const nonce of seen) expect(nonce).toMatch(/^[A-Za-z0-9_-]{22}$/)
+  })
+})
+
+describe("SW_CSP", () => {
+  test("the service worker may fetch its own origin and nothing else", () => {
+    expect(SW_CSP).toBe("default-src 'none'; connect-src 'self'")
   })
 })

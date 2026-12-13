@@ -4,7 +4,7 @@ import { z } from "zod"
 
 /** What the browser may send to POST /api/client-errors: no lead data. */
 export const ClientErrorReport = z.strictObject({
-  kind: z.enum(["error", "unhandledrejection", "boundary"]),
+  kind: z.enum(["error", "unhandledrejection", "boundary", "serviceworker"]),
   message: z.string().max(4000),
   route: z.string().max(500),
   source: z.string().max(1000).optional(),

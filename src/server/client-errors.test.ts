@@ -56,6 +56,22 @@ describe("POST /api/client-errors", () => {
     })
   })
 
+  test("logs a service worker that fails to install (DN-10)", async () => {
+    const logs = captureLogs()
+    const res = await post({
+      kind: "serviceworker",
+      message: "Service worker install failed",
+      route: "/",
+    })
+    expect(res.status).toBe(204)
+    logs.expectLogged("client.error.reported", {
+      level: "warn",
+      kind: "serviceworker",
+      message: "Service worker install failed",
+      route: "/",
+    })
+  })
+
   test("keeps a message up to its first quote and only stack frames", async () => {
     const logs = captureLogs()
     await post({

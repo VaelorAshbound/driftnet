@@ -30,6 +30,12 @@ export function pageCsp(nonce: string): string {
 export const NO_CONTENT_CSP =
   "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 
+/**
+ * For /sw.js (public/_headers, DN-10). A worker's own fetches follow its
+ * script's CSP, and precaching fetches the app's files: same origin only.
+ */
+export const SW_CSP = "default-src 'none'; connect-src 'self'"
+
 /** 128 random bits, base64url (22 characters). */
 export function newNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))

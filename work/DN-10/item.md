@@ -1,11 +1,11 @@
 ---
 id: DN-10
 title: "F7: Spike + ADR: service worker and installability in TanStack Start"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-13T12:02:25Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S

@@ -1,0 +1,140 @@
+# ADR 0002: How the service worker is built and what it caches
+
+Status: accepted (DN-10, 2026-12-13)
+
+## Context
+
+SPEC-foundation §2 wants an installable PWA: a service worker that caches the
+app shell, and later (F20) the last-loaded screens readable offline. DN-9 adds
+Web Push to the same worker.
+
+The app builds with Vite+ (Vite 8, Rolldown) through TanStack Start and Void
+in framework mode. One `vp build` runs several Vite environments (client, SSR,
+the Worker). Pages carry a strict CSP with a fresh nonce per request and are
+sent `Cache-Control: private, no-store` (DN-6).
+
+## Options
+
+1. **`@serwist/vite` 9.6.0.** Tried in a scratch worktree (spike, DN-10 log).
+   It builds, but it writes `sw.js` to `dist/`, outside `dist/client`, where
+   the host doesn't serve it. With `swDest: "client/sw.js"` and the plugin
+   limited to the client environment, the build log lists the file, yet it
+   is gone from `dist/client` after the build. Making it work would mean
+   fighting the plugin's output paths on every Start or Void upgrade.
+2. **`vite-plugin-pwa` 2.0.0.** Not tried. It generates the worker with
+   `workbox-build` in the same way, so the same environment problem is
+   expected, with a larger dependency tree (Workbox, Babel, Terser).
+3. **A hand-written worker with no library.** No dependencies, but we would
+   re-implement precaching with revisions, cleanup of old caches, and update
+   handling: easy to get subtly wrong.
+4. **Serwist's runtime (`serwist`) plus a small build plugin of our own.**
+   Chosen.
+
+## Decision
+
+- `src/sw.ts` uses the `Serwist` class from `serwist` 9.6.0 (runtime only,
+  3 packages: `serwist`, `@serwist/utils`, `idb`; no install scripts).
+- `scripts/lib/service-worker.ts` is a Vite plugin for the client environment
+  only. In `generateBundle` it runs a nested Vite build of `src/sw.ts` as one
+  classic script (IIFE, minified), puts the precache list in place of
+  `self.__SW_MANIFEST`, and adds the result to the client output as `/sw.js`.
+  A second chunk in the client build is not possible: Start's client build
+  allows one entry ("multiple entries detected").
+- Precache list: every hashed `assets/` file of that build (URL only, no
+  revision needed), and from `public/` only an allowlist (`favicon.svg`,
+  `manifest.webmanifest`, `icons/`) with a content hash as revision. One URL
+  the host doesn't serve (`_redirects`, a dotfile) fails every install, so
+  it is never a denylist; an e2e test fetches every URL in the list. A
+  public file under `assets/` is a build error: it would be listed twice
+  and get the year-long cache. Pages are never precached.
+- `cleanupOutdatedCaches` only removes precaches of older Serwist versions;
+  entries a new build dropped are removed on activate anyway.
+- API calls (`/api/*`) never wake the worker: a Static Routing rule
+  (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
+  network where the browser supports it. Pages stay with the worker, for
+  F20.
+- `skipWaiting: false`, `clientsClaim: false`: a new worker waits until the
+  app is closed, so an open screen never loses the build files it still
+  needs. The shell (DN-14) adds an "update ready, reload" prompt.
+- The app registers `/sw.js` (scope `/`, `updateViaCache: "none"`) in
+  production builds only (`src/modules/foundation/ui/service-worker.ts`,
+  called from `src/routes/__root.tsx`). `register()` resolves before the
+  worker installs, so a failed install never rejects. The page watches the
+  installing worker: one that turns `redundant` without having installed
+  is reported to `/api/client-errors` (kind `serviceworker`, logged as
+  `client.error.reported`), and so is a failed registration.
+
+## Security
+
+- `/sw.js` is a static file. `public/_headers` gives it the shared security
+  headers and its own CSP, `default-src 'none'; connect-src 'self'`
+  (`SW_CSP`). A worker's own fetches follow its script's CSP, and the
+  allow-nothing policy that every other static file gets would block
+  precaching. The rule detaches (`!`) that policy and comes after `/*`;
+  otherwise Cloudflare joins both policies (checked: with the detach
+  removed, both e2e tests in `e2e/service-worker.spec.ts` fail).
+- Workers static assets serve `/sw.js` with
+  `Cache-Control: public, max-age=0, must-revalidate`, and browsers check the
+  worker script for updates past the HTTP cache by default.
+
+## Removing the worker
+
+Deleting `/sw.js` doesn't uninstall it: an update check that gets a 404
+keeps the installed worker. An emergency worker that removes itself and
+every cache, with its deploy steps and test, follows in the next PR of
+DN-10, before the first deploy that ships a worker.
+
+The rule F20 must keep: navigations go to the network first, so a fix can
+always reach the phone.
+
+## Known limits
+
+- A deploy between a phone fetching `/sw.js` and fetching its precache list
+  can 404 that list (Cloudflare serves only the current version's files):
+  the install fails, is reported, and the next visit tries again. With
+  gradual deployments (two versions live) this would hit random installs,
+  unless version affinity is on.
+- The page starts watching for updates only once the app has started, so a
+  failed *update* checked before that (on a return visit) may go
+  unreported. The old worker keeps running, so nothing breaks; reporting
+  from inside the worker would close the gap if it ever matters.
+- An installed app kept in Android's recents is never closed, so a new
+  worker can wait for days. Harmless while the worker only precaches; DN-9
+  (push) needs the update prompt of DN-14 first.
+
+## Caching strategy for F20 (offline, read-only)
+
+Not built yet; this is the plan the worker is shaped for:
+
+- **Navigations:** network first. Only when the network fails, the worker
+  answers with the last good copy of that URL from a device-local cache,
+  with the CSP header it came with. A stored copy reuses its nonce, which is
+  why pages are `no-store` today. The risk of a reused nonce is new markup
+  that carries it; a replayed copy is byte-for-byte what the server sent, and
+  offline nothing new enters the page. F20 changes the `no-store` comment in
+  `__root.tsx` and its test on purpose, not silently.
+- **Data:** the screens' read-only API calls (GET) network first, cache as
+  fallback, each entry capped in age and count.
+- **Writes:** never cached, never queued: offline, the app shows the screen
+  read-only and says so.
+- **Personal data in the cache:** cleared on sign-out (Better Auth, later),
+  and caches are named per build so old ones are removed.
+
+## Installability check
+
+Lighthouse 12 removed the PWA category, and `@lhci/cli` 0.17 ships
+Lighthouse 13, so Lighthouse can no longer report "installable". The
+replacement is a Playwright check through the Chrome DevTools Protocol
+(`Page.getInstallabilityErrors` must return no errors), added with the
+manifest in DN-10.
+
+## Consequences
+
+- One runtime dependency in the worker, none in the page bundle. The worker
+  is 31 kB (10 kB gzip), fetched once in the background after the first
+  page load; it is not part of the per-route JS budget.
+- `vp build` runs a second, small Vite build inside the client build
+  (about a second).
+- The plugin is ours to keep working across Vite and Start upgrades; its unit
+  tests (`scripts/lib/service-worker.test.ts`) and the e2e spec catch a
+  missing worker, a missing list or a wrong CSP.
