@@ -33,3 +33,6 @@ Owner asked: axe on the dev page itself (vp dev, @axe-core/playwright, same rule
 
 ### 2026-12-13T11:50:19Z
 PR #27 (part 1) squash-merged as b7bafad. Part 2 on branch feat/dn-7-phone-profile-pr: the 4 profile/doc files restored unchanged from the reviewed branch (git diff empty against it). check:task exit 0, e2e 53/53, pr-size 186.
+
+### 2026-12-13T11:52:09Z
+Reviewer re-check: dropped spread, wrong height, wrong UA all fail; deleting the whole project still passed (NOT RESOLVED). Fixed: test 'every expected project exists in the config' (config projects == EXPECTED keys). Mutation: project deleted -> 1 failed. testIgnore confirmed correct. e2e 55/55.
