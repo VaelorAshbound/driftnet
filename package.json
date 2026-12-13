@@ -16,11 +16,13 @@
     "preview": "vp preview",
     "check:fast": "vp check --deny-warnings && pnpm -s check:boundaries && pnpm -s check:secrets && node scripts/floor-guard.ts",
     "check:task": "pnpm -s check:fast && vp test run --coverage && node scripts/changed-coverage.ts",
-    "check:full": "pnpm -s check:task && node scripts/pr-size.ts && vp build && size-limit && playwright test && scripts/security.sh && node scripts/mutation.ts",
+    "check:full": "pnpm -s check:task && node scripts/pr-size.ts && vp build && size-limit && playwright test && pnpm -s lighthouse && scripts/security.sh && node scripts/mutation.ts",
     "check:boundaries": "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",
     "check:secrets": "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn . && gitleaks git --pre-commit --redact --no-banner --log-level warn .",
     "test:e2e": "vp build && playwright test",
     "live-check": "node scripts/live-check.ts",
+    "lighthouse": "lhci autorun --config=lighthouserc.cjs",
+    "lighthouse:live": "LIGHTHOUSE_URL=https://app.runtimedrift.dev/ lhci autorun --config=lighthouserc.cjs",
     "test:db": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   },
   "dependencies": {
@@ -33,6 +35,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
+    "@lhci/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@size-limit/file": "catalog:",
     "@stryker-mutator/core": "catalog:",

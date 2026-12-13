@@ -31,3 +31,4 @@ playwright-report/
 # Written by `void deploy`/`void connect`: holds the Cloudflare account id,
 # kept private (owner, DN-6). Deploys pass CLOUDFLARE_ACCOUNT_ID instead.
 void.lock.json
+.lighthouseci/

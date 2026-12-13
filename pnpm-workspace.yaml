@@ -12,6 +12,7 @@ minimumReleaseAge: 1440
 catalog:
   "@axe-core/playwright": 4.14.1
   "@orpc/client": 1.17.3
+  "@lhci/cli": 0.17.0
   "@playwright/test": 1.65.2
   "@orpc/contract": 1.17.3
   "@orpc/server": 1.17.3

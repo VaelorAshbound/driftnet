@@ -21,6 +21,9 @@ export const Route = createRootRoute({
       { name: "robots", content: "noindex, nofollow" },
       { title: "Driftnet" },
     ],
+    // Without a linked icon the browser asks for /favicon.ico, gets a 404 and
+    // logs it (Lighthouse Best Practices). Placeholder until the PWA icons.
+    links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
   }),
   // Strict CSP for every page, with this render's nonce (src/router.tsx,
   // src/lib/csp.ts). Without one (never on the server) the Worker entry
