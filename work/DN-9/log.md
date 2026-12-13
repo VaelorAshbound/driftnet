@@ -54,3 +54,6 @@ code-simplify pass on PR 2 (owner ran /agent-skills:code-simplify): one commit a
 
 ### 2026-12-13T20:50:27Z
 Gap fix (owner: 'Fix gap'): Copy/Share outcomes were untested in the route. Moved into copySubscription/shareSubscription (push-spike.ts), tests first (5 RED -> GREEN), route calls them. 3 mutants (no AbortError check, share never fails, copies nothing) all killed. Checks: 781 unit, changed coverage 88/88, build, push+a11y e2e 34/34.
+
+### 2026-12-13T21:15:12Z
+Owner ran /agent-skills:review (code-review-and-quality skill loaded): approve, 0 critical/required. Optional 1 fixed (owner: 'Fix 1'): view test now proves Share/Copy hide without the browser API (2 mutants that survived now killed). Nits left: fixed 1 s wait in the CSP e2e (no load event to wait on), W1 row can go after merge, 10 s timer not cleared.

@@ -8,14 +8,19 @@ import { PushSpikeView } from "./push-spike-view.tsx"
 
 function html(
   state: PushState,
-  props: { fromPush?: boolean; status?: string } = {}
+  props: {
+    fromPush?: boolean
+    status?: string
+    canCopy?: boolean
+    canShare?: boolean
+  } = {}
 ) {
   return renderToString(
     <PushSpikeView
       state={state}
       fromPush={props.fromPush ?? false}
-      canCopy
-      canShare
+      canCopy={props.canCopy ?? true}
+      canShare={props.canShare ?? true}
       sendStatus={props.status ?? ""}
       onEnable={() => undefined}
       onCopy={() => undefined}
@@ -88,5 +93,17 @@ describe("PushSpikeView", () => {
     const page = html({ kind: "waiting" })
     expect(page).toContain("A new version of Driftnet is waiting")
     expect(page).not.toContain("<button")
+  })
+
+  // Desktop Chrome on Linux has no share sheet; an insecure page has no
+  // clipboard. A button that can only fail is not shown.
+  test("Share and Copy show only where the browser has them", () => {
+    const json = { kind: "subscribed", json: "{}" } as const
+    const neither = html(json, { canCopy: false, canShare: false })
+    expect(neither).not.toContain("Share subscription")
+    expect(neither).not.toContain("Copy subscription")
+    const copyOnly = html(json, { canShare: false })
+    expect(copyOnly).toContain("Copy subscription</button>")
+    expect(copyOnly).not.toContain("Share subscription")
   })
 })
