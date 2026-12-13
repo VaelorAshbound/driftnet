@@ -1,11 +1,15 @@
 // Live check after a deploy (DN-6): asks the deployed app what a visitor
 // would and checks every answer class carries the security headers, pages
-// their own nonce policy and no-store, plain http redirects to https on the
-// same host, the owner's health check reaches the database through
-// Hyperdrive (HEALTH_TOKEN from the shell or .env), and
-// the Void trigger routes we patched out stay gone. Prints one line per
-// check, never a body.
+// their own nonce policy, no-store and no script Cloudflare injected, the
+// build's hashed files a year-long cache, plain http redirects to https on
+// the same host, the owner's health check reaches the database through
+// Hyperdrive, and the Void trigger routes we patched out stay gone. Prints
+// one line per check, never a body or the token.
 // Usage: node scripts/live-check.ts [--origin https://app.runtimedrift.dev]
+// Token: LIVE_HEALTH_TOKEN from the shell or .env, the production
+// HEALTH_TOKEN secret. Its own name, so the local Worker under `vp dev`
+// never takes it as its own HEALTH_TOKEN. Sent only over https (or to this
+// machine).
 // Exit: 0 every check passed, 1 a check failed, 2 bad arguments.
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
 import { existsSync } from "node:fs"
@@ -59,6 +63,10 @@ function problems(res: Response, text: string, want: Expect): string[] {
 const PAGE = {
   csp: "page",
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
+  // Rocket Loader, email obfuscation and Web Analytics auto-injection add
+  // scripts under /cdn-cgi/ without our nonce: the page CSP blocks them.
+  body: (t: string) =>
+    t.includes("/cdn-cgi/") ? "Cloudflare injected /cdn-cgi/ into it" : null,
 } as const
 
 /** Both health checks: 200 {"status":"ok"}, JSON headers, never stored. */
@@ -69,38 +77,84 @@ const HEALTH_OK: Expect = {
   body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
 }
 
+/** The first hashed build script the home page loads. */
+function firstAsset(html: string): string | undefined {
+  return /<script[^>]*\ssrc="(\/assets\/[^"]+\.js)"/.exec(html)?.[1]
+}
+
+function readyBody(text: string): string | null {
+  try {
+    const body: unknown = JSON.parse(text)
+    const ready =
+      typeof body === "object" && body !== null && "ready" in body
+        ? body.ready
+        : undefined
+    return ready === true ? null : "body is not ready: true"
+  } catch {
+    return "body is not JSON"
+  }
+}
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"])
+
+/** The token travels only encrypted, or within this machine. */
+export function mayCarryToken(origin: URL): boolean {
+  return origin.protocol === "https:" || LOOPBACK.has(origin.hostname)
+}
+
 type Step = {
   name: string
-  url: string
   method: string
   want: Expect
+  /** A URL, or one built from the home page (null: it can't be built). */
+  url: string | ((home: string) => string | null)
   headers?: Record<string, string>
   /** Set: the check fails with this reason, nothing is sent. */
   cannotRun?: string
 }
 
-/** `healthToken`: HEALTH_TOKEN, for the owner's database check. */
+/** `healthToken`: the production HEALTH_TOKEN, for the database check. */
 export async function liveChecks(
   fetchFn: Fetch,
-  origin: string,
+  originUrl: URL,
   healthToken: string | undefined
 ): Promise<Check[]> {
-  const host = new URL(origin).host
+  const { origin, host } = originUrl
   const at = (method: string, path: string, want: Expect): Step => ({
     name: `${method} ${path}`,
     url: `${origin}${path}`,
     method,
     want,
   })
+  const tokenProblem = !healthToken
+    ? "LIVE_HEALTH_TOKEN not set"
+    : mayCarryToken(originUrl)
+      ? undefined
+      : "token only sent over https"
   const plan: Step[] = [
     at("GET", "/", { status: 200, ...PAGE }),
     at("GET", "/no-such-page", { status: 404, ...PAGE }),
+    {
+      name: "GET /assets/ (first script on /)",
+      method: "GET",
+      url: (home) => {
+        const path = firstAsset(home)
+        return path ? `${origin}${path}` : null
+      },
+      // Served by public/_headers, never by the Worker.
+      want: {
+        status: 200,
+        csp: "none",
+        headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+      },
+    },
     at("GET", "/api/health", HEALTH_OK),
     // The owner's check: select 1 as the app role through Hyperdrive.
     {
       ...at("GET", "/api/health/db", HEALTH_OK),
-      headers: { "x-health-token": healthToken ?? "" },
-      cannotRun: healthToken ? undefined : "HEALTH_TOKEN not set",
+      ...(tokenProblem
+        ? { cannotRun: tokenProblem }
+        : { headers: { "x-health-token": healthToken ?? "" } }),
     },
     at("GET", "/api/nope", {
       status: 404,
@@ -124,18 +178,23 @@ export async function liveChecks(
     at("POST", "/__void/scheduled", { status: 404, ...PAGE }),
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
-    at("GET", "/__void/ready", { status: 200 }),
+    at("GET", "/__void/ready", { status: 200, body: readyBody }),
   ]
 
   const checks: Check[] = []
-  for (const { name, url, method, want, headers, cannotRun } of plan) {
-    if (cannotRun) {
-      checks.push({ name, ok: false, detail: cannotRun })
+  let home = ""
+  for (const { name, method, want, headers, cannotRun, ...step } of plan) {
+    const url = typeof step.url === "string" ? step.url : step.url(home)
+    if (cannotRun || url === null) {
+      const detail = cannotRun ?? "no /assets/ script on the home page"
+      checks.push({ name, ok: false, detail })
       continue
     }
     try {
       const res = await fetchFn(url, { method, redirect: "manual", headers })
-      const found = problems(res, await res.text(), want)
+      const text = await res.text()
+      if (url === `${origin}/`) home = text
+      const found = problems(res, text, want)
       checks.push(
         found.length
           ? { name, ok: false, detail: found.join("; ") }
@@ -149,22 +208,29 @@ export async function liveChecks(
   return checks
 }
 
-async function main(argv: string[]): Promise<number> {
+/** The --origin URL, or null when it isn't an http(s) URL. */
+export function parseOrigin(argv: string[]): URL | null {
   const at = argv.indexOf("--origin")
-  const origin = at >= 0 ? argv[at + 1] : DEFAULT_ORIGIN
+  const given = at >= 0 ? argv[at + 1] : DEFAULT_ORIGIN
+  if (!given || !URL.canParse(given)) return null
+  const url = new URL(given)
+  return url.protocol === "https:" || url.protocol === "http:" ? url : null
+}
+
+async function main(argv: string[]): Promise<number> {
+  const origin = parseOrigin(argv)
   if (!origin) {
-    console.error("live-check: --origin needs a value")
+    console.error("live-check: --origin needs an http(s) URL")
     return 2
   }
-  // The token comes from the shell or .env (the same value as the Worker
-  // secret); it is sent, never printed.
-  if (!process.env.HEALTH_TOKEN && existsSync(".env")) {
+  // From the shell or .env; sent, never printed.
+  if (!process.env.LIVE_HEALTH_TOKEN && existsSync(".env")) {
     process.loadEnvFile(".env")
   }
   const checks = await liveChecks(
     (url, init) => fetch(url, init),
     origin,
-    process.env.HEALTH_TOKEN
+    process.env.LIVE_HEALTH_TOKEN
   )
   for (const c of checks) {
     console.log(
