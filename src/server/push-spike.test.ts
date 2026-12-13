@@ -28,6 +28,8 @@ async function subscription(
   }
 }
 
+type Sub = Awaited<ReturnType<typeof subscription>>
+
 /** A VAPID key pair: the raw public point and the private `d`. */
 async function vapidPair() {
   const pair = await crypto.subtle.generateKey(
@@ -150,26 +152,29 @@ describe("POST /api/spike/push", () => {
   })
 
   test.each([
-    ["no subscription", {}],
-    ["broken JSON", "{"],
+    ["no subscription", () => ({})],
+    ["broken JSON", () => "{"],
     [
       "an endpoint off the push services",
-      { subscription: { endpoint: "https://example.com/x" } },
+      (sub: Sub) => ({
+        subscription: { ...sub, endpoint: "https://example.com/x" },
+      }),
     ],
-    ["a short p256dh", { p256dh: "AAAA" }],
-    ["an auth that isn't base64url", { auth: "!".repeat(22) }],
-  ])("refuses %s with 422 and sends nothing", async (_, change) => {
+    [
+      "a short p256dh",
+      (sub: Sub) => ({
+        subscription: { ...sub, keys: { ...sub.keys, p256dh: "AAAA" } },
+      }),
+    ],
+    [
+      "an auth that isn't base64url",
+      (sub: Sub) => ({
+        subscription: { ...sub, keys: { ...sub.keys, auth: "!".repeat(22) } },
+      }),
+    ],
+  ])("refuses %s with 422 and sends nothing", async (_, bodyFor) => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
-    const sub = await subscription()
-    const body =
-      typeof change === "string"
-        ? change
-        : "subscription" in change
-          ? { subscription: { ...sub, ...change.subscription } }
-          : Object.keys(change).length === 0
-            ? {}
-            : { subscription: { ...sub, keys: { ...sub.keys, ...change } } }
-    const res = await post(body)
+    const res = await post(bodyFor(await subscription()))
     expect(res.status).toBe(422)
     expect(await res.json()).toEqual({
       error: expect.objectContaining({ code: "VALIDATION_FAILED" }),
