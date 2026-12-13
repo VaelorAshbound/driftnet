@@ -51,3 +51,6 @@ Second review of #22 (fix commits): approve with changes, 0 critical. Fixed: R-A
 
 ### 2026-12-13T07:31:20Z
 PR #22 CI failed on pr-size: 1081 changed lines (fail at 1000). Split: the live check (scripts/live-check.ts + test, package.json script, AGENTS.md entry, ~705 lines) moves to its own PR, opened after #22 merges; its files are kept on local branch dn-6-live-check-source (5ad9c8a). #22 keeps the hardening and the health split. The live check is only needed after the deploy, so the order stays: merge #22, merge the live-check PR, then deploy.
+
+### 2026-12-13T07:45:28Z
+Live-check PR (branch feat/dn-6-live-check, from main d707c34 after #22 merged): reviewed (approve with changes, 0 critical). Fixed: malformed token never printed (format + length check, error scrub), per-route expectation tests, exact nonce attribute, style tags, repeated nonce fails, accept text/html, 15 s timeout, robots cache header, default port only, pnpm -- accepted. Evidence: check:task 539 tests, floor guard clean; 17 planted mutations caught; live-check vs vp preview 8/11 with the 3 expected local failures; multi-line token run printed no part of it. PR size 994 (limit 1000). Not pushed.
