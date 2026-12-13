@@ -31,10 +31,10 @@ export type SendOptions = {
   topic?: string
 }
 
-export type SendOutcome =
-  | { status: "sent"; pushStatus: number }
-  | { status: "expired"; pushStatus: number }
-  | { status: "rejected"; pushStatus: number }
+export type SendOutcome = {
+  status: "sent" | "expired" | "rejected"
+  pushStatus: number
+}
 
 // The push services of Chrome (also Edge's Chromium on Android, Brave),
 // Firefox, Safari and Windows. The Worker fetches the endpoint the browser
@@ -64,8 +64,9 @@ export function isPushEndpoint(endpoint: string): boolean {
 }
 
 function outcome(pushStatus: number): SendOutcome {
-  if (pushStatus >= 200 && pushStatus < 300)
+  if (pushStatus >= 200 && pushStatus < 300) {
     return { status: "sent", pushStatus }
+  }
   // RFC 8030 §7.3: the subscription is gone; delete it, never retry.
   if (pushStatus === 404 || pushStatus === 410) {
     return { status: "expired", pushStatus }
