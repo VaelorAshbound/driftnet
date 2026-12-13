@@ -1,0 +1,38 @@
+// DN-10: writes public/favicon.svg, renders the manifest's PNG icons from
+// scripts/lib/icons.ts with Playwright's Chromium (already a dev tool here)
+// and records both in scripts/lib/icons.lock.json, which
+// test/manifest.test.ts checks. Run after changing the drawing: pnpm icons
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { join } from "node:path"
+import { chromium } from "@playwright/test"
+import { ICONS, drawingHash, iconPage, iconSvg, sha256 } from "./lib/icons.ts"
+
+const root = join(import.meta.dirname, "..")
+const iconsDir = join(root, "public", "icons")
+
+writeFileSync(join(root, "public", "favicon.svg"), `${iconSvg("any")}\n`)
+mkdirSync(iconsDir, { recursive: true })
+
+const lock: Record<string, { drawing: string; png: string }> = {}
+const browser = await chromium.launch()
+try {
+  const page = await browser.newPage({ deviceScaleFactor: 1 })
+  for (const icon of ICONS) {
+    const { file, size, purpose } = icon
+    await page.setViewportSize({ width: size, height: size })
+    await page.setContent(iconPage(icon))
+    const path = join(iconsDir, file)
+    await page.screenshot({ path, omitBackground: true })
+    lock[file] = {
+      drawing: drawingHash(icon),
+      png: sha256(readFileSync(path)),
+    }
+    console.log(`public/icons/${file} ${size}x${size} ${purpose}`)
+  }
+} finally {
+  await browser.close()
+}
+writeFileSync(
+  join(root, "scripts", "lib", "icons.lock.json"),
+  `${JSON.stringify(lock, null, 2)}\n`
+)

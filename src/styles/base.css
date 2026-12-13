@@ -1,0 +1,8 @@
+/* DN-10: until the design (DN-11) styles the app, the page takes each
+   scheme's theme color (src/lib/brand.ts), so the splash, the status bar
+   and the page match. e2e/install.spec.ts checks both colors. */
+:root {
+  color-scheme: light dark;
+  background-color: light-dark(#ffffff, #0b1020);
+  color: CanvasText;
+}

@@ -5,6 +5,8 @@ import {
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
+import { THEME_COLOR } from "#/lib/brand"
+import baseCss from "#/styles/base.css?url"
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { pageTitle } from "#/modules/foundation/ui/not-found"
@@ -19,13 +21,21 @@ export const Route = createRootRoute({
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
+      // Dark mode gets the browser's dark page, not a white one under the
+      // navy status bar, until the design (DN-11) styles it (DN-10).
+      { name: "color-scheme", content: "light dark" },
       // The owner's private app: never indexed (SPEC-foundation.md §8).
       { name: "robots", content: "noindex, nofollow" },
       { title: pageTitle(matches) },
     ],
     // Without a linked icon the browser asks for /favicon.ico, gets a 404 and
-    // logs it (Lighthouse Best Practices). Placeholder until the PWA icons.
-    links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
+    // logs it (Lighthouse Best Practices). The manifest makes it installable
+    // (DN-10, test/manifest.test.ts).
+    links: [
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "stylesheet", href: baseCss },
+    ],
   }),
   // Strict CSP for every page, with this render's nonce (src/router.tsx,
   // src/lib/csp.ts). Without one (never on the server) the Worker entry
@@ -67,6 +77,18 @@ function RootDocument({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
+        {/* Status bar and task switcher color, per scheme (DN-10). Here,
+            not in head(): the router keeps one meta per name. */}
+        <meta
+          name="theme-color"
+          content={THEME_COLOR.light}
+          media="(prefers-color-scheme: light)"
+        />
+        <meta
+          name="theme-color"
+          content={THEME_COLOR.dark}
+          media="(prefers-color-scheme: dark)"
+        />
       </head>
       <body>
         {children}

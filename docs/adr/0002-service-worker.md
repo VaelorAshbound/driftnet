@@ -142,9 +142,30 @@ Not built yet; this is the plan the worker is shaped for:
 
 Lighthouse 12 removed the PWA category, and `@lhci/cli` 0.17 ships
 Lighthouse 13, so Lighthouse can no longer report "installable". The
-replacement is a Playwright check through the Chrome DevTools Protocol
-(`Page.getInstallabilityErrors` must return no errors), added with the
-manifest in DN-10.
+replacement is `e2e/install.spec.ts`: `Page.getInstallabilityErrors`
+through the Chrome DevTools Protocol must return no errors. It runs in full
+Chromium (`channel: "chromium"`, new headless mode) with a profile on disk:
+Playwright's default headless shell skips the install checks and always
+answers "no errors", and a normal test context is incognito, which blocks
+install by itself. Checked: with `"display": "browser"` the test fails with
+`manifest-display-not-supported`.
+
+The test checks Chromium's install rules, not what Brave on Android does
+with them. Only Chrome is known to build a real installed app (a WebAPK:
+in the app drawer, themed icon, manifest updates picked up). Brave most
+likely adds a home-screen shortcut with a Brave badge instead, which keeps
+the icons and manifest from install day (web.dev "WebAPKs"; unconfirmed on
+Brave 158). The DN-10 phone check records what Brave does. If it is a
+shortcut: install from Chrome once (the app then runs on its own; browsing
+stays in Brave), or reinstall after the design (DN-12) changes the icons.
+Installed from Chrome, the app runs in Chrome's profile, not Brave's: the
+owner signs in again there, push (DN-9) goes through Chrome (Brave's
+"Google services for push messaging" setting no longer matters), Brave
+Shields don't apply, and links to the app's site may open the app even
+with Brave as the default browser (unverified).
+The served icons' safe zones are checked on the pixels (maskable: 80%
+circle; monochrome: Android's 66/108 adaptive-icon zone), and
+`scripts/lib/icons.lock.json` ties the PNGs to the drawing (`pnpm icons`).
 
 ## Consequences
 
