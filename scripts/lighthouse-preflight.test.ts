@@ -1,3 +1,5 @@
+import { execFile } from "node:child_process"
+import { createServer as createHttpServer } from "node:http"
 import { createRequire } from "node:module"
 import { createServer, type Server } from "node:net"
 import { afterEach, describe, expect, test } from "vite-plus/test"
@@ -105,9 +107,71 @@ describe("checkLive", () => {
     )
   })
 
+  test("a network error is passed on, not called a timeout", async () => {
+    const failing: Fetch = () => Promise.reject(new TypeError("fetch failed"))
+    await expect(checkLive(URL_, failing)).rejects.toThrow("fetch failed")
+  })
+
   test("an error page fails", async () => {
     expect(await checkLive(URL_, answering(503))).toContain(
       "answered 503, not 200"
     )
+  })
+})
+
+// The exit code is what package.json's `&&` reads: 0 runs Lighthouse, any
+// other stops it. Live mode against a local server, so port 4320 stays free.
+describe("the script's exit code", () => {
+  function run(url: string): Promise<{ code: number; stderr: string }> {
+    return new Promise((resolve) => {
+      execFile(
+        process.execPath,
+        ["scripts/lighthouse-preflight.ts"],
+        { env: { ...process.env, LIGHTHOUSE_URL: url } },
+        (error, _stdout, stderr) =>
+          resolve({ code: error ? Number(error.code) : 0, stderr })
+      )
+    })
+  }
+
+  async function serving(status: number) {
+    const server = createHttpServer((_req, res) => {
+      res.writeHead(status, status === 302 ? { location: "/sign-in" } : {})
+      res.end()
+    })
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done))
+    const address = server.address()
+    if (address === null || typeof address === "string")
+      throw new Error("no port")
+    return {
+      url: `http://127.0.0.1:${address.port}/`,
+      close: () => new Promise<void>((done) => server.close(() => done())),
+    }
+  }
+
+  test("0 when the page answers 200 itself", async () => {
+    const site = await serving(200)
+    try {
+      expect((await run(site.url)).code).toBe(0)
+    } finally {
+      await site.close()
+    }
+  })
+
+  test("1, with the reason, when it redirects", async () => {
+    const site = await serving(302)
+    try {
+      const { code, stderr } = await run(site.url)
+      expect(code).toBe(1)
+      expect(stderr).toContain("answered 302 (to /sign-in), not 200")
+    } finally {
+      await site.close()
+    }
+  })
+
+  test("2 when the check can't run", async () => {
+    const { code, stderr } = await run("http://127.0.0.1:1/")
+    expect(code).toBe(2)
+    expect(stderr).toContain("lighthouse-preflight: cannot run")
   })
 })
