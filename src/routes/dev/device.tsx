@@ -56,6 +56,12 @@ function windowEnv(): MetricsEnv {
   }
 }
 
+/** This orientation's reading, keyed by the orientation it was taken in. */
+function currentReading(): Partial<Record<Orientation, Reading>> {
+  const reading = readMetrics(windowEnv())
+  return { [orientationOf(reading)]: reading }
+}
+
 type UaData = {
   getHighEntropyValues: (hints: string[]) => Promise<Record<string, unknown>>
 }
@@ -65,21 +71,14 @@ const FRAMES = 240
 
 function DevicePage() {
   // Client only (ssr "data-only"), so the first reading is taken here.
-  const [readings, setReadings] = useState<
-    Partial<Record<Orientation, Reading>>
-  >(() => {
-    const reading = readMetrics(windowEnv())
-    return { [orientationOf(reading)]: reading }
-  })
+  const [readings, setReadings] = useState(currentReading)
   const [refresh, setRefresh] = useState<Refresh | null>(null)
   const [uaData, setUaData] = useState<Record<string, unknown> | null>(null)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
-    const measure = () => {
-      const reading = readMetrics(windowEnv())
-      setReadings((prev) => ({ ...prev, [orientationOf(reading)]: reading }))
-    }
+    const measure = () =>
+      setReadings((prev) => ({ ...prev, ...currentReading() }))
     // After a rotation the layout settles a moment after "resize".
     let settle = 0
     const later = () => {

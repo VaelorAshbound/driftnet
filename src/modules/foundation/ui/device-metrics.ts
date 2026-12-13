@@ -39,10 +39,10 @@ const DISPLAY_MODES = [
   "window-controls-overlay",
 ] as const
 
-function firstMatch<T extends string>(
+function firstMatch(
   matches: (q: string) => boolean,
   feature: string,
-  values: readonly T[],
+  values: readonly string[],
   fallback: string
 ): string {
   return values.find((v) => matches(`(${feature}: ${v})`)) ?? fallback
@@ -116,15 +116,15 @@ export function orientationOf(reading: Reading): Orientation {
  * while something moves. Null until two distinct frames exist.
  */
 export function refreshRate(timestamps: readonly number[]): Refresh | null {
-  const frames: number[] = []
+  const intervals: number[] = []
   let last: number | undefined
   for (const t of timestamps) {
-    if (last !== undefined && t > last) frames.push(t - last)
+    if (last !== undefined && t > last) intervals.push(t - last)
     last = t
   }
-  frames.sort((a, b) => a - b)
-  const median = frames[Math.floor(frames.length / 2)]
-  const peak = frames[Math.floor(frames.length / 10)]
+  intervals.sort((a, b) => a - b)
+  const median = intervals[Math.floor(intervals.length / 2)]
+  const peak = intervals[Math.floor(intervals.length / 10)]
   if (median === undefined || peak === undefined) return null
   return {
     medianHz: Math.round(1000 / median),
