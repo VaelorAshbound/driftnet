@@ -112,12 +112,31 @@ jobs:
             echo "::notice::CONSTRAINTS.md change approved by the owner ($id)"
           fi
 
+      # No token here: check:full runs Lighthouse, Chrome and their
+      # dependencies (DN-6 security review). zizmor runs offline in it; the
+      # zizmor job below runs it online.
       - name: Constraints (pnpm check:full)
-        env:
-          # Read-only (permissions above). zizmor uses it for its online
-          # audits: impostor commits and known-vulnerable actions.
-          GH_TOKEN: ${{ github.token }}
         run: pnpm check:full
+
+  # zizmor's online audits (impostor commits, known-vulnerable actions) need
+  # the read-only token. A job of its own with no project dependencies
+  # installed: nothing from check:full can read the token or plant something
+  # a later step would run (DN-6 review). It also runs when check:full fails.
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Workflow audit, online (zizmor)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/zizmor.sh --online
 
   # DN-5: pnpm test:db against a fresh Neon branch of the separate
   # driftnet-ci project. NEON_API_KEY is scoped to that project only: it

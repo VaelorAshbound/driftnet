@@ -30,15 +30,13 @@ else
 fi
 
 echo "== workflows and Dependabot: zizmor (GitHub Actions security, medium and above block)"
-# Online audits (impostor commits, known-vulnerable actions) need a token;
-# CI passes its read-only GITHUB_TOKEN as GH_TOKEN.
-mode=(--offline)
-[ -n "${GH_TOKEN:-}" ] && mode=()
-uvx zizmor@1.33.1 "${mode[@]}" --min-severity medium --no-progress .github
+# Offline here: CI runs the online audits as their own job, the only place
+# third-party tooling gets the token (scripts/zizmor.sh --online).
+scripts/zizmor.sh
 case $? in
   0) ;;
-  1[0-4]) status=1 ;;
-  *) echo "zizmor could not run" >&2; exit 2 ;;
+  1) status=1 ;;
+  *) exit 2 ;;
 esac
 
 exit "$status"

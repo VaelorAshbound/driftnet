@@ -11,10 +11,10 @@ import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { NotFound, pageTitle } from "./not-found.tsx"
 
-// DN-6 review: TanStack Router hands a 404 to the deepest matched route
-// (fuzzy mode), not the root. With only a root notFoundComponent and a
-// title read from the root match, /settings/xyz under a nested layout got
-// the router's bare <p> (fails axe) and the home page's title.
+// DN-6 review: with a router-wide 404 page, TanStack Router shows a 404 in
+// the deepest matched layout (fuzzy mode) and flags that match, not the
+// root, so a title read from the root match alone gave /settings/xyz the
+// home page's title. A loader's notFound() flags its own match too.
 async function renderAt(path: string) {
   const root = createRootRoute({
     component: Outlet,

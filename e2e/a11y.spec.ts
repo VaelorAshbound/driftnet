@@ -42,6 +42,8 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
       await page.emulateMedia({ colorScheme })
       const res = await page.goto(path)
       expect(res?.status()).toBe(status)
+      // Already in the server's HTML: right before any script runs.
+      expect(await res?.text()).toContain(`<title>${title}</title>`)
       await page.waitForLoadState("networkidle")
       await expect(page).toHaveTitle(title)
       // The page really is in this theme (no CSS reads it yet, so light and
@@ -58,3 +60,13 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
     })
   }
 }
+
+test("leaving the 404 page brings the home page's title back", async ({
+  page,
+}) => {
+  await page.goto("/no-such-page")
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("link", { name: "Back to Driftnet" }).click()
+  await expect(page).toHaveURL("/")
+  await expect(page).toHaveTitle(SCREENS["/"]?.title ?? "")
+})

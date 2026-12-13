@@ -66,6 +66,10 @@ pnpm lighthouse         Lighthouse CI, mobile, three runs, against the built
                         Worker (run `vp build` first; check:full does)
 pnpm lighthouse:live    the same against https://app.runtimedrift.dev: run it
                         with `pnpm live-check` after every deploy
+pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against
+                        https://app.runtimedrift.dev, after every deploy too
+                        (playwright.live.config.ts: no local server, only
+                        that spec)
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.

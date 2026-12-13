@@ -40,6 +40,9 @@ test("static files carry the list too", async ({ request, page }) => {
   const robots = await headersOf(request, "/robots.txt")
   expect(robots.status).toBe(200)
   expect(robots.list).toEqual(expected)
+  const icon = await headersOf(request, "/favicon.svg")
+  expect(icon.status).toBe(200)
+  expect(icon.list).toEqual(expected)
 
   await page.goto("/")
   const script = await page
@@ -70,6 +73,27 @@ test("hashed /assets/ files are cached for a year, others revalidate", async ({
   expect(robots.headers()["cache-control"]).toBe(
     "public, max-age=0, must-revalidate"
   )
+  const icon = await request.get("/favicon.svg")
+  expect(icon.headers()["cache-control"]).toBe(
+    "public, max-age=0, must-revalidate"
+  )
+})
+
+// Without the link the browser asks for /favicon.ico and logs the 404
+// (Lighthouse Best Practices). nosniff drops an icon of another type.
+test("every page links the SVG icon, served as one", async ({
+  request,
+  page,
+}) => {
+  for (const path of ["/", "/no-such-page"]) {
+    await page.goto(path)
+    await expect(page.locator('link[rel="icon"]'), path).toHaveAttribute(
+      "href",
+      "/favicon.svg"
+    )
+  }
+  const icon = await request.get("/favicon.svg")
+  expect(icon.headers()["content-type"]).toBe("image/svg+xml")
 })
 
 test("robots.txt keeps every crawler out", async ({ request }) => {
