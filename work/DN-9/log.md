@@ -33,3 +33,27 @@ PR 2 slice 1 (8e85343, branch feat/dn-9-push-receive): src/sw-push.ts (notificat
 
 ### 2026-12-13T20:17:59Z
 CSP: owner chose 'Allow img' (2026-12-13). SW_CSP gains img-src 'self' (src/lib/csp.ts, public/_headers, ADR 0002). Changing the exact-string assertion in src/lib/csp.test.ts trips floor-guard assertion-removed, which FLOOR_CHANGE_APPROVED doesn't cover: added CONSTRAINTS.md exception W1 (assertion-removed, src/lib/csp.test.ts, expires 2026-12-31). The commit runs with FLOOR_CHANGE_APPROVED=DN-9 set by the owner; the PR needs label floor-change-approved/DN-9. RED first: e2e 'the notification's icons load under the worker's CSP' failed with 2 img-src issues per run; green after.
+
+### 2026-12-13T20:24:34Z
+PR 2 slice 2 (staged, not committed): /spike/push page. src/modules/foundation/ui/push-spike.ts (pushState, enablePush, keyBytes; replaces a subscription made with another key), push-spike-view.tsx (states checking/unsupported/denied/ready/working/failed/subscribed; Copy + Share of the subscription JSON; ?from=push banner), src/routes/spike/push.tsx (ssr data-only, getRegistration not ready so the dev server doesn't hang). Checks: vp check clean, 762 unit tests, changed-line coverage 74/74, boundaries + secrets pass; e2e push.spec 12/12 (incl. a real Enable click in full Chromium: no push service there, so it shows 'Subscribing failed: AbortError' and offers Enable again) and a11y.spec with /spike/push light+dark pass. Mutations: key-length check was unguarded -> added 'only the start of ours' test, now caught. Floor guard on this branch needs FLOOR_CHANGE_APPROVED=DN-9 for every commit (W1 row is in the branch diff vs origin/main): owner commits.
+
+### 2026-12-13T20:24:44Z
+PR 2 split for the 1000-line limit (whole: 1188): PR 2a = feat/dn-9-push-receive (8e85343 handlers + c39226f CSP, 577 lines); PR 2b = feat/dn-9-push-page stacked on it (page, 635 lines, staged for the owner's commit).
+
+### 2026-12-13T20:28:55Z
+PR 2 checks on feat/dn-9-push-page (3619d2b): check:full chain minus the floor guard (which passed at the owner's commit with FLOOR_CHANGE_APPROVED=DN-9): 762 unit tests, coverage 100% changed+project, size-limit 111.9/111.7/113.9 kB of 160, Playwright 86/86, Lighthouse / pass, osv 3 findings 0 blocking, semgrep 0, mutation: no money-or-safety file changed. pr-size 2b vs 2a: 640 lines. Lighthouse mobile on /spike/push (3 runs): perf 1, a11y 1, best-practices 1, LCP ~765 ms, TBT 0, CLS 0 (SEO 0.54 = noindex private app, not asserted). Fresh-context review running.
+
+### 2026-12-13T20:33:53Z
+Owner instruction 2026-12-13 ('You run it'): Claude ran the PR 2a review-fix commit (e81b211) with FLOOR_CHANGE_APPROVED=DN-9, for DN-9's already-approved W1 only. Review fixes from the fresh-context reviewer: focus before navigate, cut by code point, waitUntil/body/most-recent-window tests (6 surviving mutants now caught). feat/dn-9-push-page rebased onto it.
+
+### 2026-12-13T20:36:22Z
+PR 2b review fixes staged and committed by Claude under the owner's 'You run it' (same DN-9 W1 scope): waiting state, rejections become 'failed', permission asked first via Promise.all, route uses serviceWorker.ready (10 s cap, PROD only), ADR 0001 proof steps. Reviewer's first-visit race did not reproduce (data-only page mounts after the root registers); kept ready for the installing-worker case, comments say so. Checks: 776 unit, changed coverage 79/79, e2e push+a11y 34/34, secrets/boundaries pass, pr-size 2b 795.
+
+### 2026-12-13T20:44:16Z
+code-simplify pass on PR 2 (owner ran /agent-skills:code-simplify): one commit a830591-amended on feat/dn-9-push-page (local, not pushed): copyMessage -> sendStatus (it carried Share failures too), subscribed() as a function declaration like failed(). Rejected: helper for the twice-used subscription lookup (two uses), dropping startsWith('/') in inAppPath (guarantees a path; the type relies on it). Worker code (PR #35) unchanged. Checks: vp check, 776 unit (100% coverage), build, push e2e 14/14.
+
+### 2026-12-13T20:50:27Z
+Gap fix (owner: 'Fix gap'): Copy/Share outcomes were untested in the route. Moved into copySubscription/shareSubscription (push-spike.ts), tests first (5 RED -> GREEN), route calls them. 3 mutants (no AbortError check, share never fails, copies nothing) all killed. Checks: 781 unit, changed coverage 88/88, build, push+a11y e2e 34/34.
+
+### 2026-12-13T21:15:12Z
+Owner ran /agent-skills:review (code-review-and-quality skill loaded): approve, 0 critical/required. Optional 1 fixed (owner: 'Fix 1'): view test now proves Share/Copy hide without the browser API (2 mutants that survived now killed). Nits left: fixed 1 s wait in the CSP e2e (no load event to wait on), W1 row can go after merge, 10 s timer not cleared.

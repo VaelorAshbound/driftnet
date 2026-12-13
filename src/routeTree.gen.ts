@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
+import { Route as SpikePushRouteImport } from './routes/spike/push'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const DevDeviceRoute = DevDeviceRouteImport.update({
   path: '/dev/device',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpikePushRoute = SpikePushRouteImport.update({
+  id: '/spike/push',
+  path: '/spike/push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/spike/push': typeof SpikePushRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dev/device'
+  fullPaths: '/' | '/dev/device' | '/spike/push'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev/device'
-  id: '__root__' | '/' | '/dev/device'
+  to: '/' | '/dev/device' | '/spike/push'
+  id: '__root__' | '/' | '/dev/device' | '/spike/push'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevDeviceRoute: typeof DevDeviceRoute
+  SpikePushRoute: typeof SpikePushRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevDeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spike/push': {
+      id: '/spike/push'
+      path: '/spike/push'
+      fullPath: '/spike/push'
+      preLoaderRoute: typeof SpikePushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevDeviceRoute: DevDeviceRoute,
+  SpikePushRoute: SpikePushRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
