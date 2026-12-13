@@ -3,6 +3,8 @@
 // the most representative run. Against the built Worker in workerd by
 // default (`pnpm lighthouse`, part of check:full); against another origin
 // with LIGHTHOUSE_URL (`pnpm lighthouse:live` after each deploy).
+// scripts/lighthouse-preflight.ts runs first: a busy port or a redirecting
+// URL would get the wrong page scored.
 const { chromium } = require("@playwright/test")
 
 const PORT = 4320
@@ -21,7 +23,8 @@ module.exports = {
         ? {}
         : {
             startServerCommand: `vp preview --port ${PORT} --strictPort`,
-            startServerReadyPattern: "Local",
+            // The "Local: http://localhost:4320/" line vp preview prints once ready.
+            startServerReadyPattern: "Local:\\s+http",
             startServerReadyTimeout: 60_000,
           }),
       numberOfRuns: 3,
