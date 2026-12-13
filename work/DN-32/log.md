@@ -15,3 +15,6 @@ Slice 4: precacheCheck in scripts/live-check.ts (main runs it after workerCheck)
 
 ### 2026-12-13T21:56:19Z
 Slice 5, incident rule: emergency builds (DRIFTNET_SW_KILL=1 -> vite define __DRIFTNET_SW_KILL__) make handleRequest send Clear-Site-Data: "cache", "storage" on pages, not /api (cookies kept: owner stays signed in). live-check fails any answer still sending Clear-Site-Data. ADR 0002 'Removing the worker' rewritten: steps 1-3 + Incident rule (after a suspected XSS the first deploy is DRIFTNET_SW_KILL=1; revoke sessions separately). Tests: 3 entry + 9 live-check RED->GREEN; 2 mutants killed. Real check (scratchpad/emergency-check.sh): emergency build / sends it, /api/health not, /sw.js kill worker; normal build sends none. check:task 804 unit, changed coverage 7/7.
+
+### 2026-12-13T21:57:28Z
+Nit fixed: false 'install failed' when a newer worker replaces one mid-install. Per the SW spec Install algorithm the newer worker is registration.installing before the old one's redundant statechange; after a failed install installing is null. Watcher now skips a redundant worker when installing is another worker. 2 unit tests RED->GREEN, 2 mutants killed; e2e 'a worker that fails to install is reported' still passes in real Chromium (rebuilt); service-worker e2e 16/16.

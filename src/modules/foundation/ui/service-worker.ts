@@ -23,13 +23,18 @@ export async function registerServiceWorker(
   const fail = (message: string) =>
     void report({ kind: "serviceworker", message, route: route() })
 
-  const watch = (worker: Worker | null) => {
+  const watch = (registration: Registration, worker: Worker | null) => {
     if (!worker) return
     let installed = false
     worker.addEventListener("statechange", () => {
       if (worker.state === "installed") installed = true
-      // A worker that installed and is later replaced also ends redundant.
-      if (worker.state === "redundant" && !installed)
+      // Ends redundant without failing: a worker that installed and is
+      // later replaced, and one a newer worker replaced mid-install (the
+      // newer one is already `installing` when this fires; after a failed
+      // install nothing is: Service Workers spec, Install).
+      const replaced =
+        registration.installing !== null && registration.installing !== worker
+      if (worker.state === "redundant" && !installed && !replaced)
         fail("Service worker install failed")
     })
   }
@@ -46,8 +51,8 @@ export async function registerServiceWorker(
       return null
     })
   if (!registration) return
-  watch(registration.installing)
+  watch(registration, registration.installing)
   registration.addEventListener("updatefound", () =>
-    watch(registration.installing)
+    watch(registration, registration.installing)
   )
 }
