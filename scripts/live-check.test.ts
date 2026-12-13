@@ -5,6 +5,7 @@ import { liveChecks, type Fetch } from "./live-check.ts"
 
 const ORIGIN = "https://app.example.test"
 const NONCE = "abcdefghijklmnopqrstuv"
+const TOKEN = "0123456789abcdefghijklmnopqrstuvwxyzABCD"
 
 type Route = { status: number; headers: Record<string, string>; body?: string }
 type Routes = Record<string, Route>
@@ -42,6 +43,11 @@ function healthyRoutes(): Routes {
       { status: "ok" },
       { "cache-control": "no-store" }
     ),
+    "GET https://app.example.test/api/health/db": json(
+      200,
+      { status: "ok" },
+      { "cache-control": "no-store" }
+    ),
     "GET https://app.example.test/api/nope": json(
       404,
       { error: {} },
@@ -72,6 +78,10 @@ function fakeFetch(routes: Routes): Fetch {
     const route = routes[key]
     if (!route) return Promise.reject(new Error(`no route for ${key}`))
     expect(init?.redirect).toBe("manual")
+    const token = new Headers(init?.headers).get("x-health-token")
+    if (url.endsWith("/api/health/db") && token !== TOKEN) {
+      return Promise.resolve(Response.json({ error: {} }, { status: 404 }))
+    }
     return Promise.resolve(
       new Response(route.body ?? null, {
         status: route.status,
@@ -89,8 +99,8 @@ function route(routes: Routes, key: string): Route {
 }
 
 /** Runs the checks; exactly one must fail. Returns its name and detail. */
-async function onlyFailure(routes: Routes) {
-  const checks = await liveChecks(fakeFetch(routes), ORIGIN)
+async function onlyFailure(routes: Routes, token: string | undefined = TOKEN) {
+  const checks = await liveChecks(fakeFetch(routes), ORIGIN, token)
   const failed = checks.filter((c) => !c.ok)
   expect(failed).toHaveLength(1)
   return { name: failed[0]?.name, detail: failed[0]?.detail ?? "" }
@@ -101,8 +111,8 @@ const HOME = "GET https://app.example.test/"
 
 describe("liveChecks", () => {
   test("a healthy deploy passes every check", async () => {
-    const checks = await liveChecks(fakeFetch(healthyRoutes()), ORIGIN)
-    expect(checks).toHaveLength(9)
+    const checks = await liveChecks(fakeFetch(healthyRoutes()), ORIGIN, TOKEN)
+    expect(checks).toHaveLength(10)
     expect(checks.filter((c) => !c.ok)).toEqual([])
   })
 
@@ -138,17 +148,32 @@ describe("liveChecks", () => {
     expect(detail).toContain("x-request-id missing")
   })
 
-  test("a database that is down fails the health check", async () => {
+  test("a database that is down fails the owner's health check", async () => {
     const routes = healthyRoutes()
-    routes[HEALTH] = json(
+    routes["GET https://app.example.test/api/health/db"] = json(
       503,
       { status: "down" },
       { "cache-control": "no-store" }
     )
     const { name, detail } = await onlyFailure(routes)
-    expect(name).toBe("GET /api/health")
+    expect(name).toBe("GET /api/health/db")
     expect(detail).toContain("status 503, want 200")
     expect(detail).toContain("body is not ok")
+  })
+
+  test("a wrong token fails the owner's health check", async () => {
+    const { name, detail } = await onlyFailure(healthyRoutes(), "wrong")
+    expect(name).toBe("GET /api/health/db")
+    expect(detail).toContain("status 404, want 200")
+  })
+
+  test("without a token the database check fails, unsent", async () => {
+    const routes = healthyRoutes()
+    delete routes["GET https://app.example.test/api/health/db"]
+    const checks = await liveChecks(fakeFetch(routes), ORIGIN, undefined)
+    expect(checks.filter((c) => !c.ok)).toEqual([
+      { name: "GET /api/health/db", ok: false, detail: "HEALTH_TOKEN not set" },
+    ])
   })
 
   test("plain http that serves the page instead of redirecting fails", async () => {

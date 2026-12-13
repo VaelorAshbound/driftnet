@@ -1,12 +1,14 @@
 // Live check after a deploy (DN-6): asks the deployed app what a visitor
 // would and checks every answer class carries the security headers, pages
 // their own nonce policy and no-store, plain http redirects to https on the
-// same host, the health check reaches the database through Hyperdrive, and
+// same host, the owner's health check reaches the database through
+// Hyperdrive (HEALTH_TOKEN from the shell or .env), and
 // the Void trigger routes we patched out stay gone. Prints one line per
 // check, never a body.
 // Usage: node scripts/live-check.ts [--origin https://app.runtimedrift.dev]
 // Exit: 0 every check passed, 1 a check failed, 2 bad arguments.
-// Uses one of HEALTH_LIMITER's 30 requests a minute.
+// Uses two of HEALTH_LIMITER's 30 requests a minute.
+import { existsSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
@@ -59,12 +61,22 @@ const PAGE = {
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
 } as const
 
+type Step = [
+  method: string,
+  url: string,
+  name: string,
+  want: Expect,
+  headers?: Record<string, string>,
+]
+
+/** `healthToken`: HEALTH_TOKEN, for the owner's database check. */
 export async function liveChecks(
   fetchFn: Fetch,
-  origin: string
+  origin: string,
+  healthToken: string | undefined
 ): Promise<Check[]> {
   const host = new URL(origin).host
-  const plan: [method: string, url: string, name: string, want: Expect][] = [
+  const plan: Step[] = [
     ["GET", `${origin}/`, "GET /", { status: 200, ...PAGE }],
     [
       "GET",
@@ -82,6 +94,19 @@ export async function liveChecks(
         headers: { "Cache-Control": "no-store", "x-request-id": "*" },
         body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
       },
+    ],
+    // The owner's check: select 1 as the app role through Hyperdrive.
+    [
+      "GET",
+      `${origin}/api/health/db`,
+      "GET /api/health/db",
+      {
+        status: 200,
+        csp: "none",
+        headers: { "Cache-Control": "no-store", "x-request-id": "*" },
+        body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
+      },
+      { "x-health-token": healthToken ?? "" },
     ],
     [
       "GET",
@@ -129,9 +154,13 @@ export async function liveChecks(
   ]
 
   const checks: Check[] = []
-  for (const [method, url, name, want] of plan) {
+  for (const [method, url, name, want, headers] of plan) {
+    if (headers?.["x-health-token"] === "") {
+      checks.push({ name, ok: false, detail: "HEALTH_TOKEN not set" })
+      continue
+    }
     try {
-      const res = await fetchFn(url, { method, redirect: "manual" })
+      const res = await fetchFn(url, { method, redirect: "manual", headers })
       const found = problems(res, await res.text(), want)
       checks.push(
         found.length
@@ -153,7 +182,16 @@ async function main(argv: string[]): Promise<number> {
     console.error("live-check: --origin needs a value")
     return 2
   }
-  const checks = await liveChecks((url, init) => fetch(url, init), origin)
+  // The token comes from the shell or .env (the same value as the Worker
+  // secret); it is sent, never printed.
+  if (!process.env.HEALTH_TOKEN && existsSync(".env")) {
+    process.loadEnvFile(".env")
+  }
+  const checks = await liveChecks(
+    (url, init) => fetch(url, init),
+    origin,
+    process.env.HEALTH_TOKEN
+  )
   for (const c of checks) {
     console.log(
       `${c.ok ? "pass" : "FAIL"}  ${c.name}${c.detail ? `: ${c.detail}` : ""}`
