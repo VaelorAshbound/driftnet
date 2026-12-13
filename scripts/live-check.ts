@@ -301,12 +301,6 @@ export async function liveChecks(
   return checks
 }
 
-/**
- * The origin to check: production with no arguments, or exactly
- * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
- * passes it). Anything else is null (exit 2): a misspelt flag must not run
- * the check, token and all, against production.
- */
 // The app's service worker (DN-10), with its own policy, and not the
 // emergency one left in place by a deploy with DRIFTNET_SW_KILL=1 still set
 // (ADR 0002, "Removing the worker").
@@ -382,6 +376,12 @@ export async function precacheCheck(
   }
 }
 
+/**
+ * The origin to check: production with no arguments, or exactly
+ * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
+ * passes it). Anything else is null (exit 2): a misspelt flag must not run
+ * the check, token and all, against production.
+ */
 export function parseOrigin(args: string[]): URL | null {
   const argv = args[0] === "--" ? args.slice(1) : args
   if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
