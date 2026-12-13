@@ -12,7 +12,7 @@ const SCREENS: Record<string, { status: number; title: string }> = {
   "/": { status: 200, title: "Driftnet" },
   "/no-such-page": { status: 404, title: "Page not found · Driftnet" },
   // Dev only (DN-7): a production build answers it with the 404 page.
-  "/dev/device": { status: 404, title: "Page not found · Driftnet" },
+  "/dev/device": { status: 200, title: "Device · Driftnet" },
   // DN-9: the push spike page (renders in the browser: "data-only").
   "/spike/push": { status: 200, title: "Push test · Driftnet" },
 }

@@ -1,8 +1,10 @@
 # Device: Xiaomi 17 Ultra (the owner's phone)
 
-Measured by the owner on the dev-only page `/dev/device` (DN-7) on 2026-12-13:
+Measured by the owner on the page `/dev/device` (DN-7) on 2026-12-13:
 Brave 158 (Chromium 158) on Android 17, dark mode, power-saving mode on, in the
-browser (not installed).
+browser (not installed). Since DN-32 the page also runs in production, so the
+installed app (Chrome WebAPK, standalone) can be measured the same way; it
+shows the readings and sends nothing.
 The Playwright project `xiaomi-17-ultra` (`e2e/devices.ts`) uses these numbers, and
 every e2e test, axe included, runs on it.
 
