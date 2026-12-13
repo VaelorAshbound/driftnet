@@ -70,6 +70,33 @@ test("the browser bar takes the theme color, light and dark", async ({
   ])
 })
 
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)).join(", ")})`
+
+test("the page takes the theme color, as the splash and status bar do", async ({
+  page,
+}) => {
+  // Until the design (DN-11) styles the page (src/styles/base.css): without
+  // it the page is white in dark mode too, under the navy status bar and
+  // right after the navy splash. Default text is the sign of the scheme.
+  const colors = async (colorScheme: "light" | "dark") => {
+    await page.emulateMedia({ colorScheme })
+    await page.goto("/")
+    return page.evaluate(() => ({
+      page: getComputedStyle(document.documentElement).backgroundColor,
+      text: getComputedStyle(document.body).color,
+    }))
+  }
+  expect(await colors("dark")).toEqual({
+    page: rgb(THEME_COLOR.dark),
+    text: "rgb(255, 255, 255)",
+  })
+  expect(await colors("light")).toEqual({
+    page: rgb(THEME_COLOR.light),
+    text: "rgb(0, 0, 0)",
+  })
+})
+
 // What the launcher may cut away, as a share of the width from the center.
 // Maskable: the spec's safe zone, a circle of 80% of the width. Monochrome
 // (themed icons): Android's adaptive-icon safe zone, 66 of 108 dp.

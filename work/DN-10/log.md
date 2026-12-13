@@ -21,3 +21,9 @@ Part 2 (branch feat/dn-10-manifest, on top of PR #29): public/manifest.webmanife
 
 ### 2026-12-13T12:45:23Z
 Review of PR #29 (request changes, 0 critical, 2 required) fixed. Split for PR size (991 > close to 1000): feat/dn-10-install 54287d5 = install-failure reporting (foundation/ui/service-worker.ts, kind serviceworker, e2e: icon 404 -> report), public precache allowlist + assets/ clash error + e2e every precached URL 200, requestRules /api/* network, envDir false, updateViaCache none, nits; PR now 826 lines. feat/dn-10-sw-kill = emergency worker src/sw-kill.ts (/sw-kill.js every build; DRIFTNET_SW_KILL=1 makes it /sw.js; no client reload, which would loop) + plugin tests + e2e (registrations 0, caches 0) + ADR 'Removing the worker' and 'Known limits'. Mutations: reporting disabled -> e2e fails; unregister removed -> e2e fails. check:task exit 0; e2e 63/63 (part 1), 65/65 (kill). DN-9 log: depends on DN-14 update prompt.
+
+### 2026-12-13T12:55:39Z
+Re-review: both branches approved. Optional items done: dotfiles never precached + ADR update-report gap (feat/dn-10-install f78929d); build warns on DRIFTNET_SW_KILL=1, live-check workerCheck (/sw.js own CSP, revalidated, has a precache list; checked against a real normal build: pass, kill build: fail), corrected no-reload reason (feat/dn-10-sw-kill af94caa). Manifest branch rebased (8bbb609): check:task exit 0, e2e 71/71. Not pushed yet.
+
+### 2026-12-13T13:24:38Z
+Manifest review: request changes (2 Required) -> fixed: icons.lock.json + pnpm icons (stale PNGs fail test/manifest.test.ts), pixel safe-zone e2e on served icons (maskable 0.40, monochrome 33/108), color-scheme light dark (dark mode no longer white). Optional: install.spec only in desktop project, INK = THEME_COLOR.dark, theme metas compared to THEME_COLOR. Mutations: stale drawing, maskable scale 1.1, monochrome 0.85 all fail. Brave likely shortcut not WebAPK: record on phone; ADR updated. #29 merged (c3121fb), #30 rebased onto main.

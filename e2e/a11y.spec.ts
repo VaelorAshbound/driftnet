@@ -48,8 +48,8 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
       expect(await res?.text()).toContain(`<title>${title}</title>`)
       await page.waitForLoadState("networkidle")
       await expect(page).toHaveTitle(title)
-      // The page really is in this theme (no CSS reads it yet, so light and
-      // dark look the same today; this keeps the dark run honest later).
+      // The page really is in this theme (src/styles/base.css colors the
+      // page per scheme; this keeps the dark run honest).
       const dark = await page.evaluate(
         () => matchMedia("(prefers-color-scheme: dark)").matches
       )
