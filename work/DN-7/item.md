@@ -1,11 +1,11 @@
 ---
 id: DN-7
 title: "F4: Measure the Xiaomi 17 Ultra on a device diagnostics page"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-13T10:40:59Z
+updated: 2026-12-13T11:13:44Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S
@@ -14,13 +14,13 @@ Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md
 A dev-only /dev/device page (excluded from prerender and production nav) shows CSS viewport, DPR, measured refresh rate (rAF), safe-area insets, display-mode, browser and HyperOS gesture-bar inset, in portrait and landscape. The owner opens it on the phone (in Chrome and once installed); the numbers become docs/device-xiaomi-17-ultra.md and a Playwright device profile.
 
 ## Acceptance criteria
-- [ ] docs/device-xiaomi-17-ultra.md holds the owner's real measured values
-- [ ] Playwright project `xiaomi-17-ultra` uses them (viewport, DPR, touch, UA)
-- [ ] /dev/* is not reachable in production
+- [x] docs/device-xiaomi-17-ultra.md holds the owner's real measured values
+- [x] Playwright project `xiaomi-17-ultra` uses them (viewport, DPR, touch, UA)
+- [x] /dev/* is not reachable in production
 
 ## Verification
-- [ ] owner reads the page on the phone and confirms the numbers
-- [ ] vp build; check dist has no /dev
+- [x] owner reads the page on the phone and confirms the numbers
+- [x] vp build; check dist has no /dev
 
 ## Dependencies
 DN-6

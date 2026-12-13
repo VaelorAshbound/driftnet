@@ -9,3 +9,9 @@ Started on branch feat/dn-7-device-page. Design: route src/routes/dev/device.tsx
 
 ### 2026-12-13T10:47:23Z
 Built (commits 57cbdaf, 3820995, 4fff843 on feat/dn-7-device-page, not pushed): device-metrics.ts (19 tests), DeviceReport (5 tests), route /dev/device with ssr 'data-only' + beforeLoad notFound({routeId: rootRouteId}) unless DEV, no head title (it leaked onto the prod 404). Verified: check:task exit 0 (100% lines, changed 27/27); test:e2e 26/26 incl /dev/device 404 + 404 title in both themes and 'no built file holds the page' (dist grep empty); dev server in emulated Pixel 7: readings, 60 Hz, landscape after resize, 0 console errors; vp dev --host answers 200 on the LAN address. Waiting on the owner: open http://<LAN IP>:3500/dev/device on the Xiaomi in Chrome, portrait then landscape, send the JSON. Then: docs/device-xiaomi-17-ultra.md + Playwright project xiaomi-17-ultra (criteria 1-2). Standalone (installed) values need https + manifest: DN-10.
+
+### 2026-12-13T11:13:44Z
+Owner measured on the phone (Brave 158, Android 17) through a temporary Cloudflare quick tunnel (owner-approved; allow-list proxy: GET only, /dev/device + module paths; /api, /__void, /@fs, dotfiles 404). Tunnel, proxy and dev server shut down right after; the public URL answers 530. Values: 400x870 screen, 400x697 svh / 801 lvh portrait, 821x276-332 landscape, DPR 3, 60 Hz, srgb + high dynamic range, dark, insets 0 in browser. Written to docs/device-xiaomi-17-ultra.md; e2e/devices.ts + project xiaomi-17-ultra (all e2e on it: 54/54, incl axe both themes; device-profile.spec checks the emulation applies). check:task exit 0. All acceptance and verification boxes checked. For DN-9: Brave Android delivers push only with 'Use Google services for push messaging' on. For DN-10: measure standalone insets + refresh installed; test install in Brave. Branch feat/dn-7-device-page not pushed.
+
+### 2026-12-13T11:13:44Z
+phase: build -> done
