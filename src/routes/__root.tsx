@@ -26,6 +26,9 @@ export const Route = createRootRoute({
   // sends the allow-nothing policy, so a page fails closed.
   headers: ({ ssr }) =>
     ssr?.nonce ? { "Content-Security-Policy": pageCsp(ssr.nonce) } : undefined,
+  // The document shell wraps the page, the error page and the 404 alike,
+  // so a crash still gets the nonced scripts and the head.
+  shellComponent: RootDocument,
   component: RootComponent,
 })
 
@@ -35,11 +38,7 @@ function RootComponent() {
     () => errorReporter.install(window, () => window.location.pathname),
     []
   )
-  return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  )
+  return <Outlet />
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

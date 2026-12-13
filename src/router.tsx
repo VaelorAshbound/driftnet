@@ -5,6 +5,7 @@ import {
   errorReporter,
   toReport,
 } from "#/modules/foundation/ui/error-reporting"
+import { RouteError } from "#/modules/foundation/ui/route-error"
 import { routeTree } from "./routeTree.gen"
 
 // A fresh CSP nonce for each server render (DN-6). Start puts it on every
@@ -19,6 +20,8 @@ export function getRouter() {
     routeTree,
     defaultPreload: "intent",
     ssr: ssrOptions(),
+    // The built-in error page breaks the strict CSP (route-error.tsx).
+    defaultErrorComponent: RouteError,
     // Route error boundaries report to /api/client-errors (DN-20).
     defaultOnCatch: (error) => {
       void errorReporter.report(
