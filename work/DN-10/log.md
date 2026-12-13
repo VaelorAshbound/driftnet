@@ -30,3 +30,30 @@ Manifest review: request changes (2 Required) -> fixed: icons.lock.json + pnpm i
 
 ### 2026-12-13T13:53:23Z
 PR #31 re-review: approved. Optional fixes: monochrome must be fully opaque (maxAlpha 255; 80% opacity mutation fails), base.css colors unit-checked against THEME_COLOR, drawingHash covers the whole screenshot page (iconPage), ADR: what installing from Chrome means (Chrome profile, push via Chrome, no Shields). Left: scripts/lib/service-worker.ts keeps its own createHash (16-hex revisions; importing the icon module there would couple unrelated code).
+
+### 2026-12-13T18:15:01Z
+Deployed a81036a to app.runtimedrift.dev with pnpm exec void deploy --platform cloudflare --skip-migrations (no DRIFTNET_SW_KILL; no EMERGENCY line). First try used the global void and stopped at the Drizzle drift check before upload (gotcha added). live-check 12/12 incl. /sw.js, lighthouse:live pass, a11y:live 16/16, manifest + 5 icons 200. Next: phone checks.
+
+### 2026-12-13T18:20:16Z
+Phone step 2 passed (Brave Android, Chromium 158): one registration for app.runtimedrift.dev, ACTIVATED, fetch handler EXISTS, page is a controlled client, and the /api/* static router rule is listed, so Brave supports Static Routing (one ship risk closed). Brave menu offers 'Install and create shortcut'.
+
+### 2026-12-13T18:27:21Z
+Brave Install on HyperOS 4 failed silently: Xiaomi 'Home screen shortcuts' permission for Brave was off by default (App info → Other permissions). Gotcha added.
+
+### 2026-12-13T18:29:37Z
+Phone install (Brave, HyperOS 4) after allowing Home screen shortcuts: icon on home screen (maskable icon, HyperOS rounded square), opens standalone with no address bar, dark page and dark status bar. Not a WebAPK: no Driftnet in Settings > Apps and launcher search, so it is a Brave shortcut in standalone mode. Themed icons are off on this phone (other icons in colour), so the monochrome icon is untested. Splash, light-mode status bar and airplane mode still to check.
+
+### 2026-12-13T18:32:23Z
+Decision (owner): Driftnet runs as a Chrome WebAPK, not a Brave shortcut. Verified on the phone: Driftnet in Settings > Apps (App info, version 1, 281 KB), in launcher search as an app, opens standalone with dark page + status bar. Android notifications for Driftnet are off (DN-9 asks). 'Pause app activity if unused' is on: revisit in DN-9 (it can stop notifications). ADR 0002 to note the Chrome choice in the hardening PR.
+
+### 2026-12-13T18:34:18Z
+Phone light mode (Chrome WebAPK): white page, dark status bar icons, readable: pass. Finding: the gesture/navigation bar strip stays dark navy (#0b1020) in light mode, though the page is white. Likely from the manifest's single theme_color/background_color (viewport-fit=cover is already set). Cosmetic; investigate with Chrome docs (edge-to-edge, dark-mode manifest colours) in the follow-up PR.
+
+### 2026-12-13T18:35:14Z
+Phone offline (airplane mode): Chrome's installed-app offline page with the Driftnet icon, no crash: pass. All phone checks done.
+
+### 2026-12-13T18:36:23Z
+Closed with owner approval ('Ok', 2026-12-13): acceptance box 2 reworded to the Chromium installability e2e (runs in CI via check:full → playwright test); all boxes ticked with evidence in this log. Follow-up: DN-32 (hardening before the second deploy). Next task: DN-9 (web push).
+
+### 2026-12-13T18:36:23Z
+phase: build -> done
