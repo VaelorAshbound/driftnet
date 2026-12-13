@@ -10,7 +10,9 @@ minimumReleaseAge: 1440
 # Hono stays on 4.x: Void 1.14 depends on hono ^4, and one Hono in the bundle
 # beats a two-day-old major. oRPC stays on 1.x: 2.0 is still beta.
 catalog:
+  "@axe-core/playwright": 4.14.1
   "@orpc/client": 1.17.3
+  "@lhci/cli": 0.17.0
   "@playwright/test": 1.65.2
   "@orpc/contract": 1.17.3
   "@orpc/server": 1.17.3

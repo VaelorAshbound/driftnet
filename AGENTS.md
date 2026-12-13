@@ -62,6 +62,10 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
                         and the patched-out Void routes. Other host:
                         `pnpm live-check -- --origin <URL>`. Never prints a body
                         or the token.
+pnpm lighthouse         Lighthouse CI, mobile, three runs, against the built
+                        Worker (run `vp build` first; check:full does)
+pnpm lighthouse:live    the same against https://app.runtimedrift.dev: run it
+                        with `pnpm live-check` after every deploy
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.

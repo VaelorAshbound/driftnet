@@ -69,3 +69,39 @@ Deployed (owner 'Deploy'). 1st try: void deploy stopped before upload, 'Schema d
 
 ### 2026-12-13T08:25:02Z
 Owner: keep the Cloudflare account id private. void.lock.json untracked before any push (commit amended, never pushed) and git-ignored; AGENTS.md says how a fresh checkout deploys (CLOUDFLARE_ACCOUNT_ID + void connect --platform cloudflare). Verified no tracked file contains the account id.
+
+### 2026-12-13T08:28:27Z
+PR #24 merged (squash, 231f1fe) on owner 'Merge'; PR CI green (constraints, db, db-cleanup). Remaining: PR 3 (axe + Lighthouse rows in CONSTRAINTS.md, against the live URL; needs owner label floor-change-approved/DN-6).
+
+### 2026-12-13T08:40:57Z
+PR 3 on feat/dn-6-a11y-lighthouse. ffdbbbb: e2e/a11y.spec.ts (axe, all non-experimental rules, every screen x light/dark, violations and incomplete both empty; guard test: every route in routeTree.gen.ts has a screen); found and fixed the router's default 404 (no main, no h1); plants caught: no lang (violation), text over image (incomplete), unlisted route file. ff94de2: Lighthouse CI 0.17.0 (lighthouserc.cjs: default mobile, 3 runs, median-run; perf>=0.95, a11y=1, bp=1), pnpm lighthouse in check:full, pnpm lighthouse:live; found favicon.ico 404 (bp 0.96, local and live), added public/favicon.svg + head link: local 1/1/1, live 1/1/0.96 until redeploy; plant: no lang -> a11y 0.85 exit 1. Slice 3 staged-ready: CONSTRAINTS.md rows moved to Enforced numbers, measured values refreshed, tools; AGENTS.md commands. Floor guard: 4 expected findings (heading-changed, rule-removed x3 from the move); needs owner FLOOR_CHANGE_APPROVED=DN-6 for the local commit and label floor-change-approved/DN-6 on the PR.
+
+### 2026-12-13T08:42:26Z
+Owner approved the CONSTRAINTS.md move (axe + Lighthouse rows to Enforced numbers, same bars) after reviewing it in chat, and told the agent to run the commit for them ('You run it'): committed with FLOOR_CHANGE_APPROVED=DN-6 on that instruction.
+
+### 2026-12-13T08:45:59Z
+PR #25: owner asked the agent to add the label floor-change-approved/DN-6 for them ('You think you can do it?' after approving the CONSTRAINTS.md move in chat); added with gh as the owner's account.
+
+### 2026-12-13T08:50:28Z
+PR #25 CI with the label: floor guard allowed the 4 approved findings; Lighthouse failed: Chrome 'No usable sandbox' on ubuntu-latest (AppArmor userns), chrome-launcher timed out. Fix: chromeFlags --no-sandbox when CI is set (Playwright's default for Chromium); local keeps the sandbox. CI=1 pnpm lighthouse: 1/1/1. Gotcha added.
+
+### 2026-12-13T08:52:35Z
+Owner 'Push': commit the CI sandbox fix with FLOOR_CHANGE_APPROVED=DN-6 (same 4 approved CONSTRAINTS.md findings; the guard diffs the whole branch) and push.
+
+### 2026-12-13T08:57:32Z
+Owner 'relabel': label floor-change-approved/DN-6 removed and re-added on PR #25 for head c509329 (the CI sandbox fix), so the labeled run covers the reviewed commit.
+
+### 2026-12-13T09:05:02Z
+Owner 'fix title': 404 now titled 'Page not found · Driftnet' (WCAG 2.4.2; axe can't judge it). Root head() reads match._notFound (TanStack Router flags the root match on a global 404). e2e/a11y.spec.ts SCREENS carry status + title, toHaveTitle per screen and theme: RED on 404 (got 'Driftnet'), GREEN after; server-rendered HTML has the right title too (curl on vp preview). e2e 21/21.
+
+### 2026-12-13T09:05:49Z
+Owner 'Push' (title fix): pushed fd5653f, label floor-change-approved/DN-6 removed and re-added for that head.
+
+### 2026-12-13T09:26:12Z
+Owner 'Fix as recommended' (PR #25 review): (1) 404 at any depth: NotFound + pageTitle in src/modules/foundation/ui/not-found.tsx, router defaultNotFoundComponent, root head uses pageTitle(matches); unit tests for top-level, nested, loader notFound() and a real page (RED then GREEN; each half of the condition mutation-checked). (2) scripts/lighthouse-preflight.ts before lhci: refuses busy port (real check: exit 1) and non-200/redirect on live (http:// gives 301: exit 1; https live: 0); ready pattern 'Local:\s+http'. (3) a11y spec asserts prefers-color-scheme matches the theme (removing emulateMedia fails both dark runs); route tree read relative to the spec. (4) CONSTRAINTS Lighthouse row: 'by hand after each deploy' + preflight noted (same 4 approved floor findings, nothing new). Deferred to DN-14: dynamic-route sample URLs. check:task exit 0 (551 tests, 100%), e2e 21/21, pnpm lighthouse 1/1/1. Gotchas added.
+
+### 2026-12-13T09:27:13Z
+Owner 'Push' (review fixes): pushed 36acf8d, label floor-change-approved/DN-6 removed and re-added for that head.
+
+### 2026-12-13T09:34:17Z
+Owner 'add timeout': checkLive aborts after 10 s (AbortSignal.timeout) and the run exits 2 'did not answer within 10 s'; checkPort needs none (localhost connect is accepted or refused at once). Test RED (hung 5 s) then GREEN; real: live https exit 0, unroutable 10.255.255.1 exit 2 after 10 s. check:task exit 0.

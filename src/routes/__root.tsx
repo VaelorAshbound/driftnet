@@ -7,9 +7,11 @@ import {
 } from "@tanstack/react-router"
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
+import { pageTitle } from "#/modules/foundation/ui/not-found"
 
 export const Route = createRootRoute({
-  head: () => ({
+  // A 404, at any depth, gets its own title (not-found.tsx).
+  head: ({ matches }) => ({
     meta: [
       { charSet: "utf-8" },
       {
@@ -18,8 +20,11 @@ export const Route = createRootRoute({
       },
       // The owner's private app: never indexed (SPEC-foundation.md §8).
       { name: "robots", content: "noindex, nofollow" },
-      { title: "Driftnet" },
+      { title: pageTitle(matches) },
     ],
+    // Without a linked icon the browser asks for /favicon.ico, gets a 404 and
+    // logs it (Lighthouse Best Practices). Placeholder until the PWA icons.
+    links: [{ rel: "icon", href: "/favicon.svg", type: "image/svg+xml" }],
   }),
   // Strict CSP for every page, with this render's nonce (src/router.tsx,
   // src/lib/csp.ts). Without one (never on the server) the Worker entry
