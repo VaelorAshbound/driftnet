@@ -15,7 +15,10 @@ const SCREENS: Record<string, { status: number; title: string }> = {
 const THEMES = ["light", "dark"] as const
 
 test("every route has an axe screen", () => {
-  const tree = readFileSync("src/routeTree.gen.ts", "utf8")
+  const tree = readFileSync(
+    new URL("../src/routeTree.gen.ts", import.meta.url),
+    "utf8"
+  )
   const block = /interface FileRoutesByFullPath \{([^}]*)\}/.exec(tree)?.[1]
   const routes = [...(block ?? "").matchAll(/'([^']+)':/g)].map((m) => m[1])
   expect(routes.length).toBeGreaterThan(0)
@@ -41,6 +44,12 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
       expect(res?.status()).toBe(status)
       await page.waitForLoadState("networkidle")
       await expect(page).toHaveTitle(title)
+      // The page really is in this theme (no CSS reads it yet, so light and
+      // dark look the same today; this keeps the dark run honest later).
+      const dark = await page.evaluate(
+        () => matchMedia("(prefers-color-scheme: dark)").matches
+      )
+      expect(dark).toBe(colorScheme === "dark")
       const { violations, incomplete } = await new AxeBuilder({
         page,
       }).analyze()
