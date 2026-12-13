@@ -19,6 +19,8 @@ export default defineConfig({
     {
       name: "xiaomi-17-ultra",
       use: { ...devices["Desktop Chrome"], ...xiaomi17Ultra },
+      // Checks of the built files need no screen: the desktop project runs them.
+      testIgnore: "built-worker.spec.ts",
     },
   ],
   webServer: {

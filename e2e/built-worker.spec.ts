@@ -43,7 +43,14 @@ test("static files stay outside the Worker", () => {
 })
 
 // DN-7: /dev/* pages are dev only. In a production build their route answers
-// 404 and their code is left out: no built file holds the page's heading.
+// 404 and their code is left out: no built file holds the page's heading, or
+// code that only the page and its measuring module have.
+const DEVICE_PAGE_MARKERS = [
+  "Device diagnostics",
+  "Rotate the phone to measure",
+  "getHighEntropyValues",
+  "safe-area-inset",
+]
 test("the dev-only device page isn't in the build", () => {
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -51,8 +58,9 @@ test("the dev-only device page isn't in the build", () => {
     )
   const built = files("dist").filter((f) => /\.(m?js|html)$/.test(f))
   expect(built.length).toBeGreaterThan(0)
-  const holding = built.filter((f) =>
-    readFileSync(f, "utf8").includes("Device diagnostics")
-  )
+  const holding = built.filter((f) => {
+    const code = readFileSync(f, "utf8")
+    return DEVICE_PAGE_MARKERS.some((marker) => code.includes(marker))
+  })
   expect(holding).toEqual([])
 })
