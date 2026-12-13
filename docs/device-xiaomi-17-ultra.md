@@ -1,7 +1,8 @@
 # Device: Xiaomi 17 Ultra (the owner's phone)
 
 Measured by the owner on the dev-only page `/dev/device` (DN-7) on 2026-12-13:
-Brave 158 (Chromium 158) on Android 17, dark mode, in the browser (not installed).
+Brave 158 (Chromium 158) on Android 17, dark mode, power-saving mode on, in the
+browser (not installed).
 The Playwright project `xiaomi-17-ultra` (`e2e/devices.ts`) uses these numbers, and
 every e2e test, axe included, runs on it.
 
@@ -34,10 +35,11 @@ every e2e test, axe included, runs on it.
 
 ## Findings to plan around
 
-- **60 Hz in the browser.** `requestAnimationFrame` ran at 60 Hz (median and peak,
-  240 frames, scrolling). The panel can go to 120 Hz, but HyperOS or Brave holds the
-  browser at 60. Motion must look right at 60 Hz. 120 Hz is a bonus, not a
-  requirement. Measure again installed (DN-10).
+- **60 Hz, measured in power-saving mode.** `requestAnimationFrame` ran at 60 Hz
+  (median and peak, 240 frames, scrolling) with power saving on, which caps the
+  refresh rate. The owner normally uses peak performance, where the panel can reach
+  120 Hz. Motion must still look right at 60 Hz (power saving, a hot phone); 120 Hz
+  is a bonus. Measure again installed and with power saving off (DN-10).
 - **The browser reports `color-gamut: srgb`, but `dynamic-range: high`.** Wide-gamut
   (P3) colors get mapped down to sRGB here, so the palette is defined in sRGB, with P3
   only as an enhancement behind `@media (color-gamut: p3)` (DN-11).

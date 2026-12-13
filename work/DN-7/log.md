@@ -15,3 +15,6 @@ Owner measured on the phone (Brave 158, Android 17) through a temporary Cloudfla
 
 ### 2026-12-13T11:13:44Z
 phase: build -> done
+
+### 2026-12-13T11:14:22Z
+Owner: the phone was in power-saving mode while measuring (caps refresh at 60 Hz); normally peak performance. Layout values are unaffected. Doc updated; re-measure refresh with power saving off in DN-10 (installed).
