@@ -1,5 +1,6 @@
 // DN-10: builds the service worker (src/sw.ts) into the client output as
-// /sw.js, with the precache list of that same build injected. ADR 0002 says
+// /sw.js, with the precache list of that same build injected, and the
+// emergency worker (src/sw-kill.ts) as /sw-kill.js. ADR 0002 says
 // why this small plugin and not @serwist/vite: Start and Void build in
 // several Vite environments, and that plugin's worker was written outside
 // the client output or deleted by a later step.
