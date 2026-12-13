@@ -69,3 +69,12 @@ Deployed (owner 'Deploy'). 1st try: void deploy stopped before upload, 'Schema d
 
 ### 2026-12-13T08:25:02Z
 Owner: keep the Cloudflare account id private. void.lock.json untracked before any push (commit amended, never pushed) and git-ignored; AGENTS.md says how a fresh checkout deploys (CLOUDFLARE_ACCOUNT_ID + void connect --platform cloudflare). Verified no tracked file contains the account id.
+
+### 2026-12-13T08:28:27Z
+PR #24 merged (squash, 231f1fe) on owner 'Merge'; PR CI green (constraints, db, db-cleanup). Remaining: PR 3 (axe + Lighthouse rows in CONSTRAINTS.md, against the live URL; needs owner label floor-change-approved/DN-6).
+
+### 2026-12-13T08:40:57Z
+PR 3 on feat/dn-6-a11y-lighthouse. ffdbbbb: e2e/a11y.spec.ts (axe, all non-experimental rules, every screen x light/dark, violations and incomplete both empty; guard test: every route in routeTree.gen.ts has a screen); found and fixed the router's default 404 (no main, no h1); plants caught: no lang (violation), text over image (incomplete), unlisted route file. ff94de2: Lighthouse CI 0.17.0 (lighthouserc.cjs: default mobile, 3 runs, median-run; perf>=0.95, a11y=1, bp=1), pnpm lighthouse in check:full, pnpm lighthouse:live; found favicon.ico 404 (bp 0.96, local and live), added public/favicon.svg + head link: local 1/1/1, live 1/1/0.96 until redeploy; plant: no lang -> a11y 0.85 exit 1. Slice 3 staged-ready: CONSTRAINTS.md rows moved to Enforced numbers, measured values refreshed, tools; AGENTS.md commands. Floor guard: 4 expected findings (heading-changed, rule-removed x3 from the move); needs owner FLOOR_CHANGE_APPROVED=DN-6 for the local commit and label floor-change-approved/DN-6 on the PR.
+
+### 2026-12-13T08:42:26Z
+Owner approved the CONSTRAINTS.md move (axe + Lighthouse rows to Enforced numbers, same bars) after reviewing it in chat, and told the agent to run the commit for them ('You run it'): committed with FLOOR_CHANGE_APPROVED=DN-6 on that instruction.

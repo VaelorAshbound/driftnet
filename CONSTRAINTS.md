@@ -60,33 +60,26 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 | Code-scan findings | at most 0 rated high or critical | Same reasoning. Registry rulesets (default, TypeScript, React) plus `.semgrep/driftnet.yml`: eval, child processes, raw HTML, `sql.raw`, `Math.random()`, all blocking, because the registry rules miss Hono and oRPC handlers. Workflows and the Dependabot config (all of `.github/`): zizmor, medium and above block (a public repo's CI is an attack surface) | `scripts/security.sh` (Semgrep with `scripts/quality-gate.ts semgrep`; zizmor) | CI |
 | PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
 | Neon branches | at most 5 per Neon project, the default branch included | Owner's limit: keeps Neon Launch costs flat and stops stale preview branches piling up; CI checks for room before it creates a branch. The CI key reaches only `driftnet-ci`, so CI counts that project; production's branches change only through the owner-run `scripts/neon-setup.ts` | `node scripts/ci-neon-branch.ts create` (room for one more before it creates the run's branch, and a recount after, so two runs at once can't both pass); `node scripts/neon-branches.ts` counts any project by hand (`NEON_API_KEY`, `NEON_PROJECT_IDS`) | CI `db` job, every PR and push to main |
+| Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces. All of axe's non-experimental rules, best practices included; a test fails when a route has no axe screen | `playwright test e2e/a11y.spec.ts` (`@axe-core/playwright`, against the built Worker in workerd) | CI |
+| Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone. Lighthouse's default mobile profile, three runs, scored on the most representative one | `pnpm lighthouse` (Lighthouse CI, `lighthouserc.cjs`, against the built Worker in workerd); `pnpm lighthouse:live` against app.runtimedrift.dev | CI; after each deploy |
 
 Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
 `src/router.tsx` and `src/server.ts`: thin wiring that the Playwright suite covers
 (DN-14). The list lives in `vite.config.ts` (`test.coverage`) and
 `scripts/changed-coverage.ts`; keep them in step.
 
-## Switched on in DN-6
-
-These need a live URL, and there is none until the first deploy. They are written down
-now so DN-6 turns them on as they are; until then they are **not enforced**.
-
-| Rule | Bar | Why | Command | Runs at |
-|---|---|---|---|---|
-| Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces | `@axe-core/playwright` in the e2e suite | CI, from DN-6 |
-| Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone | Lighthouse CI on the preview URL | CI, from DN-6 |
-
 ## Measured only
 
-Not enforced; recorded so a change is noticed. Values from 2026-12-12.
+Not enforced; recorded so a change is noticed. Values from 2026-12-13.
 
 | Metric | Today | Notes |
 |---|---|---|
-| check:fast | 3.6 s | local |
-| check:task | 6.0 s | local |
-| Tests | 221 in 19 files, 0.8 s; 2 e2e, 2.2 s | `vp test run`; `playwright test` |
-| CI run | about 1.5 min (check:full 19 s locally) | PRs #9–#12; installs, Chromium and scanner setup take the rest |
-| Client JS, entry chunk | 347 kB raw, 110.9 kB gzip | one route so far |
+| check:fast | 4 s | local |
+| check:task | 6 s | local |
+| Tests | 539 in 30 files, 1.6 s; 21 e2e, 4.2 s | `vp test run`; `playwright test` |
+| Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
+| CI run | about 1.5 min | main, after PR #24 (before Lighthouse joined check:full); installs, Chromium and scanner setup take most of it |
+| Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
 | Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
 | Mutation score, sample | 100% on `src/server/api.ts` | no money-and-safety code exists yet |
@@ -105,9 +98,11 @@ None yet.
 ## Tools and versions
 
 Dev dependencies (pinned in the catalog): dependency-cruiser, `@vitest/coverage-v8`,
-size-limit with `@size-limit/file`, Stryker with its Vitest runner. dependency-cruiser and
-Stryker get their own TypeScript 6.0.3 through `packageExtensions`: they use the
-TypeScript API, which 7.0 doesn't have yet.
+size-limit with `@size-limit/file`, Stryker with its Vitest runner,
+`@axe-core/playwright`, and Lighthouse CI (`@lhci/cli`, which brings Lighthouse
+13.8.0 and runs the Chromium that `playwright install chromium` puts on the machine).
+dependency-cruiser and Stryker get their own TypeScript 6.0.3 through
+`packageExtensions`: they use the TypeScript API, which 7.0 doesn't have yet.
 
 Installed on the machine and in CI (checksums verified at install): gitleaks 8.30.1,
 osv-scanner 2.7.1, Semgrep 1.189.0 (`uv tool install`); zizmor 1.33.1 runs through `uvx`.
