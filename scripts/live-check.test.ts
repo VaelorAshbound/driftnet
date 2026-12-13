@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
 import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
+import { HEALTH_TOKEN_MIN_LENGTH } from "../src/server/health.ts"
 import {
+  TOKEN_MIN_LENGTH,
   liveChecks,
   mayCarryToken,
   parseOrigin,
@@ -71,7 +73,10 @@ function healthyRoutes(): Routes {
     ),
     "GET https://app.runtimedrift.dev/robots.txt": {
       status: 200,
-      headers: headersFor(NO_CONTENT_CSP, { "content-type": "text/plain" }),
+      headers: headersFor(NO_CONTENT_CSP, {
+        "content-type": "text/plain",
+        "cache-control": "public, max-age=0, must-revalidate",
+      }),
       body: "User-agent: *\nDisallow: /\n",
     },
     "GET http://app.runtimedrift.dev/": {
@@ -88,12 +93,26 @@ function healthyRoutes(): Routes {
   }
 }
 
-function fakeFetch(routes: Routes): Fetch {
+/** Each page answer gets a fresh nonce, as the Worker gives it. */
+function freshNonce(route: Route, n: number): Route {
+  const nonce = `${NONCE}${n}`
+  const swap = (v: string) => v.replaceAll(NONCE, nonce)
+  const headers = Object.fromEntries(
+    Object.entries(route.headers).map(([k, v]) => [k, swap(v)])
+  )
+  return { ...route, headers, body: route.body && swap(route.body) }
+}
+
+function fakeFetch(routes: Routes, opts: { sameNonce?: true } = {}): Fetch {
+  let calls = 0
   return (url, init) => {
     const key = `${init?.method ?? "GET"} ${url}`
-    const route = routes[key]
-    if (!route) return Promise.reject(new Error(`no route for ${key}`))
+    const stored = routes[key]
+    if (!stored) return Promise.reject(new Error(`no route for ${key}`))
+    calls += 1
+    const route = opts.sameNonce ? stored : freshNonce(stored, calls)
     expect(init?.redirect).toBe("manual")
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
     const token = new Headers(init?.headers).get("x-health-token")
     // The token goes to the database check and nowhere else: anywhere
     // else, the fake app fails that check.
@@ -129,6 +148,105 @@ async function onlyFailure(routes: Routes, token: string | undefined = TOKEN) {
 
 const HEALTH = "GET https://app.runtimedrift.dev/api/health"
 const HOME = "GET https://app.runtimedrift.dev/"
+
+const R = "https://app.runtimedrift.dev"
+const ASSET = `GET ${R}/assets/main-AbC123.js`
+const ASSET_STEP = "GET /assets/ (first script on /)"
+
+/** Each fetched route and the check that judges it. */
+const STEPS: [route: string, check: string][] = [
+  [`GET ${R}/`, "GET /"],
+  [`GET ${R}/no-such-page`, "GET /no-such-page"],
+  [ASSET, ASSET_STEP],
+  [`GET ${R}/api/health`, "GET /api/health"],
+  [`GET ${R}/api/health/db`, "GET /api/health/db"],
+  [`GET ${R}/api/nope`, "GET /api/nope"],
+  [`GET ${R}/robots.txt`, "GET /robots.txt"],
+  [`POST ${R}/__void/queue`, "POST /__void/queue"],
+  [`POST ${R}/__void/scheduled`, "POST /__void/scheduled"],
+]
+
+/** The routes whose answer comes from the Worker, with a request id. */
+const FROM_WORKER = STEPS.filter(
+  ([key]) => ![ASSET, `GET ${R}/robots.txt`].includes(key)
+)
+
+describe("liveChecks: every expectation is checked", () => {
+  test.each(STEPS)(
+    "%s without X-Frame-Options fails %s",
+    async (key, check) => {
+      const routes = healthyRoutes()
+      delete route(routes, key).headers["X-Frame-Options"]
+      const { name, detail } = await onlyFailure(routes)
+      expect(name).toBe(check)
+      expect(detail).toContain("X-Frame-Options missing or wrong")
+    }
+  )
+
+  test.each(STEPS)(
+    "%s with a cacheable answer fails %s",
+    async (key, check) => {
+      const routes = healthyRoutes()
+      route(routes, key).headers["cache-control"] = "public, max-age=600"
+      const { name, detail } = await onlyFailure(routes)
+      expect(name).toBe(check)
+      expect(detail).toContain("Cache-Control is public, max-age=600")
+    }
+  )
+
+  test.each(FROM_WORKER)(
+    "%s without a request id fails %s",
+    async (key, check) => {
+      const routes = healthyRoutes()
+      delete route(routes, key).headers["x-request-id"]
+      const { name, detail } = await onlyFailure(routes)
+      expect(name).toBe(check)
+      expect(detail).toContain("x-request-id missing")
+    }
+  )
+
+  test.each(STEPS)("%s with the wrong policy fails %s", async (key, check) => {
+    const routes = healthyRoutes()
+    route(routes, key).headers["content-security-policy"] = "default-src *"
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe(check)
+    expect(detail).toContain("Content-Security-Policy wrong")
+  })
+
+  test("pages are asked for as a browser would", async () => {
+    const accepts = new Map<string, string | null>()
+    const inner = fakeFetch(healthyRoutes())
+    const spy: Fetch = (url, init) => {
+      accepts.set(
+        `${init?.method ?? "GET"} ${url}`,
+        new Headers(init?.headers).get("accept")
+      )
+      return inner(url, init)
+    }
+    await liveChecks(spy, ORIGIN, TOKEN)
+    for (const key of [
+      `GET ${R}/`,
+      `GET ${R}/no-such-page`,
+      `POST ${R}/__void/queue`,
+      `POST ${R}/__void/scheduled`,
+    ]) {
+      expect(accepts.get(key)).toContain("text/html")
+    }
+  })
+
+  test("a nonce that repeats across pages fails (a cached page)", async () => {
+    const checks = await liveChecks(
+      fakeFetch(healthyRoutes(), { sameNonce: true }),
+      ORIGIN,
+      TOKEN
+    )
+    expect(checks.filter((c) => !c.ok).map((c) => [c.name, c.detail])).toEqual([
+      ["GET /no-such-page", "nonce repeats an earlier page's"],
+      ["POST /__void/queue", "nonce repeats an earlier page's"],
+      ["POST /__void/scheduled", "nonce repeats an earlier page's"],
+    ])
+  })
+})
 
 describe("liveChecks", () => {
   test("a healthy deploy passes every check", async () => {
@@ -183,7 +301,8 @@ describe("liveChecks", () => {
   })
 
   test("a wrong token fails the owner's health check", async () => {
-    const { name, detail } = await onlyFailure(healthyRoutes(), "wrong")
+    const wrong = `${TOKEN.slice(0, -1)}x`
+    const { name, detail } = await onlyFailure(healthyRoutes(), wrong)
     expect(name).toBe("GET /api/health/db")
     expect(detail).toContain("status 404, want 200")
   })
@@ -273,24 +392,24 @@ describe("liveChecks", () => {
     [
       "Rocket Loader",
       '<script src="/cdn-cgi/scripts/rocket-loader.min.js"></script>',
-      "1 script(s) without the nonce; Cloudflare injected /cdn-cgi/ into it",
+      "1 script(s) or style(s) without the nonce; Cloudflare injected /cdn-cgi/ into it",
     ],
     [
       "the Web Analytics beacon",
       "<script defer src='https://static.cloudflareinsights.com/beacon" +
         '.min.js\' data-cf-beacon=\'{"token": "t"}\'></script>',
-      "1 script(s) without the nonce; " +
+      "1 script(s) or style(s) without the nonce; " +
         "Cloudflare injected cloudflareinsights.com into it",
     ],
     [
       "any other script",
       '<SCRIPT src="https://cdn.example/x.js"></SCRIPT>',
-      "1 script(s) without the nonce",
+      "1 script(s) or style(s) without the nonce",
     ],
     [
       "a script with another nonce",
       '<script nonce="other">alert(1)</script>',
-      "1 script(s) without the nonce",
+      "1 script(s) or style(s) without the nonce",
     ],
   ])("a page with %s added fails", async (_, script, expected) => {
     const routes = healthyRoutes()
@@ -308,7 +427,7 @@ describe("liveChecks", () => {
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /no-such-page")
     expect(detail).toBe(
-      "Content-Security-Policy wrong; 2 script(s) without the nonce"
+      "Content-Security-Policy wrong; 2 script(s) or style(s) without the nonce"
     )
   })
 
@@ -360,9 +479,122 @@ describe("liveChecks", () => {
   })
 })
 
+describe("liveChecks: the token is never printed", () => {
+  test.each([
+    [
+      "a line break",
+      `${TOKEN}\nSECRET`,
+      "LIVE_HEALTH_TOKEN has characters a header can't carry",
+    ],
+    [
+      "a carriage return",
+      `SECRET\r${TOKEN}`,
+      "LIVE_HEALTH_TOKEN has characters a header can't carry",
+    ],
+    [
+      "a space",
+      `SECRET ${TOKEN}`,
+      "LIVE_HEALTH_TOKEN has characters a header can't carry",
+    ],
+    [
+      "too few characters",
+      "SECRET-short",
+      "LIVE_HEALTH_TOKEN is shorter than 32 characters",
+    ],
+  ])("a token with %s fails unsent", async (_, token, expected) => {
+    const sent: string[] = []
+    const inner = fakeFetch(healthyRoutes())
+    const spy: Fetch = (url, init) => {
+      if (new Headers(init?.headers).has("x-health-token")) sent.push(url)
+      return inner(url, init)
+    }
+    const checks = await liveChecks(spy, ORIGIN, token)
+    expect(sent).toEqual([])
+    expect(checks.filter((c) => !c.ok)).toEqual([
+      { name: "GET /api/health/db", ok: false, detail: expected },
+    ])
+    expect(JSON.stringify(checks)).not.toContain("SECRET")
+  })
+
+  test("an error that quotes the token prints [token] instead", async () => {
+    const quoting: Fetch = (_url, init) =>
+      Promise.reject(
+        new Error(
+          `bad header ${new Headers(init?.headers).get("x-health-token")}`
+        )
+      )
+    const checks = await liveChecks(quoting, ORIGIN, TOKEN)
+    const db = checks.find((c) => c.name === "GET /api/health/db")
+    expect(db?.detail).toBe("request failed: bad header [token]")
+    expect(JSON.stringify(checks)).not.toContain(TOKEN)
+  })
+
+  test("the minimum length is the Worker's", () => {
+    expect(TOKEN_MIN_LENGTH).toBe(HEALTH_TOKEN_MIN_LENGTH)
+  })
+})
+
+describe("liveChecks: the page nonce rule", () => {
+  test.each([
+    ["the nonce with more after it", `<script nonce="${NONCE}x"></script>`],
+    [
+      "the nonce in another attribute",
+      `<script data-nonce="${NONCE}"></script>`,
+    ],
+    [
+      "the nonce in a later duplicate",
+      `<script nonce="no" nonce="${NONCE}"></script>`,
+    ],
+    ["a style without it", "<style>body{}</style>"],
+  ])("fails a page with %s", async (_, tag) => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/`).body += tag
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /")
+    expect(detail).toBe("1 script(s) or style(s) without the nonce")
+  })
+
+  test.each([
+    ["single quotes", `<script nonce='${NONCE}'></script>`],
+    ["no quotes", `<script async nonce=${NONCE}></script>`],
+    ["an uppercase attribute", `<SCRIPT NONCE="${NONCE}"></SCRIPT>`],
+    ["a style with it", `<style nonce="${NONCE}">body{}</style>`],
+  ])("passes a page with %s", async (_, tag) => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/`).body += tag
+    const checks = await liveChecks(fakeFetch(routes), ORIGIN, TOKEN)
+    expect(checks.filter((c) => !c.ok)).toEqual([])
+  })
+
+  test("an asset only named in data-src is not followed", async () => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/`).body =
+      `<script nonce="${NONCE}" data-src="/assets/main-AbC123.js"></script>`
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe(ASSET_STEP)
+    expect(detail).toBe("no /assets/ script on the home page")
+  })
+
+  test.each([
+    "User-agent: *\nDisallow: /private\n",
+    "User-agent: *\n# Disallow: /\n",
+  ])("robots.txt %j allows crawling and fails", async (body) => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/robots.txt`).body = body
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /robots.txt")
+    expect(detail).toBe("crawling allowed")
+  })
+})
+
 describe("parseOrigin", () => {
   test("defaults to the production app", () => {
     expect(parseOrigin([])?.href).toBe("https://app.runtimedrift.dev/")
+  })
+
+  test("takes --origin after pnpm's --", () => {
+    const url = parseOrigin(["--", "--origin", "http://localhost:4319"])
+    expect(url?.origin).toBe("http://localhost:4319")
   })
 
   test("takes --origin", () => {
@@ -387,6 +619,7 @@ describe("mayCarryToken", () => {
   test.each([
     ["https://app.runtimedrift.dev", true],
     ["https://APP.runtimedrift.dev:443/x", true],
+    ["https://app.runtimedrift.dev:8443", false],
     ["https://app.runtimedrift.dev.evil.example", false],
     ["https://staging.runtimedrift.dev", false],
     ["https://localhost.evil.example", false],

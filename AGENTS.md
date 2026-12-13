@@ -58,9 +58,10 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
                         owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
                         .env: the production HEALTH_TOKEN, sent only to
                         https://app.runtimedrift.dev or this machine), scripts
-                        without the page nonce, and the patched-out Void routes.
-                        --origin <URL> for another host. Never prints a body or
-                        the token.
+                        or styles without the page nonce (fresh per request),
+                        and the patched-out Void routes. Other host:
+                        `pnpm live-check -- --origin <URL>`. Never prints a body
+                        or the token.
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.

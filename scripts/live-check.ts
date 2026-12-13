@@ -19,6 +19,12 @@ import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 
 export const DEFAULT_ORIGIN = "https://app.runtimedrift.dev"
 
+/** As HEALTH_TOKEN_MIN_LENGTH in src/server/health.ts (a test pins it). */
+export const TOKEN_MIN_LENGTH = 32
+
+/** A request that hangs (a stuck Hyperdrive ping) fails after this. */
+export const REQUEST_TIMEOUT_MS = 15_000
+
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 export type Check = { name: string; ok: boolean; detail?: string }
 
@@ -62,18 +68,25 @@ function problems(res: Response, text: string, want: Expect): string[] {
   return out
 }
 
+/** The value of a tag's first nonce attribute (browsers use the first). */
+function nonceAttribute(tag: string): string | undefined {
+  const found = /\snonce\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(tag)
+  return found ? (found[1] ?? found[2] ?? found[3]) : undefined
+}
+
 /**
- * Every script on a page carries the page's nonce: anything else was added
- * on the way (Rocket Loader, email obfuscation, Web Analytics' beacon from
- * static.cloudflareinsights.com, an app or a worker in front) and the page
- * policy blocks it. The two Cloudflare names are a second guard.
+ * Every script and style on a page carries the page's nonce: anything else
+ * was added on the way (Rocket Loader, email obfuscation, Web Analytics'
+ * beacon from static.cloudflareinsights.com, an app or a worker in front)
+ * and the page policy blocks it. The two Cloudflare names are a second
+ * guard.
  */
 function scriptProblems(html: string, nonce: string): string[] {
   const out: string[] = []
-  const tags = html.match(/<script\b[^>]*>/gi) ?? []
-  const unsigned = tags.filter((tag) => !tag.includes(`nonce="${nonce}"`))
-  if (!nonce || unsigned.length) {
-    out.push(`${unsigned.length || tags.length} script(s) without the nonce`)
+  const tags = html.match(/<(?:script|style)\b[^>]*>/gi) ?? []
+  const unsigned = tags.filter((tag) => !nonce || nonceAttribute(tag) !== nonce)
+  if (unsigned.length) {
+    out.push(`${unsigned.length} script(s) or style(s) without the nonce`)
   }
   for (const name of ["/cdn-cgi/", "cloudflareinsights.com"]) {
     if (html.includes(name)) out.push(`Cloudflare injected ${name} into it`)
@@ -85,6 +98,9 @@ const PAGE = {
   csp: "page",
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
 } as const
+
+/** Pages are asked for as a browser would: some injections only reach those. */
+const AS_BROWSER = { accept: "text/html,application/xhtml+xml" }
 
 /** Both health checks: 200 {"status":"ok"}, JSON headers, never stored. */
 const HEALTH_OK: Expect = {
@@ -121,7 +137,22 @@ const PRODUCTION_HOST = new URL(DEFAULT_ORIGIN).hostname
  */
 export function mayCarryToken(origin: URL): boolean {
   if (LOOPBACK.has(origin.hostname)) return true
-  return origin.protocol === "https:" && origin.hostname === PRODUCTION_HOST
+  return (
+    origin.protocol === "https:" &&
+    origin.hostname === PRODUCTION_HOST &&
+    origin.port === ""
+  )
+}
+
+/** Printable ASCII only: anything else makes fetch quote it in its error. */
+function tokenProblem(token: string): string | null {
+  if (!/^[\x21-\x7e]+$/.test(token)) {
+    return "LIVE_HEALTH_TOKEN has characters a header can't carry"
+  }
+  if (token.length < TOKEN_MIN_LENGTH) {
+    return `LIVE_HEALTH_TOKEN is shorter than ${TOKEN_MIN_LENGTH} characters`
+  }
+  return null
 }
 
 /** The owner's check: select 1 as the app role through Hyperdrive. */
@@ -131,6 +162,8 @@ function databaseStep(
   healthToken: string | undefined
 ): Step {
   if (!healthToken) return { ...step, cannotRun: "LIVE_HEALTH_TOKEN not set" }
+  const malformed = tokenProblem(healthToken)
+  if (malformed) return { ...step, cannotRun: malformed }
   if (!mayCarryToken(origin)) {
     const cannotRun = `token only sent to ${PRODUCTION_HOST} or this machine`
     return { ...step, cannotRun }
@@ -164,9 +197,13 @@ export async function liveChecks(
     method,
     want,
   })
+  const page = (method: string, path: string, status: number): Step => ({
+    ...at(method, path, { status, ...PAGE }),
+    headers: AS_BROWSER,
+  })
   const plan: Step[] = [
-    { ...at("GET", "/", { status: 200, ...PAGE }), isHome: true },
-    at("GET", "/no-such-page", { status: 404, ...PAGE }),
+    { ...page("GET", "/", 200), isHome: true },
+    page("GET", "/no-such-page", 404),
     {
       name: "GET /assets/ (first script on /)",
       method: "GET",
@@ -195,6 +232,7 @@ export async function liveChecks(
     at("GET", "/robots.txt", {
       status: 200,
       csp: "none",
+      headers: { "Cache-Control": "public, max-age=0, must-revalidate" },
       body: (t) => (/^Disallow: \/$/m.test(t) ? null : "crawling allowed"),
     }),
     {
@@ -205,8 +243,8 @@ export async function liveChecks(
     },
     // Patched out of Void's wrapper (patches/void@1.14.0.patch): they fall
     // through to the app's 404 page, headers, page policy and all.
-    at("POST", "/__void/queue", { status: 404, ...PAGE }),
-    at("POST", "/__void/scheduled", { status: 404, ...PAGE }),
+    page("POST", "/__void/queue", 404),
+    page("POST", "/__void/scheduled", 404),
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
     at("GET", "/__void/ready", { status: 200, body: readyBody }),
@@ -214,6 +252,9 @@ export async function liveChecks(
 
   const checks: Check[] = []
   let home: string | undefined
+  // A nonce seen twice means a page came from a cache, and its policy with
+  // it: one nonce for everyone is no nonce.
+  const nonces = new Set<string>()
   for (const { name, method, want, headers, cannotRun, ...step } of plan) {
     const url = typeof step.url === "string" ? step.url : step.url(home ?? "")
     if (cannotRun || url === null) {
@@ -226,17 +267,30 @@ export async function liveChecks(
       continue
     }
     try {
-      const res = await fetchFn(url, { method, redirect: "manual", headers })
+      const res = await fetchFn(url, {
+        method,
+        headers,
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      })
       const text = await res.text()
       if (step.isHome) home = text
       const found = problems(res, text, want)
+      if (want.csp === "page") {
+        const nonce = nonceOf(res.headers.get("content-security-policy") ?? "")
+        if (nonce && nonces.has(nonce))
+          found.push("nonce repeats an earlier page's")
+        nonces.add(nonce)
+      }
       checks.push(
         found.length
           ? { name, ok: false, detail: found.join("; ") }
           : { name, ok: true }
       )
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error)
+      const raw = error instanceof Error ? error.message : String(error)
+      // Never echo the token, whatever the error quotes.
+      const message = healthToken ? raw.replaceAll(healthToken, "[token]") : raw
       checks.push({ name, ok: false, detail: `request failed: ${message}` })
     }
   }
@@ -245,10 +299,12 @@ export async function liveChecks(
 
 /**
  * The origin to check: production with no arguments, or exactly
- * `--origin <http(s) URL>`. Anything else is null (exit 2): a misspelt flag
- * must not run the check, token and all, against production.
+ * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
+ * passes it). Anything else is null (exit 2): a misspelt flag must not run
+ * the check, token and all, against production.
  */
-export function parseOrigin(argv: string[]): URL | null {
+export function parseOrigin(args: string[]): URL | null {
+  const argv = args[0] === "--" ? args.slice(1) : args
   if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
     return null
   }
