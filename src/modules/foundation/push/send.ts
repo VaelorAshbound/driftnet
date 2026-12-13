@@ -92,6 +92,8 @@ export async function sendPush(
   )
   const response = await timedFetch("push", subscription.endpoint, {
     method: "POST",
+    // A 3xx would lead off the allowlist: it counts as rejected instead.
+    redirect: "manual",
     headers: request.headers,
     body: request.body,
   })
