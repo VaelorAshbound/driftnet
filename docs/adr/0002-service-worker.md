@@ -142,9 +142,13 @@ Not built yet; this is the plan the worker is shaped for:
 
 Lighthouse 12 removed the PWA category, and `@lhci/cli` 0.17 ships
 Lighthouse 13, so Lighthouse can no longer report "installable". The
-replacement is a Playwright check through the Chrome DevTools Protocol
-(`Page.getInstallabilityErrors` must return no errors), added with the
-manifest in DN-10.
+replacement is `e2e/install.spec.ts`: `Page.getInstallabilityErrors`
+through the Chrome DevTools Protocol must return no errors. It runs in full
+Chromium (`channel: "chromium"`, new headless mode) with a profile on disk:
+Playwright's default headless shell skips the install checks and always
+answers "no errors", and a normal test context is incognito, which blocks
+install by itself. Checked: with `"display": "browser"` the test fails with
+`manifest-display-not-supported`.
 
 ## Consequences
 
