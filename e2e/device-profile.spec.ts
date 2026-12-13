@@ -54,3 +54,13 @@ test("each project runs at its measured screen", async ({ page }, testInfo) => {
   }))
   expect(seen).toMatchObject(want ?? {})
 })
+
+// A project that disappears from playwright.config.ts would never run the
+// test above, so its loss is checked here: the config and EXPECTED agree.
+test("every expected project exists in the config", () => {
+  const projects = test
+    .info()
+    .config.projects.map((p) => p.name)
+    .sort()
+  expect(projects).toEqual(Object.keys(EXPECTED).sort())
+})
