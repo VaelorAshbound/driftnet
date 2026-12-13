@@ -67,9 +67,14 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
 What each check enforces and why: `CONSTRAINTS.md`.
 
 Added by later tasks (see the plan): `void deploy --platform cloudflare` (DN-6, owner
-approval each time). Zone settings the live check can't see (minimum TLS version, WAF
-rate-limit rule, billing notifications) are checked by hand in the Cloudflare
-dashboard after each change to them.
+approval each time). The Cloudflare account comes from `void.lock.json`, which is
+git-ignored to keep the account id private: in a fresh checkout set
+`CLOUDFLARE_ACCOUNT_ID`, then run `void connect --platform cloudflare` once so
+`void secret` targets Cloudflare too.
+
+Zone settings the live check can't see (minimum TLS version, WAF rate-limit rule,
+billing notifications) are checked by hand in the Cloudflare dashboard after each
+change to them.
 
 Database code: run every query through `timedQuery("<module>.<thing>", …)` from
 `#/modules/foundation` (logs `foundation.db.failed` with the SQLSTATE and
