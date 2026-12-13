@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
 import { expect, test } from "@playwright/test"
 
 // DN-6: what Void actually hands Cloudflare (dist/server/wrangler.json, from
@@ -39,4 +40,19 @@ test("static files stay outside the Worker", () => {
     directory: "../client",
     html_handling: "drop-trailing-slash",
   })
+})
+
+// DN-7: /dev/* pages are dev only. In a production build their route answers
+// 404 and their code is left out: no built file holds the page's heading.
+test("the dev-only device page isn't in the build", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]
+    )
+  const built = files("dist").filter((f) => /\.(m?js|html)$/.test(f))
+  expect(built.length).toBeGreaterThan(0)
+  const holding = built.filter((f) =>
+    readFileSync(f, "utf8").includes("Device diagnostics")
+  )
+  expect(holding).toEqual([])
 })
