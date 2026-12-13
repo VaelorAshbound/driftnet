@@ -61,13 +61,23 @@ const PAGE = {
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
 } as const
 
-type Step = [
-  method: string,
-  url: string,
-  name: string,
-  want: Expect,
-  headers?: Record<string, string>,
-]
+/** Both health checks: 200 {"status":"ok"}, JSON headers, never stored. */
+const HEALTH_OK: Expect = {
+  status: 200,
+  csp: "none",
+  headers: { "Cache-Control": "no-store", "x-request-id": "*" },
+  body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
+}
+
+type Step = {
+  name: string
+  url: string
+  method: string
+  want: Expect
+  headers?: Record<string, string>
+  /** Set: the check fails with this reason, nothing is sent. */
+  cannotRun?: string
+}
 
 /** `healthToken`: HEALTH_TOKEN, for the owner's database check. */
 export async function liveChecks(
@@ -76,87 +86,51 @@ export async function liveChecks(
   healthToken: string | undefined
 ): Promise<Check[]> {
   const host = new URL(origin).host
+  const at = (method: string, path: string, want: Expect): Step => ({
+    name: `${method} ${path}`,
+    url: `${origin}${path}`,
+    method,
+    want,
+  })
   const plan: Step[] = [
-    ["GET", `${origin}/`, "GET /", { status: 200, ...PAGE }],
-    [
-      "GET",
-      `${origin}/no-such-page`,
-      "GET /no-such-page",
-      { status: 404, ...PAGE },
-    ],
-    [
-      "GET",
-      `${origin}/api/health`,
-      "GET /api/health",
-      {
-        status: 200,
-        csp: "none",
-        headers: { "Cache-Control": "no-store", "x-request-id": "*" },
-        body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
-      },
-    ],
+    at("GET", "/", { status: 200, ...PAGE }),
+    at("GET", "/no-such-page", { status: 404, ...PAGE }),
+    at("GET", "/api/health", HEALTH_OK),
     // The owner's check: select 1 as the app role through Hyperdrive.
-    [
-      "GET",
-      `${origin}/api/health/db`,
-      "GET /api/health/db",
-      {
-        status: 200,
-        csp: "none",
-        headers: { "Cache-Control": "no-store", "x-request-id": "*" },
-        body: (t) => (t === '{"status":"ok"}' ? null : "body is not ok"),
-      },
-      { "x-health-token": healthToken ?? "" },
-    ],
-    [
-      "GET",
-      `${origin}/api/nope`,
-      "GET /api/nope",
-      {
-        status: 404,
-        csp: "none",
-        headers: { "Cache-Control": "no-store", "x-request-id": "*" },
-      },
-    ],
-    [
-      "GET",
-      `${origin}/robots.txt`,
-      "GET /robots.txt",
-      {
-        status: 200,
-        csp: "none",
-        body: (t) => (/^Disallow: \/$/m.test(t) ? null : "crawling allowed"),
-      },
-    ],
-    [
-      "GET",
-      `http://${host}/`,
-      "GET http:// redirects",
-      { status: 301, headers: { Location: `https://${host}/` } },
-    ],
+    {
+      ...at("GET", "/api/health/db", HEALTH_OK),
+      headers: { "x-health-token": healthToken ?? "" },
+      cannotRun: healthToken ? undefined : "HEALTH_TOKEN not set",
+    },
+    at("GET", "/api/nope", {
+      status: 404,
+      csp: "none",
+      headers: { "Cache-Control": "no-store", "x-request-id": "*" },
+    }),
+    at("GET", "/robots.txt", {
+      status: 200,
+      csp: "none",
+      body: (t) => (/^Disallow: \/$/m.test(t) ? null : "crawling allowed"),
+    }),
+    {
+      name: "GET http:// redirects",
+      url: `http://${host}/`,
+      method: "GET",
+      want: { status: 301, headers: { Location: `https://${host}/` } },
+    },
     // Patched out of Void's wrapper (patches/void@1.14.0.patch): they fall
     // through to the app's 404 page, headers, page policy and all.
-    [
-      "POST",
-      `${origin}/__void/queue`,
-      "POST /__void/queue",
-      { status: 404, ...PAGE },
-    ],
-    [
-      "POST",
-      `${origin}/__void/scheduled`,
-      "POST /__void/scheduled",
-      { status: 404, ...PAGE },
-    ],
+    at("POST", "/__void/queue", { status: 404, ...PAGE }),
+    at("POST", "/__void/scheduled", { status: 404, ...PAGE }),
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
-    ["GET", `${origin}/__void/ready`, "GET /__void/ready", { status: 200 }],
+    at("GET", "/__void/ready", { status: 200 }),
   ]
 
   const checks: Check[] = []
-  for (const [method, url, name, want, headers] of plan) {
-    if (headers?.["x-health-token"] === "") {
-      checks.push({ name, ok: false, detail: "HEALTH_TOKEN not set" })
+  for (const { name, url, method, want, headers, cannotRun } of plan) {
+    if (cannotRun) {
+      checks.push({ name, ok: false, detail: cannotRun })
       continue
     }
     try {
