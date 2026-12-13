@@ -68,8 +68,8 @@ pnpm lighthouse:live    the same against https://app.runtimedrift.dev: run it
                         with `pnpm live-check` after every deploy
 pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against
                         https://app.runtimedrift.dev, after every deploy too
-                        (E2E_BASE_URL points Playwright at another origin
-                        and starts no local server)
+                        (playwright.live.config.ts: no local server, only
+                        that spec)
 ```
 
 What each check enforces and why: `CONSTRAINTS.md`.
