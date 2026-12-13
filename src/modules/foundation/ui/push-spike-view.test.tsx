@@ -8,7 +8,7 @@ import { PushSpikeView } from "./push-spike-view.tsx"
 
 function html(
   state: PushState,
-  props: { fromPush?: boolean; copy?: string } = {}
+  props: { fromPush?: boolean; status?: string } = {}
 ) {
   return renderToString(
     <PushSpikeView
@@ -16,7 +16,7 @@ function html(
       fromPush={props.fromPush ?? false}
       canCopy
       canShare
-      copyMessage={props.copy ?? ""}
+      sendStatus={props.status ?? ""}
       onEnable={() => undefined}
       onCopy={() => undefined}
       onShare={() => undefined}
@@ -71,7 +71,7 @@ describe("PushSpikeView", () => {
 
   test("the copy result is announced in the status region", () => {
     expect(
-      html({ kind: "subscribed", json: "{}" }, { copy: "Copied" })
+      html({ kind: "subscribed", json: "{}" }, { status: "Copied" })
     ).toContain("<output>Copied</output>")
   })
 

@@ -11,7 +11,8 @@ type Props = {
   /** navigator.clipboard and navigator.share, where the browser has them. */
   canCopy: boolean
   canShare: boolean
-  copyMessage: string
+  /** How the last Copy or Share went; empty when there is nothing to say. */
+  sendStatus: string
   onEnable: () => void
   onCopy: () => void
   onShare: () => void
@@ -109,7 +110,7 @@ export function PushSpikeView(props: Props) {
                 Copy subscription
               </button>
             )}{" "}
-            <output>{props.copyMessage}</output>
+            <output>{props.sendStatus}</output>
           </p>
         </section>
       )}

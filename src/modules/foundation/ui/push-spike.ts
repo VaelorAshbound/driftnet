@@ -58,10 +58,12 @@ function sameKey(subscription: Subscription, key: Uint8Array): boolean {
   return bytes.length === key.length && bytes.every((b, i) => b === key[i])
 }
 
-const subscribed = (subscription: Subscription): PushState => ({
-  kind: "subscribed",
-  json: JSON.stringify(subscription.toJSON(), null, 2),
-})
+function subscribed(subscription: Subscription): PushState {
+  return {
+    kind: "subscribed",
+    json: JSON.stringify(subscription.toJSON(), null, 2),
+  }
+}
 
 function failed(error: unknown): PushState {
   const message =

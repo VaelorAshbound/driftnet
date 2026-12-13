@@ -51,7 +51,7 @@ function workerRegistration(): Promise<ServiceWorkerRegistration | undefined> {
 function PushPage() {
   const { from } = Route.useSearch()
   const [state, setState] = useState<PushState>({ kind: "checking" })
-  const [copyMessage, setCopyMessage] = useState("")
+  const [sendStatus, setSendStatus] = useState("")
 
   useEffect(() => {
     void pushState(browserEnv(), VAPID_PUBLIC_KEY).then(setState)
@@ -64,8 +64,8 @@ function PushPage() {
   const json = state.kind === "subscribed" ? state.json : ""
   const onCopy = () => {
     void navigator.clipboard.writeText(json).then(
-      () => setCopyMessage("Copied"),
-      () => setCopyMessage("Copy failed: select the text and copy it")
+      () => setSendStatus("Copied"),
+      () => setSendStatus("Copy failed: select the text and copy it")
     )
   }
   // Share sheet: send it to the laptop by any app. Closing the sheet
@@ -74,10 +74,10 @@ function PushPage() {
     void navigator
       .share({ title: "Driftnet push subscription", text: json })
       .then(
-        () => setCopyMessage(""),
+        () => setSendStatus(""),
         (error: unknown) => {
           const closed = error instanceof Error && error.name === "AbortError"
-          setCopyMessage(closed ? "" : "Share failed: use Copy instead")
+          setSendStatus(closed ? "" : "Share failed: use Copy instead")
         }
       )
   }
@@ -88,7 +88,7 @@ function PushPage() {
       fromPush={from === "push"}
       canCopy={Boolean(navigator.clipboard)}
       canShare={typeof navigator.share === "function"}
-      copyMessage={copyMessage}
+      sendStatus={sendStatus}
       onEnable={onEnable}
       onCopy={onCopy}
       onShare={onShare}
