@@ -6,3 +6,6 @@ Started (/agent-skills:build DN-32; incremental-implementation + TDD loaded). Br
 
 ### 2026-12-13T21:49:43Z
 Slice 2 (M3): e2e 'on a controlled page, pages and /api come from the network' - reload so the page is controlled, two reloads: fromServiceWorker false and a new nonce each; /api/health fetch fromServiceWorker false. Passes on correct code; mutants killed: cache-first navigations (M3), /api through the worker (NetworkOnly route, no request rule).
+
+### 2026-12-13T21:50:51Z
+Slice 3 (M1, M2): e2e 'a new version waits while a page is open' (controlled page registers /sw.js?next; after install + 1 s: waiting=next, active+controller=/sw.js) kills skipWaiting:true (M1). Kill e2e now reloads first so the page is controlled, and reloads after: 200, not from the worker, no controller; kills a kill worker without skipWaiting (M2).
