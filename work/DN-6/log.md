@@ -99,3 +99,9 @@ Owner 'Push' (title fix): pushed fd5653f, label floor-change-approved/DN-6 remov
 
 ### 2026-12-13T09:26:12Z
 Owner 'Fix as recommended' (PR #25 review): (1) 404 at any depth: NotFound + pageTitle in src/modules/foundation/ui/not-found.tsx, router defaultNotFoundComponent, root head uses pageTitle(matches); unit tests for top-level, nested, loader notFound() and a real page (RED then GREEN; each half of the condition mutation-checked). (2) scripts/lighthouse-preflight.ts before lhci: refuses busy port (real check: exit 1) and non-200/redirect on live (http:// gives 301: exit 1; https live: 0); ready pattern 'Local:\s+http'. (3) a11y spec asserts prefers-color-scheme matches the theme (removing emulateMedia fails both dark runs); route tree read relative to the spec. (4) CONSTRAINTS Lighthouse row: 'by hand after each deploy' + preflight noted (same 4 approved floor findings, nothing new). Deferred to DN-14: dynamic-route sample URLs. check:task exit 0 (551 tests, 100%), e2e 21/21, pnpm lighthouse 1/1/1. Gotchas added.
+
+### 2026-12-13T09:27:13Z
+Owner 'Push' (review fixes): pushed 36acf8d, label floor-change-approved/DN-6 removed and re-added for that head.
+
+### 2026-12-13T09:34:17Z
+Owner 'add timeout': checkLive aborts after 10 s (AbortSignal.timeout) and the run exits 2 'did not answer within 10 s'; checkPort needs none (localhost connect is accepted or refused at once). Test RED (hung 5 s) then GREEN; real: live https exit 0, unroutable 10.255.255.1 exit 2 after 10 s. check:task exit 0.

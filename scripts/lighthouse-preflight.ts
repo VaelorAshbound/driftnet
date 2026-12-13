@@ -23,7 +23,10 @@ export function targetOf(collect: Collect): Target {
     : { kind: "live", url }
 }
 
-/** A problem to print, or undefined when nothing answers on the port. */
+/**
+ * A problem to print, or undefined when nothing answers on the port. No
+ * timeout: a localhost connect is accepted or refused at once.
+ */
 export function checkPort(port: number): Promise<string | undefined> {
   return new Promise((resolve) => {
     const socket = connect({ port, host: "localhost" })
@@ -40,12 +43,23 @@ export function checkPort(port: number): Promise<string | undefined> {
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
-/** A problem to print, or undefined when the URL answers 200 itself. */
+/**
+ * A problem to print, or undefined when the URL answers 200 itself. Throws
+ * when the site doesn't answer within timeoutMs, so a hung site stops the
+ * run instead of hanging it.
+ */
 export async function checkLive(
   url: string,
-  fetchFn: Fetch
+  fetchFn: Fetch,
+  timeoutMs = 10_000
 ): Promise<string | undefined> {
-  const res = await fetchFn(url, { redirect: "manual" })
+  const signal = AbortSignal.timeout(timeoutMs)
+  const res = await fetchFn(url, { redirect: "manual", signal }).catch(
+    (error: unknown) => {
+      if (!signal.aborted) throw error
+      throw new Error(`${url} did not answer within ${timeoutMs / 1000} s`)
+    }
+  )
   if (res.status === 200) return undefined
   const location = res.headers.get("location")
   const to = location ? ` (to ${location})` : ""

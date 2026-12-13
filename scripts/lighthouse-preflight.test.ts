@@ -93,6 +93,18 @@ describe("checkLive", () => {
     expect(problem).toContain("answered 302 (to /sign-in), not 200")
   })
 
+  test("a site that never answers stops after the timeout", async () => {
+    const hanging: Fetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () =>
+          reject(init.signal?.reason)
+        )
+      })
+    await expect(checkLive(URL_, hanging, 50)).rejects.toThrow(
+      `${URL_} did not answer within 0.05 s`
+    )
+  })
+
   test("an error page fails", async () => {
     expect(await checkLive(URL_, answering(503))).toContain(
       "answered 503, not 200"
