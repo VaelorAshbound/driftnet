@@ -36,3 +36,6 @@ PR 1b done on branch feat/dn-6-csp (not pushed): 5b8d2e7 src/lib/csp.ts (pageCsp
 
 ### 2026-12-13T06:19:55Z
 PR 1b review fixes (PR #21): RouteError as defaultErrorComponent (classes only, no error text, reload link) + root shellComponent; Cache-Control: private, no-store on pages; e2e asserts no unsafe-/wildcard and csp-nonce meta = header nonce. Deferred: /sw.js CSP rule noted on DN-10; CSP reporting + Trusted Types report-only filed as DN-31. Gotcha added: 'React style under a strict CSP'. Deviation: the error page is tested by a server-rendered loader crash in Vitest, not e2e, so production gets no deliberately throwing route. Verification: pnpm check:task 415/415, changed lines 10/10, project 100%; pnpm test:e2e 12/12; vp dev smoke on :3517 (headers, h1, no style=). Not pushed.
+
+### 2026-12-13T06:29:09Z
+Hydration check (owner asked before merge): new e2e asserts no console errors, warnings or page errors on / and /no-such-page (only the 404 page's own load is allowed). It caught 'Unrecognized feature: browsing-topics' on every page (Topics API pending removal per MDN; Chromium no longer knows it, and it would cost Lighthouse Best Practices 100), so browsing-topics is dropped from Permissions-Policy in security-headers.ts and public/_headers. A planted mismatch ({typeof window}) fails the test. check:task 415/415, 100% changed lines; e2e 14/14.
