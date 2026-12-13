@@ -18,9 +18,10 @@ type PublicFile = { path: string; content: string | Uint8Array }
 // doesn't serve _headers, _redirects or dotfiles, and one file in the list
 // that it doesn't serve fails every install (review of PR #29).
 const isPrecached = (path: string) =>
-  path === "favicon.svg" ||
-  path === "manifest.webmanifest" ||
-  path.startsWith("icons/")
+  !path.split("/").some((part) => part.startsWith(".")) &&
+  (path === "favicon.svg" ||
+    path === "manifest.webmanifest" ||
+    path.startsWith("icons/"))
 
 /**
  * Hashed build files (`assets/…`) need no revision: a new build is a new

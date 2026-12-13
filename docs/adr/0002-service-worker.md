@@ -94,6 +94,10 @@ always reach the phone.
   the install fails, is reported, and the next visit tries again. With
   gradual deployments (two versions live) this would hit random installs,
   unless version affinity is on.
+- The page starts watching for updates only once the app has started, so a
+  failed *update* checked before that (on a return visit) may go
+  unreported. The old worker keeps running, so nothing breaks; reporting
+  from inside the worker would close the gap if it ever matters.
 - An installed app kept in Android's recents is never closed, so a new
   worker can wait for days. Harmless while the worker only precaches; DN-9
   (push) needs the update prompt of DN-14 first.

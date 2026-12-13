@@ -63,6 +63,7 @@ describe("precacheEntries: which public files", () => {
         { path: ".well-known/security.txt", content: "f" },
         { path: "notes.txt", content: "g" },
         { path: "sw-kill.js", content: "h" },
+        { path: "icons/.DS_Store", content: "i" },
       ]
     )
     expect(entries.map((e) => e.url)).toEqual([
