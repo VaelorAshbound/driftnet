@@ -92,6 +92,8 @@ describe("PushSpikeView", () => {
   test("waiting: says to close and reopen the app, no button", () => {
     const page = html({ kind: "waiting" })
     expect(page).toContain("A new version of Driftnet is waiting")
+    // It may still be downloading: closing at once could stop it.
+    expect(page).toContain("Give it 10 seconds")
     expect(page).not.toContain("<button")
   })
 

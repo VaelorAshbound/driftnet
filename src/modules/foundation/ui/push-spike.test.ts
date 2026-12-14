@@ -39,6 +39,8 @@ function env(
     subscribe?: () => Promise<Subscription>
     /** A newer worker installed but not yet in charge. */
     waiting?: boolean
+    /** A newer worker still downloading, the old one in charge. */
+    installing?: boolean
     /** What the browser throws on any service worker call. */
     broken?: Error
   } = {}
@@ -55,6 +57,8 @@ function env(
       ? undefined
       : {
           waiting: options.waiting ? {} : null,
+          installing: options.installing ? {} : null,
+          active: {},
           pushManager: {
             getSubscription: async () => options.existing ?? null,
             subscribe,
@@ -196,6 +200,14 @@ describe("enablePush", () => {
 describe("review fixes", () => {
   // A push goes to the worker in charge. An older one has no push
   // listener, and Chrome shows its generic notification instead.
+  test("a newer version still installing says to reopen the app too", async () => {
+    // Right after a deploy the old worker is in charge while the new one
+    // downloads: it has no push listener, so a test push sent now would
+    // show Chrome's generic notice instead of ours.
+    const { pushEnv } = env({ installing: true })
+    expect(await pushState(pushEnv, KEY)).toEqual({ kind: "waiting" })
+  })
+
   test("a newer version waiting says to reopen the app first", async () => {
     const { pushEnv } = env({ waiting: true })
     expect(await pushState(pushEnv, KEY)).toEqual({ kind: "waiting" })

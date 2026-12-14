@@ -32,8 +32,9 @@ function Status({ state }: { state: PushState }) {
     case "waiting":
       return (
         <p>
-          A new version of Driftnet is waiting. Close Driftnet from your recent
-          apps, open it again, then come back to this page.
+          A new version of Driftnet is waiting. Give it 10 seconds, close
+          Driftnet from your recent apps, open it again, then come back to this
+          page.
         </p>
       )
     case "denied":
