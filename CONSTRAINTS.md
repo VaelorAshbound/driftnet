@@ -92,7 +92,6 @@ The floor guard ignores a row whose date has passed.
 
 | ID | Rule | Scope | Why | Owner | Expires |
 |---|---|---|---|---|---|
-| W1 | assertion-removed | src/lib/csp.test.ts | DN-9: the worker CSP gains `img-src 'self'` (notification icons were blocked); the one exact-string assertion changes with it. Owner approved 2026-12-13. | owner | 2026-12-31 |
 | W2 | assertion-removed | e2e/built-worker.spec.ts | DN-32: `/dev/device` now runs in production (owner's choice, to measure the installed app), so DN-7's test that the page isn't in the build goes; `e2e/device-page.spec.ts` checks the page sends nothing. Owner approved 2026-12-14. | owner | 2026-12-31 |
 
 ## Tools and versions
