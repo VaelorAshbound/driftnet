@@ -1,7 +1,7 @@
 // DN-12 run 1: the frame around every screen (the /prototype skill).
 // Dev only, like ./shell.tsx: in a production build beforeLoad answers 404
 // and the component and its styles are dropped (e2e/prototype.spec.ts).
-//   ?v=1..3                        Rail, Sidebar, Dock (wide screens)
+//   ?v=1..4                        Rail, Sidebar, Dock, Columns (wide screens)
 //   ?screen=today|leads|approve|inbox|deals|more|settings|sessions|
 //           notifications|jobs|costs|missing
 //   ?state=live|loading|offline|error
@@ -38,8 +38,8 @@ const SCREENS = [
 ] as const satisfies readonly Screen[]
 const STATES = ["live", "loading", "offline", "error"] as const
 const THEMES = ["system", "light", "dark"] as const
-const NAVS: readonly Nav[] = ["rail", "sidebar", "dock"]
-const NAMES = ["Rail", "Sidebar", "Dock"]
+const NAVS: readonly Nav[] = ["rail", "sidebar", "dock", "columns"]
+const NAMES = ["Rail", "Sidebar", "Dock", "Columns"]
 
 function oneOf<T extends string>(
   allowed: readonly T[],
@@ -51,7 +51,7 @@ function oneOf<T extends string>(
 function search(raw: Record<string, unknown>) {
   return {
     // Sidebar won run 1; later runs open on it.
-    v: raw.v === 1 || raw.v === 3 ? raw.v : 2,
+    v: raw.v === 1 || raw.v === 3 || raw.v === 4 ? raw.v : 2,
     // A screen the app doesn't have is the not-found state.
     screen:
       raw.screen === undefined

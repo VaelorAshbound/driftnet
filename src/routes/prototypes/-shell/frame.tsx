@@ -27,7 +27,7 @@ import { Toaster, toast } from "./toast"
 import type { Theme } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-export type Nav = "rail" | "sidebar" | "dock"
+export type Nav = "rail" | "sidebar" | "dock" | "columns"
 export type NetState = "live" | "loading" | "offline" | "error"
 export type MoreId =
   | "settings"
@@ -285,7 +285,7 @@ export function Frame({
         {nav === "rail" ? (
           <Rail screen={screen} counts={counts} onScreen={go} />
         ) : null}
-        {nav === "sidebar" ? (
+        {nav === "sidebar" || nav === "columns" ? (
           <Sidebar screen={screen} counts={counts} onScreen={go} />
         ) : null}
         {nav === "dock" ? (

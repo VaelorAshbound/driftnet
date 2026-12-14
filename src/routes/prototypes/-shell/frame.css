@@ -441,6 +441,105 @@
   }
 }
 
+/* 4 Columns: the Sidebar's menu, the main column and a side column,
+   centred together as one block. The spare width goes to the outer edges,
+   and the main column starts at the same x on every screen, so switching
+   tabs never moves the content sideways. 1024-1279px: the menu shows icons
+   only (names stay as their accessible names). */
+@media (min-width: 1024px) {
+  .f-v-columns {
+    --f-menu: 72px;
+    --f-gutter: 20px;
+    --f-main: 600px;
+    --f-aside: 280px;
+    --f-block: calc(
+      var(--f-menu) + var(--f-main) + var(--f-aside) + 2 * var(--f-gutter)
+    );
+    --f-x: max(16px + var(--safe-l), (100% - var(--f-block)) / 2);
+    --f-main-x: calc(var(--f-x) + var(--f-menu) + var(--f-gutter));
+  }
+  .f-v-columns .s-top {
+    right: auto;
+    left: var(--f-main-x);
+    width: var(--f-main);
+    max-width: none;
+  }
+  .f-v-columns .s-main {
+    padding-right: 0;
+    padding-left: 0;
+  }
+  .f-v-columns .s-main > .s-content {
+    justify-self: start;
+    width: var(--f-main);
+    margin-left: var(--f-main-x);
+  }
+  .f-v-columns .f-net {
+    left: var(--f-main-x);
+  }
+  .f-v-columns .f-side {
+    left: var(--f-x);
+    width: var(--f-menu);
+    padding: 8px;
+  }
+  /* Today: drafts in the main column, the rest in the side column. */
+  .f-v-columns .s-main > .s-content:has(> :nth-child(4)) {
+    width: calc(var(--f-main) + var(--f-gutter) + var(--f-aside));
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: var(--f-main) var(--f-aside);
+    column-gap: var(--f-gutter);
+    align-items: start;
+  }
+  .f-v-columns .s-content:has(> :nth-child(4)) > * {
+    grid-column: 2;
+  }
+  .f-v-columns .s-content:has(> :nth-child(4)) > :first-child {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .f-v-columns .f-side-item {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+  .f-v-columns :is(.f-side-label, .f-side-head) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .f-v-columns .f-side ul + ul {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .f-v-columns .f-off {
+    display: none;
+  }
+  /* Beside the icon's corner, never on it. */
+  .f-v-columns .f-side-count {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 5px;
+  }
+}
+@media (min-width: 1280px) {
+  .f-v-columns {
+    --f-menu: 248px;
+    --f-gutter: 24px;
+    --f-aside: 320px;
+  }
+  .f-v-columns .f-side {
+    padding: 12px;
+  }
+}
+
 /* 3 Dock: the tab bar upright on the left edge. 58 × 52 tabs, a 9px line,
    More; the lens is DN-11's clipped layer, moved on the other axis. */
 .f-dock {
