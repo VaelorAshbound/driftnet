@@ -7,18 +7,28 @@ only).
 
 ## 1. The shell (run 1, `/prototypes/frame`)
 
-The frame every screen lives in. Wide-screen navigation: **Sidebar** (chosen
-2026-12-14 over Rail and Dock).
+The frame every screen lives in. Wide-screen navigation: **Columns** (chosen
+2026-12-14 over Rail, Sidebar and Dock).
 
-**Sidebar (1024px and up)**: a solid 264px panel fixed on the left, 16px from the
-edges. Top: the five tabs with names, Approve and Inbox counts beside them
-(Approve's in the urgent colour). Below a "More" heading: Settings, Sessions and
-devices, Notifications, Jobs, Costs, then Proof pages and Public audit with a
-"Coming" badge (not links). The current place has a brand tint and
-`aria-current="page"`. It is solid, not glass: text on a fixed see-through panel over
-a scrolling page can't be contrast-checked (axe reports it incomplete), and it keeps
-the glass budget for content. Content sits in a centred column beside it; from 1280px
-Today splits into two columns (drafts left, the rest right).
+**Columns (1024px and up)**: the menu, the main column and a side column sit
+together as one centred block; spare width goes to the outer edges. The main column
+starts at the same x on every screen, so switching tabs never moves content
+sideways.
+
+- Menu: a solid panel at the block's left. The five tabs with names, Approve and
+  Inbox counts beside them (Approve's in the urgent colour); a "More" heading, then
+  Settings, Sessions and devices, Notifications, Jobs, Costs; Proof pages and Public
+  audit with a "Coming" badge (not links). The current place has a brand tint and
+  `aria-current="page"`. Solid, not glass: text on a fixed see-through panel over the
+  moving wallpaper can't be contrast-checked, and it keeps the glass budget for
+  content.
+- Main column: 600px. The top row (Add, Back) sits above it, aligned to it.
+- Side column: Today puts replies, the lead and money here; other screens leave it
+  empty for now (later: search, once Leads exists).
+- 1280px and up: menu 248px with names, side column 320px, 24px gutters (block
+  1216px). 1024-1279px: menu 72px with icons only (names stay as accessible names,
+  counts sit at the icon's corner, Coming rows hidden), side column 280px, 20px
+  gutters.
 
 **Everywhere**
 

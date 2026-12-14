@@ -21,3 +21,6 @@ Run 1 built (/prototype): /prototypes/frame (dev only), variants Rail / Sidebar 
 
 ### 2026-12-14T21:28:48Z
 Run 1 decision (owner, 2026-12-14): wide navigation = Sidebar (v2), over Rail and Dock. screens.md section 1 updated with the Sidebar spec; /prototypes/frame now defaults to v=2. Rail/Dock code stays in the prototype until DN-12 ends (runs 2-4 render inside the frame); the whole prototype surface is removed or kept by owner choice when the shell is built for real.
+
+### 2026-12-14T21:45:14Z
+Run 1 decision changed (owner, 2026-12-14): after seeing Sidebar, owner asked for X-style content placement; built v4 Columns (menu + 600px main + side column centred as one block, main column x fixed across screens, icons-only menu 1024-1279). Owner chose Columns. screens.md section 1 rewritten; /prototypes/frame defaults to v=4. Checks on v4: axe 0/0 at 1024/1280/1440 both themes, pixel 0 of 50 below floor, console clean.
