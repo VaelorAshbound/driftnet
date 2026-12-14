@@ -46,7 +46,12 @@ Option 1, pinned exactly in the pnpm catalog. `sendPush`
 - **Outcomes are values:** `sent` (2xx), `expired` (404 or 410: delete the
   subscription, never retry; RFC 8030 §7.3), `rejected` (anything else).
 - **Logs** `foundation.push.sent|expired|rejected` with the push host and
-  status. Never the endpoint path, which identifies the subscription.
+  status. Never the endpoint path, which identifies the subscription. Workers
+  tracing (`void.config.ts`, sampling 1) still stores every outbound URL, so
+  the full endpoint is in each send's trace span, readable only in the
+  Cloudflare account; it can't deliver without the VAPID private key. F20,
+  which stores and sends to subscriptions all the time, decides the trace
+  sampling for push on purpose (DN-32 ship review).
 - **Tests** decrypt the posted body with an RFC 8291 decoder written from the
   RFC, not the library's code, and verify the JWT's signature and claims.
   Option 4 stays the fallback if the library ever fails on the phone.
@@ -113,10 +118,12 @@ Not done yet: a message sent by the live Worker arrives on the phone and its
 tap opens the deep link. It waits for the DN-32 hardening, which must land
 before the next deploy. The phone test, after that deploy:
 
-1. Close Driftnet from recent apps, then open it from its icon: a new
-   worker waits while the old one is in charge, and a push would reach the
-   old one (no `push` listener, so Chrome's generic notification). The page
-   says so when a new version is waiting.
+1. Open Driftnet once after the deploy and wait about 10 s: that visit
+   starts the update, and the new worker downloads, then waits while the
+   old one is in charge. A push now would reach the old one (no `push`
+   listener, so Chrome's generic notification); `/spike/push` says so while
+   a new version is installing or waiting. Close Driftnet from recent apps,
+   then open it from its icon: the new worker is in charge.
 2. Open `/spike/push`, tap Enable, allow notifications, share the
    subscription to the laptop and save it.
 3. Lock the phone, run `pnpm push:spike`: the notification shows the app
