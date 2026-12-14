@@ -148,4 +148,21 @@ describe("registerServiceWorker", () => {
       ),
     ])
   })
+
+  test("a reason that quotes something itself stays whole", async () => {
+    const { reports, done } = setup(() =>
+      Promise.reject(
+        new DOMException(
+          "Failed to register a ServiceWorker for scope ('https://app.example/') with script ('https://app.example/sw.js'): A bad HTTP response code ('404'): was received.",
+          "TypeError"
+        )
+      )
+    )
+    await done
+    expect(reports).toEqual([
+      failed(
+        "Service worker registration failed: TypeError: A bad HTTP response code ('404'): was received."
+      ),
+    ])
+  })
 })

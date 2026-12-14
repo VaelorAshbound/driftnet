@@ -15,16 +15,17 @@ type Container = {
 }
 type Report = (report: ClientErrorReport) => Promise<void>
 
+const AFTER_URLS = "'): "
+
 /**
  * Chrome's refusals read "Failed to register a ServiceWorker for scope
  * ('…') with script ('…'): <reason>". The server keeps a message only up to
  * its first quote (lib/redact.ts), which would leave no reason: send the
- * text after the quoted URLs. Other messages go whole.
+ * text after the quoted URLs. A URL can't hold "'): " (its space is
+ * escaped), so the first match ends them. Other messages go whole.
  */
-const AFTER_URLS = "'): "
-
 function chromeReason(message: string): string {
-  const end = message.lastIndexOf(AFTER_URLS)
+  const end = message.indexOf(AFTER_URLS)
   return end === -1 ? message : message.slice(end + AFTER_URLS.length)
 }
 
