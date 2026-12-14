@@ -1,9 +1,11 @@
-/* DN-11 prototype: the shell with every pick so far. Pearl by day and the
-   black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
-   accent (sheen by day, 3; deep violet, 1, is the fallback), Pebble
-   corners with deep glass (.glass), the Lens tab bar, island top row tied
-   to the scroll, the lilac switch, the wide Send with a round Edit,
-   grouped content cards, the floating sheet and shadcn's toast.
+/* DN-11 prototype, step 10: the small parts. Decided so far: Pearl by day
+   and the black pearl by night (wallpaper.tsx), Hanken Grotesk, the
+   pearl-lilac accent (sheen by day, 3; deep violet, 1, is the fallback),
+   Pebble corners with deep glass (.glass), the Lens tab bar, island top
+   row tied to the scroll, the lilac switch, the wide Send with a round
+   Edit, grouped content cards, the floating sheet and shadcn's toast. The
+   four options (.parts-a to -d) restyle the badges, empty states and
+   loading skeleton.
 
    Contrast floors, measured on the page as the browser draws it, with a
    block's own surface over the whole wallpaper: text on a block 4.5:1, the
@@ -804,6 +806,416 @@ html:has(.wall[data-theme="light"]) {
   outline-offset: 2px;
 }
 
+/* Step 10: the small parts (parts.tsx, after shadcn's Badge, Empty and
+   Skeleton). The base rules are shared; .parts-a to -d restyle them. */
+.wall {
+  --warn: light-dark(#b3261e, #ffb4ab);
+  --tint: light-dark(rgb(17 18 22 / 0.07), rgb(255 255 255 / 0.1));
+}
+.s-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.s-group-row > .s-tags {
+  margin-bottom: 8px;
+}
+.s-row .s-tags,
+.t-hero + .s-tags {
+  margin-top: 8px;
+}
+.s-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  color: var(--ink-2);
+  font: var(--badge);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+/* Content arrives after the skeleton: each card rises 8px, staggered. */
+@keyframes s-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.s-content {
+  display: grid;
+  gap: 12px;
+}
+.s-content:not(.s-loading) > *,
+.s-empty[data-size="inline"] {
+  animation: s-in 420ms var(--press) both;
+}
+.s-content > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.s-content > :nth-child(3) {
+  animation-delay: 90ms;
+}
+.s-content > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.s-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+.s-empty[data-size="inline"] {
+  padding: 14px 0 12px;
+}
+.s-empty-page {
+  padding: 28px 20px 24px;
+}
+.s-empty-header {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.s-empty-media {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.s-empty-media svg {
+  width: 26px;
+  height: 26px;
+}
+.s-empty-title {
+  margin: 0;
+  font: var(--head);
+}
+.s-empty-page .s-empty-title {
+  font: 650 24px / 1.15 var(--f-show);
+  letter-spacing: -0.02em;
+}
+.s-empty-desc {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--meta);
+}
+.s-empty-content .s-tags {
+  justify-content: center;
+}
+.s-skel-row {
+  display: grid;
+  gap: 10px;
+}
+.s-skel {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.s-skel[data-shape="title"] {
+  height: 16px;
+}
+.s-skel[data-shape="pill"] {
+  height: 22px;
+  border-radius: 999px;
+}
+.s-skel[data-shape="button"] {
+  height: 48px;
+  border-radius: 999px;
+}
+.s-skel[data-shape="round"] {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.s-skel[data-shape="hero"] {
+  flex: none;
+  height: 40px;
+  border-radius: 10px;
+}
+.s-w-15 {
+  width: 15%;
+}
+.s-w-20 {
+  width: 20%;
+}
+.s-w-30 {
+  width: 30%;
+}
+.s-w-40 {
+  width: 40%;
+}
+.s-w-45 {
+  width: 45%;
+}
+.s-w-50 {
+  width: 50%;
+}
+.s-w-60 {
+  width: 60%;
+}
+.s-w-70 {
+  width: 70%;
+}
+.s-w-85 {
+  width: 85%;
+}
+.s-w-100 {
+  width: 100%;
+}
+.s-tags > .s-skel {
+  min-width: 44px;
+}
+
+/* A Soft: shadcn's quiet defaults in our colours. Tinted pills, an icon in
+   a soft square, and the skeleton's slow pulse (2 s, as animate-pulse). */
+.parts-a .s-tag[data-variant="default"] {
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.parts-a .s-tag[data-variant="secondary"] {
+  background: var(--tint);
+}
+.parts-a .s-tag[data-variant="outline"] {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.parts-a .s-tag[data-variant="destructive"] {
+  color: var(--warn);
+  background: color-mix(in oklab, var(--warn) 16%, transparent);
+}
+@keyframes s-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes s-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.parts-a .s-skel {
+  animation: s-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* B Glow: the accent carries it. Solid badges, a lit orb for the win, and
+   a sheen that sweeps the skeleton like light across glass. */
+.parts-b .s-tag[data-variant="default"] {
+  color: light-dark(#ffffff, #111216);
+  background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+.parts-b .s-tag[data-variant="secondary"] {
+  background: var(--tint);
+}
+.parts-b .s-tag[data-variant="outline"] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.parts-b .s-tag[data-variant="destructive"] {
+  color: #ffffff;
+  background: var(--red);
+}
+.parts-b .s-badge {
+  color: light-dark(#ffffff, #111216);
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.parts-b .s-empty-media {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  box-shadow:
+    0 0 0 8px color-mix(in oklab, var(--accent) 16%, transparent),
+    0 0 44px color-mix(in oklab, var(--accent) 55%, transparent);
+  animation: s-orb 700ms var(--press) 120ms both;
+}
+.parts-b .s-empty[data-size="inline"] .s-empty-media {
+  width: 48px;
+  height: 48px;
+}
+.parts-b .s-empty-media svg {
+  width: 32px;
+  height: 32px;
+}
+@keyframes s-orb {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@keyframes s-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+.parts-b .s-skel {
+  position: relative;
+  overflow: hidden;
+}
+.parts-b .s-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.16)),
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: s-sweep 1.4s ease-in-out infinite;
+}
+
+/* C Line: hairlines only. Outlined badges with tighter corners, an empty
+   state set flush left with no icon, still bars and one thin line that
+   runs under the top row while Today loads. */
+.parts-c .s-tag {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.parts-c .s-tag[data-variant="default"] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.parts-c .s-tag[data-variant="destructive"] {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+.parts-c .s-badge {
+  color: var(--warn);
+  background: var(--frost-solid);
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+.parts-c .s-empty {
+  justify-items: start;
+  text-align: start;
+}
+.parts-c .s-empty-header {
+  justify-items: start;
+}
+.parts-c .s-empty-media {
+  display: none;
+}
+.parts-c .s-empty-page {
+  padding: 22px 20px;
+}
+.parts-c .s-empty-content .s-tags {
+  justify-content: start;
+}
+@keyframes s-run {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+.parts-c .s-loading::before {
+  content: "";
+  position: fixed;
+  z-index: 2;
+  top: calc(max(12px, var(--safe-t) + 8px) + 48px + 8px);
+  right: calc(24px + var(--safe-r));
+  left: calc(24px + var(--safe-l));
+  height: 2px;
+  border-radius: 1px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0 40%,
+        var(--accent) 50%,
+        transparent 60% 100%
+      )
+      0 0 / 250% 100% no-repeat,
+    var(--tint);
+  animation: s-run 1.2s linear infinite;
+}
+
+/* D Dot: no pills at all. A coloured dot before each label, a dot for the
+   tab count, the win written large on the wallpaper itself, and a wave of
+   light that runs down the placeholder cards. */
+.parts-d .s-tag {
+  height: auto;
+  padding: 0;
+  color: var(--ink-2);
+  font: 600 12px / 1.3 var(--f-text);
+}
+.parts-d .s-tags {
+  gap: 14px;
+}
+.parts-d .s-tag::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-2);
+}
+.parts-d .s-tag[data-variant="default"]::before {
+  background: var(--accent);
+}
+.parts-d .s-tag[data-variant="outline"]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ink-2);
+}
+.parts-d .s-tag[data-variant="destructive"]::before {
+  background: var(--red);
+}
+.parts-d .s-badge {
+  top: 9px;
+  left: calc(50% + 7px);
+  min-width: 0;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
+  box-shadow: 0 0 0 2px var(--ring-back);
+}
+.parts-d .s-empty-page.s-block.s-frost {
+  padding: 40px 8px 28px;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.parts-d .s-empty-page .s-empty-media {
+  display: none;
+}
+.parts-d .s-empty-page .s-empty-title {
+  font: var(--hero);
+  letter-spacing: var(--hero-track);
+}
+.parts-d .s-empty-page .s-empty-desc {
+  color: var(--ink);
+  font: 500 15px / 1.45 var(--f-text);
+}
+.parts-d .s-skel {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  animation: s-pulse 1.6s ease-in-out infinite;
+}
+.parts-d .s-loading > :nth-child(3) .s-skel {
+  animation-delay: 180ms;
+}
+.parts-d .s-loading > :nth-child(4) .s-skel {
+  animation-delay: 360ms;
+}
+
 .s-tabs {
   position: fixed;
   z-index: 3;
@@ -942,6 +1354,19 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Content fades in without rising; the skeleton keeps only its gentle
+     opacity pulses (A, D); the sweep and the running line stand still. */
+  .wall .s-content > *,
+  .wall .s-empty[data-size="inline"] {
+    animation-name: s-fade;
+  }
+  .wall .s-empty-media {
+    animation: none;
+  }
+  .parts-b .s-skel::after,
+  .parts-c .s-loading::before {
+    animation: none;
+  }
   /* Toasts fade in place; a sent draft folds without moving. */
   .wall .s-toast {
     transition-property: opacity, height;

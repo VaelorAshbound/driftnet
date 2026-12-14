@@ -3,9 +3,14 @@
 // entrance runs again; R replays without switching.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { VariantProps } from "./types"
-import { Shell } from "./stage"
+import { PartsA, PartsB, PartsC, PartsD } from "./stage"
 
-const VARIANTS = [{ name: "Picks so far", Component: Shell }]
+const VARIANTS = [
+  { name: "A Soft", Component: PartsA },
+  { name: "B Glow", Component: PartsB },
+  { name: "C Line", Component: PartsC },
+  { name: "D Dot", Component: PartsD },
+]
 
 export function ShellPrototype({
   v,
@@ -86,7 +91,7 @@ export function ShellPrototype({
     return () => document.removeEventListener("keydown", onKey)
   }, [current, onSelect])
 
-  const Variant = VARIANTS[current]?.Component ?? Shell
+  const Variant = VARIANTS[current]?.Component ?? PartsA
 
   return (
     <>

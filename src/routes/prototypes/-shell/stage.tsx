@@ -1,12 +1,16 @@
-// DN-11 prototype: the shell with every pick so far. Step 9 is decided:
-// E, shadcn's toast. Send holds a draft for 5 s, the row folds away, and the
-// toast offers Undo (toast.tsx). Step 10 adds its options here.
+// DN-11 prototype, step 10: the small parts. Everything else is decided
+// (wallpaper to toast). The four options (.parts-a to -d in stage.css)
+// restyle the same shadcn-shaped Badge, Empty and Skeleton (parts.tsx):
+// Today shows the skeleton for a moment, then the content; ?state=loading
+// holds the skeleton, ?state=empty shows the all-clear win state, and
+// sending every draft shows the drafts card's own empty state.
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Content } from "./content"
+import { Content, type Phase } from "./content"
 import { DRAFTS, TABS, type Draft, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import { Sheet, type Editing } from "./sheet"
 import { Toaster, toast } from "./toast"
+import type { Demo } from "./data"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
@@ -126,11 +130,35 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
   }, [row])
 }
 
-function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
+export type PartsLook = "a" | "b" | "c" | "d"
+
+/** How long Today shows its skeleton before the content (a real fetch). */
+const LOAD_MS = 1400
+
+function Stage({
+  look,
+  demo,
+  theme,
+  accent,
+}: {
+  look: PartsLook
+  demo: Demo
+  theme: Theme
+  accent: Accent
+}) {
+  const [loading, setLoading] = useState(demo !== "empty")
+  useEffect(() => {
+    if (demo !== "live") return
+    const timer = setTimeout(() => setLoading(false), LOAD_MS)
+    return () => clearTimeout(timer)
+  }, [demo])
   const [tab, setTab] = useState<TabId>("approve")
   const [editing, setEditing] = useState<Editing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [sent, setSent] = useState<readonly string[]>([])
+  const [sent, setSent] = useState<readonly string[]>(
+    demo === "empty" ? DRAFTS.map((draft) => draft.id) : []
+  )
+  const phase: Phase = loading ? "loading" : demo === "empty" ? "clear" : "live"
   const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   useScrollLinked(header)
@@ -155,7 +183,7 @@ function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
     <Toaster container={wall}>
       <div
         ref={wall}
-        className={`wall wall-type-a glass accent-${accent}`}
+        className={`wall wall-type-a glass accent-${accent} parts-${look}`}
         data-theme={theme}
       >
         <Wallpaper theme={theme} />
@@ -199,6 +227,7 @@ function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
         <main className="s-main">
           <h1 className="s-vh">Sample content</h1>
           <Content
+            phase={phase}
             sent={sent}
             onSend={send}
             onEdit={(draft) => {
@@ -209,7 +238,7 @@ function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
         </main>
         <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
           {TABS.map((item) => {
-            const count = item.id === "approve" ? waiting : 0
+            const count = item.id === "approve" && !loading ? waiting : 0
             return (
               <button
                 key={item.id}
@@ -251,6 +280,15 @@ function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
   )
 }
 
-export function Shell({ theme, accent }: VariantProps) {
-  return <Stage theme={theme} accent={accent} />
+export function PartsA({ demo, theme, accent }: VariantProps) {
+  return <Stage look="a" demo={demo} theme={theme} accent={accent} />
+}
+export function PartsB({ demo, theme, accent }: VariantProps) {
+  return <Stage look="b" demo={demo} theme={theme} accent={accent} />
+}
+export function PartsC({ demo, theme, accent }: VariantProps) {
+  return <Stage look="c" demo={demo} theme={theme} accent={accent} />
+}
+export function PartsD({ demo, theme, accent }: VariantProps) {
+  return <Stage look="d" demo={demo} theme={theme} accent={accent} />
 }
