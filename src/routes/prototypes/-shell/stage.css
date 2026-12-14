@@ -21,7 +21,8 @@
   --frost: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
   --frost-solid: light-dark(#ffffff, #1c1d22);
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
-  --line: light-dark(rgb(17 18 22 / 0.3), rgb(255 255 255 / 0.32));
+  /* Control edges (shadcn's --input): 3:1 against the surfaces they sit on. */
+  --line: light-dark(rgb(17 18 22 / 0.7), rgb(255 255 255 / 0.4));
   --shade: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
   /* The accent: one deep value for the day, one pale value for the night. */
   --accent: light-dark(var(--accent-day), var(--accent-night));
@@ -123,11 +124,10 @@ html:has(.wall[data-theme="light"]) {
   --frost: light-dark(rgb(255 255 255 / 0.2), rgb(70 70 80 / 0.26));
   --blur: 44px;
   --sat: 1.7;
-  --sheen: linear-gradient(
-    160deg,
-    light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.08)),
-    rgb(255 255 255 / 0) 45%
-  );
+  /* Light from the top left, drawn as an inset glow: no gradient sits
+     behind text, so axe can check it (tokens.md, Glass). */
+  --sheen: inset 14px 18px 40px -26px
+    light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12));
   --edge:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.3)),
     inset 1px 0 0 light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12)),
@@ -181,21 +181,20 @@ html:has(.wall[data-theme="light"]) {
 
 .s-frost {
   background-color: var(--frost);
-  background-image: var(--sheen);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
   backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  box-shadow: var(--edge), var(--lift);
+  box-shadow: var(--sheen), var(--edge), var(--lift);
 }
 /* A content block can be its own material (shape D: solid paper). */
 .s-block.s-frost {
   background-color: var(--card, var(--frost));
-  background-image: var(--card-sheen, var(--sheen));
   -webkit-backdrop-filter: var(
     --card-filter,
     blur(var(--blur)) saturate(var(--sat))
   );
   backdrop-filter: var(--card-filter, blur(var(--blur)) saturate(var(--sat)));
-  box-shadow: var(--card-edge, var(--edge)), var(--card-lift, var(--lift));
+  box-shadow:
+    var(--sheen), var(--card-edge, var(--edge)), var(--card-lift, var(--lift));
 }
 
 /* The top row: left button, middle control, right button, always in the
@@ -435,19 +434,33 @@ html:has(.wall[data-theme="light"]) {
   color: var(--on-accent);
   background: var(--accent-fill);
 }
-/* Accent 3 by day: the sheen of the wallpaper, light from above. */
-.wall[data-theme="light"].accent-3 :is(.s-btn-main, .s-fill) {
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
-    linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+/* Accent 3 by day: the sheen of the wallpaper, light from above, on the
+   one main action only. Drawn as inset light over the lilac fill, not as a
+   gradient behind the label, so axe can check it (tokens.md, Glass). */
+.wall[data-theme="light"].accent-3 .s-btn-main {
+  box-shadow:
+    inset 0 12px 14px -10px rgb(255 255 255 / 0.6),
+    inset 40px 0 30px -22px #f7c9e6,
+    inset -40px 0 30px -22px #c2dbff,
+    inset 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+/* A state (the switch's chosen side) is the brand ink by day, with a white
+   label: 3:1 against the side next to it (tokens.md, States). */
+.wall[data-theme="light"] .s-fill {
+  color: #ffffff;
+  background: var(--accent-day);
 }
 @media (prefers-color-scheme: light) {
-  .wall[data-theme="system"].accent-3 :is(.s-btn-main, .s-fill) {
-    background-image:
-      linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
-      linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  .wall[data-theme="system"].accent-3 .s-btn-main {
+    box-shadow:
+      inset 0 12px 14px -10px rgb(255 255 255 / 0.6),
+      inset 40px 0 30px -22px #f7c9e6,
+      inset -40px 0 30px -22px #c2dbff,
+      inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  }
+  .wall[data-theme="system"] .s-fill {
+    color: #ffffff;
+    background: var(--accent-day);
   }
 }
 .s-btn-quiet {
@@ -532,7 +545,6 @@ html:has(.wall[data-theme="light"]) {
 .s-drawer-popup {
   --gap: 0px;
   --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
-  --field-edge: light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.12));
   position: fixed;
   right: 0;
   bottom: 0;
@@ -611,7 +623,7 @@ html:has(.wall[data-theme="light"]) {
   outline: none;
   color: var(--ink);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--field-edge);
+  box-shadow: inset 0 0 0 1px var(--line);
   font: inherit;
   resize: none;
 }
@@ -1209,10 +1221,9 @@ html:has(.wall[data-theme="light"]) {
    holds light-dark() stops instead. */
 .s-lens {
   background-color: light-dark(#ffffff, #4a4a58);
-  background-image: linear-gradient(
-    light-dark(rgb(255 255 255 / 0), rgb(255 255 255 / 0.16)),
-    light-dark(rgb(236 228 250 / 0.9), rgb(255 255 255 / 0)) 100%
-  );
+  box-shadow:
+    inset 0 -18px 22px -12px light-dark(rgb(236 228 250 / 0.9), transparent),
+    inset 0 18px 22px -12px light-dark(transparent, rgb(255 255 255 / 0.16));
 }
 .s-badge {
   position: absolute;
@@ -1273,7 +1284,7 @@ html:has(.wall[data-theme="light"]) {
   .wall :is(.t-body, .t-meta) {
     color: var(--ink);
   }
-  .wall .s-btn-quiet {
+  .wall :is(.s-btn-quiet, .s-field input, .s-field textarea) {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
   .wall .s-sel {

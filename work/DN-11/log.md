@@ -162,3 +162,15 @@ Owner approval in writing (2026-12-14): "approved as the starting look and feel"
 
 ### 2026-12-14T18:06:54Z
 phase: build -> done
+
+### 2026-12-14T18:12:43Z
+Branch pushed (owner said push). check:full fails only on PR size: 4374 changed lines vs fail at 1000. Owner chose option 1: PR 1 = tokens.md + work/ logs; the prototype stays on the pushed branch, never merged. Before PR 1 the owner asked for 6 audits on the branch: accessibility, web performance, frontend-ui-engineering, code review, security/privacy, code simplification (report only). Running in parallel against the dev server. Tunnel closed.
+
+### 2026-12-14T18:34:01Z
+Owner decisions on the audits (2026-12-14): 1a keep glass cards; remove the sheen gradients from behind text (or redraw so axe does not read a gradient), and change SPEC-foundation's glass guardrail to 'text on glass is allowed when the pixel contrast test passes', that test running in CI beside axe. 2 no: 'Hamilton, ON' is not the owner's city; no history rewrite; DN-12 uses made-up places. 3 yes: tokens version 1.1 before PR 1 (field/control edges, switch chosen cue, lilac indicators use --brand, one dark-mode switch, missing scales, glass budget, focus ring as outline), re-measured.
+
+### 2026-12-14T18:43:46Z
+tokens.md version 1.1 written and measured (owner said 3 yes). Prototype stage.css changed to match: --input 0.7/0.4 (field edges use it; 0.5 still failed on the day sheet at 1.92:1), switch's chosen side = --brand with white label by day, card/Send/lens sheens drawn as inset box-shadow light instead of gradients. Results: axe color-contrast 0 violations, 0 incomplete in both themes (was ~30 incomplete); non-text: outline button 6.37/3.61, field edge 3.58/3.17, switch 5.89/8.57; pixel test re-run: 88 pairs, 0 below floor (tightest day lilac badge 4.59). Doc adds: rule 3 one dark-mode switch, rule 4 text on glass when the pixel test passes, --brand-foreground, states table, depth and layers, layout breakpoints, icon sizes, glass budget, glass utility for shadcn surfaces, radius 3xl/4xl, small things. SPEC-foundation section 3 glass guardrail rewritten per the owner's decision 1a. Not done (optional, not chosen): sheen only on one action per screen, third text grey.
+
+### 2026-12-14T18:49:40Z
+e2e: 'a new version waits while a page is open' (e2e/service-worker.spec.ts:143) is flaky on origin/main too: 4 of 20 runs failed in a clean worktree of main (waiting '/sw.js' instead of '/sw.js?next'). /sw.js is byte-stable (same sha256 x3, etag). Likely a test race: after reload the app's own register('/sw.js') (foundation/ui/service-worker.ts:60) can run after the test's register('/sw.js?next') and reinstall /sw.js. Fix = wait for the app's register before the test's (test-only, no assertion loosened). push.spec.ts:91 failed once under load only. Not caused by DN-11 (prototype is not in the build).

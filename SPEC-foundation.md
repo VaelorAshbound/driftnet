@@ -64,11 +64,14 @@ touching auth, layout, jobs or spend control.
   spirit of Liquid Glass: translucent, light-bending chrome (tab bar, sheets, toolbars,
   notification surfaces) over content, physical spring motion, interruptible gestures. Plus
   its own flair, so it is spectacular rather than an iOS copy.
-- **Guardrails for glass:** glass is for chrome, never behind body text. Text always sits
-  on a surface whose contrast is measurable (solid or near-solid fill), so axe can verify
-  it (see gotchas: axe `incomplete` on gradients and see-through colors). Every glass
-  surface has a solid fallback for `prefers-reduced-transparency` and for low-power
-  moments.
+- **Guardrails for glass:** text may sit on glass (cards, sheet, toast) only when its
+  contrast is measured as drawn over the moving wallpaper by the pixel test in
+  `docs/design/tokens.md` (worst visible pixel, both themes), which runs in CI beside axe.
+  No gradient sits behind text, so axe has no `incomplete` (see gotchas: axe `incomplete`
+  on gradients and see-through colors). Every glass surface has a solid fallback for
+  `prefers-reduced-transparency` and for low-power moments. (Changed by the owner,
+  2026-12-14, DN-11: it was "glass is for chrome, never behind body text"; the owner chose
+  glass cards, and the audits showed only gradients block axe.)
 - **Process:** every screen is prototyped first with `/prototype` (owner, 2026-12-12) and
   approved by the owner before it is built into the app. Then the `apple-design` and
   `emil-design-eng` skills drive motion, gestures and polish; `find-animation-opportunities` and `improve-animations` review each screen.
