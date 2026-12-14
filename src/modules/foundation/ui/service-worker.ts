@@ -21,9 +21,11 @@ type Report = (report: ClientErrorReport) => Promise<void>
  * its first quote (lib/redact.ts), which would leave no reason: send the
  * text after the quoted URLs. Other messages go whole.
  */
+const AFTER_URLS = "'): "
+
 function chromeReason(message: string): string {
-  const end = message.lastIndexOf("'): ")
-  return end === -1 ? message : message.slice(end + "'): ".length)
+  const end = message.lastIndexOf(AFTER_URLS)
+  return end === -1 ? message : message.slice(end + AFTER_URLS.length)
 }
 
 export async function registerServiceWorker(
