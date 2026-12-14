@@ -6,3 +6,9 @@ Flaky e2e/service-worker.spec.ts:143 ('a new version waits while a page is open'
 
 ### 2026-12-14T18:58:37Z
 Lint (unbound-method) wanted the register reference bound: now navigator.serviceWorker.register is wrapped on the instance with .bind. Re-verified: 60 of 60 pass; skipWaiting mutant 6 of 6 fail. pnpm check:full exit 0 (815 unit, e2e 113 passed, PR size 34). PR next.
+
+### 2026-12-14T19:04:21Z
+phase: backlog -> review
+
+### 2026-12-14T19:04:21Z
+Fresh code review (agent, diff only): approve. It reproduced the race independently (app register delayed 400 ms: old test 3/3 fail, new test 6/6 pass). Applied its optional items: resolve only on the app's register('/sw.js'), 5 s timeout with a clear error instead of the 30 s test timeout, rename the resolver. Re-verified: 60/60 pass; skipWaiting mutant 6/6 fail; vp check clean.

@@ -150,13 +150,15 @@ test("a new version waits while a page is open", async ({ page }) => {
     const container = navigator.serviceWorker
     const register = container.register.bind(container)
     const app = window as unknown as { swRegistered: Promise<void> }
-    let settled = () => {}
+    let resolveRegistered = () => {}
     app.swRegistered = new Promise<void>((resolve) => {
-      settled = resolve
+      resolveRegistered = resolve
     })
     container.register = (...args) => {
       const result = register(...args)
-      result.then(settled, settled)
+      // Only the app's own script; the test's /sw.js?next is not the signal.
+      if (args[0] === "/sw.js")
+        result.then(resolveRegistered, resolveRegistered)
       return result
     }
   })
@@ -164,7 +166,17 @@ test("a new version waits while a page is open", async ({ page }) => {
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   const after = await page.evaluate(async () => {
-    await (window as unknown as { swRegistered: Promise<void> }).swRegistered
+    // Fail with a clear message, not the 30 s test timeout, if the app
+    // stops registering its worker.
+    await Promise.race([
+      (window as unknown as { swRegistered: Promise<void> }).swRegistered,
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error("the app never registered /sw.js")),
+          5000
+        )
+      ),
+    ])
     // The next deploy's worker, as a phone's update check finds it: same
     // scope, a script the browser hasn't seen.
     const reg = await navigator.serviceWorker.register("/sw.js?next", {
