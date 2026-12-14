@@ -1,8 +1,9 @@
-/* DN-11 prototype, step 4: the tab bar. Decided so far: Pearl by day and
+/* DN-11 prototype, step 5: the top row. Decided so far: Pearl by day and
    the black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
    accent (sheen by day, 3; deep violet, 1, is the fallback), Pebble corners
-   with deep glass (.glass). The four bars (.bar-a to -d) differ only in how
-   the tab you are on is marked and how that mark moves.
+   with deep glass (.glass), and the Lens tab bar. Every page has its own top
+   row; the four options (.top-a to -d) differ in how the row sits on the
+   screen.
 
    Contrast floors, measured on the page as the browser draws it, with a
    block's own surface over the whole wallpaper: text on a block 4.5:1, the
@@ -197,15 +198,148 @@ html:has(.wall[data-theme="light"]) {
   box-shadow: var(--card-edge, var(--edge)), var(--card-lift, var(--lift));
 }
 
+/* The top row: left button, middle control, right button, always in the
+   same three places. A page change swaps the row's contents with a short
+   fade (180ms); there is no exit, so it never holds up the new page. */
 .s-top {
   position: fixed;
   z-index: 3;
   top: max(12px, var(--safe-t) + 8px);
   left: calc(16px + var(--safe-l));
   right: calc(16px + var(--safe-r));
-  display: flex;
-  justify-content: space-between;
+  max-width: 560px;
+  margin: 0 auto;
   pointer-events: none;
+  transition: translate 260ms var(--move);
+}
+.s-row-top {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 8px;
+}
+.s-row-top > * {
+  pointer-events: auto;
+  transition:
+    opacity 180ms var(--press),
+    scale 180ms var(--press);
+}
+@starting-style {
+  .s-row-top > * {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.s-mid {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.s-ctl {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 288px;
+  height: 48px;
+  border-radius: var(--r-btn);
+}
+.s-inset {
+  background: light-dark(rgb(17 18 22 / 0.06), rgb(255 255 255 / 0.08));
+}
+.s-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  color: var(--ink-2);
+  cursor: text;
+}
+.s-search > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.s-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: var(--ink);
+  background: none;
+  font: 400 16px / 1 var(--f-text);
+}
+.s-search input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.s-search:focus-within {
+  box-shadow:
+    var(--edge),
+    0 0 0 2px var(--accent);
+}
+.s-switch {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+}
+.s-switch > button {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--r-btn);
+  color: var(--ink-2);
+  font: var(--btn);
+  letter-spacing: var(--btn-track);
+  transition: color 180ms ease;
+}
+.s-switch > button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.s-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: var(--r-btn);
+  box-shadow: 0 1px 4px var(--shade);
+  transition: translate 280ms var(--move);
+}
+.s-switch[data-at="1"] .s-thumb {
+  translate: 100% 0;
+}
+
+/* B: the whole row is one glass capsule. */
+.top-b .s-top {
+  padding: 4px;
+  border-radius: var(--r-bar);
+}
+.top-b .s-main {
+  padding-top: calc(max(12px, var(--safe-t) + 8px) + 56px + 20px);
+}
+/* C: bare corner buttons on a band of blur that the content scrolls under
+   and fades into. */
+.s-band {
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(max(12px, var(--safe-t) + 8px) + 48px + 32px);
+  pointer-events: none;
+  background: linear-gradient(
+    light-dark(rgb(255 255 255 / 0.4), rgb(7 7 11 / 0.55)),
+    light-dark(rgb(255 255 255 / 0.1), rgb(7 7 11 / 0.2))
+  );
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  mask-image: linear-gradient(#000 calc(100% - 32px), transparent);
+}
+/* D: A's islands, out of the way while you scroll down. */
+.top-d .s-top[data-hidden] {
+  translate: 0 calc(-100% - max(12px, var(--safe-t) + 8px) - 16px);
 }
 .s-round {
   display: grid;
@@ -320,14 +454,14 @@ html:has(.wall[data-theme="light"]) {
   background: var(--accent-fill);
 }
 /* Accent 3 by day: the sheen of the wallpaper, light from above. */
-.wall[data-theme="light"].accent-3 :is(.s-btn-main, .bar-c .s-sel) {
+.wall[data-theme="light"].accent-3 .s-btn-main {
   background-image:
     linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
     linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
 }
 @media (prefers-color-scheme: light) {
-  .wall[data-theme="system"].accent-3 :is(.s-btn-main, .bar-c .s-sel) {
+  .wall[data-theme="system"].accent-3 .s-btn-main {
     background-image:
       linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
       linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
@@ -367,9 +501,6 @@ html:has(.wall[data-theme="light"]) {
   z-index: 1;
   transition: transform 140ms var(--press);
 }
-.bar-a .s-tab[aria-current="page"] {
-  color: var(--accent);
-}
 
 /* B, C, D: the tab you are on sits in a pill. The pill and the filled icons
    inside it are one layer over the bar, clipped to the tab: moving the clip
@@ -403,28 +534,19 @@ html:has(.wall[data-theme="light"]) {
   width: 58px;
   height: 52px;
 }
-/* B and D: a lit tile, as on the phone's own control centre, where "on"
-   means solid. */
-.bar-b .s-sel,
-.bar-d .s-sel {
+.s-sel {
   color: var(--accent);
-  /* light-dark() takes colours only, never a gradient: the gradient holds
-     light-dark() stops instead. */
+}
+/* The lens: a lit, solid tile, as on the phone's own control centre, where
+   "on" means solid. It marks the tab you are on and the chosen side of a
+   switch. light-dark() takes colours only, never a gradient: the gradient
+   holds light-dark() stops instead. */
+.s-lens {
   background-color: light-dark(#ffffff, #4a4a58);
   background-image: linear-gradient(
     light-dark(rgb(255 255 255 / 0), rgb(255 255 255 / 0.16)),
     light-dark(rgb(236 228 250 / 0.9), rgb(255 255 255 / 0)) 100%
   );
-}
-/* C: the accent itself, the same fill as Send. */
-.bar-c .s-sel {
-  color: var(--on-accent);
-  background: var(--accent-fill);
-}
-/* D moves its pill in code (stage.tsx): a drop that stretches toward the
-   new tab and settles. */
-.bar-d .s-sel {
-  transition: none;
 }
 .s-badge {
   position: absolute;
@@ -470,7 +592,8 @@ html:has(.wall[data-theme="light"]) {
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
   .wall .s-frost,
-  .wall .s-block.s-frost {
+  .wall .s-block.s-frost,
+  .wall .s-band {
     background: var(--frost-solid);
   }
 }
@@ -492,9 +615,24 @@ html:has(.wall[data-theme="light"]) {
     background: var(--ink);
     color: var(--frost-solid);
   }
+  .wall .s-thumb {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .wall .s-band {
+    background: var(--frost-solid);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wall :is(.s-round, .s-btn, .s-tab > svg, .s-sel) {
+  .wall
+    :is(
+      .s-round,
+      .s-btn,
+      .s-tab > svg,
+      .s-sel,
+      .s-thumb,
+      .s-top,
+      .s-row-top > *
+    ) {
     transition: none;
   }
   .wall :is(.s-round, .s-btn):active,

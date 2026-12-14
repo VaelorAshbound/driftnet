@@ -1,7 +1,8 @@
-// DN-11 prototype, step 4: the tab bar. Wallpaper, type, accent and glass
-// are decided; the four bars differ in how the tab you are on is marked
-// (stage.css, .bar-a to -d) and, for D, in how the mark moves.
-import { useRef, useState } from "react"
+// DN-11 prototype, step 5: the top row. Wallpaper, type, accent, glass and
+// tab bar are decided. Each page has its own top row (TOP below: a left
+// button, an optional middle control, a right button); the four options
+// differ in how that row sits on the screen (stage.css, .top-a to -d).
+import { useEffect, useState } from "react"
 import {
   DRAFTS,
   EARNINGS,
@@ -11,108 +12,175 @@ import {
   formatCents,
   type TabId,
 } from "./data"
-import { ListIcon, PlusIcon, TabIcon } from "./icons"
+import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-type Bar = "a" | "b" | "c" | "d"
+type Top = "a" | "b" | "c" | "d"
 
-// The bar's geometry, as stage.css draws it: 4px padding, five 58px tabs.
-const PAD = 4
-const TAB = 58
-const WIDTH = PAD * 2 + TAB * TABS.length
+type Action = { label: string; icon: ActionName }
+type Middle =
+  | { kind: "search"; label: string }
+  | { kind: "switch"; label: string; options: [string, string] }
 
-function clip(left: number, right: number, squeeze: number) {
-  const y = PAD + squeeze
-  return `inset(${y}px ${right}px ${y}px ${left}px round 26px)`
+/** The top row of each page. The positions never move: a page without a
+ *  left button or a middle control leaves that place empty. */
+const TOP: Record<TabId, { left?: Action; middle?: Middle; right: Action }> = {
+  today: {
+    left: { label: "Add", icon: "plus" },
+    right: { label: "More", icon: "list" },
+  },
+  leads: {
+    left: { label: "Add a lead", icon: "plus" },
+    middle: { kind: "search", label: "Search leads" },
+    right: { label: "Filter leads", icon: "filter" },
+  },
+  approve: {
+    middle: {
+      kind: "switch",
+      label: "Show",
+      options: ["Drafts", "Follow-ups"],
+    },
+    right: { label: "Hold all sending", icon: "pause" },
+  },
+  inbox: {
+    middle: { kind: "switch", label: "Show", options: ["New", "All"] },
+    right: { label: "Filter replies", icon: "filter" },
+  },
+  deals: {
+    left: { label: "New invoice", icon: "receipt" },
+    right: { label: "Earnings report", icon: "chart" },
+  },
 }
 
-function sides(index: number): [number, number] {
-  const left = PAD + TAB * index
-  return [left, WIDTH - left - TAB]
-}
-
-/** D: the pill's leading edge runs ahead and the trailing edge follows, so
- *  it stretches toward the new tab, thins as it stretches, overshoots by a
- *  hair and settles. Clip-path only, so it stays on the compositor. A tap
- *  mid-move starts from where the pill is. */
-function drop(layer: HTMLElement | null, from: number, to: number) {
-  if (!layer || from === to) return
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-  const start = getComputedStyle(layer).clipPath
-  for (const running of layer.getAnimations()) running.cancel()
-  const [l1, r1] = sides(from)
-  const [l2, r2] = sides(to)
-  const ahead = to > from
-  const lead = 0.85
-  const trail = 0.3
-  const left = l1 + (l2 - l1) * (ahead ? trail : lead)
-  const right = r1 + (r2 - r1) * (ahead ? lead : trail)
-  const thin = Math.min(6, 2 * Math.abs(to - from))
-  layer.animate(
-    [
-      { clipPath: start, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
-      { clipPath: clip(left, right, thin), offset: 0.45, easing: "ease-out" },
-      {
-        clipPath: clip(l2 - 2, r2 - 2, -1),
-        offset: 0.78,
-        easing: "ease-in-out",
-      },
-      { clipPath: clip(l2, r2, 0) },
-    ],
-    { duration: 340 }
+function Switch({
+  label,
+  options,
+  glass,
+}: {
+  label: string
+  options: [string, string]
+  glass: string
+}) {
+  const [on, setOn] = useState(0)
+  return (
+    <fieldset className={`s-ctl s-switch${glass}`} data-at={on}>
+      <legend className="s-vh">{label}</legend>
+      <span className="s-thumb s-lens" aria-hidden="true" />
+      {options.map((text, index) => (
+        <button
+          key={text}
+          type="button"
+          aria-pressed={on === index}
+          onClick={() => setOn(index)}
+        >
+          {text}
+        </button>
+      ))}
+    </fieldset>
   )
 }
 
+/** D: the row slides away while you scroll down and comes back the moment
+ *  you scroll up. */
+function useHiding(enabled: boolean) {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (y > last + 4 && y > 48) setHidden(true)
+      else if (y < last - 4) setHidden(false)
+      last = y
+    }
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [enabled])
+  return enabled && hidden
+}
+
 function Stage({
-  bar,
+  top,
   theme,
   accent,
 }: {
-  bar: Bar
+  top: Top
   theme: Theme
   accent: Accent
 }) {
   const [tab, setTab] = useState<TabId>("today")
-  const pill = useRef<HTMLDivElement>(null)
+  const hidden = useHiding(top === "d")
   const at = TABS.findIndex((item) => item.id === tab)
-  const choose = (id: TabId) => {
-    if (bar === "d") {
-      drop(
-        pill.current,
-        at,
-        TABS.findIndex((item) => item.id === id)
-      )
-    }
-    setTab(id)
-  }
-  const draft = DRAFTS[0]
-  const reply = REPLIES[0]
+  const row = TOP[tab]
+  // Which surfaces are glass: B puts the whole row on one capsule, C leaves
+  // the corner buttons bare on a blurred band.
+  const roundGlass = top === "a" || top === "d" ? " s-frost" : ""
+  const ctlGlass = top === "b" ? " s-inset" : " s-frost"
+  const [first, ...rest] = DRAFTS
+  const [reply, ...moreReplies] = REPLIES
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-a glass bar-${bar} accent-${accent}`}
+      className={`wall wall-type-a glass top-${top} accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
-      <header className="s-top">
-        <button type="button" className="s-round s-frost" aria-label="Add">
-          <PlusIcon />
-        </button>
-        <button type="button" className="s-round s-frost" aria-label="More">
-          <ListIcon />
-        </button>
+      {top === "c" ? <div className="s-band" aria-hidden="true" /> : null}
+      <header
+        className={`s-top${top === "b" ? " s-frost" : ""}`}
+        data-hidden={hidden ? "" : undefined}
+      >
+        <div className="s-row-top" key={tab}>
+          {row.left ? (
+            <button
+              type="button"
+              className={`s-round${roundGlass}`}
+              aria-label={row.left.label}
+            >
+              <ActionIcon name={row.left.icon} />
+            </button>
+          ) : (
+            <span />
+          )}
+          <div className="s-mid">
+            {row.middle?.kind === "search" ? (
+              <label className={`s-ctl s-search${ctlGlass}`}>
+                <ActionIcon name="search" />
+                <input
+                  type="search"
+                  placeholder={row.middle.label}
+                  aria-label={row.middle.label}
+                />
+              </label>
+            ) : null}
+            {row.middle?.kind === "switch" ? (
+              <Switch
+                label={row.middle.label}
+                options={row.middle.options}
+                glass={ctlGlass}
+              />
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className={`s-round${roundGlass}`}
+            aria-label={row.right.label}
+          >
+            <ActionIcon name={row.right.icon} />
+          </button>
+        </div>
       </header>
       <main className="s-main">
         <h1 className="s-vh">Sample content</h1>
-        {draft ? (
+        {first ? (
           <article className="s-block s-frost">
             <p className="t-meta">Next draft</p>
             <h2 className="t-head">
-              {draft.contact} · {draft.company}
+              {first.contact} · {first.company}
             </h2>
-            <p className="t-body t-lead">{draft.subject}</p>
-            <p className="t-body t-two">{draft.preview}</p>
+            <p className="t-body t-lead">{first.subject}</p>
+            <p className="t-body t-two">{first.preview}</p>
             <div className="s-actions">
               <button type="button" className="s-btn s-btn-main">
                 Send
@@ -150,6 +218,21 @@ function Stage({
             {EARNINGS.paid} paid, {EARNINGS.due} due
           </p>
         </article>
+        {rest.map((draft) => (
+          <article key={draft.id} className="s-block s-frost">
+            <p className="t-meta">Draft · {draft.company}</p>
+            <p className="t-body t-lead">{draft.subject}</p>
+            <p className="t-body t-two">{draft.preview}</p>
+          </article>
+        ))}
+        {moreReplies.map((item) => (
+          <article key={item.id} className="s-block s-frost">
+            <p className="t-meta">
+              Reply · {item.name}, {item.company}
+            </p>
+            <p className="t-body">{item.snippet}</p>
+          </article>
+        ))}
       </main>
       <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
         {TABS.map((item) => {
@@ -163,9 +246,9 @@ function Stage({
                 count > 0 ? `${item.label}, ${count} waiting` : item.label
               }
               aria-current={tab === item.id ? "page" : undefined}
-              onClick={() => choose(item.id)}
+              onClick={() => setTab(item.id)}
             >
-              <TabIcon id={item.id} on={bar === "a" && tab === item.id} />
+              <TabIcon id={item.id} on={false} />
               {count > 0 ? (
                 <span className="s-badge" aria-hidden="true">
                   {count}
@@ -174,29 +257,27 @@ function Stage({
             </button>
           )
         })}
-        {bar === "a" ? null : (
-          <div className="s-sel" ref={pill} aria-hidden="true">
-            {TABS.map((item) => (
-              <span key={item.id}>
-                <TabIcon id={item.id} on />
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="s-sel s-lens" aria-hidden="true">
+          {TABS.map((item) => (
+            <span key={item.id}>
+              <TabIcon id={item.id} on />
+            </span>
+          ))}
+        </div>
       </nav>
     </div>
   )
 }
 
-export function BarA({ theme, accent }: VariantProps) {
-  return <Stage bar="a" theme={theme} accent={accent} />
+export function TopA({ theme, accent }: VariantProps) {
+  return <Stage top="a" theme={theme} accent={accent} />
 }
-export function BarB({ theme, accent }: VariantProps) {
-  return <Stage bar="b" theme={theme} accent={accent} />
+export function TopB({ theme, accent }: VariantProps) {
+  return <Stage top="b" theme={theme} accent={accent} />
 }
-export function BarC({ theme, accent }: VariantProps) {
-  return <Stage bar="c" theme={theme} accent={accent} />
+export function TopC({ theme, accent }: VariantProps) {
+  return <Stage top="c" theme={theme} accent={accent} />
 }
-export function BarD({ theme, accent }: VariantProps) {
-  return <Stage bar="d" theme={theme} accent={accent} />
+export function TopD({ theme, accent }: VariantProps) {
+  return <Stage top="d" theme={theme} accent={accent} />
 }
