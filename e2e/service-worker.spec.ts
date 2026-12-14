@@ -143,10 +143,40 @@ test("the emergency worker removes the worker and every cache", async ({
 test("a new version waits while a page is open", async ({ page }) => {
   // An open screen keeps the build files it loaded, so the next version
   // must not take over under it (skipWaiting: false; ship check M1).
+  // The app registers /sw.js itself after every load (__root.tsx). If that
+  // call landed after the next version's registration below, it would
+  // install /sw.js again over it (DN-35), so the test waits for it.
+  await page.addInitScript(() => {
+    const container = navigator.serviceWorker
+    const register = container.register.bind(container)
+    const app = window as unknown as { swRegistered: Promise<void> }
+    let resolveRegistered = () => {}
+    app.swRegistered = new Promise<void>((resolve) => {
+      resolveRegistered = resolve
+    })
+    container.register = (...args) => {
+      const result = register(...args)
+      // Only the app's own script; the test's /sw.js?next is not the signal.
+      if (args[0] === "/sw.js")
+        result.then(resolveRegistered, resolveRegistered)
+      return result
+    }
+  })
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   const after = await page.evaluate(async () => {
+    // Fail with a clear message, not the 30 s test timeout, if the app
+    // stops registering its worker.
+    await Promise.race([
+      (window as unknown as { swRegistered: Promise<void> }).swRegistered,
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error("the app never registered /sw.js")),
+          5000
+        )
+      ),
+    ])
     // The next deploy's worker, as a phone's update check finds it: same
     // scope, a script the browser hasn't seen.
     const reg = await navigator.serviceWorker.register("/sw.js?next", {
