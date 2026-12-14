@@ -12,3 +12,9 @@ phase: backlog -> review
 
 ### 2026-12-14T19:04:21Z
 Fresh code review (agent, diff only): approve. It reproduced the race independently (app register delayed 400 ms: old test 3/3 fail, new test 6/6 pass). Applied its optional items: resolve only on the app's register('/sw.js'), 5 s timeout with a clear error instead of the 30 s test timeout, rename the resolver. Re-verified: 60/60 pass; skipWaiting mutant 6/6 fail; vp check clean.
+
+### 2026-12-14T19:22:59Z
+phase: review -> done
+
+### 2026-12-14T19:22:59Z
+Merged as #41 (065d936, squash) on the owner's instruction 'you do it'. Done: 60/60 runs pass, skipWaiting mutant fails, CI green.

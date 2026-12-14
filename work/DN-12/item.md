@@ -1,11 +1,11 @@
 ---
 id: DN-12
 title: "F9: Prototype the shell and foundation screens"
-phase: backlog
+phase: define
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-14T19:32:24Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
