@@ -18,7 +18,9 @@ The prototype's pages, tabs and content are sample data; only its look is carrie
    translation. Our few extras are marked *ours*.
    For every new UI element, in this order: (a) a shadcn component, (b) a Base UI
    primitive, (c) only if neither has it, our own, built on Base UI parts where it can
-   be. Keep their behaviour and animation; change only the look, through tokens.
+   be. Keep their behaviour and which properties animate; the look is ours, through
+   tokens, and so is the motion: the durations, curves and 0.97 press under Motion and
+   States replace shadcn's timing and its `translate-y-px` press.
 2. **One value per job.** Every value in the kit comes from a scale below. A value that
    fits no scale is either added here on purpose or not used.
 3. **Both themes in one place, one switch.** Each colour is written once as
@@ -51,7 +53,7 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 | `--secondary-foreground` | `#2e3038` | `#e4e5ea` | |
 | `--muted` | = secondary | = secondary | Skeleton, subdued surfaces |
 | `--muted-foreground` | `#2e3038` | `#e4e5ea` | Body, meta, descriptions, placeholders |
-| `--accent` | `#ffffff` lens, + sheen to `#eee7fa` | `#4a4a58` lens, + sheen from `#676773` | Selected tab tile, pressed and hovered rows |
+| `--accent` | `#ffffff` | `#4a4a58` | Selected tab tile (the lens), pressed and hovered rows. Flat: shadcn puts text on it (`text-accent-foreground`) |
 | `--accent-foreground` | = brand | = brand | |
 | `--destructive` | `#98201a` | `#ffb4ab` | Urgent and due badges (as text on a 16% tint), errors |
 | `--destructive-foreground` *ours* | `#ffffff` | `#690005` | Text on a solid red fill (the tab count) |
@@ -59,6 +61,7 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 | `--input` | `rgb(17 18 22 / 0.7)` | `rgb(255 255 255 / 0.4)` | Field edges, outline buttons and badges: any edge that shows where a control is (3:1) |
 | `--ring` | `#64459c` | `#cdbfff` | Focus ring (2px, offset 2px) |
 | `--ring-offset` *ours* | `#ffffff` | `#111216` | The solid band under the ring, so it never depends on the wallpaper |
+| `--lens-sheen` *ours* | `inset 0 -18px 22px -12px rgb(236 228 250 / 0.9)` | `inset 0 18px 22px -12px rgb(255 255 255 / 0.16)` | The tab lens only, over `--accent`; icons on it, never text |
 | `--brand` *ours* | `#64459c` | `#cdbfff` | Scores, chosen tab icon, empty-state icon, lilac text; and every state fill: switch's chosen side, progress, checkbox, slider, selected day |
 | `--brand-foreground` *ours* | `#ffffff` | `#111216` | Text and icons on a `--brand` fill |
 | `--chart-1…5` | not set yet | not set yet | Set when the first chart is designed |
@@ -76,8 +79,16 @@ state, so a state fill (shadcn paints these with `bg-primary`) is `--brand` with
 toggle's chosen side at it.
 
 **Tint rule:** a soft badge or icon tile is its colour at 16% over the surface
-(`color-mix(in oklab, var(--primary-or-destructive) 16%, transparent)`), text in the full
-colour. That is shadcn's own soft badge, in our colours.
+(`color-mix(in oklab, var(--brand) 16%, transparent)`, or `--destructive`), text in that
+same colour. Never `--primary`: by day its text on its own tint is 1.4:1. That is
+shadcn's own soft badge, in our colours.
+
+**`--input` is an edge, not a fill.** shadcn's nova style also uses `--input` as a fill
+(the switch's unchecked track, disabled fields, night field and outline-button
+backgrounds at `/20`–`/80`). At edge strength those fills are too heavy: DN-13 points
+them at `--secondary` or `--muted` and keeps `border-input`. Nova's outline button and
+outline badge use `border-border` by day, which is the 0.1 hairline and fails 3:1:
+DN-13 makes them `border-input` in both themes.
 
 ## Glass *ours*
 
@@ -138,6 +149,7 @@ Three weights: 400, 500, 650. Figures are tabular and lining everywhere
 | `badge` | 11 / 1 | 650 | +0.01em | Badges, the tab count |
 
 Never below 11px; body never below 16px (it also stops the phone zooming into fields).
+shadcn's input drops to 14px on wide screens (`md:text-sm`): DN-13 removes that.
 Running text stops at 65 characters a line (`max-width: 65ch`).
 
 ## Shape
@@ -162,7 +174,9 @@ popovers with `rounded-lg`: DN-13 makes buttons full and popovers `xl`.
 ## Space and size
 
 Tailwind's `--spacing: 4px`. Allowed steps: **2, 4, 6, 8, 12, 16, 20, 24, 32, 48** px
-(2 and 6 only for small inner gaps: badge rows, icon to label).
+(2 and 6 only for small inner gaps: badge rows, icon to label). The steps are for gaps
+and padding. The sizes in the table below (18, 22, 52, 58, 60 …) are fixed component
+sizes, not steps.
 
 | What | Value |
 |---|---|
@@ -178,27 +192,33 @@ Tailwind's `--spacing: 4px`. Allowed steps: **2, 4, 6, 8, 12, 16, 20, 24, 32, 48
 
 ## States
 
-shadcn's state classes stay; these are the values behind them.
+shadcn's state classes stay unless a row says otherwise; these are the values behind
+them.
 
 | State | Look |
 |---|---|
-| Hover (`@media (hover: hover)` only) | Surfaces: `--accent`. Filled buttons: the fill at 90% (`bg-primary/90`, shadcn's own) |
+| Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`). Filled buttons: the fill at 90% (nova uses `/80`) |
 | Pressed | Scale 0.97, `--duration-fast`, `--ease-out` |
-| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors; DN-13 swaps `outline-none` for `outline-hidden` in every component |
+| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13, in every component: `outline-none` becomes `outline-hidden`, and nova's `focus-visible:ring-3 ring-ring/50 border-ring` becomes `focus-visible:outline-solid outline-2 outline-offset-2 outline-ring`. The band is added to the control's own shadow (its glass edge stays), as the prototype does: `inset 0 0 0 1px var(--input), 0 0 0 2px var(--ring-offset)` |
 | Disabled | Opacity 0.5, no pointer events (shadcn's own) |
 | Invalid (`aria-invalid`) | Edge `--destructive`, plus the error text below the field (shadcn's own) |
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
-selected states use `SelectedItem`.
+selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
+1.5px in `--foreground`, and the chosen tab's pill turns solid `--foreground` with the
+glass-solid colour on it.
 
 ## Depth and layers
 
 | Token | Value | Used for |
 |---|---|---|
-| `shadow-sm` | `--glass-edge` only | Controls on glass |
+| `shadow-sm` | `--glass-edge` only | Controls on glass (also shadcn's `shadow-xs`) |
 | `shadow-md` | `--shadow-lift` | Cards, the bars |
-| `shadow-lg` | `0 24px 60px -24px` in `--shadow-lift`'s colour | Sheet, toast, menus (new, not in the prototype) |
+| `shadow-lg` | `0 24px 60px -24px var(--shadow-color)` | Sheet, toast, and menus and popovers (nova gives those `shadow-md`; DN-13 moves them up). New, not in the prototype |
+
+`--shadow-color` *ours* is `--shadow-lift`'s colour: `rgb(20 22 30 / 0.14)` by day,
+`rgb(0 0 0 / 0.4)` at night. `shadow-xl` is not used.
 
 Layers (z-index): content 0, top row and tab bar 10, overlay and sheet 50 (shadcn's
 `z-50`), toast 60. The wallpaper is a fixed canvas under everything.
@@ -287,12 +307,13 @@ day glass needs this re-measured.
 | muted-foreground on glass-solid | 13.16 | 13.37 |
 | brand on glass-solid | 7.31 | 10.01 |
 | destructive on glass-solid | 8.21 | 9.91 |
-| primary-foreground on primary | 11.20 (sheen stops 10.90–11.55) | 11.13 |
+| primary-foreground on primary | 11.20 (as drawn, inset light included) | 11.13 |
 | destructive-foreground on destructive | 8.21 | 7.72 |
 | brand-foreground on brand | 7.31 | 11.13 |
 | ring on ring-offset | 7.31 | 11.13 |
 | foreground on background | 14.99 | 18.63 |
-| brand on accent (lens, across its sheen; icons only, 3:1 floor) | 6.07–7.31 | 3.32–5.18 |
+| brand (accent-foreground) on accent | 7.31 | 5.18 |
+| brand on the lens with `--lens-sheen` (icons only, 3:1 floor) | 6.07–7.31 | 3.32–5.18 |
 
 ### As drawn, worst pixel
 
