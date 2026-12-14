@@ -15,10 +15,10 @@ const VARIANTS = [
 // A second, independent choice (step 2): the accent colour. Its own row of
 // dots under the picker; the keys stay with the picker.
 const ACCENTS: { id: Accent; name: string }[] = [
-  { id: 1, name: "Pearl lilac" },
-  { id: 2, name: "Ice blue" },
-  { id: 3, name: "Rose gold" },
-  { id: 4, name: "Champagne" },
+  { id: 1, name: "Deep violet by day" },
+  { id: 2, name: "Pale pearl by day" },
+  { id: 3, name: "Pearl sheen by day" },
+  { id: 4, name: "Dusty plum by day" },
 ]
 
 export function ShellPrototype({

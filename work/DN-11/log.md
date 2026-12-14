@@ -54,3 +54,6 @@ Owner (2026-12-14): Opus 5.5 may do the prototype work from here; a Fable 5.2 hi
 
 ### 2026-12-14T12:35:52Z
 Step 2 built: typeface A Hanken Grotesk, B Atkinson Hyperlegible Next, C Sora, D Instrument Serif + Figtree (all OFL 1.1, self-hosted Latin subsets, 33-40 KB per option, linked by source path); accent 1 pearl lilac, 2 ice blue, 3 rose gold, 4 champagne, each with a day and a night value. B2/B3 backgrounds deleted; background is Pearl by day, B1 by night. Night accents pass 3:1 for icons and large text only (3.83-4.70), not 4.5:1 for small text. Grey pill behind the active tab removed by the agent (owner not yet asked). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed), 0 woff2 files in dist. Not checked: real phone, axe. Waiting for the owner's pick.
+
+### 2026-12-14T12:48:45Z
+Owner on step 2 (phone, typeface C shown): the night accent (pearl lilac #cdbfff) matches well; the day value #5b41c8 does not suit Pearl. Accent slots 1-4 now hold four day partners for the night lilac: 1 deep violet #5b41c8, 2 pale pearl fill #d9ccff with label #221846 (10.9:1), 3 pearl sheen gradient #f7c9e6/#d9ccff/#c2dbff with label #221846 (10.9-11.6:1), 4 dusty plum #6f4f96 with white label (6.49:1). Ink for score and active tab on a light block: 5.85 / 5.03 / 5.60 / 5.49. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0.

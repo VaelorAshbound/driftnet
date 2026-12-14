@@ -22,7 +22,12 @@
   --shade: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
   /* The accent: one deep value for the day, one pale value for the night. */
   --accent: light-dark(var(--accent-day), var(--accent-night));
-  --on-accent: light-dark(#ffffff, #111216);
+  /* A button's fill and label can differ from the accent's ink by day. */
+  --accent-fill: light-dark(
+    var(--fill-day, var(--accent-day)),
+    var(--accent-night)
+  );
+  --on-accent: light-dark(var(--on-day, #ffffff), #111216);
   /* What a focus ring stands on, so its edge never depends on the wallpaper. */
   --ring-back: light-dark(#ffffff, #111216);
   /* Counts stay red, whatever the accent. */
@@ -61,26 +66,35 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 
-/* Accents. Also worn by the dots of the switch (harness.tsx). */
-.accent-1 {
-  /* Pearl lilac */
-  --accent-day: #5b41c8;
+/* Accents. Also worn by the dots of the switch (harness.tsx). Step 2b: the
+   owner chose pearl lilac by night (#cdbfff); these are four day partners
+   for it. --accent-day is the ink (score, active tab, ring); --fill-day and
+   --on-day, when set, are the Send button's fill and label. */
+.accent-1,
+.accent-2,
+.accent-3,
+.accent-4 {
   --accent-night: #cdbfff;
 }
+.accent-1 {
+  /* Deep violet: the first day value, for comparison */
+  --accent-day: #5b41c8;
+}
 .accent-2 {
-  /* Ice blue */
-  --accent-day: #0f5ea8;
-  --accent-night: #a8d8ff;
+  /* Pale pearl: the night colour by day too, with a dark label */
+  --accent-day: #6a4fc4;
+  --fill-day: #d9ccff;
+  --on-day: #221846;
 }
 .accent-3 {
-  /* Rose gold */
-  --accent-day: #a6453a;
-  --accent-night: #f7b8a0;
+  /* Pearl sheen: the wallpaper's own pink, lilac and blue in the button */
+  --accent-day: #6b4aa8;
+  --fill-day: #dccfff;
+  --on-day: #221846;
 }
 .accent-4 {
-  /* Champagne */
-  --accent-day: #7a5a1e;
-  --accent-night: #ecd9ae;
+  /* Dusty plum: deep and white-labelled like 1, but quieter */
+  --accent-day: #6f4f96;
 }
 
 /* Type systems. Six roles each: hero number, heading, body, meta, button
@@ -346,7 +360,22 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-btn-main {
   color: var(--on-accent);
-  background: var(--accent);
+  background: var(--accent-fill);
+}
+/* Accent 3 by day: the sheen of the wallpaper, light from above. */
+.wall[data-theme="light"].accent-3 .s-btn-main {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
+    linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+}
+@media (prefers-color-scheme: light) {
+  .wall[data-theme="system"].accent-3 .s-btn-main {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
+      linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
+  }
 }
 .s-btn-quiet {
   color: var(--ink);
@@ -429,7 +458,7 @@ html:has(.wall[data-theme="light"]) {
   border-radius: 50%;
   background: linear-gradient(
     135deg,
-    var(--accent-day) 50%,
+    var(--fill-day, var(--accent-day)) 50%,
     var(--accent-night) 50%
   );
   box-shadow:
