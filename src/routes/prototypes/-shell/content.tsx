@@ -34,6 +34,8 @@ type Actions = {
   sent: readonly string[]
   onSend: (draft: Draft) => void
   onEdit: (draft: Draft) => void
+  /** DN-12: offline, Send and Edit stay visible but say why they're off. */
+  offline?: boolean
 }
 
 export function Content({
@@ -84,11 +86,14 @@ function DraftBody({
   draft,
   onSend,
   onEdit,
+  offline = false,
 }: {
   draft: Draft
   onSend: (draft: Draft) => void
   onEdit: (draft: Draft) => void
+  offline?: boolean
 }) {
+  const reason = `needs-${draft.id}`
   return (
     <>
       <p className="s-tags">
@@ -106,7 +111,11 @@ function DraftBody({
         <button
           type="button"
           className="s-btn s-btn-main"
-          onClick={() => onSend(draft)}
+          aria-disabled={offline || undefined}
+          aria-describedby={offline ? reason : undefined}
+          onClick={() => {
+            if (!offline) onSend(draft)
+          }}
         >
           Send
         </button>
@@ -114,12 +123,21 @@ function DraftBody({
           type="button"
           className="s-round s-btn-quiet"
           aria-label={`Edit the draft to ${draft.contact}`}
-          aria-haspopup="dialog"
-          onClick={() => onEdit(draft)}
+          aria-haspopup={offline ? undefined : "dialog"}
+          aria-disabled={offline || undefined}
+          aria-describedby={offline ? reason : undefined}
+          onClick={() => {
+            if (!offline) onEdit(draft)
+          }}
         >
           <ActionIcon name="pencil" />
         </button>
       </div>
+      {offline ? (
+        <p className="t-meta s-needs" id={reason}>
+          Needs a connection
+        </p>
+      ) : null}
     </>
   )
 }
@@ -140,7 +158,7 @@ function DraftsSent() {
   )
 }
 
-function Drafts({ sent, onSend, onEdit }: Actions) {
+function Drafts({ sent, onSend, onEdit, offline }: Actions) {
   const waiting = DRAFTS.length - sent.length
   return (
     <section className="s-block s-frost s-group" aria-label="Drafts">
@@ -154,7 +172,12 @@ function Drafts({ sent, onSend, onEdit }: Actions) {
           data-sent={sent.includes(draft.id) ? "" : undefined}
           inert={sent.includes(draft.id)}
         >
-          <DraftBody draft={draft} onSend={onSend} onEdit={onEdit} />
+          <DraftBody
+            draft={draft}
+            onSend={onSend}
+            onEdit={onEdit}
+            offline={offline}
+          />
         </article>
       ))}
       {waiting === 0 ? <DraftsSent /> : null}

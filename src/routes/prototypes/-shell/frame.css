@@ -1,0 +1,549 @@
+/* DN-12 run 1: the frame. Loaded after stage.css (DN-11's look, unchanged)
+   and only adds the shell: wide navigation (Rail, Sidebar, Dock), the More
+   hub, the offline bar and the states. Values come from tokens.md 1.1:
+   space 2–48, radii --radius-xl / --radius-full, durations 150/200/300ms. */
+
+.f-frame {
+  --f-gap: 24px;
+  --f-col: 560px;
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --duration-move: 300ms;
+}
+
+/* Switching screens is instant: content only rises in when it arrives
+   after the skeleton, never when you change tab. */
+.f-frame main[data-still] .s-content > * {
+  animation: none;
+}
+
+.f-frame :is(.f-list, .f-side, .f-rail) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A skip link, first in the tab order: hidden above the screen until it
+   has focus. */
+.f-skip {
+  position: fixed;
+  z-index: 70;
+  top: calc(12px + var(--safe-t));
+  left: calc(12px + var(--safe-l));
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: var(--glass-solid);
+  box-shadow: var(--glass-edge), var(--shadow-lift);
+  font: var(--text-label);
+  text-decoration: none;
+  translate: 0 calc(-100% - 64px);
+}
+.f-skip:focus-visible {
+  translate: none;
+}
+
+/* The phone's tab bar on a page that is no tab (a wrong URL): no lens. */
+.f-frame .s-tabs[data-at="none"] .s-sel {
+  opacity: 0;
+}
+
+/* Offline: Send and Edit stay in place, visibly off, with the reason. */
+.f-frame.wall [aria-disabled="true"].s-btn-main {
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--input);
+  cursor: not-allowed;
+}
+.f-frame [aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.f-frame [aria-disabled="true"]:active,
+.f-frame [aria-disabled="true"]:active > svg {
+  transform: none;
+}
+.f-frame .s-round[aria-disabled="true"] > svg {
+  opacity: 0.45;
+}
+.s-needs {
+  margin-top: 8px;
+  color: var(--muted-foreground);
+}
+
+/* A state card shows the screen's own icon, large and bare, in the brand
+   colour: not the stock tinted tile over a heading. */
+.f-frame .s-empty-page .s-empty-media {
+  width: auto;
+  height: auto;
+  margin-bottom: 4px;
+  background: none;
+}
+.f-frame .s-empty-page .s-empty-media svg {
+  width: 48px;
+  height: 48px;
+}
+
+/* The state cards: error, not found, the empty tabs, the pages to come.
+   A card that is the whole screen sits in the middle of the space between
+   the top row and the tab bar. */
+.f-frame .s-content:has(> .s-empty-page:only-child) {
+  align-content: center;
+  min-height: calc(
+    100dvh - max(12px, var(--safe-t) + 8px) - 48px - 20px -
+      max(16px, var(--safe-b) + 4px) - 60px - 24px
+  );
+}
+.f-request {
+  color: var(--muted-foreground);
+}
+.f-id {
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.f-error .s-empty-content {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+/* The More hub: grouped rows in cards. A row is the whole target. */
+.f-list li + li {
+  border-top: 1px solid var(--secondary);
+}
+.f-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  text-align: start;
+}
+.f-row-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--brand);
+  background: color-mix(in oklab, var(--brand) 16%, transparent);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.f-row:active .f-row-icon {
+  transform: scale(0.97);
+}
+.f-row-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.f-row-label {
+  font-weight: var(--text-body-strong-weight);
+}
+.f-row-hint,
+.f-row-go {
+  color: var(--muted-foreground);
+}
+.f-row-go {
+  display: grid;
+  flex: none;
+}
+
+/* The offline bar: solid, not glass (it holds text over anything). It
+   sits above the tab bar on a phone, at the foot of the column when wide.
+   The live region is always there; only the bar's look comes and goes. */
+.f-net {
+  position: fixed;
+  z-index: 4;
+  right: calc(16px + var(--safe-r));
+  bottom: calc(max(16px, var(--safe-b) + 4px) + 60px + 12px);
+  left: calc(16px + var(--safe-l));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--radius-full);
+  background: var(--glass-solid);
+  box-shadow: var(--glass-edge), var(--shadow-lift);
+  transition:
+    opacity var(--duration-base) ease,
+    translate var(--duration-base) var(--ease-out);
+}
+.f-net[data-mode="idle"] {
+  opacity: 0;
+  translate: 0 8px;
+  pointer-events: none;
+}
+.f-net[data-mode="back"] {
+  padding-right: 16px;
+}
+.f-net-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  font: var(--text-meta);
+  letter-spacing: var(--text-meta-track);
+}
+.f-net-text > svg {
+  flex: none;
+}
+/* Two calm lines on a phone: "Offline." over when the data is from. */
+.f-net-words strong {
+  display: block;
+  font-weight: var(--text-body-strong-weight);
+}
+@media (min-width: 560px) {
+  .f-net-words strong {
+    display: inline;
+  }
+}
+.f-net-try {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  color: var(--brand);
+  font: var(--text-label);
+}
+@media (hover: hover) and (pointer: fine) {
+  .f-net-try:hover {
+    background: var(--secondary);
+  }
+}
+
+/* ---- Wide screens: one of three navigations replaces the tab bar. ---- */
+
+@media (max-width: 1023.98px) {
+  .f-frame .f-wide-only {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .f-frame .f-phone-only {
+    display: none;
+  }
+  .f-frame .s-top {
+    right: calc(var(--f-gap) + var(--safe-r));
+    left: calc(var(--f-nav) + var(--f-gap) + var(--safe-l));
+    max-width: var(--f-col);
+  }
+  .f-frame .s-main {
+    max-width: none;
+    margin: 0;
+    padding-right: calc(var(--f-gap) + var(--safe-r));
+    padding-bottom: 96px;
+    padding-left: calc(var(--f-nav) + var(--f-gap) + var(--safe-l));
+  }
+  .f-frame .s-main > .s-content {
+    justify-self: center;
+    width: min(100%, var(--f-col));
+  }
+  .f-frame .f-net {
+    bottom: calc(24px + var(--safe-b));
+    left: calc(var(--f-nav) + var(--f-gap) + var(--safe-l));
+  }
+  .f-v-rail {
+    --f-nav: 104px;
+    --f-col: 600px;
+  }
+  .f-v-sidebar {
+    --f-nav: 280px;
+    --f-col: 600px;
+  }
+  .f-v-dock {
+    --f-nav: 82px;
+    --f-col: 600px;
+  }
+}
+
+/* Rail and Sidebar carry text, so they are solid (--sidebar), not glass:
+   axe measures fixed text against the middle of the scrolling page, so
+   text on a see-through bar can never pass its 0-incomplete bar. Solid
+   also leaves the glass budget to the content. The chosen place is a
+   brand tint, as on the More rows. */
+.f-solid {
+  --sidebar: var(--glass-solid);
+  background: var(--sidebar);
+  box-shadow: var(--glass-edge), var(--shadow-lift);
+}
+.f-on {
+  background: color-mix(in oklab, var(--brand) 16%, transparent);
+}
+
+/* 1 Rail: icons with their names under them; More at the foot. */
+.f-rail {
+  position: fixed;
+  z-index: 3;
+  top: calc(16px + var(--safe-t));
+  bottom: calc(16px + var(--safe-b));
+  left: calc(16px + var(--safe-l));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 88px;
+  padding: 12px 8px;
+  border-radius: var(--radius-xl);
+}
+.f-rail ul {
+  display: grid;
+  gap: 4px;
+}
+.f-rail-item {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 0 6px;
+  border-radius: 16px;
+}
+.f-rail-pill {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.f-rail-item:active .f-rail-pill {
+  transform: scale(0.97);
+}
+.f-rail-item[aria-current] .f-rail-pill {
+  color: var(--brand);
+}
+.f-rail-label {
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+  letter-spacing: var(--text-meta-track);
+}
+.f-rail-item[aria-current] .f-rail-label {
+  color: var(--foreground);
+  font-weight: 650;
+}
+/* The count sits beside the icon's corner, never on it. */
+.f-rail .s-badge {
+  top: -4px;
+  left: calc(50% + 14px);
+}
+
+/* A short window: the rail and the sidebar scroll on their own. Only then,
+   because axe can't see text inside a scroll box. */
+@media (max-height: 640px) {
+  .f-rail,
+  .f-side {
+    overflow-y: auto;
+  }
+}
+
+/* 2 Sidebar: names, live counts, and More's pages listed in the open. */
+.f-side {
+  position: fixed;
+  z-index: 3;
+  top: calc(16px + var(--safe-t));
+  bottom: calc(16px + var(--safe-b));
+  left: calc(16px + var(--safe-l));
+  box-sizing: border-box;
+  width: 264px;
+  padding: 12px;
+  border-radius: var(--radius-xl);
+}
+.f-side ul {
+  display: grid;
+  gap: 2px;
+}
+.f-side-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius-full);
+  text-align: start;
+}
+.f-side-small {
+  min-height: 44px;
+}
+.f-side-item > svg {
+  flex: none;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+.f-side-item:active > svg {
+  transform: scale(0.94);
+}
+.f-side-item[aria-current] > svg {
+  color: var(--brand);
+}
+.f-side-label {
+  flex: 1;
+  min-width: 0;
+}
+.f-side-item[aria-current] .f-side-label {
+  font-weight: var(--text-body-strong-weight);
+}
+.f-side-head {
+  margin: 20px 12px 6px;
+  color: var(--muted-foreground);
+}
+.f-side-count {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  font: var(--text-badge);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.f-side-count[data-urgent] {
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+}
+.f-off {
+  color: var(--muted-foreground);
+  cursor: default;
+}
+@media (min-width: 1280px) {
+  .f-v-sidebar {
+    --f-col: 880px;
+  }
+  /* Today's list beside the rest: drafts on the left, what else happened
+     on the right. */
+  .f-v-sidebar .s-content:has(> :nth-child(4)) {
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  .f-v-sidebar .s-content:has(> :nth-child(4)) > * {
+    grid-column: 2;
+  }
+  .f-v-sidebar .s-content:has(> :nth-child(4)) > :first-child {
+    grid-row: 1 / span 3;
+    grid-column: 1;
+  }
+}
+
+/* 3 Dock: the tab bar upright on the left edge. 58 × 52 tabs, a 9px line,
+   More; the lens is DN-11's clipped layer, moved on the other axis. */
+.f-dock {
+  position: fixed;
+  z-index: 3;
+  top: 50%;
+  left: calc(16px + var(--safe-l));
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border-radius: var(--radius-full);
+  translate: 0 -50%;
+}
+.f-dock-line {
+  display: block;
+  flex: none;
+  height: 1px;
+  margin: 4px 14px;
+  background: var(--input);
+  opacity: 0.4;
+}
+.f-dock .f-dock-sel {
+  flex-direction: column;
+  clip-path: inset(4px 4px 273px 4px round 26px);
+  transition: clip-path var(--duration-move) var(--ease-drawer);
+}
+.f-dock .f-dock-sel > .f-dock-line {
+  width: auto;
+  height: 1px;
+  opacity: 0;
+}
+.f-dock[data-at="1"] .f-dock-sel {
+  clip-path: inset(56px 4px 221px 4px round 26px);
+}
+.f-dock[data-at="2"] .f-dock-sel {
+  clip-path: inset(108px 4px 169px 4px round 26px);
+}
+.f-dock[data-at="3"] .f-dock-sel {
+  clip-path: inset(160px 4px 117px 4px round 26px);
+}
+.f-dock[data-at="4"] .f-dock-sel {
+  clip-path: inset(212px 4px 65px 4px round 26px);
+}
+.f-dock[data-at="5"] .f-dock-sel {
+  clip-path: inset(273px 4px 4px 4px round 26px);
+}
+.f-dock[data-at="none"] .f-dock-sel {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .f-rail-item:not([aria-current]):hover .f-rail-pill,
+  .f-side-item:not([aria-current], .f-off):hover {
+    background: var(--secondary);
+  }
+}
+
+/* ---- Preferences ---- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .f-frame .s-frost,
+  .f-frame .s-block.s-frost {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-solid);
+  }
+}
+@media (prefers-contrast: more) {
+  .f-frame :is(.f-rail-label, .f-row-hint, .f-row-go, .f-request) {
+    color: var(--foreground);
+  }
+  .f-frame .f-net {
+    box-shadow: inset 0 0 0 1.5px var(--foreground);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .f-frame .f-dock-sel {
+    transition: none;
+  }
+  .f-frame .f-net {
+    transition-property: opacity;
+    translate: none;
+  }
+}
+/* Windows high contrast: surfaces get a line, the chosen place a system
+   highlight outline (the lens's colours are gone), off controls grey. */
+@media (forced-colors: active) {
+  .f-frame :is(.s-frost, .f-solid, .f-net) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .f-frame .s-sel {
+    display: none;
+  }
+  .f-frame [aria-current="page"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .f-frame [aria-disabled="true"] {
+    color: GrayText;
+  }
+  .f-frame :focus-visible {
+    outline: 3px solid CanvasText;
+    outline-offset: 2px;
+  }
+}
