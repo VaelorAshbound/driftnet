@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
+import { Route as PrototypesShellRouteImport } from './routes/prototypes/shell'
 import { Route as SpikePushRouteImport } from './routes/spike/push'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const DevDeviceRoute = DevDeviceRouteImport.update({
   path: '/dev/device',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypesShellRoute = PrototypesShellRouteImport.update({
+  id: '/prototypes/shell',
+  path: '/prototypes/shell',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpikePushRoute = SpikePushRouteImport.update({
   id: '/spike/push',
   path: '/spike/push',
@@ -32,30 +38,34 @@ const SpikePushRoute = SpikePushRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/shell': typeof PrototypesShellRoute
   '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/shell': typeof PrototypesShellRoute
   '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/shell': typeof PrototypesShellRoute
   '/spike/push': typeof SpikePushRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dev/device' | '/spike/push'
+  fullPaths: '/' | '/dev/device' | '/prototypes/shell' | '/spike/push'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev/device' | '/spike/push'
-  id: '__root__' | '/' | '/dev/device' | '/spike/push'
+  to: '/' | '/dev/device' | '/prototypes/shell' | '/spike/push'
+  id: '__root__' | '/' | '/dev/device' | '/prototypes/shell' | '/spike/push'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevDeviceRoute: typeof DevDeviceRoute
+  PrototypesShellRoute: typeof PrototypesShellRoute
   SpikePushRoute: typeof SpikePushRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DevDeviceRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototypes/shell': {
+      id: '/prototypes/shell'
+      path: '/prototypes/shell'
+      fullPath: '/prototypes/shell'
+      preLoaderRoute: typeof PrototypesShellRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/spike/push': {
       id: '/spike/push'
       path: '/spike/push'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevDeviceRoute: DevDeviceRoute,
+  PrototypesShellRoute: PrototypesShellRoute,
   SpikePushRoute: SpikePushRoute,
 }
 export const routeTree = rootRouteImport

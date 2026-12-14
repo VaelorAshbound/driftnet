@@ -15,6 +15,9 @@ const SCREENS: Record<string, { status: number; title: string }> = {
   "/dev/device": { status: 200, title: "Device · Driftnet" },
   // DN-9: the push spike page (renders in the browser: "data-only").
   "/spike/push": { status: 200, title: "Push test · Driftnet" },
+  // DN-11: the design prototype is dev only, so the build answers 404
+  // (e2e/prototype.spec.ts checks that nothing of it ships).
+  "/prototypes/shell": { status: 404, title: "Page not found · Driftnet" },
 }
 const THEMES = ["light", "dark"] as const
 
