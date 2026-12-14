@@ -1,12 +1,14 @@
-// DN-11 prototype, step 8: the sheet. Wallpaper, type, accent, glass, tab
-// bar, top row, switch, buttons and content cards are decided. Tap a
-// draft's pencil: the four options are four sheets (sheet.tsx, stage.css
-// .sheet-a to -d).
+// DN-11 prototype, step 9: the toast with Undo. Wallpaper, type, accent,
+// glass, tab bar, top row, switch, buttons, content cards and the sheet are
+// decided. Tap Send: the draft folds away and waits 5 s before it goes; the
+// four options are four toasts offering Undo (toast.tsx, stage.css
+// .toasts-a to -d).
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { Content } from "./content"
-import { DRAFTS, TABS, type TabId } from "./data"
+import { DRAFTS, TABS, type Draft, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
-import { Sheet, type Editing, type SheetLook } from "./sheet"
+import { Sheet, type Editing } from "./sheet"
+import { Toaster, toast, undoLabel, type ToastLook } from "./toast"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
@@ -131,123 +133,143 @@ function Stage({
   theme,
   accent,
 }: {
-  look: SheetLook
+  look: ToastLook
   theme: Theme
   accent: Accent
 }) {
   const [tab, setTab] = useState<TabId>("approve")
   const [editing, setEditing] = useState<Editing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [sent, setSent] = useState<readonly string[]>([])
   const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   useScrollLinked(header)
   const at = TABS.findIndex((item) => item.id === tab)
   const row = TOP[tab]
-  const waiting = DRAFTS.length
+  const waiting = DRAFTS.length - sent.length
+  const send = (draft: Draft) => {
+    setSent((list) => [...list, draft.id])
+    const id = toast.add({
+      title: `Sending to ${draft.contact}`,
+      actionProps: {
+        children: undoLabel(look),
+        "aria-label": `Undo, keep the draft to ${draft.contact}`,
+        onClick: () => {
+          setSent((list) => list.filter((item) => item !== draft.id))
+          toast.close(id)
+        },
+      },
+    })
+  }
   return (
-    <div
-      ref={wall}
-      className={`wall wall-type-a glass accent-${accent}`}
-      data-theme={theme}
-    >
-      <Wallpaper theme={theme} />
-      <header className="s-top" ref={header}>
-        <div className="s-row-top" key={tab}>
-          {row.left ? (
+    <Toaster look={look} container={wall}>
+      <div
+        ref={wall}
+        className={`wall wall-type-a glass accent-${accent}`}
+        data-theme={theme}
+      >
+        <Wallpaper theme={theme} />
+        <header className="s-top" ref={header}>
+          <div className="s-row-top" key={tab}>
+            {row.left ? (
+              <button
+                type="button"
+                className="s-round s-frost"
+                aria-label={row.left.label}
+              >
+                <ActionIcon name={row.left.icon} />
+              </button>
+            ) : (
+              <span />
+            )}
+            <div className="s-mid">
+              {row.middle?.kind === "search" ? (
+                <label className="s-ctl s-search s-frost">
+                  <ActionIcon name="search" />
+                  <input
+                    type="search"
+                    placeholder={row.middle.label}
+                    aria-label={row.middle.label}
+                  />
+                </label>
+              ) : null}
+              {row.middle?.kind === "switch" ? (
+                <Switch label={row.middle.label} options={row.middle.options} />
+              ) : null}
+            </div>
             <button
               type="button"
               className="s-round s-frost"
-              aria-label={row.left.label}
+              aria-label={row.right.label}
             >
-              <ActionIcon name={row.left.icon} />
+              <ActionIcon name={row.right.icon} />
             </button>
-          ) : (
-            <span />
-          )}
-          <div className="s-mid">
-            {row.middle?.kind === "search" ? (
-              <label className="s-ctl s-search s-frost">
-                <ActionIcon name="search" />
-                <input
-                  type="search"
-                  placeholder={row.middle.label}
-                  aria-label={row.middle.label}
-                />
-              </label>
-            ) : null}
-            {row.middle?.kind === "switch" ? (
-              <Switch label={row.middle.label} options={row.middle.options} />
-            ) : null}
           </div>
-          <button
-            type="button"
-            className="s-round s-frost"
-            aria-label={row.right.label}
-          >
-            <ActionIcon name={row.right.icon} />
-          </button>
-        </div>
-      </header>
-      <main className="s-main">
-        <h1 className="s-vh">Sample content</h1>
-        <Content
-          onEdit={(draft) => {
-            setEditing({ draft, n: (editing?.n ?? 0) + 1 })
-            setSheetOpen(true)
-          }}
+        </header>
+        <main className="s-main">
+          <h1 className="s-vh">Sample content</h1>
+          <Content
+            sent={sent}
+            onSend={send}
+            onEdit={(draft) => {
+              setEditing({ draft, n: (editing?.n ?? 0) + 1 })
+              setSheetOpen(true)
+            }}
+          />
+        </main>
+        <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
+          {TABS.map((item) => {
+            const count = item.id === "approve" ? waiting : 0
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className="s-tab"
+                aria-label={
+                  count > 0 ? `${item.label}, ${count} waiting` : item.label
+                }
+                aria-current={tab === item.id ? "page" : undefined}
+                onClick={() => setTab(item.id)}
+              >
+                <TabIcon id={item.id} on={false} />
+                {count > 0 ? (
+                  <span className="s-badge" aria-hidden="true">
+                    {count}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
+          <div className="s-sel s-lens" aria-hidden="true">
+            {TABS.map((item) => (
+              <span key={item.id}>
+                <TabIcon id={item.id} on />
+              </span>
+            ))}
+          </div>
+        </nav>
+        <Sheet
+          look="b"
+          editing={editing}
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          onSend={send}
+          container={wall}
         />
-      </main>
-      <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
-        {TABS.map((item) => {
-          const count = item.id === "approve" ? waiting : 0
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className="s-tab"
-              aria-label={
-                count > 0 ? `${item.label}, ${count} waiting` : item.label
-              }
-              aria-current={tab === item.id ? "page" : undefined}
-              onClick={() => setTab(item.id)}
-            >
-              <TabIcon id={item.id} on={false} />
-              {count > 0 ? (
-                <span className="s-badge" aria-hidden="true">
-                  {count}
-                </span>
-              ) : null}
-            </button>
-          )
-        })}
-        <div className="s-sel s-lens" aria-hidden="true">
-          {TABS.map((item) => (
-            <span key={item.id}>
-              <TabIcon id={item.id} on />
-            </span>
-          ))}
-        </div>
-      </nav>
-      <Sheet
-        look={look}
-        editing={editing}
-        open={sheetOpen}
-        onOpenChange={setSheetOpen}
-        container={wall}
-      />
-    </div>
+      </div>
+    </Toaster>
   )
 }
 
-export function SheetA({ theme, accent }: VariantProps) {
+export function ToastA({ theme, accent }: VariantProps) {
   return <Stage look="a" theme={theme} accent={accent} />
 }
-export function SheetB({ theme, accent }: VariantProps) {
+export function ToastB({ theme, accent }: VariantProps) {
   return <Stage look="b" theme={theme} accent={accent} />
 }
-export function SheetC({ theme, accent }: VariantProps) {
+export function ToastC({ theme, accent }: VariantProps) {
   return <Stage look="c" theme={theme} accent={accent} />
 }
-export function SheetD({ theme, accent }: VariantProps) {
+export function ToastD({ theme, accent }: VariantProps) {
   return <Stage look="d" theme={theme} accent={accent} />
 }

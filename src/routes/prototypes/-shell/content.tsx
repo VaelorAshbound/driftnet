@@ -1,7 +1,8 @@
 // DN-11 prototype: the content (step 7, B Grouped). One glass card per kind
 // of thing, its rows split by a hairline, a count above each group. A
 // draft's actions are step 6's C: Send takes the width, Edit is a round
-// pencil that opens the sheet (step 8).
+// pencil that opens the sheet (step 8). A sent draft folds away while its
+// toast offers Undo (step 9).
 import {
   DRAFTS,
   EARNINGS,
@@ -12,20 +13,42 @@ import {
 } from "./data"
 import { ActionIcon } from "./icons"
 
-export function Content({ onEdit }: { onEdit: (draft: Draft) => void }) {
+export function Content({
+  sent,
+  onSend,
+  onEdit,
+}: {
+  sent: readonly string[]
+  onSend: (draft: Draft) => void
+  onEdit: (draft: Draft) => void
+}) {
+  const waiting = DRAFTS.length - sent.length
   return (
     <>
       <section className="s-block s-frost s-group" aria-label="Drafts">
-        <h2 className="t-meta s-group-head">{DRAFTS.length} drafts waiting</h2>
+        <h2 className="t-meta s-group-head">
+          {waiting === 0
+            ? "All drafts sent"
+            : `${waiting} draft${waiting === 1 ? "" : "s"} waiting`}
+        </h2>
         {DRAFTS.map((draft) => (
-          <article key={draft.id} className="s-group-row">
+          <article
+            key={draft.id}
+            className="s-group-row"
+            data-sent={sent.includes(draft.id) ? "" : undefined}
+            inert={sent.includes(draft.id)}
+          >
             <h3 className="t-head">
               {draft.contact} · {draft.company}
             </h3>
             <p className="t-body t-lead">{draft.subject}</p>
             <p className="t-body t-two">{draft.preview}</p>
             <div className="s-actions s-actions-wide">
-              <button type="button" className="s-btn s-btn-main">
+              <button
+                type="button"
+                className="s-btn s-btn-main"
+                onClick={() => onSend(draft)}
+              >
                 Send
               </button>
               <button

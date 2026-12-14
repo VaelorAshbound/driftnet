@@ -3,13 +3,13 @@
 // entrance runs again; R replays without switching.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { VariantProps } from "./types"
-import { SheetA, SheetB, SheetC, SheetD } from "./stage"
+import { ToastA, ToastB, ToastC, ToastD } from "./stage"
 
 const VARIANTS = [
-  { name: "A Docked", Component: SheetA },
-  { name: "B Floating", Component: SheetB },
-  { name: "C Full", Component: SheetC },
-  { name: "D Paper", Component: SheetD },
+  { name: "A Pill", Component: ToastA },
+  { name: "B Ring", Component: ToastB },
+  { name: "C Bar", Component: ToastC },
+  { name: "D Island", Component: ToastD },
 ]
 
 export function ShellPrototype({
@@ -91,7 +91,7 @@ export function ShellPrototype({
     return () => document.removeEventListener("keydown", onKey)
   }, [current, onSelect])
 
-  const Variant = VARIANTS[current]?.Component ?? SheetA
+  const Variant = VARIANTS[current]?.Component ?? ToastA
 
   return (
     <>

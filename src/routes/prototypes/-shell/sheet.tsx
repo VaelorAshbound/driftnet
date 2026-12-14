@@ -28,12 +28,14 @@ export function Sheet({
   editing,
   open,
   onOpenChange,
+  onSend,
   container,
 }: {
   look: SheetLook
   editing: Editing | null
   open: boolean
   onOpenChange: (open: boolean) => void
+  onSend: (draft: Draft) => void
   container: RefObject<HTMLElement | null>
 }) {
   const full = look === "c"
@@ -78,7 +80,12 @@ export function Sheet({
                 <textarea name="body" rows={6} defaultValue={draft.preview} />
               </label>
               <p className="t-meta">Your changes are kept as you type.</p>
-              <DrawerClose className="s-btn s-btn-main">Send</DrawerClose>
+              <DrawerClose
+                className="s-btn s-btn-main"
+                onClick={() => onSend(draft)}
+              >
+                Send
+              </DrawerClose>
             </form>
           ) : null}
         </DrawerContent>
