@@ -8,16 +8,19 @@ import { expect, test } from "@playwright/test"
 const PROTOTYPE_MARKERS = [
   "Shell prototype",
   "proto-picker",
-  "v-reef",
-  "v-lantern",
-  "v-mosaic",
+  "wall-silk",
+  "wall-pearl",
+  "wall-net",
+  "wall-still",
   "Northfield Roofing",
   "Ironvale Fitness",
 ]
 // An imported asset is copied into the build even when the code that imports
 // it is dropped, and the service worker precaches whatever is in /assets/.
-const PROTOTYPE_FILES =
-  /^(bricolage-grotesque|fraunces|instrument-sans|unbounded|geist|(bar|rail)-(pill|block)|orb-(round|block))\b.*\.(woff2|png)$/
+// So nothing the prototype folder holds besides its code may be built (the
+// copy is named "<name>-<hash>.<ext>").
+const PROTOTYPE_DIR = "src/routes/prototypes/-shell"
+const PROTOTYPE_CODE = /\.(ts|tsx|css|txt)$/
 
 test("the prototype route is a 404 in the production build", async ({
   page,
@@ -42,12 +45,24 @@ test("no built file holds the prototype", () => {
   expect(holding).toEqual([])
 })
 
-test("no built file is one of the prototype's fonts or lens maps", () => {
+test("no built file is one of the prototype's assets", () => {
   const names = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? names(join(dir, e.name)) : [e.name]
     )
+  const assets = names(PROTOTYPE_DIR)
+    .filter((name) => !PROTOTYPE_CODE.test(name))
+    .map((name) => {
+      const dot = name.lastIndexOf(".")
+      return { stem: name.slice(0, dot), ext: name.slice(dot) }
+    })
   const built = names("dist")
   expect(built.length).toBeGreaterThan(0)
-  expect(built.filter((name) => PROTOTYPE_FILES.test(name))).toEqual([])
+  expect(
+    built.filter((name) =>
+      assets.some(
+        (asset) => name.startsWith(asset.stem) && name.endsWith(asset.ext)
+      )
+    )
+  ).toEqual([])
 })

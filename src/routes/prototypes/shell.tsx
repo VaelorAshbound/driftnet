@@ -2,27 +2,20 @@
 // Dev only: in a production build beforeLoad answers 404 and the component
 // and its styles are dropped (e2e/prototype.spec.ts checks). The variants
 // live in ./-shell (the "-" keeps them out of the route tree).
-//   ?v=1..3                   which variant
-//   ?state=live|empty|loading the Today screen's content
+//   ?v=1..4                   which option (step 1: the four backgrounds)
+//   ?state=live|empty|loading the Today screen's content (unused in step 1)
 //   ?theme=system|light|dark  the color scheme
+//   ?fps=1                    a frame-rate readout, for the real phone
 import {
   createFileRoute,
   notFound,
   rootRouteId,
   useNavigate,
 } from "@tanstack/react-router"
+import { Fps } from "./-shell/fps"
 import { ShellPrototype } from "./-shell/harness"
-import chromeCss from "./-shell/chrome.css?url"
-import lanternCss from "./-shell/lantern.css?url"
-import mosaicCss from "./-shell/mosaic.css?url"
 import pickerCss from "./-shell/picker.css?url"
-import reefCss from "./-shell/reef.css?url"
-
-// The type files are linked by path, not imported: an imported stylesheet's
-// fonts are copied into the build even though the stylesheet is dropped, and
-// the service worker would precache them. The dev server serves this file
-// from the source tree.
-const fontsCss = "/src/routes/prototypes/-shell/fonts.css"
+import stageCss from "./-shell/stage.css?url"
 
 // Plain parsing, not Zod: this file's route options load on every page, and
 // Zod's one-time eval test is a CSP violation there (gotchas, "Zod's eval
@@ -38,9 +31,10 @@ function oneOf<T extends string>(
 }
 function search(raw: Record<string, unknown>) {
   return {
-    v: raw.v === 2 || raw.v === 3 ? raw.v : 1,
+    v: raw.v === 2 || raw.v === 3 || raw.v === 4 ? raw.v : 1,
     state: oneOf(STATES, raw.state, "live"),
     theme: oneOf(THEMES, raw.theme, "system"),
+    fps: raw.fps === 1 || raw.fps === true ? 1 : 0,
   }
 }
 
@@ -53,14 +47,7 @@ export const Route = createFileRoute("/prototypes/shell")({
     import.meta.env.DEV
       ? {
           meta: [{ title: "Shell prototype · Driftnet" }],
-          links: [
-            pickerCss,
-            fontsCss,
-            chromeCss,
-            reefCss,
-            lanternCss,
-            mosaicCss,
-          ].map((href) => ({
+          links: [pickerCss, stageCss].map((href) => ({
             rel: "stylesheet",
             href,
           })),
@@ -70,19 +57,22 @@ export const Route = createFileRoute("/prototypes/shell")({
 })
 
 function ShellPage() {
-  const { v, state, theme } = Route.useSearch()
+  const { v, state, theme, fps } = Route.useSearch()
   const navigate = useNavigate({ from: "/prototypes/shell" })
   return (
-    <ShellPrototype
-      v={v}
-      demo={state}
-      theme={theme}
-      onSelect={(next) =>
-        void navigate({
-          search: (previous) => ({ ...previous, v: next }),
-          replace: true,
-        })
-      }
-    />
+    <>
+      {fps === 1 ? <Fps /> : null}
+      <ShellPrototype
+        v={v}
+        demo={state}
+        theme={theme}
+        onSelect={(next) =>
+          void navigate({
+            search: (previous) => ({ ...previous, v: next }),
+            replace: true,
+          })
+        }
+      />
+    </>
   )
 }

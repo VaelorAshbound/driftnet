@@ -1,192 +1,63 @@
-// DN-11 prototype: icons on a 24px grid, drawn in currentColor. The tab bar
-// has no labels, so each tab icon has to be read at a glance: an active tab
-// gets a heavier, partly filled drawing.
-import type { ReactNode } from "react"
-import type { ScreenId } from "./data"
+// DN-11 prototype: the icons. Paths copied from Phosphor Icons
+// (phosphor-icons/core, MIT License, Copyright (c) 2023 Phosphor Icons):
+// the regular weight, and the fill weight for the tab you are on. Copied, not
+// installed: a dependency waits until the set is settled.
+import type { TabId } from "./data"
 
-function Icon({
-  children,
-  size = 24,
-  weight = 2,
-}: {
-  children: ReactNode
-  size?: number
-  weight?: number
-}) {
+const REGULAR: Record<TabId, string> = {
+  today:
+    "M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z",
+  leads:
+    "M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z",
+  approve:
+    "M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z",
+  inbox:
+    "M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z",
+  deals:
+    "M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l55.07-55.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41ZM41.53,64,62,74.22,36.43,125.27,16,115.06Zm116,119.13L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm62-57.87-25.52-51L214.47,64,240,115.06Zm-87.75,92.67a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z",
+}
+
+const FILL: Record<TabId, string> = {
+  today:
+    "M224,120v96a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V164a4,4,0,0,0-4-4H108a4,4,0,0,0-4,4v52a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V120a16,16,0,0,1,4.69-11.31l80-80a16,16,0,0,1,22.62,0l80,80A16,16,0,0,1,224,120Z",
+  leads:
+    "M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-32,16h7.6A80.15,80.15,0,0,1,136,207.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16Zm-32-8a40,40,0,1,1-40-40A40,40,0,0,1,168,128Z",
+  approve:
+    "M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z",
+  inbox:
+    "M232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Z",
+  deals:
+    "M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l40-40,15.08-15.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41Zm-41.87,41.86L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm-25.72,34.8a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z",
+}
+
+const PLUS =
+  "M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"
+const LIST =
+  "M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"
+
+function Glyph({ d, size = 24 }: { d: string; size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={weight}
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      viewBox="0 0 256 256"
+      fill="currentColor"
       aria-hidden="true"
-      focusable="false"
     >
-      {children}
+      <path d={d} />
     </svg>
   )
 }
 
-const SCREEN_PATHS: Record<ScreenId, (on: boolean) => ReactNode> = {
-  // A sun coming up over the line.
-  today: (on) => (
-    <>
-      <path d="M3 18h18" />
-      <path
-        d="M6.5 18a5.5 5.5 0 0 1 11 0Z"
-        fill={on ? "currentColor" : "none"}
-      />
-      <path d="M12 5.5v2.3M4.9 9.4l1.7 1.6M19.1 9.4l-1.7 1.6" />
-    </>
-  ),
-  // A sweep finding a dot.
-  leads: (on) => (
-    <>
-      <circle cx="11" cy="11" r="7.5" />
-      <circle
-        cx="11"
-        cy="11"
-        r="3"
-        fill={on ? "currentColor" : "none"}
-        stroke={on ? "none" : "currentColor"}
-      />
-      <path d="m16.6 16.6 4.4 4.4" />
-    </>
-  ),
-  // A paper plane: these go out when you say so.
-  approve: (on) => (
-    <path
-      d="M20.5 3.5 10.6 13.4M20.5 3.5 14.2 20.3a.5.5 0 0 1-.93.03L10.6 13.4l-6.93-2.67a.5.5 0 0 1 .03-.93Z"
-      fill={on ? "currentColor" : "none"}
-      fillOpacity={on ? 0.32 : 0}
-    />
-  ),
-  // A speech bubble: someone wrote back.
-  inbox: (on) => (
-    <path
-      d="M12 4c4.7 0 8.5 3.3 8.5 7.4S16.7 18.8 12 18.8c-1 0-1.9-.14-2.8-.4L5 20.5l.9-3.7C4.4 15.4 3.5 13.5 3.5 11.4 3.5 7.3 7.3 4 12 4Z"
-      fill={on ? "currentColor" : "none"}
-      fillOpacity={on ? 0.32 : 0}
-    />
-  ),
-  // Coins.
-  deals: (on) => (
-    <>
-      <ellipse
-        cx="12"
-        cy="7"
-        rx="7.5"
-        ry="3.2"
-        fill={on ? "currentColor" : "none"}
-        fillOpacity={on ? 0.32 : 0}
-      />
-      <path d="M4.5 7v5c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2V7" />
-      <path d="M4.5 12v5c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2v-5" />
-    </>
-  ),
-  proof: () => (
-    <>
-      <rect x="4" y="4" width="7" height="16" rx="2" />
-      <rect x="13" y="4" width="7" height="16" rx="2" />
-      <path d="m15.3 12 1.5 1.5 2-2.6" />
-    </>
-  ),
-  ideas: () => (
-    <>
-      <path d="M9 18h6M10 21h4" />
-      <path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z" />
-    </>
-  ),
-  audit: () => (
-    <>
-      <path d="M4 14a8 8 0 0 1 16 0" />
-      <path d="m12 14 3.5-4.5" />
-      <path d="M4 18h16" />
-    </>
-  ),
-  settings: () => (
-    <>
-      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-      <circle cx="15" cy="7" r="2" />
-      <circle cx="9" cy="17" r="2" />
-    </>
-  ),
+/** House, crosshair, paper plane, chat bubble, handshake. */
+export function TabIcon({ id, on }: { id: TabId; on: boolean }) {
+  return <Glyph d={on ? FILL[id] : REGULAR[id]} size={26} />
 }
 
-export function ScreenIcon({
-  id,
-  on = false,
-  size,
-}: {
-  id: ScreenId
-  on?: boolean
-  size?: number
-}) {
-  return (
-    <Icon size={size} weight={on ? 2.2 : 2}>
-      {SCREEN_PATHS[id](on)}
-    </Icon>
-  )
+export function PlusIcon() {
+  return <Glyph d={PLUS} />
 }
 
-export function PlusIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.2}>
-      <path d="M12 5v14M5 12h14" />
-    </Icon>
-  )
-}
-
-export function MenuIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.2}>
-      <path d="M5 9h14M5 15h9" />
-    </Icon>
-  )
-}
-
-export function SendIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.2}>
-      <path d="M20.5 3.5 10.6 13.4M20.5 3.5 14.2 20.3a.5.5 0 0 1-.93.03L10.6 13.4l-6.93-2.67a.5.5 0 0 1 .03-.93Z" />
-    </Icon>
-  )
-}
-
-export function CheckIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.4}>
-      <path d="m5.5 12.5 4 4 9-9.5" />
-    </Icon>
-  )
-}
-
-export function LaterIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size}>
-      <path d="M4 12a8 8 0 1 0 2.6-5.9" />
-      <path d="M4 4.5v4h4" />
-      <path d="M12 8v4.2l2.6 1.6" />
-    </Icon>
-  )
-}
-
-export function ArrowIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.2}>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </Icon>
-  )
-}
-
-export function CloseIcon({ size }: { size?: number }) {
-  return (
-    <Icon size={size} weight={2.2}>
-      <path d="m7 7 10 10M17 7 7 17" />
-    </Icon>
-  )
+export function ListIcon() {
+  return <Glyph d={LIST} />
 }

@@ -1,6 +1,6 @@
 // DN-11 prototype: a glass sheet on the native <dialog>, so focus, Escape
 // and the inert page come from the browser. CSS animates the rise and the
-// fall (chrome.css). The grabber drags it 1:1; on release the throw decides:
+// fall (its styles left with round 2's chrome.css; step 8 restyles it). The grabber drags it 1:1; on release the throw decides:
 // where the sheet would come to rest, not where the finger let go.
 import { useEffect, useRef, type PointerEvent, type ReactNode } from "react"
 

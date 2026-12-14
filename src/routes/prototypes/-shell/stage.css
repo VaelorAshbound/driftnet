@@ -1,0 +1,229 @@
+/* DN-11 prototype, step 1: backgrounds. The wallpaper is a canvas
+   (wallpaper.tsx); this file holds its plain fallback colour and the neutral
+   sample content laid over it. Nothing here is a design decision except the
+   contrast floor: the tint is thick enough that text on a block keeps 4.5:1
+   over the brightest (dark theme) or darkest (light theme) pixel of any of
+   the four wallpapers. */
+
+.wall {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --ink: light-dark(#111216, #f6f6f8);
+  --ink-2: light-dark(#2e3038, #e4e5ea);
+  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(24 25 30 / 0.6));
+  --frost-solid: light-dark(#ffffff, #18191e);
+  --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --pill: light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.14));
+  --shade: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
+  position: relative;
+  min-height: 100lvh;
+  color: var(--ink);
+  background: var(--wall);
+  font:
+    16px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  color-scheme: light dark;
+}
+.wall[data-theme="light"] {
+  color-scheme: light;
+}
+.wall[data-theme="dark"] {
+  color-scheme: dark;
+}
+/* The colour under the canvas, and all there is without WebGL 2. */
+.wall-silk {
+  --wall: light-dark(#e6e7ee, #06070b);
+}
+.wall-pearl {
+  --wall: light-dark(#ebe3f3, #08080d);
+}
+.wall-net {
+  --wall: light-dark(#d9eff1, #03121d);
+}
+.wall-still {
+  --wall: light-dark(#eeece6, #070d14);
+}
+html:has(.wall) {
+  background: #06070b;
+}
+html:has(.wall[data-theme="light"]) {
+  background: #e9e9ee;
+}
+@media (prefers-color-scheme: light) {
+  html:has(.wall[data-theme="system"]) {
+    background: #e9e9ee;
+  }
+}
+
+.wall-canvas {
+  position: fixed;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  /* The tall viewport: a browser bar sliding away must not redraw it. */
+  height: 100lvh;
+  pointer-events: none;
+}
+.wall-canvas[data-painted="no"] {
+  display: none;
+}
+
+:where(.wall) :is(p, h1) {
+  margin: 0;
+}
+:where(.wall) button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.wall :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.s-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.s-frost {
+  background: var(--frost);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 1px var(--rim),
+    0 8px 24px -12px var(--shade);
+}
+
+.s-top {
+  position: fixed;
+  z-index: 3;
+  top: max(12px, var(--safe-t) + 8px);
+  left: calc(16px + var(--safe-l));
+  right: calc(16px + var(--safe-r));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.s-round {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  pointer-events: auto;
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.s-round:active,
+.s-tab:active > svg {
+  transform: scale(0.94);
+}
+
+.s-main {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  box-sizing: border-box;
+  max-width: 560px;
+  margin: 0 auto;
+  /* The first screen leaves wallpaper open above and below the blocks. */
+  padding: calc(max(12px, var(--safe-t) + 8px) + 48px + 104px)
+    calc(16px + var(--safe-r))
+    calc(max(16px, var(--safe-b) + 4px) + 60px + 24px)
+    calc(16px + var(--safe-l));
+}
+.s-block {
+  padding: 14px 16px;
+  border-radius: 20px;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.s-strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+.s-block > p + p {
+  margin-top: 2px;
+}
+.s-more {
+  display: grid;
+  gap: 16px;
+  /* Far enough down to start under the first screen. */
+  margin-top: 280px;
+}
+
+.s-tabs {
+  position: fixed;
+  z-index: 3;
+  bottom: max(16px, var(--safe-b) + 4px);
+  left: 50%;
+  display: flex;
+  padding: 4px;
+  border-radius: 30px;
+  translate: -50% 0;
+}
+.s-tab {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 52px;
+  border-radius: 26px;
+}
+.s-tab > svg {
+  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.s-tab[aria-current="page"] {
+  background: var(--pill);
+}
+
+/* ?fps=1 */
+.fps {
+  position: fixed;
+  z-index: 2147483646;
+  top: calc(max(12px, var(--safe-t) + 8px) + 56px);
+  left: calc(8px + var(--safe-l));
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #fff;
+  background: #000;
+  font:
+    11px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  pointer-events: none;
+}
+
+@media (prefers-contrast: more) {
+  .wall .s-frost {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--frost-solid);
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .wall .s-block {
+    color: var(--ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall .s-round,
+  .wall .s-tab > svg {
+    transition: none;
+  }
+}
