@@ -128,4 +128,24 @@ describe("registerServiceWorker", () => {
       failed("Service worker registration failed: TypeError: bad script"),
     ])
   })
+
+  // DN-34: the server keeps a message only up to its first quote, and
+  // Chrome quotes the URLs before its reason, so the phone's report said
+  // nothing useful. The reason goes alone.
+  test("a registration Chrome refuses keeps Chrome's reason, not the URLs", async () => {
+    const { reports, done } = setup(() =>
+      Promise.reject(
+        new DOMException(
+          "Failed to register a ServiceWorker for scope ('https://app.example/') with script ('https://app.example/sw.js'): The user denied permission to use Service Worker.",
+          "NotSupportedError"
+        )
+      )
+    )
+    await done
+    expect(reports).toEqual([
+      failed(
+        "Service worker registration failed: NotSupportedError: The user denied permission to use Service Worker."
+      ),
+    ])
+  })
 })

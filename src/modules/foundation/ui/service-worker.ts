@@ -15,6 +15,17 @@ type Container = {
 }
 type Report = (report: ClientErrorReport) => Promise<void>
 
+/**
+ * Chrome's refusals read "Failed to register a ServiceWorker for scope
+ * ('…') with script ('…'): <reason>". The server keeps a message only up to
+ * its first quote (lib/redact.ts), which would leave no reason: send the
+ * text after the quoted URLs. Other messages go whole.
+ */
+function chromeReason(message: string): string {
+  const end = message.lastIndexOf("'): ")
+  return end === -1 ? message : message.slice(end + "'): ".length)
+}
+
 export async function registerServiceWorker(
   container: Container,
   report: Report,
@@ -47,7 +58,7 @@ export async function registerServiceWorker(
     .catch((error: unknown) => {
       const reason =
         error instanceof Error
-          ? `${error.name}: ${error.message}`
+          ? `${error.name}: ${chromeReason(error.message)}`
           : String(error)
       fail(`Service worker registration failed: ${reason}`)
       return null
