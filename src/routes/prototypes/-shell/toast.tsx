@@ -7,16 +7,19 @@
 // classes; DN-13 swaps in `shadcn add toast`.
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import type { ReactNode, RefObject } from "react"
+import { ActionIcon } from "./icons"
 
 export const toast = ToastPrimitive.createToastManager()
 
 /** How long a Send waits for an Undo before the email goes out. */
 export const SEND_DELAY_MS = 5000
 
-export type ToastLook = "a" | "b" | "c" | "d"
+export type ToastLook = "a" | "b" | "c" | "d" | "e"
 
 function ToastList({ look }: { look: ToastLook }) {
   const { toasts } = ToastPrimitive.useToastManager()
+  if (look === "e")
+    return toasts.map((item) => <StockToast key={item.id} item={item} />)
   return toasts.map((item) => (
     <ToastPrimitive.Root
       key={item.id}
@@ -38,6 +41,28 @@ function ToastList({ look }: { look: ToastLook }) {
       </ToastPrimitive.Content>
     </ToastPrimitive.Root>
   ))
+}
+
+/** E: shadcn's own ToastList, part for part: icon, title over description,
+ *  an outline action, a ghost close button. */
+function StockToast({ item }: { item: ToastPrimitive.Root.ToastObject }) {
+  return (
+    <ToastPrimitive.Root toast={item} className="s-toast s-frost">
+      <ToastPrimitive.Content className="s-toast-content">
+        <span className="s-toast-icon" aria-hidden="true">
+          <ActionIcon name="send" />
+        </span>
+        <div className="s-toast-text">
+          <ToastPrimitive.Title className="s-toast-title" />
+          <ToastPrimitive.Description className="s-toast-desc" />
+        </div>
+        <ToastPrimitive.Action className="s-toast-action" />
+        <ToastPrimitive.Close className="s-toast-close" aria-label="Close">
+          <ActionIcon name="close" />
+        </ToastPrimitive.Close>
+      </ToastPrimitive.Content>
+    </ToastPrimitive.Root>
+  )
 }
 
 export function Toaster({

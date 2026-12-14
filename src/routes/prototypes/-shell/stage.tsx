@@ -1,8 +1,8 @@
 // DN-11 prototype, step 9: the toast with Undo. Wallpaper, type, accent,
 // glass, tab bar, top row, switch, buttons, content cards and the sheet are
 // decided. Tap Send: the draft folds away and waits 5 s before it goes; the
-// four options are four toasts offering Undo (toast.tsx, stage.css
-// .toasts-a to -d).
+// five options are five toasts offering Undo (toast.tsx, stage.css
+// .toasts-a to -e; E is shadcn's stock toast layout).
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { Content } from "./content"
 import { DRAFTS, TABS, type Draft, type TabId } from "./data"
@@ -151,6 +151,7 @@ function Stage({
     setSent((list) => [...list, draft.id])
     const id = toast.add({
       title: `Sending to ${draft.contact}`,
+      description: "Goes out in 5 seconds.",
       actionProps: {
         children: undoLabel(look),
         "aria-label": `Undo, keep the draft to ${draft.contact}`,
@@ -272,4 +273,7 @@ export function ToastC({ theme, accent }: VariantProps) {
 }
 export function ToastD({ theme, accent }: VariantProps) {
   return <Stage look="d" theme={theme} accent={accent} />
+}
+export function ToastE({ theme, accent }: VariantProps) {
+  return <Stage look="e" theme={theme} accent={accent} />
 }

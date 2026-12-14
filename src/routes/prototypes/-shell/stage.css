@@ -839,6 +839,85 @@ html:has(.wall[data-theme="light"]) {
 .toasts-c .s-toast-action {
   box-shadow: inset 0 0 0 1.5px var(--accent);
 }
+/* E: shadcn's stock toast, in our glass: its card radius, 16px padding,
+   12px gaps, icon, title over a muted line, an outline Undo and a ghost
+   close; its stacking (0.75rem peek, 10% smaller per card) and its curve,
+   500 ms cubic-bezier(0.22, 1, 0.36, 1). */
+.toasts-e .s-toast {
+  --gap: 12px;
+  --peek: 12px;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.1)));
+  border-radius: var(--r-block);
+  transition:
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms ease,
+    height 150ms ease;
+}
+.toasts-e .s-toast::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(var(--gap) + 1px);
+}
+.toasts-e .s-toast:is([data-starting-style], [data-ending-style]) {
+  transform: translateY(150%);
+}
+.toasts-e .s-toast-content {
+  gap: 12px;
+  padding: 16px;
+}
+.s-toast-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent);
+}
+.s-toast-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.toasts-e .s-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.s-toast-desc {
+  margin: 0;
+  color: var(--ink-2);
+  font: var(--meta);
+}
+.toasts-e .s-toast-action {
+  min-width: 0;
+  height: 36px;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.s-toast-close {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px -4px -4px;
+  border-radius: 999px;
+  color: var(--ink-2);
+}
+.s-toast-close::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.s-toast-close svg {
+  width: 18px;
+  height: 18px;
+}
+.s-toast-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* D: a dark island drops from the top, the count beside the name. */
 .toasts-d {
   top: max(12px, var(--safe-t) + 8px);

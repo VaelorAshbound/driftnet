@@ -3,13 +3,14 @@
 // entrance runs again; R replays without switching.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { VariantProps } from "./types"
-import { ToastA, ToastB, ToastC, ToastD } from "./stage"
+import { ToastA, ToastB, ToastC, ToastD, ToastE } from "./stage"
 
 const VARIANTS = [
   { name: "A Pill", Component: ToastA },
   { name: "B Ring", Component: ToastB },
   { name: "C Bar", Component: ToastC },
   { name: "D Island", Component: ToastD },
+  { name: "E shadcn", Component: ToastE },
 ]
 
 export function ShellPrototype({
