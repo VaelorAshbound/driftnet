@@ -58,9 +58,11 @@ test("the precache is this build's; an older build's is deleted on activate", as
 }) => {
   // An older build's precache, there before this worker installs, as on a
   // phone that last ran the previous deploy. After an XSS it could hold a
-  // poisoned file (ADR 0002, "Security").
+  // poisoned file (ADR 0002, "Security"). Two names: an older DN-32 build's,
+  // and Serwist's default, which every phone from before DN-32 has.
   await page.addInitScript(() => {
     void caches.open(`driftnet-000000000000-precache-${location.origin}/`)
+    void caches.open(`serwist-precache-v2-${location.origin}/`)
   })
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
