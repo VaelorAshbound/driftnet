@@ -57,3 +57,12 @@ Step 2 built: typeface A Hanken Grotesk, B Atkinson Hyperlegible Next, C Sora, D
 
 ### 2026-12-14T12:48:45Z
 Owner on step 2 (phone, typeface C shown): the night accent (pearl lilac #cdbfff) matches well; the day value #5b41c8 does not suit Pearl. Accent slots 1-4 now hold four day partners for the night lilac: 1 deep violet #5b41c8, 2 pale pearl fill #d9ccff with label #221846 (10.9:1), 3 pearl sheen gradient #f7c9e6/#d9ccff/#c2dbff with label #221846 (10.9-11.6:1), 4 dusty plum #6f4f96 with white label (6.49:1). Ink for score and active tab on a light block: 5.85 / 5.03 / 5.60 / 5.49. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0.
+
+### 2026-12-14T12:50:35Z
+Step 2 typeface decided by the owner: A, Hanken Grotesk (chosen over Sora after asking what Instagram uses; the owner wanted that clean, neutral feel). Still open: day accent (1 to 4, owner finds it hard to choose; recommended 3 pearl sheen, cheap to change later) and the grey pill behind the active tab.
+
+### 2026-12-14T12:51:06Z
+Step 2 decided by the owner: day accent 3 (pearl sheen) for now, with 1 (deep violet #5b41c8) as the fallback. Night accent pearl lilac #cdbfff. Typeface Hanken Grotesk. The active-tab pill question moves to step 4 (tab bar).
+
+### 2026-12-14T12:54:37Z
+Step 3 (shape) built in this session (Opus 5.5): A Pebble (22px corners, pill buttons, even frost, step 2's look), B Liquid (squircle corners via corner-shape where supported, clearer glass with a lit top edge), C Crisp (14px corners, squared buttons, thicker frost), D Paper (solid content blocks with a soft shadow, glass only on chrome, as the first brief asked). Fixed: Hanken Grotesk, accent 3 (?accent=1 for the fallback). Unchosen fonts and the accent dots removed. Worst-case text contrast on a block, dark/light: A 5.19/11.12, B 4.87/10.64, C 10.19/11.91, D 11.51/12.68 (body text-2). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed), 0 woff2 in dist, console clean. Not checked: real phone, axe. Waiting for the owner's pick.

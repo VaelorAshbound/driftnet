@@ -1,12 +1,12 @@
-/* DN-11 prototype, step 2: typeface and accent. The wallpaper is a canvas
-   (wallpaper.tsx); this file holds its plain fallback colour, the four type
-   systems (.wall-type-a to -d), the four accents (.accent-1 to -4) and the
-   neutral sample content they are shown on. The blocks, buttons and tab bar
-   are not designed yet: one plain frosted look, a blur, a tint, a thin rim.
+/* DN-11 prototype, step 3: shape. Decided so far: Pearl by day and the
+   black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
+   accent (sheen by day, 3; deep violet, 1, is the fallback). The four shapes
+   (.shape-a to -d) set the corner radii and how much of the wallpaper each
+   surface lets through; nothing else changes between them.
 
    Contrast floors, measured on the page as the browser draws it, with a
-   frosted sheet over the whole wallpaper: text on a block 4.5:1, the accent
-   on a block 3:1, a button's label on the accent 4.5:1. */
+   block's own surface over the whole wallpaper: text on a block 4.5:1, the
+   accent on a block 3:1, a button's label on the accent 4.5:1. */
 
 .wall {
   --safe-t: env(safe-area-inset-top, 0px);
@@ -66,25 +66,16 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 
-/* Accents. Also worn by the dots of the switch (harness.tsx). Step 2b: the
-   owner chose pearl lilac by night (#cdbfff); these are four day partners
-   for it. --accent-day is the ink (score, active tab, ring); --fill-day and
+/* Accents. Pearl lilac by night (#cdbfff); by day the pearl sheen (3), with
+   deep violet (1) as the owner's fallback. --accent-day is the ink (score, active tab, ring); --fill-day and
    --on-day, when set, are the Send button's fill and label. */
 .accent-1,
-.accent-2,
-.accent-3,
-.accent-4 {
+.accent-3 {
   --accent-night: #cdbfff;
 }
 .accent-1 {
-  /* Deep violet: the first day value, for comparison */
+  /* Deep violet: the fallback */
   --accent-day: #5b41c8;
-}
-.accent-2 {
-  /* Pale pearl: the night colour by day too, with a dark label */
-  --accent-day: #6a4fc4;
-  --fill-day: #d9ccff;
-  --on-day: #221846;
 }
 .accent-3 {
   /* Pearl sheen: the wallpaper's own pink, lilac and blue in the button */
@@ -92,15 +83,9 @@ html:has(.wall[data-theme="light"]) {
   --fill-day: #dccfff;
   --on-day: #221846;
 }
-.accent-4 {
-  /* Dusty plum: deep and white-labelled like 1, but quieter */
-  --accent-day: #6f4f96;
-}
 
-/* Type systems. Six roles each: hero number, heading, body, meta, button
-   label, tab badge (plus the audit score, a small hero). */
-
-/* A: Hanken Grotesk. A crisp neo-grotesk; its figures are tabular as drawn. */
+/* The type: Hanken Grotesk, chosen in step 2. Its figures are tabular as
+   drawn. Six roles: hero number, heading, body, meta, button label, badge. */
 .wall-type-a {
   --f-text: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
   --f-show: var(--f-text);
@@ -120,71 +105,107 @@ html:has(.wall[data-theme="light"]) {
   --btn-track: 0;
   --badge: 700 11px / 1 var(--f-text);
 }
-/* B: Atkinson Hyperlegible Next. A warm humanist sans drawn so that no two
-   characters can be mistaken: serifed I, tailed l, flagged 1, slashed 0. */
-.wall-type-b {
-  --f-text: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
-  --f-show: var(--f-text);
-  --hero: 700 42px / 1.05 var(--f-show);
-  --hero-track: -0.025em;
-  --score: 700 28px / 1 var(--f-show);
-  --head: 700 17px / 1.3 var(--f-show);
-  --head-track: -0.005em;
-  --body-weight: 400;
-  --body-size: 16px;
-  --body-line: 1.5;
-  --body-track: 0;
-  --lead-weight: 600;
-  --meta: 500 13px / 1.4 var(--f-text);
-  --meta-track: 0.005em;
-  --btn: 700 15px / 1 var(--f-text);
-  --btn-track: 0;
-  --badge: 800 11px / 1 var(--f-text);
+/* Shapes. Radii: block, button, corner button, tab bar, tab. Material: the
+   glass of the chrome (--frost, --blur, --sat, --sheen, --edge, --lift) and,
+   where it differs, of the content blocks (--card*). */
+.shape-a {
+  /* Pebble: soft corners, pill buttons, one even frosted glass. Step 2's
+     look, as the baseline. */
+  --r-block: 22px;
+  --r-btn: 999px;
+  --r-round: 50%;
+  --r-bar: 999px;
+  --r-tab: 999px;
+  --pad-block: 14px 16px;
+  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
+  --blur: 16px;
+  --sat: 1.4;
+  --sheen: none;
+  --edge: inset 0 0 0 1px var(--rim);
+  --lift: 0 8px 24px -12px var(--shade);
 }
-/* C: Sora. A wide geometric with a tall x-height; set a size smaller,
-   because it runs long, and with a wider word space, because its own is
-   narrow for letters this round. */
-.wall-type-c {
-  word-spacing: 0.08em;
-  --f-text: "Sora", ui-sans-serif, system-ui, sans-serif;
-  --f-show: var(--f-text);
-  --hero: 600 38px / 1.08 var(--f-show);
-  --hero-track: -0.045em;
-  --score: 600 26px / 1 var(--f-show);
-  --head: 600 16px / 1.35 var(--f-show);
-  --head-track: -0.012em;
-  --body-weight: 400;
-  --body-size: 15px;
-  --body-line: 1.55;
-  --body-track: 0;
-  --lead-weight: 500;
-  --meta: 400 12.5px / 1.45 var(--f-text);
-  --meta-track: 0;
-  --btn: 600 14px / 1 var(--f-text);
-  --btn-track: 0;
-  --badge: 700 10.5px / 1 var(--f-text);
+.shape-b {
+  /* Liquid: very round, squircle corners where the browser has them, and
+     clearer glass with a lit top edge, like a drop on the pearl. */
+  --r-block: 30px;
+  --r-btn: 999px;
+  --r-round: 50%;
+  --r-bar: 999px;
+  --r-tab: 999px;
+  --pad-block: 16px 18px;
+  --frost: light-dark(rgb(255 255 255 / 0.36), rgb(112 114 126 / 0.42));
+  --blur: 24px;
+  --sat: 1.8;
+  --sheen: linear-gradient(
+    light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)),
+    rgb(255 255 255 / 0) 42%
+  );
+  --edge:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1));
+  --lift: 0 14px 32px -16px var(--shade);
 }
-/* D: Instrument Serif for the big moments (the hero number, the score, a
-   heading), Figtree for everything you read. The serif has one weight and a
-   small x-height, so it is set large. */
-.wall-type-d {
-  --f-text: "Figtree", ui-sans-serif, system-ui, sans-serif;
-  --f-show: "Instrument Serif", Georgia, serif;
-  --hero: 400 58px / 1 var(--f-show);
-  --hero-track: -0.015em;
-  --score: 400 38px / 0.9 var(--f-show);
-  --head: 400 24px / 1.15 var(--f-show);
-  --head-track: 0;
-  --body-weight: 400;
-  --body-size: 16px;
-  --body-line: 1.5;
-  --body-track: 0;
-  --lead-weight: 600;
-  --meta: 500 13px / 1.4 var(--f-text);
-  --meta-track: 0.01em;
-  --btn: 600 15px / 1 var(--f-text);
-  --btn-track: 0;
-  --badge: 700 11px / 1 var(--f-text);
+@supports (corner-shape: squircle) {
+  .shape-b {
+    --r-block: 44px;
+  }
+  .shape-b :is(.s-block, .s-tabs, .s-round) {
+    corner-shape: squircle;
+  }
+}
+.shape-c {
+  /* Crisp: tight corners, squared buttons, thicker frost: calm and exact,
+     closer to a tool than to a toy. */
+  --r-block: 14px;
+  --r-btn: 12px;
+  --r-round: 14px;
+  --r-bar: 20px;
+  --r-tab: 14px;
+  --pad-block: 14px 16px;
+  --frost: light-dark(rgb(255 255 255 / 0.7), rgb(44 45 52 / 0.72));
+  --blur: 20px;
+  --sat: 1.3;
+  --sheen: none;
+  --edge: inset 0 0 0 1px
+    light-dark(rgb(17 18 22 / 0.08), rgb(255 255 255 / 0.12));
+  --lift: 0 2px 6px -2px var(--shade);
+}
+.shape-d {
+  /* Paper on glass: the content is solid paper with a soft shadow, and only
+     the chrome (corner buttons, tab bar) is glass, as the first brief asked:
+     no glass behind body text. */
+  --r-block: 24px;
+  --r-btn: 999px;
+  --r-round: 50%;
+  --r-bar: 999px;
+  --r-tab: 999px;
+  --pad-block: 16px 18px;
+  --frost: light-dark(rgb(255 255 255 / 0.36), rgb(112 114 126 / 0.42));
+  --blur: 24px;
+  --sat: 1.8;
+  --sheen: linear-gradient(
+    light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)),
+    rgb(255 255 255 / 0) 42%
+  );
+  --edge:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1));
+  --lift: 0 14px 32px -16px var(--shade);
+  --card: light-dark(rgb(255 255 255 / 0.9), rgb(26 26 32 / 0.9));
+  --card-sheen: none;
+  --card-filter: none;
+  --card-edge: inset 0 0 0 1px
+    light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.07));
+  --card-lift: 0 18px 40px -22px
+    light-dark(rgb(60 30 90 / 0.35), rgb(0 0 0 / 0.7));
+}
+@supports (corner-shape: squircle) {
+  .shape-d {
+    --r-block: 34px;
+  }
+  .shape-d :is(.s-block, .s-tabs, .s-round) {
+    corner-shape: squircle;
+  }
 }
 
 .wall-canvas {
@@ -232,12 +253,22 @@ html:has(.wall[data-theme="light"]) {
 }
 
 .s-frost {
-  background: var(--frost);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow:
-    inset 0 0 0 1px var(--rim),
-    0 8px 24px -12px var(--shade);
+  background-color: var(--frost);
+  background-image: var(--sheen);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
+  box-shadow: var(--edge), var(--lift);
+}
+/* A content block can be its own material (shape D: solid paper). */
+.s-block.s-frost {
+  background-color: var(--card, var(--frost));
+  background-image: var(--card-sheen, var(--sheen));
+  -webkit-backdrop-filter: var(
+    --card-filter,
+    blur(var(--blur)) saturate(var(--sat))
+  );
+  backdrop-filter: var(--card-filter, blur(var(--blur)) saturate(var(--sat)));
+  box-shadow: var(--card-edge, var(--edge)), var(--card-lift, var(--lift));
 }
 
 .s-top {
@@ -255,7 +286,7 @@ html:has(.wall[data-theme="light"]) {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   pointer-events: auto;
   transition: transform 140ms var(--press);
 }
@@ -278,8 +309,8 @@ html:has(.wall[data-theme="light"]) {
     calc(16px + var(--safe-l));
 }
 .s-block {
-  padding: 14px 16px;
-  border-radius: 20px;
+  padding: var(--pad-block);
+  border-radius: var(--r-block);
 }
 .s-row {
   display: flex;
@@ -350,7 +381,7 @@ html:has(.wall[data-theme="light"]) {
   min-width: 88px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 22px;
+  border-radius: var(--r-btn);
   font: var(--btn);
   letter-spacing: var(--btn-track);
   transition: transform 140ms var(--press);
@@ -394,7 +425,7 @@ html:has(.wall[data-theme="light"]) {
   left: 50%;
   display: flex;
   padding: 4px;
-  border-radius: 30px;
+  border-radius: var(--r-bar);
   translate: -50% 0;
 }
 .s-tab {
@@ -403,7 +434,7 @@ html:has(.wall[data-theme="light"]) {
   place-items: center;
   width: 58px;
   height: 52px;
-  border-radius: 26px;
+  border-radius: var(--r-tab);
 }
 .s-tab > svg {
   transition: transform 140ms var(--press);
@@ -426,52 +457,6 @@ html:has(.wall[data-theme="light"]) {
   background: var(--red);
   font: var(--badge);
   font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* The accent switch (prototype chrome, like the picker; ?accent=1..4). */
-.proto-accents {
-  position: fixed;
-  z-index: 2147483000;
-  top: 62px;
-  left: 50%;
-  display: flex;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  translate: -50% 0;
-}
-.proto-accent {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-/* Half the day's value, half the night's. */
-.proto-accent > span {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    var(--fill-day, var(--accent-day)) 50%,
-    var(--accent-night) 50%
-  );
-  box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 0 3px rgb(0 0 0 / 0.55);
-  transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.proto-accent[aria-pressed="true"] > span {
-  transform: scale(1.3);
-}
-.proto-accent:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -4px;
 }
 
 /* ?fps=1 */
@@ -499,12 +484,14 @@ html:has(.wall[data-theme="light"]) {
 @supports not (
   (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
 ) {
-  .wall .s-frost {
+  .wall .s-frost,
+  .wall .s-block.s-frost {
     background: var(--frost-solid);
   }
 }
 @media (prefers-contrast: more) {
-  .wall .s-frost {
+  .wall .s-frost,
+  .wall .s-block.s-frost {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: var(--frost-solid);
@@ -518,8 +505,7 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wall :is(.s-round, .s-btn, .s-tab > svg),
-  .proto-accent > span {
+  .wall :is(.s-round, .s-btn, .s-tab > svg) {
     transition: none;
   }
   .wall :is(.s-round, .s-btn):active,

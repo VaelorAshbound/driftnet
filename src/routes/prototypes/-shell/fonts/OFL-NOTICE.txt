@@ -6,17 +6,6 @@ Version 1.1, printed in full below.
   hanken-grotesk.woff2
     Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
 
-  atkinson-hyperlegible-next.woff2
-    Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
-
-  sora.woff2
-    Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
-
-  instrument-serif.woff2
-    Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
-
-  figtree.woff2
-    Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
 
 -----------------------------------------------------------
 

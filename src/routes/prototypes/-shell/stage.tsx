@@ -1,9 +1,7 @@
-// DN-11 prototype, step 2: typeface and accent colour. The chosen wallpaper
-// (Pearl by day, the black pearl by night) behind the same plain frosted
-// blocks as before, now holding enough words and numbers to judge a type
-// system: a hero number, a heading, body, small meta, a button label and a
-// tab badge. The blocks' shape, the buttons and the tab bar are later steps;
-// here they only carry the type and the accent.
+// DN-11 prototype, step 3: shape. The chosen wallpaper (Pearl by day, the
+// black pearl by night), Hanken Grotesk and the pearl-lilac accent stay
+// fixed; the four options differ only in corner radii and in how much of the
+// wallpaper each surface lets through (stage.css, .shape-a to -d).
 import { useState } from "react"
 import {
   DRAFTS,
@@ -18,14 +16,14 @@ import { ListIcon, PlusIcon, TabIcon } from "./icons"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-type Face = "a" | "b" | "c" | "d"
+type Shape = "a" | "b" | "c" | "d"
 
 function Stage({
-  face,
+  shape,
   theme,
   accent,
 }: {
-  face: Face
+  shape: Shape
   theme: Theme
   accent: Accent
 }) {
@@ -35,7 +33,7 @@ function Stage({
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-${face} accent-${accent}`}
+      className={`wall wall-type-a shape-${shape} accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
@@ -123,15 +121,15 @@ function Stage({
   )
 }
 
-export function TypeA({ theme, accent }: VariantProps) {
-  return <Stage face="a" theme={theme} accent={accent} />
+export function ShapeA({ theme, accent }: VariantProps) {
+  return <Stage shape="a" theme={theme} accent={accent} />
 }
-export function TypeB({ theme, accent }: VariantProps) {
-  return <Stage face="b" theme={theme} accent={accent} />
+export function ShapeB({ theme, accent }: VariantProps) {
+  return <Stage shape="b" theme={theme} accent={accent} />
 }
-export function TypeC({ theme, accent }: VariantProps) {
-  return <Stage face="c" theme={theme} accent={accent} />
+export function ShapeC({ theme, accent }: VariantProps) {
+  return <Stage shape="c" theme={theme} accent={accent} />
 }
-export function TypeD({ theme, accent }: VariantProps) {
-  return <Stage face="d" theme={theme} accent={accent} />
+export function ShapeD({ theme, accent }: VariantProps) {
+  return <Stage shape="d" theme={theme} accent={accent} />
 }

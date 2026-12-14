@@ -9,9 +9,8 @@ const PROTOTYPE_MARKERS = [
   "Shell prototype",
   "proto-picker",
   "wall-type-",
-  "proto-accent",
+  "B Liquid",
   "Hanken Grotesk",
-  "Instrument Serif",
   "Northfield Roofing",
   "Ironvale Fitness",
 ]

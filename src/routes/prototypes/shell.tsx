@@ -2,8 +2,9 @@
 // Dev only: in a production build beforeLoad answers 404 and the component
 // and its styles are dropped (e2e/prototype.spec.ts checks). The variants
 // live in ./-shell (the "-" keeps them out of the route tree).
-//   ?v=1..4                   which typeface (step 2: A to D)
-//   ?accent=1..4              which accent colour (step 2)
+//   ?v=1..4                   which shape (step 3: A to D)
+//   ?accent=1|3               day accent: 3 pearl sheen (chosen), 1 the
+//                             deep-violet fallback
 //   ?state=live|empty|loading the Today screen's content (unused in step 1)
 //   ?theme=system|light|dark  the color scheme
 //   ?fps=1                    a readout for the real phone: frame rate and
@@ -38,10 +39,7 @@ function oneOf<T extends string>(
   return allowed.find((item) => item === value) ?? fallback
 }
 function accentOf(raw: unknown): Accent {
-  if (raw === 2) return 2
-  if (raw === 3) return 3
-  if (raw === 4) return 4
-  return 1
+  return raw === 1 ? 1 : 3
 }
 function search(raw: Record<string, unknown>) {
   return {
@@ -82,12 +80,6 @@ function ShellPage() {
         demo={state}
         theme={theme}
         accent={accent}
-        onAccent={(next) =>
-          void navigate({
-            search: (previous) => ({ ...previous, accent: next }),
-            replace: true,
-          })
-        }
         onSelect={(next) =>
           void navigate({
             search: (previous) => ({ ...previous, v: next }),
