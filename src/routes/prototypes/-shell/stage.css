@@ -16,35 +16,39 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
-  --ink: light-dark(#111216, #f6f6f8);
-  --ink-2: light-dark(#2e3038, #e4e5ea);
-  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
-  --frost-solid: light-dark(#ffffff, #1c1d22);
+  --foreground: light-dark(#111216, #f6f6f8);
+  --muted-foreground: light-dark(#2e3038, #e4e5ea);
+  --glass: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
+  --glass-solid: light-dark(#ffffff, #1c1d22);
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
   /* Control edges (shadcn's --input): 3:1 against the surfaces they sit on. */
-  --line: light-dark(rgb(17 18 22 / 0.7), rgb(255 255 255 / 0.4));
-  --shade: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
+  --input: light-dark(rgb(17 18 22 / 0.7), rgb(255 255 255 / 0.4));
+  --shadow-color: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
   /* The accent: one deep value for the day, one pale value for the night. */
-  --accent: light-dark(var(--accent-day), var(--accent-night));
+  --brand: light-dark(var(--brand-day), var(--brand-night));
   /* A button's fill and label can differ from the accent's ink by day. */
-  --accent-fill: light-dark(
-    var(--fill-day, var(--accent-day)),
-    var(--accent-night)
+  --primary: light-dark(
+    var(--primary-day, var(--brand-day)),
+    var(--brand-night)
   );
-  --on-accent: light-dark(var(--on-day, #ffffff), #111216);
+  --primary-foreground: light-dark(
+    var(--primary-foreground-day, #ffffff),
+    #111216
+  );
   /* What a focus ring stands on, so its edge never depends on the wallpaper. */
-  --ring-back: light-dark(#ffffff, #111216);
-  --press: cubic-bezier(0.23, 1, 0.32, 1);
+  --ring-offset: light-dark(#ffffff, #111216);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   /* Movement across the screen: fast away, soft landing. */
-  --move: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   /* The colour under the canvas, and all there is without WebGL 2. */
   --wall: light-dark(#ebe3f3, #07070b);
   position: relative;
   min-height: 100lvh;
-  color: var(--ink);
+  color: var(--foreground);
   background: var(--wall);
-  font: var(--body-weight) var(--body-size) / var(--body-line) var(--f-text);
-  letter-spacing: var(--body-track);
+  font: var(--text-body-weight) var(--text-body-size) / var(--text-body-line)
+    var(--font-sans);
+  letter-spacing: var(--text-body-track);
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
@@ -71,68 +75,67 @@ html:has(.wall[data-theme="light"]) {
 }
 
 /* Accents. Pearl lilac by night (#cdbfff); by day the pearl sheen (3), with
-   deep violet (1) as the owner's fallback. --accent-day is the ink (score, active tab, ring); --fill-day and
-   --on-day, when set, are the Send button's fill and label. */
+   deep violet (1) as the owner's fallback. --brand-day is the ink (score, active tab, ring); --primary-day and
+   --primary-foreground-day, when set, are the Send button's fill and label. */
 .accent-1,
 .accent-3 {
-  --accent-night: #cdbfff;
+  --brand-night: #cdbfff;
 }
 .accent-1 {
   /* Deep violet: the fallback */
-  --accent-day: #5b41c8;
+  --brand-day: #5b41c8;
 }
 .accent-3 {
   /* Pearl sheen: the wallpaper's own pink, lilac and blue in the button */
-  --accent-day: #64459c;
-  --fill-day: #dccfff;
-  --on-day: #221846;
+  --brand-day: #64459c;
+  --primary-day: #dccfff;
+  --primary-foreground-day: #221846;
 }
 
 /* The type: Hanken Grotesk, chosen in step 2. Its figures are tabular as
    drawn. Six roles: hero number, heading, body, meta, button label, badge. */
 .wall-type-a {
-  --f-text: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --f-show: var(--f-text);
-  --hero: 650 44px / 1.05 var(--f-show);
-  --hero-track: -0.03em;
-  --score: 650 28px / 1 var(--f-show);
-  --head: 650 17px / 1.3 var(--f-show);
-  --head-track: -0.012em;
-  --body-weight: 400;
-  --body-size: 16px;
-  --body-line: 1.5;
-  --body-track: 0;
-  --lead-weight: 550;
-  --meta: 500 13px / 1.4 var(--f-text);
-  --meta-track: 0.01em;
-  --btn: 650 15px / 1 var(--f-text);
-  --btn-track: 0;
-  --badge: 700 11px / 1 var(--f-text);
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --text-display: 650 44px / 1.05 var(--font-display);
+  --text-display-track: -0.03em;
+  --text-title: 650 28px / 1 var(--font-display);
+  --text-heading: 650 17px / 1.3 var(--font-display);
+  --text-heading-track: -0.012em;
+  --text-body-weight: 400;
+  --text-body-size: 16px;
+  --text-body-line: 1.5;
+  --text-body-track: 0;
+  --text-body-strong-weight: 550;
+  --text-meta: 500 13px / 1.4 var(--font-sans);
+  --text-meta-track: 0.01em;
+  --text-label: 650 15px / 1 var(--font-sans);
+  --text-label-track: 0;
+  --text-badge: 700 11px / 1 var(--font-sans);
 }
-/* The material. Radii: block, button, corner button, tab bar, tab. Glass:
-   --frost, --blur, --sat, --sheen, --edge, --lift. */
+/* The material. Radii: --radius-xl (blocks), --radius-full (buttons, bars, tabs),
+   --radius-round. Glass: --glass, --glass-blur, --glass-saturate,
+   --glass-sheen, --glass-edge, --shadow-lift. */
 .glass {
   /* Step 3's pick, B Deep: Pebble corners and a blur so strong the
      wallpaper becomes soft glows of colour, so the glass needs almost no
      tint; a lit rim, brighter along the top. 60 fps on the phone. */
-  --r-block: 22px;
-  --r-btn: 999px;
-  --r-round: 50%;
-  --r-bar: 999px;
-  --r-tab: 999px;
+  --radius-xl: 22px;
+  --radius-full: 999px;
+  --radius-round: 50%;
   --pad-block: 14px 16px;
-  --frost: light-dark(rgb(255 255 255 / 0.2), rgb(70 70 80 / 0.26));
-  --blur: 44px;
-  --sat: 1.7;
+  --glass: light-dark(rgb(255 255 255 / 0.2), rgb(70 70 80 / 0.26));
+  --glass-blur: 44px;
+  --glass-saturate: 1.7;
   /* Light from the top left, drawn as an inset glow: no gradient sits
      behind text, so axe can check it (tokens.md, Glass). */
-  --sheen: inset 14px 18px 40px -26px
+  --glass-sheen: inset 14px 18px 40px -26px
     light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12));
-  --edge:
+  --glass-edge:
     inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.3)),
     inset 1px 0 0 light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12)),
     inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12));
-  --lift: 0 12px 30px -16px var(--shade);
+  --shadow-lift: 0 12px 30px -16px var(--shadow-color);
 }
 
 .wall-canvas {
@@ -165,9 +168,9 @@ html:has(.wall[data-theme="light"]) {
 /* The ring is the accent, on a band of solid colour that it is sure to
    stand out from. */
 .wall :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--ring-back);
+  box-shadow: 0 0 0 2px var(--ring-offset);
 }
 
 .s-vh {
@@ -180,21 +183,26 @@ html:has(.wall[data-theme="light"]) {
 }
 
 .s-frost {
-  background-color: var(--frost);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  backdrop-filter: blur(var(--blur)) saturate(var(--sat));
-  box-shadow: var(--sheen), var(--edge), var(--lift);
+  background-color: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur))
+    saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-sheen), var(--glass-edge), var(--shadow-lift);
 }
 /* A content block can be its own material (shape D: solid paper). */
 .s-block.s-frost {
-  background-color: var(--card, var(--frost));
+  background-color: var(--card, var(--glass));
   -webkit-backdrop-filter: var(
     --card-filter,
-    blur(var(--blur)) saturate(var(--sat))
+    blur(var(--glass-blur)) saturate(var(--glass-saturate))
   );
-  backdrop-filter: var(--card-filter, blur(var(--blur)) saturate(var(--sat)));
+  backdrop-filter: var(
+    --card-filter,
+    blur(var(--glass-blur)) saturate(var(--glass-saturate))
+  );
   box-shadow:
-    var(--sheen), var(--card-edge, var(--edge)), var(--card-lift, var(--lift));
+    var(--glass-sheen), var(--card-edge, var(--glass-edge)),
+    var(--card-lift, var(--shadow-lift));
 }
 
 /* The top row: left button, middle control, right button, always in the
@@ -219,8 +227,8 @@ html:has(.wall[data-theme="light"]) {
 .s-row-top > * {
   pointer-events: auto;
   transition:
-    opacity 180ms var(--press),
-    scale 180ms var(--press);
+    opacity 180ms var(--ease-out),
+    scale 180ms var(--ease-out);
 }
 @starting-style {
   .s-row-top > * {
@@ -238,14 +246,14 @@ html:has(.wall[data-theme="light"]) {
   width: 100%;
   max-width: 288px;
   height: 48px;
-  border-radius: var(--r-btn);
+  border-radius: var(--radius-full);
 }
 .s-search {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 18px;
-  color: var(--ink-2);
+  color: var(--muted-foreground);
   cursor: text;
 }
 .s-search > svg {
@@ -260,18 +268,18 @@ html:has(.wall[data-theme="light"]) {
   padding: 0;
   border: 0;
   outline: none;
-  color: var(--ink);
+  color: var(--foreground);
   background: none;
-  font: 400 16px / 1 var(--f-text);
+  font: 400 16px / 1 var(--font-sans);
 }
 .s-search input::placeholder {
-  color: var(--ink-2);
+  color: var(--muted-foreground);
   opacity: 1;
 }
 .s-search:focus-within {
   box-shadow:
-    var(--edge),
-    0 0 0 2px var(--accent);
+    var(--glass-edge),
+    0 0 0 2px var(--brand);
 }
 .s-switch {
   position: relative;
@@ -285,14 +293,14 @@ html:has(.wall[data-theme="light"]) {
 .s-switch > button {
   position: relative;
   z-index: 1;
-  border-radius: var(--r-btn);
-  color: var(--ink-2);
-  font: var(--btn);
-  letter-spacing: var(--btn-track);
+  border-radius: var(--radius-full);
+  color: var(--muted-foreground);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
   transition: color 180ms ease;
 }
 .s-switch > button[aria-pressed="true"] {
-  color: var(--ink);
+  color: var(--foreground);
 }
 
 /* The switch's chosen side is the accent, the same fill as Send. The fill
@@ -305,14 +313,14 @@ html:has(.wall[data-theme="light"]) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   place-items: center;
-  border-radius: var(--r-btn);
-  color: var(--on-accent);
-  background: var(--accent-fill);
-  font: var(--btn);
-  letter-spacing: var(--btn-track);
+  border-radius: var(--radius-full);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
   pointer-events: none;
   clip-path: inset(0 50% 0 0 round 999px);
-  transition: clip-path 280ms var(--move);
+  transition: clip-path 280ms var(--ease-drawer);
 }
 .s-switch[data-at="1"] .s-fill {
   clip-path: inset(0 0 0 50% round 999px);
@@ -322,9 +330,9 @@ html:has(.wall[data-theme="light"]) {
   place-items: center;
   width: 48px;
   height: 48px;
-  border-radius: var(--r-round);
+  border-radius: var(--radius-round);
   pointer-events: auto;
-  transition: transform 140ms var(--press);
+  transition: transform 140ms var(--ease-out);
 }
 .s-round:active,
 .s-tab:active > svg {
@@ -347,7 +355,7 @@ html:has(.wall[data-theme="light"]) {
 .s-block {
   min-width: 0;
   padding: var(--pad-block);
-  border-radius: var(--r-block);
+  border-radius: var(--radius-xl);
 }
 .s-row {
   display: flex;
@@ -370,32 +378,32 @@ html:has(.wall[data-theme="light"]) {
 /* The six roles. */
 .t-hero {
   margin-block: 2px 4px;
-  color: var(--ink);
-  font: var(--hero);
-  letter-spacing: var(--hero-track);
+  color: var(--foreground);
+  font: var(--text-display);
+  letter-spacing: var(--text-display-track);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .t-score {
-  color: var(--accent);
-  font: var(--score);
-  letter-spacing: var(--hero-track);
+  color: var(--brand);
+  font: var(--text-title);
+  letter-spacing: var(--text-display-track);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .t-head {
   margin: 0;
-  color: var(--ink);
-  font: var(--head);
-  letter-spacing: var(--head-track);
+  color: var(--foreground);
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-track);
   text-wrap: balance;
 }
 .t-body {
-  color: var(--ink-2);
+  color: var(--muted-foreground);
   text-wrap: pretty;
 }
 .t-lead {
   margin-top: 6px;
-  color: var(--ink);
-  font-weight: var(--lead-weight);
+  color: var(--foreground);
+  font-weight: var(--text-body-strong-weight);
 }
 .t-two {
   display: -webkit-box;
@@ -405,9 +413,9 @@ html:has(.wall[data-theme="light"]) {
   line-clamp: 2;
 }
 .t-meta {
-  color: var(--ink-2);
-  font: var(--meta);
-  letter-spacing: var(--meta-track);
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+  letter-spacing: var(--text-meta-track);
 }
 .t-meta + :is(.t-head, .t-body) {
   margin-top: 2px;
@@ -422,17 +430,17 @@ html:has(.wall[data-theme="light"]) {
   min-width: 88px;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: var(--r-btn);
-  font: var(--btn);
-  letter-spacing: var(--btn-track);
-  transition: transform 140ms var(--press);
+  border-radius: var(--radius-full);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
+  transition: transform 140ms var(--ease-out);
 }
 .s-btn:active {
   transform: scale(0.97);
 }
 .s-btn-main {
-  color: var(--on-accent);
-  background: var(--accent-fill);
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 /* Accent 3 by day: the sheen of the wallpaper, light from above, on the
    one main action only. Drawn as inset light over the lilac fill, not as a
@@ -448,7 +456,7 @@ html:has(.wall[data-theme="light"]) {
    label: 3:1 against the side next to it (tokens.md, States). */
 .wall[data-theme="light"] .s-fill {
   color: #ffffff;
-  background: var(--accent-day);
+  background: var(--brand-day);
 }
 @media (prefers-color-scheme: light) {
   .wall[data-theme="system"].accent-3 .s-btn-main {
@@ -460,17 +468,17 @@ html:has(.wall[data-theme="light"]) {
   }
   .wall[data-theme="system"] .s-fill {
     color: #ffffff;
-    background: var(--accent-day);
+    background: var(--brand-day);
   }
 }
 .s-btn-quiet {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--input);
 }
 .s-btn-quiet:focus-visible {
   box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 0 0 2px var(--ring-back);
+    inset 0 0 0 1px var(--input),
+    0 0 0 2px var(--ring-offset);
 }
 
 .s-btn > svg {
@@ -487,7 +495,7 @@ html:has(.wall[data-theme="light"]) {
   grid-template-columns: 1fr 48px;
 }
 .s-actions-wide > .s-round {
-  color: var(--ink);
+  color: var(--foreground);
 }
 
 /* Content (step 7, B Grouped): one card per kind of thing, rows split by
@@ -503,8 +511,8 @@ html:has(.wall[data-theme="light"]) {
   overflow: clip;
   interpolate-size: allow-keywords;
   transition:
-    height 320ms var(--move),
-    padding 320ms var(--move),
+    height 320ms var(--ease-drawer),
+    padding 320ms var(--ease-drawer),
     opacity 200ms ease;
 }
 /* A sent draft folds away; Undo unfolds it. */
@@ -529,7 +537,7 @@ html:has(.wall[data-theme="light"]) {
   min-height: 100dvh;
   background: rgb(8 8 14 / 0.34);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
-  transition: opacity 460ms var(--move);
+  transition: opacity 460ms var(--ease-drawer);
 }
 .s-drawer-overlay:is([data-starting-style], [data-ending-style]) {
   opacity: 0;
@@ -558,9 +566,9 @@ html:has(.wall[data-theme="light"]) {
   margin: 0 auto;
   border-radius: 28px 28px 0 0;
   outline: none;
-  color: var(--ink);
+  color: var(--foreground);
   transform: translate3d(0, var(--drawer-swipe-movement-y, 0px), 0);
-  transition: transform 460ms var(--move);
+  transition: transform 460ms var(--ease-drawer);
 }
 .s-drawer-popup[data-swiping] {
   transition-duration: 0ms;
@@ -621,9 +629,9 @@ html:has(.wall[data-theme="light"]) {
   border: 0;
   border-radius: 16px;
   outline: none;
-  color: var(--ink);
+  color: var(--foreground);
   background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--input);
   font: inherit;
   resize: none;
 }
@@ -633,7 +641,7 @@ html:has(.wall[data-theme="light"]) {
   max-height: 40dvh;
 }
 .s-field :is(input, textarea):focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 2px var(--brand);
 }
 .s-sheet .s-btn-main {
   width: 100%;
@@ -686,8 +694,8 @@ html:has(.wall[data-theme="light"]) {
   left: 0;
   box-sizing: border-box;
   height: var(--height);
-  border-radius: var(--r-block);
-  color: var(--ink);
+  border-radius: var(--radius-xl);
+  color: var(--foreground);
   transform-origin: bottom center;
   transform: translateX(var(--toast-swipe-movement-x))
     translateY(
@@ -756,7 +764,7 @@ html:has(.wall[data-theme="light"]) {
   display: grid;
   flex: none;
   place-items: center;
-  color: var(--accent);
+  color: var(--brand);
 }
 .s-toast-icon svg {
   width: 20px;
@@ -767,8 +775,8 @@ html:has(.wall[data-theme="light"]) {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font: var(--btn);
-  letter-spacing: var(--btn-track);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -781,10 +789,10 @@ html:has(.wall[data-theme="light"]) {
   height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  color: var(--accent);
-  font: var(--btn);
-  letter-spacing: var(--btn-track);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--brand);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
+  box-shadow: inset 0 0 0 1px var(--brand);
 }
 .s-toast-action::after {
   content: "";
@@ -800,7 +808,7 @@ html:has(.wall[data-theme="light"]) {
   height: 32px;
   margin: -4px -6px -4px -4px;
   border-radius: 999px;
-  color: var(--ink-2);
+  color: var(--muted-foreground);
 }
 .s-toast-close::after {
   content: "";
@@ -812,7 +820,7 @@ html:has(.wall[data-theme="light"]) {
   height: 18px;
 }
 :is(.s-toast-action, .s-toast-close):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -820,9 +828,9 @@ html:has(.wall[data-theme="light"]) {
    Skeleton), look A Soft. */
 .wall {
   /* One red: text and tints (destructive), and the count's own fill. */
-  --warn: light-dark(#98201a, #ffb4ab);
-  --on-warn: light-dark(#ffffff, #690005);
-  --tint: light-dark(rgb(17 18 22 / 0.07), rgb(255 255 255 / 0.1));
+  --destructive: light-dark(#98201a, #ffb4ab);
+  --destructive-foreground: light-dark(#ffffff, #690005);
+  --secondary: light-dark(rgb(17 18 22 / 0.07), rgb(255 255 255 / 0.1));
 }
 .s-tags {
   display: flex;
@@ -845,8 +853,8 @@ html:has(.wall[data-theme="light"]) {
   height: 22px;
   padding: 0 9px;
   border-radius: 999px;
-  color: var(--ink-2);
-  font: var(--badge);
+  color: var(--muted-foreground);
+  font: var(--text-badge);
   letter-spacing: 0.01em;
   white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
@@ -864,7 +872,7 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-content:not(.s-loading) > *,
 .s-empty[data-size="inline"] {
-  animation: s-in 420ms var(--press) both;
+  animation: s-in 420ms var(--ease-out) both;
 }
 .s-content > :nth-child(2) {
   animation-delay: 50ms;
@@ -903,8 +911,8 @@ html:has(.wall[data-theme="light"]) {
   height: 44px;
   margin-bottom: 6px;
   border-radius: 14px;
-  color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--brand);
+  background: color-mix(in oklab, var(--brand) 16%, transparent);
 }
 .s-empty-media svg {
   width: 26px;
@@ -912,17 +920,17 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-empty-title {
   margin: 0;
-  font: var(--head);
+  font: var(--text-heading);
 }
 .s-empty-page .s-empty-title {
-  font: 650 24px / 1.15 var(--f-show);
+  font: 650 24px / 1.15 var(--font-display);
   letter-spacing: -0.02em;
 }
 .s-empty-desc {
   max-width: 32ch;
   margin: 0;
-  color: var(--ink-2);
-  font: var(--meta);
+  color: var(--muted-foreground);
+  font: var(--text-meta);
 }
 .s-empty-content .s-tags {
   justify-content: center;
@@ -934,7 +942,7 @@ html:has(.wall[data-theme="light"]) {
 .s-skel {
   height: 12px;
   border-radius: 6px;
-  background: var(--tint);
+  background: var(--secondary);
 }
 .s-skel[data-shape="title"] {
   height: 16px;
@@ -995,18 +1003,18 @@ html:has(.wall[data-theme="light"]) {
    an icon in a soft square, the skeleton's slow pulse (2 s, as
    animate-pulse) and a red count on the tab. */
 .s-tag[data-variant="default"] {
-  color: var(--accent);
-  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--brand);
+  background: color-mix(in oklab, var(--brand) 16%, transparent);
 }
 .s-tag[data-variant="secondary"] {
-  background: var(--tint);
+  background: var(--secondary);
 }
 .s-tag[data-variant="outline"] {
-  box-shadow: inset 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--input);
 }
 .s-tag[data-variant="destructive"] {
-  color: var(--warn);
-  background: color-mix(in oklab, var(--warn) 16%, transparent);
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 16%, transparent);
 }
 @keyframes s-fade {
   from {
@@ -1031,7 +1039,7 @@ html:has(.wall[data-theme="light"]) {
   isolation: isolate;
   display: grid;
   padding-bottom: 0;
-  transition: padding-bottom 320ms var(--move);
+  transition: padding-bottom 320ms var(--ease-drawer);
 }
 .s-deck[data-behind="1"] .s-deck-stack {
   padding-bottom: 8px;
@@ -1045,7 +1053,7 @@ html:has(.wall[data-theme="light"]) {
   position: absolute;
   z-index: -1;
   top: 24px;
-  border-radius: var(--r-block);
+  border-radius: var(--radius-xl);
   background: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.09));
   box-shadow: inset 0 0 0 1px
     light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.08));
@@ -1055,8 +1063,8 @@ html:has(.wall[data-theme="light"]) {
   opacity: 0;
   translate: 0 -8px;
   transition:
-    opacity 320ms var(--move),
-    translate 320ms var(--move);
+    opacity 320ms var(--ease-drawer),
+    translate 320ms var(--ease-drawer);
 }
 .s-deck-stack::before {
   inset-inline: 10px;
@@ -1091,13 +1099,13 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-deck-card {
   grid-area: 1 / 1;
-  animation: s-deck-in 420ms var(--move) both;
+  animation: s-deck-in 420ms var(--ease-drawer) both;
 }
 .s-deck-leave {
   z-index: 1;
   align-self: start;
   pointer-events: none;
-  animation: s-deck-out 260ms var(--press) both;
+  animation: s-deck-out 260ms var(--ease-out) both;
 }
 .s-deck-card > .s-tags {
   margin-bottom: 8px;
@@ -1119,17 +1127,17 @@ html:has(.wall[data-theme="light"]) {
   overflow: clip;
   height: 8px;
   border-radius: 4px;
-  background: var(--tint);
+  background: var(--secondary);
 }
 .s-bar > span::after {
   content: "";
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--brand);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 420ms var(--move);
+  transition: transform 420ms var(--ease-drawer);
 }
 .s-bar > span[data-on]::after {
   transform: none;
@@ -1163,7 +1171,7 @@ html:has(.wall[data-theme="light"]) {
   left: 50%;
   display: flex;
   padding: 4px;
-  border-radius: var(--r-bar);
+  border-radius: var(--radius-full);
   translate: -50% 0;
 }
 .s-tab {
@@ -1172,12 +1180,12 @@ html:has(.wall[data-theme="light"]) {
   place-items: center;
   width: 58px;
   height: 52px;
-  border-radius: var(--r-tab);
+  border-radius: var(--radius-full);
 }
 .s-tab > svg {
   position: relative;
   z-index: 1;
-  transition: transform 140ms var(--press);
+  transition: transform 140ms var(--ease-out);
 }
 
 /* B, C, D: the tab you are on sits in a pill. The pill and the filled icons
@@ -1191,7 +1199,7 @@ html:has(.wall[data-theme="light"]) {
   padding: 4px;
   pointer-events: none;
   clip-path: inset(4px 236px 4px 4px round 26px);
-  transition: clip-path 280ms var(--move);
+  transition: clip-path 280ms var(--ease-drawer);
 }
 .s-tabs[data-at="1"] .s-sel {
   clip-path: inset(4px 178px 4px 62px round 26px);
@@ -1213,7 +1221,7 @@ html:has(.wall[data-theme="light"]) {
   height: 52px;
 }
 .s-sel {
-  color: var(--accent);
+  color: var(--brand);
 }
 /* The lens: a lit, solid tile, as on the phone's own control centre, where
    "on" means solid. It marks the tab you are on and the chosen side of a
@@ -1237,9 +1245,9 @@ html:has(.wall[data-theme="light"]) {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  color: var(--on-warn);
-  background: var(--warn);
-  font: var(--badge);
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+  font: var(--text-badge);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -1270,7 +1278,7 @@ html:has(.wall[data-theme="light"]) {
 ) {
   .wall .s-frost,
   .wall .s-block.s-frost {
-    background: var(--frost-solid);
+    background: var(--glass-solid);
   }
 }
 @media (prefers-contrast: more) {
@@ -1278,18 +1286,18 @@ html:has(.wall[data-theme="light"]) {
   .wall .s-block.s-frost {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: var(--frost-solid);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    background: var(--glass-solid);
+    box-shadow: inset 0 0 0 1.5px var(--foreground);
   }
   .wall :is(.t-body, .t-meta) {
-    color: var(--ink);
+    color: var(--foreground);
   }
   .wall :is(.s-btn-quiet, .s-field input, .s-field textarea) {
-    box-shadow: inset 0 0 0 1.5px var(--ink);
+    box-shadow: inset 0 0 0 1.5px var(--foreground);
   }
   .wall .s-sel {
-    background: var(--ink);
-    color: var(--frost-solid);
+    background: var(--foreground);
+    color: var(--glass-solid);
   }
 }
 @media (prefers-reduced-motion: reduce) {
