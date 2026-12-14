@@ -174,3 +174,6 @@ tokens.md version 1.1 written and measured (owner said 3 yes). Prototype stage.c
 
 ### 2026-12-14T18:49:40Z
 e2e: 'a new version waits while a page is open' (e2e/service-worker.spec.ts:143) is flaky on origin/main too: 4 of 20 runs failed in a clean worktree of main (waiting '/sw.js' instead of '/sw.js?next'). /sw.js is byte-stable (same sha256 x3, etag). Likely a test race: after reload the app's own register('/sw.js') (foundation/ui/service-worker.ts:60) can run after the test's register('/sw.js?next') and reinstall /sw.js. Fix = wait for the app's register before the test's (test-only, no assertion loosened). push.spec.ts:91 failed once under load only. Not caused by DN-11 (prototype is not in the build).
+
+### 2026-12-14T18:52:27Z
+PR #40 opened (docs/dn-11-design-tokens from origin/main): tokens.md v1.1, SPEC-foundation glass guardrail, work/ logs; DN-34 bookkeeping in its own commit. check:full locally: all pass except the known flaky e2e/service-worker.spec.ts:143 (flaky on main too). Prototype branch updated with the v1.1 stage.css (8ce5a1d) and pushed as the reference, not merged. Next: owner reviews/merges PR #40; the flaky test fix as its own item; then DN-12.
