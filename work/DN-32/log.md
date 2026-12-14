@@ -30,3 +30,12 @@ Owner (2026-12-13): 'Navy, push'. Gesture strip: keep background_color #0b1020 (
 
 ### 2026-12-14T05:13:24Z
 Owner approved (2026-12-14, reply 'Approve' to 'Approve, you run it'): floor exception W2 for assertion-removed in e2e/built-worker.spec.ts, expiring 2026-12-31. Reason: /dev/device now runs in production by the owner's choice, so DN-7's 'the dev-only device page isn't in the build' test contradicts it; e2e/device-page.spec.ts guards what matters now (the page sends nothing). Claude runs the commits with FLOOR_CHANGE_APPROVED=DN-32, for W2 only.
+
+### 2026-12-14T05:15:28Z
+check:full green with FLOOR_CHANGE_APPROVED=DN-32 (806 unit, 95 e2e, Lighthouse, security 0 blocking). Pushed feat/dn-32-sw-hardening (12 commits, 660 lines), PR #37. CI floor guard needs the owner's label floor-change-approved/DN-32.
+
+### 2026-12-14T06:01:24Z
+Owner ('You do it', 2026-12-14): Claude created label floor-change-approved/DN-32 and added it to PR #37 at head 47733e1.
+
+### 2026-12-14T06:17:46Z
+Code-simplify pass (owner ran /agent-skills:code-simplify) on the branch's non-test source: live-check's three request sites share one request() helper (redirect manual + timeout, covered by 3 test files' init assertions); vite.config.ts drops a comment that repeated the EMERGENCY one. Reviewed and left: service-worker.ts watch() (the installing !== worker check is needed: the registration's installing attribute updates in a later task than statechange), entry.ts, server.ts, sw.ts, the plugin's injectCacheId. check:task (with FLOOR_CHANGE_APPROVED=DN-32, W2 only): 806 unit, coverage 100%.

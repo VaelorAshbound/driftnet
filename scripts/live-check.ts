@@ -26,6 +26,19 @@ export const TOKEN_MIN_LENGTH = 32
 export const REQUEST_TIMEOUT_MS = 15_000
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
+
+/** One request as a check sends it: redirects are read, not followed. */
+function request(
+  fetchFn: Fetch,
+  url: string,
+  init: { method: string; headers?: Record<string, string> | undefined }
+): Promise<Response> {
+  return fetchFn(url, {
+    ...init,
+    redirect: "manual",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  })
+}
 export type Check = { name: string; ok: boolean; detail?: string }
 
 type Expect = {
@@ -275,12 +288,7 @@ export async function liveChecks(
       continue
     }
     try {
-      const res = await fetchFn(url, {
-        method,
-        headers,
-        redirect: "manual",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      })
+      const res = await request(fetchFn, url, { method, headers })
       const text = await res.text()
       if (step.isHome) home = text
       const found = problems(res, text, want)
@@ -324,10 +332,8 @@ export async function workerCheck(
 ): Promise<Check> {
   const name = "GET /sw.js"
   try {
-    const res = await fetchFn(`${originUrl.origin}/sw.js`, {
+    const res = await request(fetchFn, `${originUrl.origin}/sw.js`, {
       method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
     const found = problems(res, await res.text(), WORKER)
     return found.length
@@ -351,11 +357,7 @@ export async function precacheCheck(
 ): Promise<Check> {
   const name = "GET every precache URL"
   const get = (path: string) =>
-    fetchFn(`${originUrl.origin}${path}`, {
-      method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    })
+    request(fetchFn, `${originUrl.origin}${path}`, { method: "GET" })
   try {
     const worker = await (await get("/sw.js")).text()
     const urls = [...worker.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
