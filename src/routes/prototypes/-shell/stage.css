@@ -33,8 +33,6 @@
   --on-accent: light-dark(var(--on-day, #ffffff), #111216);
   /* What a focus ring stands on, so its edge never depends on the wallpaper. */
   --ring-back: light-dark(#ffffff, #111216);
-  /* Counts stay red, whatever the accent. */
-  --red: #d32f2f;
   --press: cubic-bezier(0.23, 1, 0.32, 1);
   /* Movement across the screen: fast away, soft landing. */
   --move: cubic-bezier(0.32, 0.72, 0, 1);
@@ -84,7 +82,7 @@ html:has(.wall[data-theme="light"]) {
 }
 .accent-3 {
   /* Pearl sheen: the wallpaper's own pink, lilac and blue in the button */
-  --accent-day: #6b4aa8;
+  --accent-day: #64459c;
   --fill-day: #dccfff;
   --on-day: #221846;
 }
@@ -809,7 +807,9 @@ html:has(.wall[data-theme="light"]) {
 /* Step 10: the small parts (parts.tsx, after shadcn's Badge, Empty and
    Skeleton), look A Soft. */
 .wall {
-  --warn: light-dark(#b3261e, #ffb4ab);
+  /* One red: text and tints (destructive), and the count's own fill. */
+  --warn: light-dark(#98201a, #ffb4ab);
+  --on-warn: light-dark(#ffffff, #690005);
   --tint: light-dark(rgb(17 18 22 / 0.07), rgb(255 255 255 / 0.1));
 }
 .s-tags {
@@ -1226,8 +1226,8 @@ html:has(.wall[data-theme="light"]) {
   height: 18px;
   padding: 0 5px;
   border-radius: 9px;
-  color: #ffffff;
-  background: var(--red);
+  color: var(--on-warn);
+  background: var(--warn);
   font: var(--badge);
   font-variant-numeric: tabular-nums lining-nums;
 }
