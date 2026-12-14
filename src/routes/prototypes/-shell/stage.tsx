@@ -114,7 +114,7 @@ function Stage({
   const at = TABS.findIndex((item) => item.id === tab)
   const row = TOP[tab]
   // Which surfaces are glass: B puts the whole row on one capsule, C leaves
-  // the corner buttons bare on a blurred band.
+  // the corner buttons bare, with nothing behind them.
   const roundGlass = top === "a" || top === "d" ? " s-frost" : ""
   const ctlGlass = top === "b" ? " s-inset" : " s-frost"
   const [first, ...rest] = DRAFTS
@@ -126,7 +126,6 @@ function Stage({
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
-      {top === "c" ? <div className="s-band" aria-hidden="true" /> : null}
       <header
         className={`s-top${top === "b" ? " s-frost" : ""}`}
         data-hidden={hidden ? "" : undefined}
