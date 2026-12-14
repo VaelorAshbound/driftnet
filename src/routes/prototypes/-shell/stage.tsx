@@ -1,7 +1,9 @@
-// DN-11 prototype, step 1b: one wallpaper behind the same plain sample
-// content, so only the background is being judged. The blocks, the tab bar
-// and the two corner buttons share one neutral frosted look (a blur, a tint,
-// a thin rim). Their type, colour, shape and motion are later steps.
+// DN-11 prototype, step 2: typeface and accent colour. The chosen wallpaper
+// (Pearl by day, the black pearl by night) behind the same plain frosted
+// blocks as before, now holding enough words and numbers to judge a type
+// system: a hero number, a heading, body, small meta, a button label and a
+// tab badge. The blocks' shape, the buttons and the tab bar are later steps;
+// here they only carry the type and the accent.
 import { useState } from "react"
 import {
   DRAFTS,
@@ -13,33 +15,30 @@ import {
   type TabId,
 } from "./data"
 import { ListIcon, PlusIcon, TabIcon } from "./icons"
-import type { WallKind } from "./shaders"
-import type { Theme, VariantProps } from "./types"
+import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-type Shown = "light" | "dark"
+type Face = "a" | "b" | "c" | "d"
 
-// `lean` is what "system" means here: the three nights are judged in the
-// dark and the day in the light, whatever the phone is set to, so each is
-// one tap in the picker. ?theme=light or ?theme=dark still wins.
 function Stage({
-  kind,
-  root,
-  lean,
+  face,
   theme,
+  accent,
 }: {
-  kind: WallKind
-  root: string
-  lean: Shown
+  face: Face
   theme: Theme
+  accent: Accent
 }) {
-  const shown: Shown = theme === "system" ? lean : theme
   const [tab, setTab] = useState<TabId>("today")
   const draft = DRAFTS[0]
   const reply = REPLIES[0]
+  const waiting = DRAFTS.length
   return (
-    <div className={root} data-theme={shown}>
-      <Wallpaper kind={shown === "light" ? "day" : kind} />
+    <div
+      className={`wall wall-type-${face} accent-${accent}`}
+      data-theme={theme}
+    >
+      <Wallpaper theme={theme} />
       <header className="s-top">
         <button type="button" className="s-round s-frost" aria-label="Add">
           <PlusIcon />
@@ -52,81 +51,87 @@ function Stage({
         <h1 className="s-vh">Sample content</h1>
         {draft ? (
           <article className="s-block s-frost">
-            <p className="s-strong">
+            <p className="t-meta">Next draft</p>
+            <h2 className="t-head">
               {draft.contact} · {draft.company}
-            </p>
-            <p>{draft.subject}</p>
+            </h2>
+            <p className="t-body t-lead">{draft.subject}</p>
+            <p className="t-body t-two">{draft.preview}</p>
+            <div className="s-actions">
+              <button type="button" className="s-btn s-btn-main">
+                Send
+              </button>
+              <button type="button" className="s-btn s-btn-quiet">
+                Edit
+              </button>
+            </div>
           </article>
         ) : null}
         {reply ? (
           <article className="s-block s-frost">
-            <p className="s-strong">
-              {reply.name} · {reply.company}
+            <p className="t-meta">
+              Reply · {reply.name}, {reply.company}
             </p>
-            <p>{reply.snippet}</p>
+            <p className="t-body">{reply.snippet}</p>
           </article>
         ) : null}
-        <article className="s-block s-frost">
-          <p className="s-strong">{LEAD.name}</p>
-          <p>
-            {LEAD.kind} in {LEAD.place}. Audit score {LEAD.score} out of 100.
+        <article className="s-block s-frost s-row">
+          <div>
+            <h2 className="t-head">{LEAD.name}</h2>
+            <p className="t-meta">
+              {LEAD.kind} · {LEAD.place}
+            </p>
+          </div>
+          <p className="s-score">
+            <span className="t-score">{LEAD.score}</span>
+            <span className="t-meta">audit score</span>
           </p>
         </article>
         <article className="s-block s-frost">
-          <p className="s-strong">
-            {formatCents(EARNINGS.totalCents)} this month
-          </p>
-          <p>
-            {EARNINGS.paid} paid, {EARNINGS.due} due:{" "}
-            {formatCents(EARNINGS.dueCents)}.
+          <p className="t-meta">This month</p>
+          <p className="t-hero">{formatCents(EARNINGS.totalCents)}</p>
+          <p className="t-meta">
+            {EARNINGS.paid} paid, {EARNINGS.due} due
           </p>
         </article>
-        {/* Below the first screen: more of the same, to scroll over. */}
-        <div className="s-more">
-          {DRAFTS.map((item) => (
-            <article key={item.id} className="s-block s-frost">
-              <p className="s-strong">{item.subject}</p>
-              <p>{item.preview}</p>
-            </article>
-          ))}
-          {REPLIES.map((item) => (
-            <article key={item.id} className="s-block s-frost">
-              <p className="s-strong">
-                {item.name} · {item.company}
-              </p>
-              <p>{item.body}</p>
-            </article>
-          ))}
-        </div>
       </main>
       <nav className="s-tabs s-frost" aria-label="Main">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className="s-tab"
-            aria-label={item.label}
-            aria-current={tab === item.id ? "page" : undefined}
-            onClick={() => setTab(item.id)}
-          >
-            <TabIcon id={item.id} on={tab === item.id} />
-          </button>
-        ))}
+        {TABS.map((item) => {
+          const count = item.id === "approve" ? waiting : 0
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className="s-tab"
+              aria-label={
+                count > 0 ? `${item.label}, ${count} waiting` : item.label
+              }
+              aria-current={tab === item.id ? "page" : undefined}
+              onClick={() => setTab(item.id)}
+            >
+              <TabIcon id={item.id} on={tab === item.id} />
+              {count > 0 ? (
+                <span className="s-badge" aria-hidden="true">
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
       </nav>
     </div>
   )
 }
 
-export function BlackPearl({ theme }: VariantProps) {
-  return <Stage kind="black" root="wall wall-b1" lean="dark" theme={theme} />
+export function TypeA({ theme, accent }: VariantProps) {
+  return <Stage face="a" theme={theme} accent={accent} />
 }
-export function Ribbons({ theme }: VariantProps) {
-  return <Stage kind="ribbons" root="wall wall-b2" lean="dark" theme={theme} />
+export function TypeB({ theme, accent }: VariantProps) {
+  return <Stage face="b" theme={theme} accent={accent} />
 }
-export function Eclipse({ theme }: VariantProps) {
-  return <Stage kind="eclipse" root="wall wall-b3" lean="dark" theme={theme} />
+export function TypeC({ theme, accent }: VariantProps) {
+  return <Stage face="c" theme={theme} accent={accent} />
 }
-// The chosen day, beside its candidates (with ?theme=dark it shows B1).
-export function Day({ theme }: VariantProps) {
-  return <Stage kind="black" root="wall wall-day" lean="light" theme={theme} />
+export function TypeD({ theme, accent }: VariantProps) {
+  return <Stage face="d" theme={theme} accent={accent} />
 }

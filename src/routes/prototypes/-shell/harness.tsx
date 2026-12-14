@@ -2,22 +2,37 @@
 // one variant at a time, full size. Switching re-mounts the variant so its
 // entrance runs again; R replays without switching.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import type { VariantProps } from "./types"
-import { BlackPearl, Day, Eclipse, Ribbons } from "./stage"
+import type { Accent, VariantProps } from "./types"
+import { TypeA, TypeB, TypeC, TypeD } from "./stage"
 
 const VARIANTS = [
-  { name: "B1 Pearl", Component: BlackPearl },
-  { name: "B2 Ribbons", Component: Ribbons },
-  { name: "B3 Eclipse", Component: Eclipse },
-  { name: "Day", Component: Day },
+  { name: "A Hanken", Component: TypeA },
+  { name: "B Atkinson", Component: TypeB },
+  { name: "C Sora", Component: TypeC },
+  { name: "D Serif", Component: TypeD },
+]
+
+// A second, independent choice (step 2): the accent colour. Its own row of
+// dots under the picker; the keys stay with the picker.
+const ACCENTS: { id: Accent; name: string }[] = [
+  { id: 1, name: "Pearl lilac" },
+  { id: 2, name: "Ice blue" },
+  { id: 3, name: "Rose gold" },
+  { id: 4, name: "Champagne" },
 ]
 
 export function ShellPrototype({
   v,
   demo,
   theme,
+  accent,
   onSelect,
-}: VariantProps & { v: number; onSelect: (v: number) => void }) {
+  onAccent,
+}: VariantProps & {
+  v: number
+  onSelect: (v: number) => void
+  onAccent: (accent: Accent) => void
+}) {
   const current = v - 1
   const [replays, setReplays] = useState(0)
   const [ready, setReady] = useState(false)
@@ -87,12 +102,17 @@ export function ShellPrototype({
     return () => document.removeEventListener("keydown", onKey)
   }, [current, onSelect])
 
-  const Variant = VARIANTS[current]?.Component ?? BlackPearl
+  const Variant = VARIANTS[current]?.Component ?? TypeA
 
   return (
     <>
       <div className="proto-stage">
-        <Variant key={`${current}-${replays}`} demo={demo} theme={theme} />
+        <Variant
+          key={`${current}-${replays}`}
+          demo={demo}
+          theme={theme}
+          accent={accent}
+        />
       </div>
       {/* Every variant has a bottom tab bar: the picker goes on top. */}
       <nav
@@ -129,6 +149,21 @@ export function ShellPrototype({
           ↻
         </button>
       </nav>
+      <fieldset className="proto-accents">
+        <legend className="s-vh">Accent colour</legend>
+        {ACCENTS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`proto-accent accent-${item.id}`}
+            aria-label={`Accent ${item.id}: ${item.name}`}
+            aria-pressed={item.id === accent}
+            onClick={() => onAccent(item.id)}
+          >
+            <span aria-hidden="true" />
+          </button>
+        ))}
+      </fieldset>
     </>
   )
 }

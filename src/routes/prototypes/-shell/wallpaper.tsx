@@ -1,6 +1,6 @@
 // DN-11 prototype: the wallpaper. A fixed full-screen canvas that a fragment
-// shader fills ONCE; it is drawn again only when the screen size changes or
-// another wallpaper is asked for. Nothing on it moves, so scrolling over it costs nothing and
+// shader fills ONCE; it is drawn again only when the screen size or the
+// theme changes. Nothing on it moves, so scrolling over it costs nothing and
 // nothing stirs at the edge of sight while you read.
 //
 // Without WebGL 2 the canvas stays hidden and the page keeps the plain
@@ -13,6 +13,7 @@
 //   data-size, data-build-ms, data-draw-ms
 import { useEffect, useRef } from "react"
 import { FRAGMENT, VERTEX, type WallKind } from "./shaders"
+import type { Theme } from "./types"
 
 type Painted = { ok: true; buildMs: number } | { ok: false; why: string }
 
@@ -170,12 +171,14 @@ function flat(canvas: HTMLCanvasElement): boolean {
   return true
 }
 
-export function Wallpaper({ kind }: { kind: WallKind }) {
+/** Pearl by day, the black pearl by night; "system" follows the phone. */
+export function Wallpaper({ theme }: { theme: Theme }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     const canvas = ref.current
     if (!canvas) return
+    const dark = window.matchMedia("(prefers-color-scheme: dark)")
     let frame = 0
     let last = ""
     let round = 0
@@ -186,7 +189,9 @@ export function Wallpaper({ kind }: { kind: WallKind }) {
         const scale = Math.min(window.devicePixelRatio || 1, 3)
         const width = Math.round(canvas.clientWidth * scale)
         const height = Math.round(canvas.clientHeight * scale)
-        const key = `${width}x${height}`
+        const day = theme === "light" || (theme === "system" && !dark.matches)
+        const kind: WallKind = day ? "day" : "black"
+        const key = `${width}x${height}:${kind}`
         if (width === 0 || height === 0 || key === last) return
         last = key
         round += 1
@@ -228,16 +233,18 @@ export function Wallpaper({ kind }: { kind: WallKind }) {
     }
     const observer = new ResizeObserver(draw)
     observer.observe(canvas)
+    dark.addEventListener("change", draw)
     canvas.addEventListener("webglcontextlost", lost)
     canvas.addEventListener("webglcontextrestored", restored)
     draw()
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
+      dark.removeEventListener("change", draw)
       canvas.removeEventListener("webglcontextlost", lost)
       canvas.removeEventListener("webglcontextrestored", restored)
     }
-  }, [kind])
+  }, [theme])
 
   return <canvas ref={ref} className="wall-canvas" aria-hidden="true" />
 }

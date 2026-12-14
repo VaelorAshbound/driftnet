@@ -1,14 +1,14 @@
-// DN-11 prototype, step 1b: Pearl, as fragment shaders. Pearl by day is
-// chosen; this file holds it and three candidates for its night, one
-// program each. All of them are drawn once (wallpaper.tsx), so the cost per
-// pixel only matters on the first paint.
+// DN-11 prototype: the wallpaper, as fragment shaders. Pearl by day and the
+// black pearl by night, one program each (steps 1 and 1b chose them). Each
+// is drawn once (wallpaper.tsx), so the cost per pixel only matters on the
+// first paint.
 //
 // Day and night share one flow: smooth noise folded into itself twice, which
 // makes the long marbled streaks of oil on water. By day the folded value is
-// the thickness of a film and sets its colour. Each night reads the same
+// the thickness of a film and sets its colour. The night reads the same
 // value its own way, so its lines run where the day's do.
 
-export type WallKind = "day" | "black" | "ribbons" | "eclipse"
+export type WallKind = "day" | "black"
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -73,7 +73,7 @@ vec3 day(Flow w) {
 }
 `
 
-// Every night reads the flow as one number, `field`, and is lit by how that
+// The night reads the flow as one number, `field`, and is lit by how that
 // number slopes across the screen. The slope comes from two more looks at
 // the field, a pixel and a half away (the GPU's own dFdx is the same for a
 // whole 2 by 2 block of pixels, which shows as dots along thin lines).
@@ -102,7 +102,7 @@ vec3 vivid(float t) {
 }
 `
 
-// B1: a black pearl. The day's own swirl in the day's own colours, but the
+// The night: a black pearl. The day's own swirl in the day's own colours, but the
 // film lies on black and shows only where a slope turns to the light; the
 // day's white glints are here too, coloured.
 const BLACK =
@@ -123,71 +123,9 @@ vec3 night(Flow w, float s, vec2 g) {
 }
 `
 
-// B2: ribbons. The flow is combed along one diagonal and cut into sheets
-// that lie over each other. Each sheet starts at a lit lip and sinks under
-// the next; the lip is lit cold from one side of the screen and warm from
-// the other, and most of the cloth stays black.
-const RIBBONS = `
-float field(vec2 p, Flow w) {
-  return 1.5 * dot(p, normalize(vec2(-0.62, 0.78))) + 1.35 * w.q.x + 0.30 * w.r.x;
-}
-vec3 night(Flow w, float s, vec2 g) {
-  float slope = length(g) + 1e-4;
-  float k = s * 2.6;
-  float u = fract(k);
-  float each = hash(vec2(floor(k), 3.0));
-  float from = u / (slope * 2.6);
-  float to = (1.0 - u) / (slope * 2.6);
-  float px = 1.0 / min(uRes.x, uRes.y);
-  float facing = dot(g / slope, normalize(vec2(-0.80, 0.50)));
-  float lit = pow(max(facing, 0.0), 1.5) + 0.5 * pow(max(-facing, 0.0), 1.5);
-  vec2 at = gl_FragCoord.xy / uRes;
-  float warmth = smoothstep(0.25, 0.75, 0.9 * at.x - 0.7 * at.y + 0.45 + 0.5 * (w.q.x - 0.5));
-  vec3 light = mix(vec3(0.26, 0.54, 1.00), vec3(1.00, 0.55, 0.22), warmth);
-  // The lip, and a second thin line a little behind it: the cloth's hem.
-  float rim = exp(-from / 0.004) + 0.30 * exp(-abs(from - 0.030) / 0.0025);
-  float glow = exp(-from / 0.05);
-  float sheen = exp(-pow((u - 0.38) / 0.16, 2.0));
-  vec3 col = vec3(0.006, 0.007, 0.011);
-  col += light * lit * (0.85 * rim + 0.52 * glow) * mix(0.50, 1.0, each);
-  col += vec3(1.0, 0.97, 0.94) * lit * 0.22 * exp(-from / 0.0015);
-  col += mix(vec3(0.30, 0.38, 0.52), light, 0.25) * 0.11 * sheen * (0.25 + 0.75 * lit);
-  col *= 1.0 - 0.85 * smoothstep(0.45, 1.0, u);
-  col *= 1.0 - 0.6 * exp(-to / 0.02);
-  return mix(vec3(0.003), col, smoothstep(0.0, 1.5 * px, from));
-}
-`
-
-// B3: eclipse. One great drop of black liquid fills the lower right of the
-// screen, with the light behind it. Its edge, bent a little by the flow, is
-// a thin bright line; past the edge the light spills out and fades, and in
-// that spill the day's film shows in the day's colours.
-const ECLIPSE =
-  VIVID +
-  `
-float field(vec2 p, Flow w) {
-  vec2 at = p / 0.78 + 0.26 * (w.q - 0.5) + 0.06 * (w.r - 0.5);
-  return length(at - vec2(0.75, -0.95)) - 1.45;
-}
-vec3 night(Flow w, float s, vec2 g) {
-  // How far outside the edge, in screen units (inside is negative).
-  float d = s / (length(g) + 1e-4);
-  float past = max(d, 0.0);
-  vec3 hue = vivid(0.5 * w.t + 0.30);
-  float key = mix(0.30, 1.0, smoothstep(0.0, 1.0, gl_FragCoord.x / uRes.x));
-  vec3 col = vec3(0.006, 0.007, 0.011);
-  col += hue * step(0.0, d) * (0.42 * exp(-past / 0.04) + 0.26 * exp(-past / 0.30)) * key;
-  col += mix(hue, vec3(1.0), 0.6) * 0.55 * exp(-abs(d) / 0.003) * key;
-  col += vec3(0.55, 0.62, 0.80) * 0.07 * exp(-abs(d + 0.045) / 0.012) * key;
-  return col;
-}
-`
-
 export const FRAGMENT: Record<WallKind, string> = {
   day: HEAD + DAY,
   black: HEAD + BLACK + NIGHT,
-  ribbons: HEAD + RIBBONS + NIGHT,
-  eclipse: HEAD + ECLIPSE + NIGHT,
 }
 
 export const VERTEX = `#version 300 es

@@ -8,10 +8,10 @@ import { expect, test } from "@playwright/test"
 const PROTOTYPE_MARKERS = [
   "Shell prototype",
   "proto-picker",
-  "wall-b1",
-  "wall-b2",
-  "wall-b3",
-  "wall-day",
+  "wall-type-",
+  "proto-accent",
+  "Hanken Grotesk",
+  "Instrument Serif",
   "Northfield Roofing",
   "Ironvale Fitness",
 ]

@@ -45,3 +45,12 @@ Owner confirmed on the phone after reload: Pearl light now draws the swirl ('Bea
 
 ### 2026-12-14T12:22:55Z
 Step 1b built: three dark partners for Pearl behind the picker (B1 Black pearl, B2 Ribbons, B3 Eclipse; key 4 = Pearl light). Silk, Net, Still removed. Shaders audited for phone precision; ?fps=1 now reports what the wallpaper did (painted, flat, or the failure reason) and the GPU's number sizes. Dark content blocks are a translucent grey whose 4.5:1 contrast depends on the backdrop blur (5.19 / 6.32 / 5.26 rendered; below 4.5 without blur, where a solid block is used instead). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed). Not checked: the three dark options on the real phone, axe. Waiting for the owner's pick.
+
+### 2026-12-14T12:24:23Z
+Step 1 decided by the owner (2026-12-14, on the phone): dark background = B1 Black pearl, light background = Pearl. Next: step 2, typeface and accent colour.
+
+### 2026-12-14T12:24:46Z
+Owner (2026-12-14): Opus 5.5 may do the prototype work from here; a Fable 5.2 high-effort agent is no longer required. Step 2 (typeface and accent) was already running on the Fable agent and is left to finish; later steps run in this session.
+
+### 2026-12-14T12:35:52Z
+Step 2 built: typeface A Hanken Grotesk, B Atkinson Hyperlegible Next, C Sora, D Instrument Serif + Figtree (all OFL 1.1, self-hosted Latin subsets, 33-40 KB per option, linked by source path); accent 1 pearl lilac, 2 ice blue, 3 rose gold, 4 champagne, each with a day and a night value. B2/B3 backgrounds deleted; background is Pearl by day, B1 by night. Night accents pass 3:1 for icons and large text only (3.83-4.70), not 4.5:1 for small text. Grey pill behind the active tab removed by the agent (owner not yet asked). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed), 0 woff2 files in dist. Not checked: real phone, axe. Waiting for the owner's pick.
