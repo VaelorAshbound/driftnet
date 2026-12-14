@@ -218,7 +218,8 @@ the mismatch to dark mode (and makes the launch splash light). Recheck
 on each Chrome update; the flag `web-app-short-edges-cutout-mode`
 ("standalone also enabled") fixes it on one phone but is off by default.
 The owner keeps it on (2026-12-14): the app then draws under the status
-bar, camera and gesture bar, so the page pads to `env(safe-area-inset-*)`
+bar, camera and gesture bar, so the page keeps a margin of
+`env(safe-area-inset-*)`
 (DN-34; readings in `docs/device-xiaomi-17-ultra.md`).
 The served icons' safe zones are checked on the pixels (maskable: 80%
 circle; monochrome: Android's 66/108 adaptive-icon zone), and

@@ -28,6 +28,12 @@ every e2e test, axe included, runs on it.
 - **Landscape loses 49 px of width** to the camera side, and the browser keeps that
   strip out of the page (safe-area insets stay 0). Insets only matter once the app is
   installed and draws edge to edge: see "Installed app" below.
+- **DPR 3:** 1/3 px hairlines are real on this screen, and raster images need 3×
+  sources (or SVG).
+- **Touch, no hover:** `pointer: coarse`, `hover: none`, 5 touch points. Nothing may
+  depend on hover, and targets are at least 44 × 44 px.
+- **Dark mode is what the owner uses:** dark is the primary theme, and light must
+  still pass axe.
 
 ## Installed app (Chrome WebAPK), 2026-12-14
 
@@ -46,7 +52,7 @@ the owner keeps on.
 
 - **Design for both.** Flags can expire or reset on a Chrome update, so every
   screen must work at 400 × 801 with no insets and at 400 × 869 with them.
-- **Content keeps clear of the insets:** the page pads to
+- **Content keeps clear of the insets:** the page keeps a margin of
   `env(safe-area-inset-*)` (DN-34, `e2e/safe-area.spec.ts`). The status bar and
   the gesture bar then show the page's own background, as in Chrome's settings.
 - **Without the flag** Chrome keeps the app out of the cutout strip and paints
@@ -64,13 +70,6 @@ Three phone settings blocked the DN-9/DN-32 checks; each looked like an app bug.
   exception for Driftnet. Blocked, the service worker can't register
   (`NotSupportedError`, "0 B stored data"), so no offline and no push.
 - **Short-edges flag on** (above): optional, for the full screen.
-- **DPR 3:** 1/3 px hairlines are real on this screen, and raster images need 3×
-  sources (or SVG).
-- **Touch, no hover:** `pointer: coarse`, `hover: none`, 5 touch points. Nothing may
-  depend on hover, and targets are at least 44 × 44 px.
-- **Dark mode is what the owner uses:** dark is the primary theme, and light must
-  still pass axe.
-
 ## Findings to plan around
 
 - **60 Hz in the browser and installed.** `requestAnimationFrame` runs at 60 Hz
