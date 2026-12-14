@@ -102,3 +102,9 @@ Step 5b decided by the owner: B Lilac switch (accent fill sliding as one clipped
 
 ### 2026-12-14T14:11:47Z
 Step 6 (buttons) built, switch fixed to B Lilac and the other switch looks removed. Options for a draft's Send and Edit: A Outline (baseline, 44px, filled Send, outlined Edit), B Glass (48px, Edit as brighter glass, no outline), C Wide (Send fills the width, Edit a 48px round pencil), D Icons (48px, paper-plane and pencil before the labels). All drafts now carry the buttons. Measured sizes: A 88x44, B 88x48, C 280x48 + 48x48, D 98x48 + 91x48. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, screenshots in both themes.
+
+### 2026-12-14T14:15:31Z
+Step 6 decided by the owner: C Wide (Send fills the width, Edit a 48px round pencil), after asking for the UI/UX and consistency view (same 48px round icon buttons as the top row, one lilac primary per card, bigger target). Promise: step 9's Undo toast holds a send for a few seconds before it goes out. Next: step 7, content card.
+
+### 2026-12-14T14:19:00Z
+Step 7 (content card) built; buttons fixed to C Wide. Options in -shell/content.tsx: A Cards (one card per item, meta line names the kind), B Grouped (one card per kind, hairline rows), C Faces (initials avatar tinted with a wallpaper hue), D Compact (draft = company + subject + buttons, one-line replies). Fixed while building: h3 UA margins on .t-head and grid overflow from nowrap text (.s-block min-width 0). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, full-page screenshots top and scrolled in both themes.

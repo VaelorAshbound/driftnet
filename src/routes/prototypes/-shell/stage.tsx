@@ -1,22 +1,12 @@
-// DN-11 prototype, step 6: buttons. Wallpaper, type, accent, glass, tab
-// bar, top row and switch are decided. The four options are four ways to
-// draw a draft's Send and Edit (stage.css, .btn-a to -d). It opens on
-// Approve, where those buttons do their work.
+// DN-11 prototype, step 7: the content card. Wallpaper, type, accent,
+// glass, tab bar, top row, switch and buttons are decided. The four options
+// draw the same content four ways (content.tsx, stage.css .card-a to -d).
 import { useEffect, useRef, useState, type RefObject } from "react"
-import {
-  DRAFTS,
-  EARNINGS,
-  LEAD,
-  REPLIES,
-  TABS,
-  formatCents,
-  type TabId,
-} from "./data"
+import { Content, type Card } from "./content"
+import { DRAFTS, TABS, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
-
-type Btn = "a" | "b" | "c" | "d"
 
 type Action = { label: string; icon: ActionName }
 type Middle =
@@ -84,38 +74,6 @@ function Switch({
   )
 }
 
-/** A draft's two actions, drawn four ways. */
-function Actions({ btn }: { btn: Btn }) {
-  if (btn === "c") {
-    return (
-      <div className="s-actions s-actions-wide">
-        <button type="button" className="s-btn s-btn-main">
-          Send
-        </button>
-        <button type="button" className="s-round s-btn-quiet" aria-label="Edit">
-          <ActionIcon name="pencil" />
-        </button>
-      </div>
-    )
-  }
-  const icons = btn === "d"
-  return (
-    <div className="s-actions">
-      <button type="button" className="s-btn s-btn-main">
-        {icons ? <ActionIcon name="send" /> : null}
-        Send
-      </button>
-      <button
-        type="button"
-        className={`s-btn ${btn === "b" ? "s-btn-glass" : "s-btn-quiet"}`}
-      >
-        {icons ? <ActionIcon name="pencil" /> : null}
-        Edit
-      </button>
-    </div>
-  )
-}
-
 /** D: the row is tied to the scroll, as Instagram's is. Scrolling down
  *  pushes it up by exactly as much as the page moved, scrolling up pulls it
  *  back the same way, and when the scroll ends it settles fully in or fully
@@ -167,11 +125,11 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
 }
 
 function Stage({
-  btn,
+  card,
   theme,
   accent,
 }: {
-  btn: Btn
+  card: Card
   theme: Theme
   accent: Accent
 }) {
@@ -180,12 +138,10 @@ function Stage({
   useScrollLinked(header)
   const at = TABS.findIndex((item) => item.id === tab)
   const row = TOP[tab]
-  const [first, ...rest] = DRAFTS
-  const [reply, ...moreReplies] = REPLIES
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-a glass btn-${btn} accent-${accent}`}
+      className={`wall wall-type-a glass card-${card} accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
@@ -228,60 +184,7 @@ function Stage({
       </header>
       <main className="s-main">
         <h1 className="s-vh">Sample content</h1>
-        {first ? (
-          <article className="s-block s-frost">
-            <p className="t-meta">Next draft</p>
-            <h2 className="t-head">
-              {first.contact} · {first.company}
-            </h2>
-            <p className="t-body t-lead">{first.subject}</p>
-            <p className="t-body t-two">{first.preview}</p>
-            <Actions btn={btn} />
-          </article>
-        ) : null}
-        {reply ? (
-          <article className="s-block s-frost">
-            <p className="t-meta">
-              Reply · {reply.name}, {reply.company}
-            </p>
-            <p className="t-body">{reply.snippet}</p>
-          </article>
-        ) : null}
-        <article className="s-block s-frost s-row">
-          <div>
-            <h2 className="t-head">{LEAD.name}</h2>
-            <p className="t-meta">
-              {LEAD.kind} · {LEAD.place}
-            </p>
-          </div>
-          <p className="s-score">
-            <span className="t-score">{LEAD.score}</span>
-            <span className="t-meta">audit score</span>
-          </p>
-        </article>
-        <article className="s-block s-frost">
-          <p className="t-meta">This month</p>
-          <p className="t-hero">{formatCents(EARNINGS.totalCents)}</p>
-          <p className="t-meta">
-            {EARNINGS.paid} paid, {EARNINGS.due} due
-          </p>
-        </article>
-        {rest.map((draft) => (
-          <article key={draft.id} className="s-block s-frost">
-            <p className="t-meta">Draft · {draft.company}</p>
-            <p className="t-body t-lead">{draft.subject}</p>
-            <p className="t-body t-two">{draft.preview}</p>
-            <Actions btn={btn} />
-          </article>
-        ))}
-        {moreReplies.map((item) => (
-          <article key={item.id} className="s-block s-frost">
-            <p className="t-meta">
-              Reply · {item.name}, {item.company}
-            </p>
-            <p className="t-body">{item.snippet}</p>
-          </article>
-        ))}
+        <Content card={card} />
       </main>
       <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
         {TABS.map((item) => {
@@ -318,15 +221,15 @@ function Stage({
   )
 }
 
-export function ButtonA({ theme, accent }: VariantProps) {
-  return <Stage btn="a" theme={theme} accent={accent} />
+export function CardA({ theme, accent }: VariantProps) {
+  return <Stage card="a" theme={theme} accent={accent} />
 }
-export function ButtonB({ theme, accent }: VariantProps) {
-  return <Stage btn="b" theme={theme} accent={accent} />
+export function CardB({ theme, accent }: VariantProps) {
+  return <Stage card="b" theme={theme} accent={accent} />
 }
-export function ButtonC({ theme, accent }: VariantProps) {
-  return <Stage btn="c" theme={theme} accent={accent} />
+export function CardC({ theme, accent }: VariantProps) {
+  return <Stage card="c" theme={theme} accent={accent} />
 }
-export function ButtonD({ theme, accent }: VariantProps) {
-  return <Stage btn="d" theme={theme} accent={accent} />
+export function CardD({ theme, accent }: VariantProps) {
+  return <Stage card="d" theme={theme} accent={accent} />
 }
