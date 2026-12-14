@@ -2,10 +2,13 @@
 // Dev only: in a production build beforeLoad answers 404 and the component
 // and its styles are dropped (e2e/prototype.spec.ts checks). The variants
 // live in ./-shell (the "-" keeps them out of the route tree).
-//   ?v=1..4                   which option (step 1: the four backgrounds)
+//   ?v=1..4                   which option (step 1b: three nights for
+//                             Pearl, then Pearl by day)
 //   ?state=live|empty|loading the Today screen's content (unused in step 1)
-//   ?theme=system|light|dark  the color scheme
-//   ?fps=1                    a frame-rate readout, for the real phone
+//   ?theme=system|light|dark  the color scheme (system: each option's own,
+//                             dark for the nights, light for the day)
+//   ?fps=1                    a readout for the real phone: frame rate and
+//                             what the wallpaper did
 import {
   createFileRoute,
   notFound,

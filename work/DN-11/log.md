@@ -36,3 +36,12 @@ Owner (2026-12-14): wants to decide the look and feel of each component, one by 
 
 ### 2026-12-14T12:03:08Z
 Round 3, step 1 of 11 (background) built: four original shader wallpapers behind the picker, A Silk, B Pearl, C Net, D Still, each dark and light, drawn once to a fixed canvas (no redraw on scroll). Rejected round-2 variants and their fonts/lens assets deleted. Phosphor icon paths copied into icons.tsx (MIT). Dev-only frame-rate readout with ?fps=1. e2e asset guard made generic: no non-code file from the prototype folder may reach dist. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed). Not checked: real phone, axe. Waiting for the owner's pick.
+
+### 2026-12-14T12:06:50Z
+Step 1 verdict from the owner on the phone: Pearl light chosen for the light theme. Pearl dark is not good enough: three new dark candidates being drawn (black pearl, ribbons, one free idea). Bug found on the phone: every wallpaper showed as one flat colour, because a fragment shader's default integer precision is 16 bits on the phone GPU and the noise hash collapsed; fixed with 'precision highp int', not yet confirmed on the phone. The owner viewed it in a second browser, not the installed app.
+
+### 2026-12-14T12:08:48Z
+Owner confirmed on the phone after reload: Pearl light now draws the swirl ('Beautiful'). The integer-precision fix works on the real device. Light theme background stays Pearl.
+
+### 2026-12-14T12:22:55Z
+Step 1b built: three dark partners for Pearl behind the picker (B1 Black pearl, B2 Ribbons, B3 Eclipse; key 4 = Pearl light). Silk, Net, Still removed. Shaders audited for phone precision; ?fps=1 now reports what the wallpaper did (painted, flat, or the failure reason) and the GPU's number sizes. Dark content blocks are a translucent grey whose 4.5:1 contrast depends on the backdrop blur (5.19 / 6.32 / 5.26 rendered; below 4.5 without blur, where a solid block is used instead). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123 passed). Not checked: the three dark options on the real phone, axe. Waiting for the owner's pick.

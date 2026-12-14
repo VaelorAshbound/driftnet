@@ -1,4 +1,4 @@
-// DN-11 prototype, step 1: one wallpaper behind the same plain sample
+// DN-11 prototype, step 1b: one wallpaper behind the same plain sample
 // content, so only the background is being judged. The blocks, the tab bar
 // and the two corner buttons share one neutral frosted look (a blur, a tint,
 // a thin rim). Their type, colour, shape and motion are later steps.
@@ -17,20 +17,29 @@ import type { WallKind } from "./shaders"
 import type { Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-const ROOT: Record<WallKind, string> = {
-  silk: "wall wall-silk",
-  pearl: "wall wall-pearl",
-  net: "wall wall-net",
-  still: "wall wall-still",
-}
+type Shown = "light" | "dark"
 
-function Stage({ kind, theme }: { kind: WallKind; theme: Theme }) {
+// `lean` is what "system" means here: the three nights are judged in the
+// dark and the day in the light, whatever the phone is set to, so each is
+// one tap in the picker. ?theme=light or ?theme=dark still wins.
+function Stage({
+  kind,
+  root,
+  lean,
+  theme,
+}: {
+  kind: WallKind
+  root: string
+  lean: Shown
+  theme: Theme
+}) {
+  const shown: Shown = theme === "system" ? lean : theme
   const [tab, setTab] = useState<TabId>("today")
   const draft = DRAFTS[0]
   const reply = REPLIES[0]
   return (
-    <div className={ROOT[kind]} data-theme={theme}>
-      <Wallpaper kind={kind} theme={theme} />
+    <div className={root} data-theme={shown}>
+      <Wallpaper kind={shown === "light" ? "day" : kind} />
       <header className="s-top">
         <button type="button" className="s-round s-frost" aria-label="Add">
           <PlusIcon />
@@ -108,15 +117,16 @@ function Stage({ kind, theme }: { kind: WallKind; theme: Theme }) {
   )
 }
 
-export function Silk({ theme }: VariantProps) {
-  return <Stage kind="silk" theme={theme} />
+export function BlackPearl({ theme }: VariantProps) {
+  return <Stage kind="black" root="wall wall-b1" lean="dark" theme={theme} />
 }
-export function Pearl({ theme }: VariantProps) {
-  return <Stage kind="pearl" theme={theme} />
+export function Ribbons({ theme }: VariantProps) {
+  return <Stage kind="ribbons" root="wall wall-b2" lean="dark" theme={theme} />
 }
-export function Net({ theme }: VariantProps) {
-  return <Stage kind="net" theme={theme} />
+export function Eclipse({ theme }: VariantProps) {
+  return <Stage kind="eclipse" root="wall wall-b3" lean="dark" theme={theme} />
 }
-export function Still({ theme }: VariantProps) {
-  return <Stage kind="still" theme={theme} />
+// The chosen day, beside its candidates (with ?theme=dark it shows B1).
+export function Day({ theme }: VariantProps) {
+  return <Stage kind="black" root="wall wall-day" lean="light" theme={theme} />
 }

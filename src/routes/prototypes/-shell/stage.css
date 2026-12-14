@@ -1,9 +1,9 @@
-/* DN-11 prototype, step 1: backgrounds. The wallpaper is a canvas
+/* DN-11 prototype, step 1b: backgrounds. The wallpaper is a canvas
    (wallpaper.tsx); this file holds its plain fallback colour and the neutral
    sample content laid over it. Nothing here is a design decision except the
-   contrast floor: the tint is thick enough that text on a block keeps 4.5:1
-   over the brightest (dark theme) or darkest (light theme) pixel of any of
-   the four wallpapers. */
+   contrast floor: text on a block keeps 4.5:1 over every part of every
+   wallpaper, measured on the page as the browser draws it (blur, tint and
+   all), with a frosted sheet laid over the whole screen. */
 
 .wall {
   --safe-t: env(safe-area-inset-top, 0px);
@@ -12,8 +12,8 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --ink: light-dark(#111216, #f6f6f8);
   --ink-2: light-dark(#2e3038, #e4e5ea);
-  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(24 25 30 / 0.6));
-  --frost-solid: light-dark(#ffffff, #18191e);
+  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
+  --frost-solid: light-dark(#ffffff, #1c1d22);
   --rim: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
   --pill: light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.14));
   --shade: light-dark(rgb(20 22 30 / 0.14), rgb(0 0 0 / 0.4));
@@ -38,28 +38,14 @@
   color-scheme: dark;
 }
 /* The colour under the canvas, and all there is without WebGL 2. */
-.wall-silk {
-  --wall: light-dark(#e6e7ee, #06070b);
-}
-.wall-pearl {
-  --wall: light-dark(#ebe3f3, #08080d);
-}
-.wall-net {
-  --wall: light-dark(#d9eff1, #03121d);
-}
-.wall-still {
-  --wall: light-dark(#eeece6, #070d14);
+.wall {
+  --wall: light-dark(#ebe3f3, #07070b);
 }
 html:has(.wall) {
-  background: #06070b;
+  background: #07070b;
 }
 html:has(.wall[data-theme="light"]) {
-  background: #e9e9ee;
-}
-@media (prefers-color-scheme: light) {
-  html:has(.wall[data-theme="system"]) {
-    background: #e9e9ee;
-  }
+  background: #ebe3f3;
 }
 
 .wall-canvas {
@@ -197,9 +183,11 @@ html:has(.wall[data-theme="light"]) {
 .fps {
   position: fixed;
   z-index: 2147483646;
-  top: calc(max(12px, var(--safe-t) + 8px) + 56px);
-  left: calc(8px + var(--safe-l));
+  top: calc(max(12px, env(safe-area-inset-top, 0px) + 8px) + 56px);
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  max-width: calc(100vw - 16px);
   padding: 2px 6px;
+  white-space: pre-wrap;
   border-radius: 4px;
   color: #fff;
   background: #000;
@@ -210,6 +198,16 @@ html:has(.wall[data-theme="light"]) {
   pointer-events: none;
 }
 
+/* The blur is part of the contrast: it is what keeps a thin bright line of
+   the wallpaper from sitting behind a letter. Where there is no blur, the
+   blocks are solid. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .wall .s-frost {
+    background: var(--frost-solid);
+  }
+}
 @media (prefers-contrast: more) {
   .wall .s-frost {
     -webkit-backdrop-filter: none;

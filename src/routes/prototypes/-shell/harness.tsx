@@ -3,13 +3,13 @@
 // entrance runs again; R replays without switching.
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { VariantProps } from "./types"
-import { Net, Pearl, Silk, Still } from "./stage"
+import { BlackPearl, Day, Eclipse, Ribbons } from "./stage"
 
 const VARIANTS = [
-  { name: "A Silk", Component: Silk },
-  { name: "B Pearl", Component: Pearl },
-  { name: "C Net", Component: Net },
-  { name: "D Still", Component: Still },
+  { name: "B1 Pearl", Component: BlackPearl },
+  { name: "B2 Ribbons", Component: Ribbons },
+  { name: "B3 Eclipse", Component: Eclipse },
+  { name: "Day", Component: Day },
 ]
 
 export function ShellPrototype({
@@ -87,7 +87,7 @@ export function ShellPrototype({
     return () => document.removeEventListener("keydown", onKey)
   }, [current, onSelect])
 
-  const Variant = VARIANTS[current]?.Component ?? Silk
+  const Variant = VARIANTS[current]?.Component ?? BlackPearl
 
   return (
     <>
