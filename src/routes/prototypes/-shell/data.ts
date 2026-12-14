@@ -106,7 +106,7 @@ export const REPLIES: Reply[] = [
 
 export const LEAD: Lead = {
   name: "Ironvale Fitness",
-  place: "Hamilton, ON",
+  place: "Larkhaven",
   kind: "Gym",
   site: "gym",
   score: 38,
