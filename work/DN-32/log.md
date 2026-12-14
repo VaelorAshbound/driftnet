@@ -24,3 +24,9 @@ Light-mode gesture strip: cause found, not fixable from the page. Chromium issue
 
 ### 2026-12-13T22:02:50Z
 Owner decisions (2026-12-13, question dialog): device doc stays public; /dev/device as a production page (recommended option). Gesture strip: owner asked 'Can't we colour the strip based on the mode?' -> answered next message (not possible per Chromium 575053132), choice still open. Built: /dev/device now served in production (gate removed, head title 'Device · Driftnet'); e2e/device-page.spec.ts: shows readings + refresh rate, copy, and no non-GET or /api request from the first request on (RED 404 -> GREEN; mutant that POSTs readings killed); a11y SCREENS now 200 'Device · Driftnet' (axe light+dark pass). Comments + device doc updated. check:task 806 unit, changed coverage 12/12; device+a11y e2e 28/28.
+
+### 2026-12-13T22:13:07Z
+Owner (2026-12-13): 'Navy, push'. Gesture strip: keep background_color #0b1020 (dark mode right, light mode strip stays navy until Chromium 575053132 is fixed); no manifest change. Push approved: rerun check:full, then push and open the PR.
+
+### 2026-12-14T05:13:24Z
+Owner approved (2026-12-14, reply 'Approve' to 'Approve, you run it'): floor exception W2 for assertion-removed in e2e/built-worker.spec.ts, expiring 2026-12-31. Reason: /dev/device now runs in production by the owner's choice, so DN-7's 'the dev-only device page isn't in the build' test contradicts it; e2e/device-page.spec.ts guards what matters now (the page sends nothing). Claude runs the commits with FLOOR_CHANGE_APPROVED=DN-32, for W2 only.
