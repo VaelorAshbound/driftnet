@@ -63,12 +63,17 @@ touching auth, layout, jobs or spend control.
 - **Direction (owner, 2026-12-12):** its own look, not RuntimeDrift's. Apple-grade, in the
   spirit of Liquid Glass: translucent, light-bending chrome (tab bar, sheets, toolbars,
   notification surfaces) over content, physical spring motion, interruptible gestures. Plus
-  its own flair, so it is spectacular rather than an iOS copy.
-- **Guardrails for glass:** glass is for chrome, never behind body text. Text always sits
-  on a surface whose contrast is measurable (solid or near-solid fill), so axe can verify
-  it (see gotchas: axe `incomplete` on gradients and see-through colors). Every glass
-  surface has a solid fallback for `prefers-reduced-transparency` and for low-power
-  moments.
+  its own flair, so it is spectacular rather than an iOS copy. (Since DN-11, glass also
+  carries content: cards, the sheet and the toast; see the guardrails.)
+- **Guardrails for glass:** text may sit on glass (cards, sheet, toast) only when its
+  worst visible pixel, measured as drawn over the moving wallpaper in both themes, meets
+  WCAG 2.2 AA: 4.5:1 for text, 3:1 for large text and icons. The pixel test in
+  `docs/design/tokens.md` measures it; DN-13 makes it run in CI beside axe.
+  No gradient sits behind text, so axe has no `incomplete` (see gotchas: axe `incomplete`
+  on gradients and see-through colors). Every glass surface has a solid fallback for
+  `prefers-reduced-transparency` and for low-power moments. (Changed by the owner,
+  2026-12-14, DN-11: it was "glass is for chrome, never behind body text"; the owner chose
+  glass cards, and the audits showed only gradients block axe.)
 - **Process:** every screen is prototyped first with `/prototype` (owner, 2026-12-12) and
   approved by the owner before it is built into the app. Then the `apple-design` and
   `emil-design-eng` skills drive motion, gestures and polish; `find-animation-opportunities` and `improve-animations` review each screen.

@@ -1,11 +1,11 @@
 ---
 id: DN-34
 title: Safe areas and phone-check follow-ups
-phase: backlog
+phase: done
 priority: medium
 origin: DN-32
 created: 2026-12-14T07:57:51Z
-updated: 2026-12-14T07:57:51Z
+updated: 2026-12-14T08:36:16Z
 ---
 
 Follow-ups from the DN-9 and DN-32 phone checks (2026-12-14). Module: foundation · Size: S
