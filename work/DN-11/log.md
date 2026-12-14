@@ -72,3 +72,9 @@ Owner on step 3: likes Pebble's soft corners, but not the frosted glass. Options
 
 ### 2026-12-14T13:02:22Z
 Owner showed the phone's own control centre and notification glass as a reference and asked if it is good. Built option B Deep from it (replacing B Squircle): Pebble corners, blur 44px, saturate 1.7, tint 0.2 light / 0.26 dark, lit rim brighter on top. The heavy blur turns lines into soft glows, so contrast rises: body text 8.02 dark / 10.20 light (vs D Clear 4.66 / 10.13). Over the mostly black night wallpaper it reads darker and smokier than the reference, whose colour comes from bright content behind. Scroll cost of a 44px backdrop blur not yet measured on the phone (?fps=1). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0.
+
+### 2026-12-14T13:06:40Z
+Step 3 decided by the owner: B Deep (Pebble corners, deep-blur Xiaomi-style glass). Next: step 4, the tab bar and its active state (open question from step 2: a pill behind the active tab).
+
+### 2026-12-14T13:11:48Z
+Owner measured B Deep on the phone with ?fps=1: 60 fps, worst frame 17 ms. The 44px blur is affordable. Step 4 (tab bar) built: A Ink (accent-filled icon, no pill: the current state), B Lens (a lit solid tile, white by day and grey glass by night, slides 280ms), C Solid (accent pill, same fill as Send), D Drop (B's tile; the leading edge runs ahead, it thins, overshoots and settles, 340ms WAAPI on clip-path). The pill and its filled icons are one clipped layer, so the icon colour changes exactly at the pill edge. Answers the open question from step 2 (a pill behind the active tab). Bug found and fixed while verifying: light-dark() with a gradient argument drops the whole background (B and D showed no pill). Motion checked as frames frozen at 0/70/140/210/280 ms via document.getAnimations(). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0 (123), tunnel 200 for v=1..4, console clean. Not checked: motion on the real phone.

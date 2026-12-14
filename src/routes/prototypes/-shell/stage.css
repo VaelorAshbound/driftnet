@@ -1,8 +1,8 @@
-/* DN-11 prototype, step 3: shape. Decided so far: Pearl by day and the
-   black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
-   accent (sheen by day, 3; deep violet, 1, is the fallback). The four shapes
-   (.shape-a to -d) set the corner radii and how much of the wallpaper each
-   surface lets through; nothing else changes between them.
+/* DN-11 prototype, step 4: the tab bar. Decided so far: Pearl by day and
+   the black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
+   accent (sheen by day, 3; deep violet, 1, is the fallback), Pebble corners
+   with deep glass (.glass). The four bars (.bar-a to -d) differ only in how
+   the tab you are on is marked and how that mark moves.
 
    Contrast floors, measured on the page as the browser draws it, with a
    block's own surface over the whole wallpaper: text on a block 4.5:1, the
@@ -33,6 +33,8 @@
   /* Counts stay red, whatever the accent. */
   --red: #d32f2f;
   --press: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Movement across the screen: fast away, soft landing. */
+  --move: cubic-bezier(0.32, 0.72, 0, 1);
   /* The colour under the canvas, and all there is without WebGL 2. */
   --wall: light-dark(#ebe3f3, #07070b);
   position: relative;
@@ -105,30 +107,12 @@ html:has(.wall[data-theme="light"]) {
   --btn-track: 0;
   --badge: 700 11px / 1 var(--f-text);
 }
-/* Shapes. Radii: block, button, corner button, tab bar, tab. Material: the
-   glass of the chrome (--frost, --blur, --sat, --sheen, --edge, --lift) and,
-   where it differs, of the content blocks (--card*). */
-.shape-a {
-  /* Pebble: soft corners, pill buttons, one even frosted glass. Step 2's
-     look, as the baseline. */
-  --r-block: 22px;
-  --r-btn: 999px;
-  --r-round: 50%;
-  --r-bar: 999px;
-  --r-tab: 999px;
-  --pad-block: 14px 16px;
-  --frost: light-dark(rgb(255 255 255 / 0.5), rgb(116 118 128 / 0.5));
-  --blur: 16px;
-  --sat: 1.4;
-  --sheen: none;
-  --edge: inset 0 0 0 1px var(--rim);
-  --lift: 0 8px 24px -12px var(--shade);
-}
-.shape-b {
-  /* Pebble corners, deep glass (the phone's own control centre was the
-     reference): a blur so strong the wallpaper becomes soft glows of colour
-     and never a line, so the glass needs almost no tint; a lit rim, brighter
-     along the top. */
+/* The material. Radii: block, button, corner button, tab bar, tab. Glass:
+   --frost, --blur, --sat, --sheen, --edge, --lift. */
+.glass {
+  /* Step 3's pick, B Deep: Pebble corners and a blur so strong the
+     wallpaper becomes soft glows of colour, so the glass needs almost no
+     tint; a lit rim, brighter along the top. 60 fps on the phone. */
   --r-block: 22px;
   --r-btn: 999px;
   --r-round: 50%;
@@ -148,57 +132,6 @@ html:has(.wall[data-theme="light"]) {
     inset 1px 0 0 light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12)),
     inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12));
   --lift: 0 12px 30px -16px var(--shade);
-}
-.shape-c {
-  /* Pebble corners, liquid glass: A's radii with B's clearer glass and lit
-     top edge. */
-  --r-block: 22px;
-  --r-btn: 999px;
-  --r-round: 50%;
-  --r-bar: 999px;
-  --r-tab: 999px;
-  --pad-block: 14px 16px;
-  --frost: light-dark(rgb(255 255 255 / 0.36), rgb(112 114 126 / 0.42));
-  --blur: 24px;
-  --sat: 1.8;
-  --sheen: linear-gradient(
-    light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)),
-    rgb(255 255 255 / 0) 42%
-  );
-  --edge:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
-    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1));
-  --lift: 0 14px 32px -16px var(--shade);
-}
-.shape-d {
-  /* Pebble corners, clear glass: as clear as the text allows. Less tint,
-     a softer blur that still hides thin lines, more colour from behind, a
-     bright rim all round and a highlight along the top, like a lens. */
-  --r-block: 22px;
-  --r-btn: 999px;
-  --r-round: 50%;
-  --r-bar: 999px;
-  --r-tab: 999px;
-  --pad-block: 14px 16px;
-  --frost: light-dark(rgb(255 255 255 / 0.24), rgb(96 98 112 / 0.36));
-  --blur: 14px;
-  --sat: 2.2;
-  --sheen:
-    radial-gradient(
-      120% 60% at 30% 0%,
-      light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.14)),
-      rgb(255 255 255 / 0) 60%
-    ),
-    linear-gradient(
-      rgb(255 255 255 / 0),
-      rgb(255 255 255 / 0) 70%,
-      light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05))
-    );
-  --edge:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.36)),
-    inset 0 -1px 0 light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12)),
-    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
-  --lift: 0 16px 36px -18px var(--shade);
 }
 
 .wall-canvas {
@@ -387,14 +320,14 @@ html:has(.wall[data-theme="light"]) {
   background: var(--accent-fill);
 }
 /* Accent 3 by day: the sheen of the wallpaper, light from above. */
-.wall[data-theme="light"].accent-3 .s-btn-main {
+.wall[data-theme="light"].accent-3 :is(.s-btn-main, .bar-c .s-sel) {
   background-image:
     linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
     linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
 }
 @media (prefers-color-scheme: light) {
-  .wall[data-theme="system"].accent-3 .s-btn-main {
+  .wall[data-theme="system"].accent-3 :is(.s-btn-main, .bar-c .s-sel) {
     background-image:
       linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
       linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
@@ -430,13 +363,72 @@ html:has(.wall[data-theme="light"]) {
   border-radius: var(--r-tab);
 }
 .s-tab > svg {
+  position: relative;
+  z-index: 1;
   transition: transform 140ms var(--press);
 }
-.s-tab[aria-current="page"] {
+.bar-a .s-tab[aria-current="page"] {
   color: var(--accent);
+}
+
+/* B, C, D: the tab you are on sits in a pill. The pill and the filled icons
+   inside it are one layer over the bar, clipped to the tab: moving the clip
+   moves both, so the icon's colour changes exactly at the pill's edge. */
+.s-sel {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  padding: 4px;
+  pointer-events: none;
+  clip-path: inset(4px 236px 4px 4px round 26px);
+  transition: clip-path 280ms var(--move);
+}
+.s-tabs[data-at="1"] .s-sel {
+  clip-path: inset(4px 178px 4px 62px round 26px);
+}
+.s-tabs[data-at="2"] .s-sel {
+  clip-path: inset(4px 120px 4px 120px round 26px);
+}
+.s-tabs[data-at="3"] .s-sel {
+  clip-path: inset(4px 62px 4px 178px round 26px);
+}
+.s-tabs[data-at="4"] .s-sel {
+  clip-path: inset(4px 4px 4px 236px round 26px);
+}
+.s-sel > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 58px;
+  height: 52px;
+}
+/* B and D: a lit tile, as on the phone's own control centre, where "on"
+   means solid. */
+.bar-b .s-sel,
+.bar-d .s-sel {
+  color: var(--accent);
+  /* light-dark() takes colours only, never a gradient: the gradient holds
+     light-dark() stops instead. */
+  background-color: light-dark(#ffffff, #4a4a58);
+  background-image: linear-gradient(
+    light-dark(rgb(255 255 255 / 0), rgb(255 255 255 / 0.16)),
+    light-dark(rgb(236 228 250 / 0.9), rgb(255 255 255 / 0)) 100%
+  );
+}
+/* C: the accent itself, the same fill as Send. */
+.bar-c .s-sel {
+  color: var(--on-accent);
+  background: var(--accent-fill);
+}
+/* D moves its pill in code (stage.tsx): a drop that stretches toward the
+   new tab and settles. */
+.bar-d .s-sel {
+  transition: none;
 }
 .s-badge {
   position: absolute;
+  z-index: 3;
   top: 5px;
   left: calc(50% + 4px);
   display: grid;
@@ -496,9 +488,13 @@ html:has(.wall[data-theme="light"]) {
   .wall .s-btn-quiet {
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
+  .wall .s-sel {
+    background: var(--ink);
+    color: var(--frost-solid);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wall :is(.s-round, .s-btn, .s-tab > svg) {
+  .wall :is(.s-round, .s-btn, .s-tab > svg, .s-sel) {
     transition: none;
   }
   .wall :is(.s-round, .s-btn):active,
