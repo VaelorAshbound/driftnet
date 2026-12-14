@@ -39,3 +39,9 @@ Owner ('You do it', 2026-12-14): Claude created label floor-change-approved/DN-3
 
 ### 2026-12-14T06:17:46Z
 Code-simplify pass (owner ran /agent-skills:code-simplify) on the branch's non-test source: live-check's three request sites share one request() helper (redirect manual + timeout, covered by 3 test files' init assertions); vite.config.ts drops a comment that repeated the EMERGENCY one. Reviewed and left: service-worker.ts watch() (the installing !== worker check is needed: the registration's installing attribute updates in a later task than statechange), entry.ts, server.ts, sw.ts, the plugin's injectCacheId. check:task (with FLOOR_CHANGE_APPROVED=DN-32, W2 only): 806 unit, coverage 100%.
+
+### 2026-12-14T06:18:52Z
+Owner 'Push' (2026-12-14): pushed 1f426a9; Claude removed and re-added floor-change-approved/DN-32 on PR #37 at that head.
+
+### 2026-12-14T06:37:32Z
+Fresh-context review of PR #37 (agent-skills:code-reviewer): approve, 0 critical/required. Owner 'Fix': (1) ADR 0002 notes that Clear-Site-Data is ignored on worker-answered responses, to re-check before F20; (2) service-worker.ts comment corrected: the spec's job queue installs one worker at a time, the replaced-mid-install guard is defensive (code and its test kept); (4) precacheCheck cancels each fetched body (test RED [true,false,false] -> GREEN); nits: a11y comment, request() moved below the types, precache e2e polls until one cache is left (cleanup-off mutant still fails). Finding 3 (emergency build check) filed as DN-33. check:task 807 unit, coverage 100%; service-worker + a11y e2e 108/108 (3 repeats).

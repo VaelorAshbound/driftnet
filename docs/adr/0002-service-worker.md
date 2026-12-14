@@ -131,7 +131,11 @@ forward as in step 3. Revoke sessions separately if the XSS could have
 acted as the owner.
 
 The rule F20 must keep: navigations go to the network first, so a fix can
-always reach the phone.
+always reach the phone. And the incident rule depends on pages coming from
+the network: browsers ignore `Clear-Site-Data` on a response the worker
+answers (Clear Site Data spec, "Service workers"). Before F20 lets the
+worker answer page loads, check that header still clears a phone the worker
+controls (DN-32 review).
 
 ## Known limits
 

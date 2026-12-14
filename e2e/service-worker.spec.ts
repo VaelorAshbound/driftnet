@@ -64,6 +64,9 @@ test("the precache is this build's; an older build's is deleted on activate", as
   })
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
+  // "ready" comes when the worker turns active, before its activate
+  // handler has deleted the old precache: ask until one cache is left.
+  await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(1)
   const names = await page.evaluate(() => caches.keys())
   const origin = new URL(page.url()).origin
   expect(names).toEqual([

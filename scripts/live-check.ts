@@ -27,6 +27,8 @@ export const REQUEST_TIMEOUT_MS = 15_000
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
+export type Check = { name: string; ok: boolean; detail?: string }
+
 /** One request as a check sends it: redirects are read, not followed. */
 function request(
   fetchFn: Fetch,
@@ -39,7 +41,6 @@ function request(
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   })
 }
-export type Check = { name: string; ok: boolean; detail?: string }
 
 type Expect = {
   status: number
@@ -367,8 +368,11 @@ export async function precacheCheck(
       urls.map(async (url) => {
         if (!url.startsWith("/") || url.startsWith("//"))
           return `${url} not a path here`
-        const { status } = await get(url)
-        return status === 200 ? null : `${url} ${status}`
+        const res = await get(url)
+        // Only the status matters: release the body, or its connection
+        // stays open until garbage collection.
+        await res.body?.cancel()
+        return res.status === 200 ? null : `${url} ${res.status}`
       })
     )
     const failed = found.filter((f) => f !== null)

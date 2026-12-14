@@ -25,6 +25,21 @@ function site(statuses: Record<string, number> = {}, worker = WORKER) {
 }
 
 describe("precacheCheck", () => {
+  test("releases every file it fetches, so no connection stays open", async () => {
+    const answered: Response[] = []
+    const fetch: Fetch = (url) => {
+      const res =
+        new URL(url).pathname === "/sw.js"
+          ? new Response(WORKER)
+          : new Response("file bytes", { status: 200 })
+      answered.push(res)
+      return Promise.resolve(res)
+    }
+    expect((await precacheCheck(fetch, ORIGIN)).ok).toBe(true)
+    expect(answered).toHaveLength(3)
+    expect(answered.map((res) => res.bodyUsed)).toEqual([true, true, true])
+  })
+
   test("every URL in the list is served: pass", async () => {
     const { fetch, urls } = site()
     expect(await precacheCheck(fetch, ORIGIN)).toEqual({

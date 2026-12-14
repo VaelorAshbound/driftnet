@@ -29,9 +29,11 @@ export async function registerServiceWorker(
     worker.addEventListener("statechange", () => {
       if (worker.state === "installed") installed = true
       // Ends redundant without failing: a worker that installed and is
-      // later replaced, and one a newer worker replaced mid-install (the
-      // newer one is already `installing` when this fires; after a failed
-      // install nothing is: Service Workers spec, Install).
+      // later replaced. Also skipped, defensively: one that ends redundant
+      // while a different worker is `installing`. The spec's job queue
+      // installs one worker at a time, so that shouldn't occur. A failed
+      // install is still reported: the failing worker is still
+      // `installing` when this fires (Service Workers spec, Install).
       const replaced =
         registration.installing !== null && registration.installing !== worker
       if (worker.state === "redundant" && !installed && !replaced)
