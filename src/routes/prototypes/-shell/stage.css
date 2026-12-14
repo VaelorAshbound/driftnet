@@ -125,33 +125,29 @@ html:has(.wall[data-theme="light"]) {
   --lift: 0 8px 24px -12px var(--shade);
 }
 .shape-b {
-  /* Liquid: very round, squircle corners where the browser has them, and
-     clearer glass with a lit top edge, like a drop on the pearl. */
-  --r-block: 30px;
+  /* Pebble corners, deep glass (the phone's own control centre was the
+     reference): a blur so strong the wallpaper becomes soft glows of colour
+     and never a line, so the glass needs almost no tint; a lit rim, brighter
+     along the top. */
+  --r-block: 22px;
   --r-btn: 999px;
   --r-round: 50%;
   --r-bar: 999px;
   --r-tab: 999px;
-  --pad-block: 16px 18px;
-  --frost: light-dark(rgb(255 255 255 / 0.36), rgb(112 114 126 / 0.42));
-  --blur: 24px;
-  --sat: 1.8;
+  --pad-block: 14px 16px;
+  --frost: light-dark(rgb(255 255 255 / 0.2), rgb(70 70 80 / 0.26));
+  --blur: 44px;
+  --sat: 1.7;
   --sheen: linear-gradient(
-    light-dark(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.1)),
-    rgb(255 255 255 / 0) 42%
+    160deg,
+    light-dark(rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.08)),
+    rgb(255 255 255 / 0) 45%
   );
   --edge:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
-    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1));
-  --lift: 0 14px 32px -16px var(--shade);
-}
-@supports (corner-shape: squircle) {
-  .shape-b {
-    --r-block: 44px;
-  }
-  .shape-b :is(.s-block, .s-tabs, .s-round) {
-    corner-shape: squircle;
-  }
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.3)),
+    inset 1px 0 0 light-dark(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.12)),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12));
+  --lift: 0 12px 30px -16px var(--shade);
 }
 .shape-c {
   /* Pebble corners, liquid glass: A's radii with B's clearer glass and lit

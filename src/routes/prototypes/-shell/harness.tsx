@@ -7,7 +7,7 @@ import { ShapeA, ShapeB, ShapeC, ShapeD } from "./stage"
 
 const VARIANTS = [
   { name: "A Frosted", Component: ShapeA },
-  { name: "B Squircle", Component: ShapeB },
+  { name: "B Deep", Component: ShapeB },
   { name: "C Liquid", Component: ShapeC },
   { name: "D Clear", Component: ShapeD },
 ]

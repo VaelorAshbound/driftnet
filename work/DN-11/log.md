@@ -69,3 +69,6 @@ Step 3 (shape) built in this session (Opus 5.5): A Pebble (22px corners, pill bu
 
 ### 2026-12-14T12:58:21Z
 Owner on step 3: likes Pebble's soft corners, but not the frosted glass. Options now: A Frosted (before), B Squircle (before), C Pebble corners + B's liquid glass, D Pebble corners + clear glass (tint 0.24 light / 0.36 dark, blur 14, saturate 2.2, lens highlight and lit rims). Worst body-text contrast, dark/light: C 4.87/10.64, D 4.66/10.13. Note for the owner: content glass can only be as clear as body-text contrast allows; the bending 'liquid' refraction belongs on chrome (step 4). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0.
+
+### 2026-12-14T13:02:22Z
+Owner showed the phone's own control centre and notification glass as a reference and asked if it is good. Built option B Deep from it (replacing B Squircle): Pebble corners, blur 44px, saturate 1.7, tint 0.2 light / 0.26 dark, lit rim brighter on top. The heavy blur turns lines into soft glows, so contrast rises: body text 8.02 dark / 10.20 light (vs D Clear 4.66 / 10.13). Over the mostly black night wallpaper it reads darker and smokier than the reference, whose colour comes from bright content behind. Scroll cost of a 44px backdrop blur not yet measured on the phone (?fps=1). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0.
