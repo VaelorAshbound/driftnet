@@ -96,3 +96,9 @@ Step 5 decided by the owner: D (islands tied to the scroll, like Instagram; owne
 
 ### 2026-12-14T14:07:57Z
 Step 5b (switch look) built; the owner sent the phone's app-drawer category chips as a reference. Options: A Text (no slider; bold chosen word with a sliding accent bar), B Lilac (accent fill and its labels as one clipped layer, like the tab bar), C Slim (40px, translucent lit thumb, 14px labels, 44px touch area), D Chips (two separate pills, chosen one accent-filled, the other glass, after the reference). Top row option D is fixed (scroll-linked), the unchosen top-row code is removed, and the prototype opens on Approve. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, screenshots of all four on Approve and Inbox in both themes.
+
+### 2026-12-14T14:09:45Z
+Step 5b decided by the owner: B Lilac switch (accent fill sliding as one clipped layer). Owner rejected D Chips. Next: step 6, buttons.
+
+### 2026-12-14T14:11:47Z
+Step 6 (buttons) built, switch fixed to B Lilac and the other switch looks removed. Options for a draft's Send and Edit: A Outline (baseline, 44px, filled Send, outlined Edit), B Glass (48px, Edit as brighter glass, no outline), C Wide (Send fills the width, Edit a 48px round pencil), D Icons (48px, paper-plane and pencil before the labels). All drafts now carry the buttons. Measured sizes: A 88x44, B 88x48, C 280x48 + 48x48, D 98x48 + 91x48. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, screenshots in both themes.

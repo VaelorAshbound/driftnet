@@ -1,8 +1,7 @@
-// DN-11 prototype, step 5b: the two-way switch. Wallpaper, type, accent,
-// glass, tab bar and top row (islands tied to the scroll) are decided. The
-// four options are four looks for the switch in the top row of Approve
-// (Drafts / Follow-ups) and Inbox (New / All): stage.css, .sw-a to -d.
-// The prototype opens on Approve so the switch is the first thing you see.
+// DN-11 prototype, step 6: buttons. Wallpaper, type, accent, glass, tab
+// bar, top row and switch are decided. The four options are four ways to
+// draw a draft's Send and Edit (stage.css, .btn-a to -d). It opens on
+// Approve, where those buttons do their work.
 import { useEffect, useRef, useState, type RefObject } from "react"
 import {
   DRAFTS,
@@ -17,7 +16,7 @@ import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-type Look = "a" | "b" | "c" | "d"
+type Btn = "a" | "b" | "c" | "d"
 
 type Action = { label: string; icon: ActionName }
 type Middle =
@@ -54,36 +53,27 @@ const TOP: Record<TabId, { left?: Action; middle?: Middle; right: Action }> = {
   },
 }
 
+/** The two-way switch (step 5b, B Lilac): the chosen side is the accent;
+ *  the fill and its labels are one clipped layer. */
 function Switch({
   label,
   options,
-  look,
 }: {
   label: string
   options: [string, string]
-  look: Look
 }) {
   const [on, setOn] = useState(0)
-  const chips = look === "d"
   return (
-    <fieldset
-      className={`s-ctl s-switch${chips ? " s-chips" : " s-frost"}`}
-      data-at={on}
-    >
+    <fieldset className="s-ctl s-switch s-frost" data-at={on}>
       <legend className="s-vh">{label}</legend>
-      {look === "a" ? <span className="s-mark" aria-hidden="true" /> : null}
-      {look === "b" ? (
-        <span className="s-fill" aria-hidden="true">
-          <span>{options[0]}</span>
-          <span>{options[1]}</span>
-        </span>
-      ) : null}
-      {look === "c" ? <span className="s-thumb" aria-hidden="true" /> : null}
+      <span className="s-fill" aria-hidden="true">
+        <span>{options[0]}</span>
+        <span>{options[1]}</span>
+      </span>
       {options.map((text, index) => (
         <button
           key={text}
           type="button"
-          className={chips && on !== index ? "s-frost" : undefined}
           aria-pressed={on === index}
           onClick={() => setOn(index)}
         >
@@ -91,6 +81,38 @@ function Switch({
         </button>
       ))}
     </fieldset>
+  )
+}
+
+/** A draft's two actions, drawn four ways. */
+function Actions({ btn }: { btn: Btn }) {
+  if (btn === "c") {
+    return (
+      <div className="s-actions s-actions-wide">
+        <button type="button" className="s-btn s-btn-main">
+          Send
+        </button>
+        <button type="button" className="s-round s-btn-quiet" aria-label="Edit">
+          <ActionIcon name="pencil" />
+        </button>
+      </div>
+    )
+  }
+  const icons = btn === "d"
+  return (
+    <div className="s-actions">
+      <button type="button" className="s-btn s-btn-main">
+        {icons ? <ActionIcon name="send" /> : null}
+        Send
+      </button>
+      <button
+        type="button"
+        className={`s-btn ${btn === "b" ? "s-btn-glass" : "s-btn-quiet"}`}
+      >
+        {icons ? <ActionIcon name="pencil" /> : null}
+        Edit
+      </button>
+    </div>
   )
 }
 
@@ -145,11 +167,11 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
 }
 
 function Stage({
-  look,
+  btn,
   theme,
   accent,
 }: {
-  look: Look
+  btn: Btn
   theme: Theme
   accent: Accent
 }) {
@@ -163,7 +185,7 @@ function Stage({
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-a glass sw-${look} accent-${accent}`}
+      className={`wall wall-type-a glass btn-${btn} accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
@@ -192,11 +214,7 @@ function Stage({
               </label>
             ) : null}
             {row.middle?.kind === "switch" ? (
-              <Switch
-                label={row.middle.label}
-                options={row.middle.options}
-                look={look}
-              />
+              <Switch label={row.middle.label} options={row.middle.options} />
             ) : null}
           </div>
           <button
@@ -218,14 +236,7 @@ function Stage({
             </h2>
             <p className="t-body t-lead">{first.subject}</p>
             <p className="t-body t-two">{first.preview}</p>
-            <div className="s-actions">
-              <button type="button" className="s-btn s-btn-main">
-                Send
-              </button>
-              <button type="button" className="s-btn s-btn-quiet">
-                Edit
-              </button>
-            </div>
+            <Actions btn={btn} />
           </article>
         ) : null}
         {reply ? (
@@ -260,6 +271,7 @@ function Stage({
             <p className="t-meta">Draft · {draft.company}</p>
             <p className="t-body t-lead">{draft.subject}</p>
             <p className="t-body t-two">{draft.preview}</p>
+            <Actions btn={btn} />
           </article>
         ))}
         {moreReplies.map((item) => (
@@ -306,15 +318,15 @@ function Stage({
   )
 }
 
-export function SwitchA({ theme, accent }: VariantProps) {
-  return <Stage look="a" theme={theme} accent={accent} />
+export function ButtonA({ theme, accent }: VariantProps) {
+  return <Stage btn="a" theme={theme} accent={accent} />
 }
-export function SwitchB({ theme, accent }: VariantProps) {
-  return <Stage look="b" theme={theme} accent={accent} />
+export function ButtonB({ theme, accent }: VariantProps) {
+  return <Stage btn="b" theme={theme} accent={accent} />
 }
-export function SwitchC({ theme, accent }: VariantProps) {
-  return <Stage look="c" theme={theme} accent={accent} />
+export function ButtonC({ theme, accent }: VariantProps) {
+  return <Stage btn="c" theme={theme} accent={accent} />
 }
-export function SwitchD({ theme, accent }: VariantProps) {
-  return <Stage look="d" theme={theme} accent={accent} />
+export function ButtonD({ theme, accent }: VariantProps) {
+  return <Stage btn="d" theme={theme} accent={accent} />
 }
