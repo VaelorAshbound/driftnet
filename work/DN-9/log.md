@@ -68,10 +68,10 @@ Deployed with DN-32 at 8dcef8d (2026-12-14); VAPID_PRIVATE_KEY and PUSH_SPIKE_TO
 Phone 2026-12-14: /spike/push first said unsupported. Workers logs had client.error.reported kind serviceworker 'NotSupportedError: Failed to register a ServiceWorker' on every load: Chrome's global 'On-device site data' was set to block. Owner added a site exception for app.runtimedrift.dev; page then subscribed (FCM endpoint). Note: the client error message is cut at the URL, losing Chrome's reason: check redaction in the safe-area PR.
 
 ### 2026-12-14T07:55:01Z
-Phone 2026-12-14 10:54: pnpm push:spike -> Worker 200 sent, FCM 201. Notification arrived on the locked phone, titled Driftnet with the app icon and body 'Push works: this came from the Worker.' Remaining: tap opens the deep link; one ACTIVATED registration.
+Phone 2026-12-14T07:54Z: pnpm push:spike -> Worker 200 sent, FCM 201. Notification arrived on the locked phone, titled Driftnet with the app icon and body 'Push works: this came from the Worker.' Remaining: tap opens the deep link; one ACTIVATED registration.
 
 ### 2026-12-14T07:56:18Z
-Phone 2026-12-14 10:54:58: tapping the notification opened /spike/push?from=push in the installed app (Workers log). chrome://serviceworker-internals: one registration, scope /, ACTIVATED, sw.js version 1. Acceptance met; closing.
+Phone 2026-12-14T07:54:58Z: tapping the notification opened /spike/push?from=push in the installed app (Workers log). chrome://serviceworker-internals: one registration, scope /, ACTIVATED, sw.js version 1. Acceptance met; closing.
 
 ### 2026-12-14T07:56:18Z
 phase: build -> done

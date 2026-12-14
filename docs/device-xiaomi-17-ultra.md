@@ -52,7 +52,7 @@ the owner keeps on.
 
 - **Design for both.** Flags can expire or reset on a Chrome update, so every
   screen must work at 400 × 801 with no insets and at 400 × 869 with them.
-- **Content keeps clear of the insets:** the page keeps a margin of
+- **Content keeps clear of the insets:** the page's margin is at least
   `env(safe-area-inset-*)` (DN-34, `e2e/safe-area.spec.ts`). The status bar and
   the gesture bar then show the page's own background, as in Chrome's settings.
 - **Without the flag** Chrome keeps the app out of the cutout strip and paints
@@ -70,6 +70,7 @@ Three phone settings blocked the DN-9/DN-32 checks; each looked like an app bug.
   exception for Driftnet. Blocked, the service worker can't register
   (`NotSupportedError`, "0 B stored data"), so no offline and no push.
 - **Short-edges flag on** (above): optional, for the full screen.
+
 ## Findings to plan around
 
 - **60 Hz in the browser and installed.** `requestAnimationFrame` runs at 60 Hz
@@ -81,10 +82,10 @@ Three phone settings blocked the DN-9/DN-32 checks; each looked like an app bug.
 - **The browser reports `color-gamut: srgb`, but `dynamic-range: high`.** Wide-gamut
   (P3) colors get mapped down to sRGB here, so the palette is defined in sRGB, with P3
   only as an enhancement behind `@media (color-gamut: p3)` (DN-11).
-- **Brave, not Chrome (first reading only).** The owner now uses Chrome and the
-  installed Chrome WebAPK (ADR 0002). Brave hides the phone model (`uaData.model` is empty) and
-  sends Chrome's reduced user agent. That doesn't matter for layout, but it matters
-  for two later tasks:
+- **Brave, not Chrome (first reading only).** The owner now uses Chrome and
+  the installed Chrome WebAPK (ADR 0002). Brave hides the phone model
+  (`uaData.model` is empty) and sends Chrome's reduced user agent. That
+  doesn't matter for layout, but it matters for two later tasks:
   - **Web push (DN-9):** on Android, Brave delivers push only when "Use Google
     services for push messaging" is turned on in its settings. Check this first.
   - **Install (DN-10):** test "Install app" in Brave. Brave's Shields must not block

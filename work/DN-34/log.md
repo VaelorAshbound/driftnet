@@ -6,3 +6,6 @@ Built on branch fix/dn-34-safe-areas, 6 commits, not pushed: ce967b1 DN-9/DN-32 
 
 ### 2026-12-14T08:03:38Z
 check:full exit 0: 812 unit, coverage 100%, pr-size 263, size-limit ok, e2e 103 passed, Lighthouse assertions pass, osv 0 blocking, semgrep 0, mutation n/a. Ready to push; waiting for owner approval.
+
+### 2026-12-14T08:12:33Z
+Fresh-context review (agent-skills:code-reviewer): Request changes. Fixed: (1) padding shifted layout 8px with insets 0 (margins don't merge through padding) -> margins; zero-inset e2e now checks the heading top (RED on padding: 29.44 vs 21.44); inset checks on <main>; mirrored insets cover the right side; top/right/bottom mutants each fail. (2) doc bullets moved back under 'What the design starts from'; wording 'margin'. Nits: indexOf instead of lastIndexOf with a test that fails on lastIndexOf; JSDoc on the function. Commits 9b42d06, ad68d7f, b2fb1c1, local. check:task 0 (813 unit, coverage 100%), test:e2e 107 passed. PR size 311 (warn 300). CI on 238e5ba green.

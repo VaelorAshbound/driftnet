@@ -19,4 +19,4 @@ Follow-ups from the DN-9 and DN-32 phone checks (2026-12-14). Module: foundation
 - [x] DN-9 and DN-32 wi logs committed.
 
 ## Verification
-- [x] `pnpm check:task`; the safe-area e2e fails with the padding removed
+- [x] `pnpm check:task`; the safe-area e2e fails with any side's inset removed
