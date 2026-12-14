@@ -31,6 +31,20 @@ describe("pushSpike", () => {
     })
   })
 
+  test("never follows a redirect: the token stays with the first host", async () => {
+    const send = vi.fn<Fetch>(
+      async () =>
+        new Response(null, {
+          status: 301,
+          headers: { location: "https://elsewhere.example/" },
+        })
+    )
+    const result = await pushSpike(send, PROD, TOKEN, SUB)
+    expect(send.mock.calls[0]?.[1]?.redirect).toBe("manual")
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(result.code).toBe(1)
+  })
+
   test("never prints the token or the endpoint", async () => {
     const send = answering(502, {
       error: {
