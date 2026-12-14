@@ -13,6 +13,9 @@ The prototype's pages, tabs and content are sample data; only its look is carrie
    shadcn and Base UI, only the look is ours. Tokens use shadcn's variable names
    (`--background`, `--card`, `--primary` …) so DN-13 drops them into `app.css` with no
    translation. Our few extras are marked *ours*.
+   For every new UI element, in this order: (a) a shadcn component, (b) a Base UI
+   primitive, (c) only if neither has it, our own, built on Base UI parts where it can
+   be. Keep their behaviour and animation; change only the look, through tokens.
 2. **One value per job.** Every value in the kit comes from a scale below. A value that
    fits no scale is either added here on purpose or not used.
 3. **Both themes in one place.** Each colour is written once as
