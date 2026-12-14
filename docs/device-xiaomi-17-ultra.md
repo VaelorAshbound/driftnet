@@ -27,7 +27,7 @@ every e2e test, axe included, runs on it.
   landscape, and nothing may be pinned that would cover half the screen.
 - **Landscape loses 49 px of width** to the camera side, and the browser keeps that
   strip out of the page (safe-area insets stay 0). Insets only matter once the app is
-  installed and draws edge to edge: measured again in DN-10.
+  installed and draws edge to edge: see "Installed app" below.
 - **DPR 3:** 1/3 px hairlines are real on this screen, and raster images need 3×
   sources (or SVG).
 - **Touch, no hover:** `pointer: coarse`, `hover: none`, 5 touch points. Nothing may
@@ -35,19 +35,57 @@ every e2e test, axe included, runs on it.
 - **Dark mode is what the owner uses:** dark is the primary theme, and light must
   still pass axe.
 
+## Installed app (Chrome WebAPK), 2026-12-14
+
+Measured on `/dev/device` in the installed app (Chrome 158, standalone, dark
+mode, battery saver off), with and without Chrome's flag
+`web-app-short-edges-cutout-mode` ("Enabled (Standalone also enabled)"), which
+the owner keeps on.
+
+| | Flag off (Chrome's default) | Flag on (the owner's phone) |
+|---|---|---|
+| Portrait viewport | 400 × 801 | 400 × 869 |
+| Landscape viewport | 821 × 332, black bar on the camera side | 869 × 400 |
+| Safe areas portrait (top / right / bottom / left) | 0 / 0 / 0 / 0 | 48 / 0 / 20 / 0 |
+| Safe areas landscape | 0 / 0 / 0 / 0 | 48 / 0 / 20 / 48 |
+| `100svh` = `100lvh` = `100dvh` | yes (no toolbars) | yes |
+
+- **Design for both.** Flags can expire or reset on a Chrome update, so every
+  screen must work at 400 × 801 with no insets and at 400 × 869 with them.
+- **Content keeps clear of the insets:** the page's margin is at least
+  `env(safe-area-inset-*)` (DN-34, `e2e/safe-area.spec.ts`). The status bar and
+  the gesture bar then show the page's own background, as in Chrome's settings.
+- **Without the flag** Chrome keeps the app out of the cutout strip and paints
+  the status bar and gesture bar itself (the gesture strip stays navy: ADR 0002).
+
+## Phone settings Driftnet needs
+
+Three phone settings blocked the DN-9/DN-32 checks; each looked like an app bug.
+
+- **JavaScript allowed** for app.runtimedrift.dev (Chrome → site settings).
+  Blocked, the server-rendered home page still shows, but every other page is
+  blank and nothing is reported.
+- **Site data allowed** for app.runtimedrift.dev. The owner blocks it for all
+  sites (Chrome → Settings → Site settings → On-device site data) and keeps an
+  exception for Driftnet. Blocked, the service worker can't register
+  (`NotSupportedError`, "0 B stored data"), so no offline and no push.
+- **Short-edges flag on** (above): optional, for the full screen.
+
 ## Findings to plan around
 
-- **60 Hz, measured in power-saving mode.** `requestAnimationFrame` ran at 60 Hz
-  (median and peak, 240 frames, scrolling) with power saving on, which caps the
-  refresh rate. The owner normally uses peak performance, where the panel can reach
-  120 Hz. Motion must still look right at 60 Hz (power saving, a hot phone); 120 Hz
-  is a bonus. Measure again installed and with power saving off (DN-10).
+- **60 Hz in the browser and installed.** `requestAnimationFrame` runs at 60 Hz
+  (median and peak, 240 frames), in Brave with power saving on (2026-12-13) and in
+  the installed app with battery saver off, the refresh rate set to 120 Hz and
+  both Chrome and Driftnet on HyperOS's high-refresh list (2026-12-14). The cap
+  is inside HyperOS or Chrome, not the page. Motion must look right at 60 Hz;
+  120 Hz is a bonus.
 - **The browser reports `color-gamut: srgb`, but `dynamic-range: high`.** Wide-gamut
   (P3) colors get mapped down to sRGB here, so the palette is defined in sRGB, with P3
   only as an enhancement behind `@media (color-gamut: p3)` (DN-11).
-- **Brave, not Chrome.** Brave hides the phone model (`uaData.model` is empty) and
-  sends Chrome's reduced user agent. That doesn't matter for layout, but it matters
-  for two later tasks:
+- **Brave, not Chrome (first reading only).** The owner now uses Chrome and
+  the installed Chrome WebAPK (ADR 0002). Brave hides the phone model
+  (`uaData.model` is empty) and sends Chrome's reduced user agent. That
+  doesn't matter for layout, but it matters for two later tasks:
   - **Web push (DN-9):** on Android, Brave delivers push only when "Use Google
     services for push messaging" is turned on in its settings. Check this first.
   - **Install (DN-10):** test "Install app" in Brave. Brave's Shields must not block
@@ -88,8 +126,6 @@ The page's report, shortened by hand: both orientations' shared values are under
 }
 ```
 
-The page itself is checked by hand (dev server, emulated phone, then the real one):
-it never ships, and its measuring logic is unit-tested.
-
-Still to measure, installed (DN-10): display mode `standalone`, the gesture-bar
-inset at the bottom, and the refresh rate outside the browser.
+The page's measuring logic is unit-tested, and `e2e/device-page.spec.ts` checks
+that it shows the readings and sends nothing. The installed-app readings are
+above.

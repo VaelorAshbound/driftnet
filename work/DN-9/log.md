@@ -60,3 +60,18 @@ Owner ran /agent-skills:review (code-review-and-quality skill loaded): approve, 
 
 ### 2026-12-13T21:34:04Z
 PR 2 merged: #35 -> 61243c2, #36 -> 2e75f29 (rebased onto main, tree identical to the reviewed fbc832d, CI green after relabel). Local branches deleted. Remaining for DN-9: DN-32 hardening, deploy (owner approval), secrets VAPID_PRIVATE_KEY + PUSH_SPIKE_TOKEN (ADR 0001 commands, owner approval), phone test (ADR 0001 Proof steps 1-5). Follow-up nit: remove CONSTRAINTS.md W1 row (tightening) after DN-9.
+
+### 2026-12-14T07:20:47Z
+Deployed with DN-32 at 8dcef8d (2026-12-14); VAPID_PRIVATE_KEY and PUSH_SPIKE_TOKEN set as Worker secrets. Next: ADR 0001 Proof steps on the phone.
+
+### 2026-12-14T07:50:27Z
+Phone 2026-12-14: /spike/push first said unsupported. Workers logs had client.error.reported kind serviceworker 'NotSupportedError: Failed to register a ServiceWorker' on every load: Chrome's global 'On-device site data' was set to block. Owner added a site exception for app.runtimedrift.dev; page then subscribed (FCM endpoint). Note: the client error message is cut at the URL, losing Chrome's reason: check redaction in the safe-area PR.
+
+### 2026-12-14T07:55:01Z
+Phone 2026-12-14T07:54Z: pnpm push:spike -> Worker 200 sent, FCM 201. Notification arrived on the locked phone, titled Driftnet with the app icon and body 'Push works: this came from the Worker.' Remaining: tap opens the deep link; one ACTIVATED registration.
+
+### 2026-12-14T07:56:18Z
+Phone 2026-12-14T07:54:58Z: tapping the notification opened /spike/push?from=push in the installed app (Workers log). chrome://serviceworker-internals: one registration, scope /, ACTIVATED, sw.js version 1. Acceptance met; closing.
+
+### 2026-12-14T07:56:18Z
+phase: build -> done

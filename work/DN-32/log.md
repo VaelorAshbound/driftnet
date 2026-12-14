@@ -57,3 +57,21 @@ PR #37 merged (owner 'Merge'): squash b2363e3 on main, at reviewed head 5c62946.
 
 ### 2026-12-14T07:01:08Z
 Owner 'Fix first' (2026-12-14) after the ship review. Branch fix/dn-32-ship-findings: 3b274e7 pushState counts installing+active as waiting, page says give it 10 s (tests RED->GREEN; && to || mutant killed by 6); fd480c1 push:spike redirect manual (RED->GREEN); 047c115 rate-limit key test (shared-key mutant killed) + workerd e2e POST /api/spike/push 404 no-store with headers; 54b7b9b precache e2e seeds serwist-precache-v2-<origin>/ too; 97cdf8e ADR 0001 traces note and proof step 1. check:task 810 unit, coverage 100%, floor clean; e2e security-headers+service-worker+push 44/44, axe /spike/push 4/4.
+
+### 2026-12-14T07:20:47Z
+Owner 'Merge and deploy' (2026-12-14): #38 merged 8dcef8d, main CI green. Deployed 8dcef8d (pnpm exec void deploy --platform cloudflare --skip-migrations, DRIFTNET_SW_KILL unset): exit 0. pnpm live-check all passed incl. GET /sw.js and GET every precache URL (12); lighthouse:live pass; a11y:live 20/20. Secrets set (values never shown): VAPID_PRIVATE_KEY from private/vapid-private-key, PUSH_SPIKE_TOKEN generated, uploaded and appended to .env. live-check after the secrets: all passed. Left: owner's phone test (one ACTIVATED registration, /dev/device in the installed app, push proof steps), then close DN-9 and DN-32.
+
+### 2026-12-14T07:34:00Z
+Phone test 2026-12-14: /dev/device and /spike/push blank in the WebAPK and in a Chrome tab; production fine in Playwright (first visit and worker-controlled), Workers logs show the phone's page loads and no client errors. Cause: Chrome's per-site JavaScript permission was 'Not allowed' for app.runtimedrift.dev on the phone (owner's setting). Gotcha added. Owner re-enables it and redoes the phone steps from step 1 (no worker could register without JavaScript).
+
+### 2026-12-14T07:40:11Z
+Phone 2026-12-14: chrome://flags web-app-short-edges-cutout-mode = 'Enabled (Standalone also enabled)' on the owner's phone makes the WebAPK edge to edge: portrait 400x869 (was 801), landscape 869x400 (was 821x332), no black cutout bar. Safe areas then read top 48, bottom 20, left 48 in landscape (0 before). Page content currently sits under the status bar: needs env(safe-area-inset-*) padding. Owner-only app, so the flag is a valid fix for its one device; the app must still work without it (flags can expire or reset on a Chrome update).
+
+### 2026-12-14T07:43:19Z
+Phone refresh 2026-12-14: rAF still 60 Hz median and peak with battery saver off, HyperOS refresh rate set to Custom 120 Hz, and both Driftnet and Chrome on the high-refresh app list. Cause is inside HyperOS or Chrome, not the page (measurement uses real rAF timestamps). Decision: stop investigating; design targets smooth at 60 Hz, 120 Hz is a bonus. Device doc's 'power saving' explanation is wrong: fix it in the safe-area PR.
+
+### 2026-12-14T07:56:18Z
+Phone checks 2026-12-14: one ACTIVATED registration (serviceworker-internals), /dev/device report received, push delivered through the hardened worker. Gesture strip: owner kept navy (Chromium 575053132); with the short-edges flag the page now draws under the gesture bar. Closing; follow-ups go in the safe-area PR (safe-area padding, device doc, client-error message cut at URL, W1 row removal).
+
+### 2026-12-14T07:56:18Z
+phase: backlog -> done

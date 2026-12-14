@@ -68,8 +68,9 @@ export function DeviceReport(props: Props) {
     <main>
       <h1>Device diagnostics</h1>
       <p>
-        Dev only. Measure in portrait, rotate the phone once for landscape, then
-        send the report below.
+        These readings stay on this phone until you copy them. Measure in
+        portrait, rotate the phone once for landscape, then send the report
+        below.
       </p>
       {ORIENTATIONS.map(([key, label]) => {
         const reading = props.readings[key]
