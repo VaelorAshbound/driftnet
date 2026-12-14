@@ -53,6 +53,13 @@ describe("DeviceReport", () => {
     expect(page).toContain("Rotate the phone to measure landscape.")
   })
 
+  // DN-34: the page runs in production since DN-32 and sends nothing.
+  test("says the readings stay on the phone, not that it is dev only", () => {
+    const page = html()
+    expect(page).not.toContain("Dev only")
+    expect(page).toContain("These readings stay on this phone")
+  })
+
   test("a reading without visualViewport or the orientation API", () => {
     const landscape = readMetrics({
       ...env,
