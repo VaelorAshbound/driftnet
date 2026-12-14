@@ -2,7 +2,7 @@
 // Dev only: in a production build beforeLoad answers 404 and the component
 // and its styles are dropped (e2e/prototype.spec.ts checks). The variants
 // live in ./-shell (the "-" keeps them out of the route tree).
-//   ?v=1..5                   which toast (step 9: A to E)
+//   ?v=1                      the shell with every pick (step 10 adds options)
 //   ?accent=1|3               day accent: 3 pearl sheen (chosen), 1 the
 //                             deep-violet fallback
 //   ?state=live|empty|loading the Today screen's content (unused in step 1)
@@ -43,7 +43,7 @@ function accentOf(raw: unknown): Accent {
 }
 function search(raw: Record<string, unknown>) {
   return {
-    v: raw.v === 2 || raw.v === 3 || raw.v === 4 || raw.v === 5 ? raw.v : 1,
+    v: 1,
     accent: accentOf(raw.accent),
     state: oneOf(STATES, raw.state, "live"),
     theme: oneOf(THEMES, raw.theme, "system"),

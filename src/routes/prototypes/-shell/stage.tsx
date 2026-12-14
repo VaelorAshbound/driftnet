@@ -1,14 +1,12 @@
-// DN-11 prototype, step 9: the toast with Undo. Wallpaper, type, accent,
-// glass, tab bar, top row, switch, buttons, content cards and the sheet are
-// decided. Tap Send: the draft folds away and waits 5 s before it goes; the
-// five options are five toasts offering Undo (toast.tsx, stage.css
-// .toasts-a to -e; E is shadcn's stock toast layout).
+// DN-11 prototype: the shell with every pick so far. Step 9 is decided:
+// E, shadcn's toast. Send holds a draft for 5 s, the row folds away, and the
+// toast offers Undo (toast.tsx). Step 10 adds its options here.
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { Content } from "./content"
 import { DRAFTS, TABS, type Draft, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import { Sheet, type Editing } from "./sheet"
-import { Toaster, toast, undoLabel, type ToastLook } from "./toast"
+import { Toaster, toast } from "./toast"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
@@ -128,15 +126,7 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
   }, [row])
 }
 
-function Stage({
-  look,
-  theme,
-  accent,
-}: {
-  look: ToastLook
-  theme: Theme
-  accent: Accent
-}) {
+function Stage({ theme, accent }: { theme: Theme; accent: Accent }) {
   const [tab, setTab] = useState<TabId>("approve")
   const [editing, setEditing] = useState<Editing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -151,9 +141,8 @@ function Stage({
     setSent((list) => [...list, draft.id])
     const id = toast.add({
       title: `Sending to ${draft.contact}`,
-      description: "Goes out in 5 seconds.",
       actionProps: {
-        children: undoLabel(look),
+        children: "Undo",
         "aria-label": `Undo, keep the draft to ${draft.contact}`,
         onClick: () => {
           setSent((list) => list.filter((item) => item !== draft.id))
@@ -163,7 +152,7 @@ function Stage({
     })
   }
   return (
-    <Toaster look={look} container={wall}>
+    <Toaster container={wall}>
       <div
         ref={wall}
         className={`wall wall-type-a glass accent-${accent}`}
@@ -262,18 +251,6 @@ function Stage({
   )
 }
 
-export function ToastA({ theme, accent }: VariantProps) {
-  return <Stage look="a" theme={theme} accent={accent} />
-}
-export function ToastB({ theme, accent }: VariantProps) {
-  return <Stage look="b" theme={theme} accent={accent} />
-}
-export function ToastC({ theme, accent }: VariantProps) {
-  return <Stage look="c" theme={theme} accent={accent} />
-}
-export function ToastD({ theme, accent }: VariantProps) {
-  return <Stage look="d" theme={theme} accent={accent} />
-}
-export function ToastE({ theme, accent }: VariantProps) {
-  return <Stage look="e" theme={theme} accent={accent} />
+export function Shell({ theme, accent }: VariantProps) {
+  return <Stage theme={theme} accent={accent} />
 }

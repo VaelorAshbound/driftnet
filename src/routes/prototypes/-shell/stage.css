@@ -1,10 +1,9 @@
-/* DN-11 prototype, step 9: the toast with Undo. Decided so far: Pearl by
-   day and the black pearl by night (wallpaper.tsx), Hanken Grotesk, the
-   pearl-lilac accent (sheen by day, 3; deep violet, 1, is the fallback),
-   Pebble corners with deep glass (.glass), the Lens tab bar, island top
-   row tied to the scroll, the lilac switch, the wide Send with a round
-   Edit, grouped content cards and the floating sheet. The four options
-   (.toasts-a to -d) are the toast that holds a Send for 5 s.
+/* DN-11 prototype: the shell with every pick so far. Pearl by day and the
+   black pearl by night (wallpaper.tsx), Hanken Grotesk, the pearl-lilac
+   accent (sheen by day, 3; deep violet, 1, is the fallback), Pebble
+   corners with deep glass (.glass), the Lens tab bar, island top row tied
+   to the scroll, the lilac switch, the wide Send with a round Edit,
+   grouped content cards, the floating sheet and shadcn's toast.
 
    Contrast floors, measured on the page as the browser draws it, with a
    block's own surface over the whole wallpaper: text on a block 4.5:1, the
@@ -641,16 +640,13 @@ html:has(.wall[data-theme="light"]) {
   padding-bottom: 16px;
 }
 
-/* The toast (step 9): shadcn's toast parts (toast.tsx) on Base UI, styled
-   after its stacking demo. Base UI sets --toast-index (0 is in front),
-   --toast-height, --toast-offset-y when the stack fans out (a touch or
-   focus on it, which also pauses the timer), the swipe movement, and
-   data-starting-style / data-ending-style around the entrance and exit. */
-@property --left {
-  syntax: "<integer>";
-  inherits: true;
-  initial-value: 0;
-}
+/* The toast (step 9, E): shadcn's toast (toast.tsx) on Base UI, in our
+   glass, with shadcn's numbers: 16px padding, 12px gaps, a 12px peek, each
+   card behind 10% smaller, 500 ms cubic-bezier(0.22, 1, 0.36, 1). Base UI
+   sets --toast-index (0 is in front), --toast-height, --toast-offset-y
+   when the stack fans out (a touch or focus on it, which also pauses the
+   timer), the swipe movement, and data-starting-style / data-ending-style
+   around the entrance and exit. */
 .s-toasts {
   position: fixed;
   z-index: 60;
@@ -662,9 +658,9 @@ html:has(.wall[data-theme="light"]) {
   outline: none;
 }
 .s-toast {
-  --gap: 8px;
-  --peek: 8px;
-  --scale: calc(max(0, 1 - (var(--toast-index) * 0.06)));
+  --gap: 12px;
+  --peek: 12px;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.1)));
   --shrink: calc(1 - var(--scale));
   --height: var(--toast-frontmost-height, var(--toast-height));
   --offset-y: calc(
@@ -678,7 +674,7 @@ html:has(.wall[data-theme="light"]) {
   left: 0;
   box-sizing: border-box;
   height: var(--height);
-  border-radius: 999px;
+  border-radius: var(--r-block);
   color: var(--ink);
   transform-origin: bottom center;
   transform: translateX(var(--toast-swipe-movement-x))
@@ -690,10 +686,19 @@ html:has(.wall[data-theme="light"]) {
     )
     scale(var(--scale));
   transition:
-    transform 400ms var(--move),
-    opacity 300ms ease,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 500ms ease,
     height 150ms ease;
   user-select: none;
+}
+/* Keeps the stack fanned out while a finger crosses the gaps. */
+.s-toast::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(var(--gap) + 1px);
 }
 .s-toast[data-expanded] {
   height: var(--toast-height);
@@ -705,7 +710,7 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-toast:is([data-starting-style], [data-ending-style]) {
   opacity: 0;
-  transform: translateY(calc(100% + 24px));
+  transform: translateY(150%);
 }
 .s-toast[data-ending-style][data-swipe-direction="left"] {
   transform: translateX(calc(var(--toast-swipe-movement-x) - 120%))
@@ -719,17 +724,15 @@ html:has(.wall[data-theme="light"]) {
   opacity: 0;
 }
 .s-toast-content {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   box-sizing: border-box;
   height: 100%;
-  min-height: 56px;
-  padding: 8px 8px 8px 20px;
+  padding: 12px 16px;
   overflow: hidden;
   border-radius: inherit;
-  transition: opacity 250ms ease;
+  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .s-toast-content[data-behind] {
   opacity: 0;
@@ -737,11 +740,19 @@ html:has(.wall[data-theme="light"]) {
 .s-toast-content[data-expanded] {
   opacity: 1;
 }
-.s-toast-text {
-  flex: 1;
-  min-width: 0;
+.s-toast-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--accent);
+}
+.s-toast-icon svg {
+  width: 20px;
+  height: 20px;
 }
 .s-toast-title {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font: var(--btn);
@@ -755,143 +766,18 @@ html:has(.wall[data-theme="light"]) {
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-width: 72px;
-  height: 40px;
+  height: 36px;
   padding: 0 14px;
   border-radius: 999px;
   color: var(--accent);
   font: var(--btn);
   letter-spacing: var(--btn-track);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .s-toast-action::after {
   content: "";
   position: absolute;
-  inset: -4px 0;
-}
-.s-toast-action:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-/* The countdowns run with the send timer, and stop when it stops. */
-.s-toasts[data-expanded] :is(.s-ring circle, .s-toast-bar, .s-toast-left) {
-  animation-play-state: paused;
-}
-@keyframes s-drain {
-  to {
-    stroke-dashoffset: 100;
-  }
-}
-@keyframes s-shrink {
-  to {
-    transform: scaleX(0);
-  }
-}
-@keyframes s-count {
-  from {
-    --left: 5;
-  }
-  to {
-    --left: 0;
-  }
-}
-/* B: a ring around Undo drains as the seconds run out. */
-.s-ring {
-  width: 22px;
-  height: 22px;
-  rotate: -90deg;
-}
-.s-ring circle {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  animation: s-drain 5s linear forwards;
-}
-/* C: a card that says when it goes, with a line that runs out. */
-.toasts-c .s-toast {
-  border-radius: var(--r-block);
-}
-.toasts-c .s-toast-content {
-  min-height: 64px;
-}
-.s-toast-left {
-  margin: 0;
-  color: var(--ink-2);
-  font: var(--meta);
-  counter-reset: left var(--left);
-  animation: s-count 5s steps(5, end) forwards;
-}
-.toasts-c .s-toast-left::before {
-  content: "Goes out in " counter(left) " s";
-}
-.s-toast-bar {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 3px;
-  background: var(--accent);
-  transform-origin: left;
-  animation: s-shrink 5s linear forwards;
-}
-.toasts-c .s-toast-action {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-/* E: shadcn's stock toast, in our glass: its card radius, 16px padding,
-   12px gaps, icon, title over a muted line, an outline Undo and a ghost
-   close; its stacking (0.75rem peek, 10% smaller per card) and its curve,
-   500 ms cubic-bezier(0.22, 1, 0.36, 1). */
-.toasts-e .s-toast {
-  --gap: 12px;
-  --peek: 12px;
-  --scale: calc(max(0, 1 - (var(--toast-index) * 0.1)));
-  border-radius: var(--r-block);
-  transition:
-    transform 500ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 500ms ease,
-    height 150ms ease;
-}
-.toasts-e .s-toast::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 100%;
-  height: calc(var(--gap) + 1px);
-}
-.toasts-e .s-toast:is([data-starting-style], [data-ending-style]) {
-  transform: translateY(150%);
-}
-.toasts-e .s-toast-content {
-  gap: 12px;
-  padding: 16px;
-}
-.s-toast-icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  color: var(--accent);
-}
-.s-toast-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.toasts-e .s-toast-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.s-toast-desc {
-  margin: 0;
-  color: var(--ink-2);
-  font: var(--meta);
-}
-.toasts-e .s-toast-action {
-  min-width: 0;
-  height: 36px;
-  box-shadow: inset 0 0 0 1px var(--accent);
+  inset: -6px -2px;
 }
 .s-toast-close {
   position: relative;
@@ -913,62 +799,9 @@ html:has(.wall[data-theme="light"]) {
   width: 18px;
   height: 18px;
 }
-.s-toast-close:focus-visible {
+:is(.s-toast-action, .s-toast-close):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-}
-
-/* D: a dark island drops from the top, the count beside the name. */
-.toasts-d {
-  top: max(12px, var(--safe-t) + 8px);
-  right: 12px;
-  bottom: auto;
-  left: 12px;
-  max-width: 420px;
-}
-.toasts-d .s-toast {
-  top: 0;
-  bottom: auto;
-  color: light-dark(#ffffff, #111216);
-  background: light-dark(#16161c, #f4f2fa);
-  box-shadow: 0 10px 30px var(--shade);
-  transform-origin: top center;
-  transform: translateX(var(--toast-swipe-movement-x))
-    translateY(
-      calc(
-        var(--toast-swipe-movement-y) + (var(--toast-index) * var(--peek)) +
-          (var(--shrink) * var(--height))
-      )
-    )
-    scale(var(--scale));
-}
-.toasts-d .s-toast[data-expanded] {
-  transform: translateX(var(--toast-swipe-movement-x))
-    translateY(
-      calc(
-        var(--toast-offset-y) + (var(--toast-index) * var(--gap)) +
-          var(--toast-swipe-movement-y)
-      )
-    );
-}
-.toasts-d .s-toast:is([data-starting-style], [data-ending-style]) {
-  transform: translateY(calc(-100% - 24px)) scale(0.9);
-}
-.toasts-d .s-toast-text {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.toasts-d .s-toast-left {
-  flex: none;
-  color: inherit;
-  opacity: 0.7;
-}
-.toasts-d .s-toast-left::before {
-  content: counter(left) " s";
-}
-.toasts-d .s-toast-action {
-  color: light-dark(#cdbfff, #5b41c8);
 }
 
 .s-tabs {
