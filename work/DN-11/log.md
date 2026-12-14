@@ -156,3 +156,9 @@ tokens.md version 1 written (docs/design/tokens.md): shadcn variable names (our 
 
 ### 2026-12-14T18:03:06Z
 Owner rule (2026-12-14): for every UI element, first check shadcn, then Base UI; only if neither has it, build our own (on Base UI parts where possible). Keep shadcn's behaviour and animation; only the look is ours. Added to tokens.md rule 1. Prototype pieces with no shadcn match yet: bottom tab bar with the lens, scroll-linked top row; the two-way switch maps to shadcn Tabs or ToggleGroup. DN-12/13 decide each.
+
+### 2026-12-14T18:06:54Z
+Owner approval in writing (2026-12-14): "approved as the starting look and feel" for docs/design/tokens.md version 1 (with the step 1-11 picks already logged). Acceptance: box 1 met (this entry), box 2 met (tokens.md, 88 pairs measured, commit 786cee3); verification met (owner reviewed the prototype on the phone throughout steps 1-11). Prototype stays at /prototypes/shell as a reference for DN-12; not final. Branch feat/dn-11-design-prototype is local, not pushed: push + PR waits for the owner. Next task: DN-12.
+
+### 2026-12-14T18:06:54Z
+phase: build -> done
