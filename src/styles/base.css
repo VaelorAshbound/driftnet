@@ -10,11 +10,12 @@
 /* DN-34: with Chrome's short-edges flag the installed app draws under the
    status bar, the camera and the gesture bar, and the phone reports them as
    safe-area insets (docs/device-xiaomi-17-ultra.md). The page keeps clear of
-   them; without insets this is the browser's usual 8px body margin. */
+   them; without insets this is the browser's usual 8px body margin. Margin,
+   not padding: it still merges with the first and last child's margins, so
+   nothing moves when the insets are 0. */
 body {
-  margin: 0;
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-right: max(8px, env(safe-area-inset-right));
-  padding-bottom: max(8px, env(safe-area-inset-bottom));
-  padding-left: max(8px, env(safe-area-inset-left));
+  margin-top: max(8px, env(safe-area-inset-top));
+  margin-right: max(8px, env(safe-area-inset-right));
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+  margin-left: max(8px, env(safe-area-inset-left));
 }
