@@ -6,10 +6,10 @@ import type { VariantProps } from "./types"
 import { ShapeA, ShapeB, ShapeC, ShapeD } from "./stage"
 
 const VARIANTS = [
-  { name: "A Pebble", Component: ShapeA },
-  { name: "B Liquid", Component: ShapeB },
-  { name: "C Crisp", Component: ShapeC },
-  { name: "D Paper", Component: ShapeD },
+  { name: "A Frosted", Component: ShapeA },
+  { name: "B Squircle", Component: ShapeB },
+  { name: "C Liquid", Component: ShapeC },
+  { name: "D Clear", Component: ShapeD },
 ]
 
 export function ShellPrototype({

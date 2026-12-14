@@ -154,32 +154,14 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 .shape-c {
-  /* Crisp: tight corners, squared buttons, thicker frost: calm and exact,
-     closer to a tool than to a toy. */
-  --r-block: 14px;
-  --r-btn: 12px;
-  --r-round: 14px;
-  --r-bar: 20px;
-  --r-tab: 14px;
-  --pad-block: 14px 16px;
-  --frost: light-dark(rgb(255 255 255 / 0.7), rgb(44 45 52 / 0.72));
-  --blur: 20px;
-  --sat: 1.3;
-  --sheen: none;
-  --edge: inset 0 0 0 1px
-    light-dark(rgb(17 18 22 / 0.08), rgb(255 255 255 / 0.12));
-  --lift: 0 2px 6px -2px var(--shade);
-}
-.shape-d {
-  /* Paper on glass: the content is solid paper with a soft shadow, and only
-     the chrome (corner buttons, tab bar) is glass, as the first brief asked:
-     no glass behind body text. */
-  --r-block: 24px;
+  /* Pebble corners, liquid glass: A's radii with B's clearer glass and lit
+     top edge. */
+  --r-block: 22px;
   --r-btn: 999px;
   --r-round: 50%;
   --r-bar: 999px;
   --r-tab: 999px;
-  --pad-block: 16px 18px;
+  --pad-block: 14px 16px;
   --frost: light-dark(rgb(255 255 255 / 0.36), rgb(112 114 126 / 0.42));
   --blur: 24px;
   --sat: 1.8;
@@ -191,21 +173,36 @@ html:has(.wall[data-theme="light"]) {
     inset 0 1px 0 light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.28)),
     inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.1));
   --lift: 0 14px 32px -16px var(--shade);
-  --card: light-dark(rgb(255 255 255 / 0.9), rgb(26 26 32 / 0.9));
-  --card-sheen: none;
-  --card-filter: none;
-  --card-edge: inset 0 0 0 1px
-    light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.07));
-  --card-lift: 0 18px 40px -22px
-    light-dark(rgb(60 30 90 / 0.35), rgb(0 0 0 / 0.7));
 }
-@supports (corner-shape: squircle) {
-  .shape-d {
-    --r-block: 34px;
-  }
-  .shape-d :is(.s-block, .s-tabs, .s-round) {
-    corner-shape: squircle;
-  }
+.shape-d {
+  /* Pebble corners, clear glass: as clear as the text allows. Less tint,
+     a softer blur that still hides thin lines, more colour from behind, a
+     bright rim all round and a highlight along the top, like a lens. */
+  --r-block: 22px;
+  --r-btn: 999px;
+  --r-round: 50%;
+  --r-bar: 999px;
+  --r-tab: 999px;
+  --pad-block: 14px 16px;
+  --frost: light-dark(rgb(255 255 255 / 0.24), rgb(96 98 112 / 0.36));
+  --blur: 14px;
+  --sat: 2.2;
+  --sheen:
+    radial-gradient(
+      120% 60% at 30% 0%,
+      light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.14)),
+      rgb(255 255 255 / 0) 60%
+    ),
+    linear-gradient(
+      rgb(255 255 255 / 0),
+      rgb(255 255 255 / 0) 70%,
+      light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05))
+    );
+  --edge:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / 0.36)),
+    inset 0 -1px 0 light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.12)),
+    inset 0 0 0 1px light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
+  --lift: 0 16px 36px -18px var(--shade);
 }
 
 .wall-canvas {
