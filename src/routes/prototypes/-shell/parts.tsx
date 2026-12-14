@@ -1,6 +1,6 @@
 // shadcn/ui's Badge, Empty and Skeleton (base flavour), the same names and
 // slots without Tailwind: stage.css styles them (.s-badge-*, .s-empty*,
-// .s-skel) and each step 10 look restyles them (.parts-a to -d). DN-13
+// .s-skel) in step 10's look, A Soft. DN-13
 // swaps in `shadcn add badge empty skeleton`.
 import type { ComponentProps } from "react"
 

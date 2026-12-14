@@ -1,11 +1,10 @@
-// DN-11 prototype, step 10: the small parts. Everything else is decided
-// (wallpaper to toast). The four options (.parts-a to -d in stage.css)
-// restyle the same shadcn-shaped Badge, Empty and Skeleton (parts.tsx):
-// Today shows the skeleton for a moment, then the content; ?state=loading
-// holds the skeleton, ?state=empty shows the all-clear win state, and
-// sending every draft shows the drafts card's own empty state.
+// DN-11 prototype, step 11: Today's layout. Everything else is decided
+// (wallpaper to the small parts). The four options (content.tsx) arrange
+// the same content: A List, B Focus, C Progress, D Glance. Today shows the
+// skeleton for a moment, then the content; ?state=loading holds the
+// skeleton, ?state=empty shows the all-clear win state.
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Content, type Phase } from "./content"
+import { Content, type Layout, type Phase } from "./content"
 import { DRAFTS, TABS, type Draft, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import { Sheet, type Editing } from "./sheet"
@@ -130,18 +129,16 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
   }, [row])
 }
 
-export type PartsLook = "a" | "b" | "c" | "d"
-
 /** How long Today shows its skeleton before the content (a real fetch). */
 const LOAD_MS = 1400
 
 function Stage({
-  look,
+  layout,
   demo,
   theme,
   accent,
 }: {
-  look: PartsLook
+  layout: Layout
   demo: Demo
   theme: Theme
   accent: Accent
@@ -152,7 +149,7 @@ function Stage({
     const timer = setTimeout(() => setLoading(false), LOAD_MS)
     return () => clearTimeout(timer)
   }, [demo])
-  const [tab, setTab] = useState<TabId>("approve")
+  const [tab, setTab] = useState<TabId>("today")
   const [editing, setEditing] = useState<Editing | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [sent, setSent] = useState<readonly string[]>(
@@ -183,7 +180,7 @@ function Stage({
     <Toaster container={wall}>
       <div
         ref={wall}
-        className={`wall wall-type-a glass accent-${accent} parts-${look}`}
+        className={`wall wall-type-a glass accent-${accent}`}
         data-theme={theme}
       >
         <Wallpaper theme={theme} />
@@ -227,6 +224,7 @@ function Stage({
         <main className="s-main">
           <h1 className="s-vh">Sample content</h1>
           <Content
+            layout={layout}
             phase={phase}
             sent={sent}
             onSend={send}
@@ -280,15 +278,15 @@ function Stage({
   )
 }
 
-export function PartsA({ demo, theme, accent }: VariantProps) {
-  return <Stage look="a" demo={demo} theme={theme} accent={accent} />
+export function ListLayout({ demo, theme, accent }: VariantProps) {
+  return <Stage layout="list" demo={demo} theme={theme} accent={accent} />
 }
-export function PartsB({ demo, theme, accent }: VariantProps) {
-  return <Stage look="b" demo={demo} theme={theme} accent={accent} />
+export function FocusLayout({ demo, theme, accent }: VariantProps) {
+  return <Stage layout="focus" demo={demo} theme={theme} accent={accent} />
 }
-export function PartsC({ demo, theme, accent }: VariantProps) {
-  return <Stage look="c" demo={demo} theme={theme} accent={accent} />
+export function ProgressLayout({ demo, theme, accent }: VariantProps) {
+  return <Stage layout="progress" demo={demo} theme={theme} accent={accent} />
 }
-export function PartsD({ demo, theme, accent }: VariantProps) {
-  return <Stage look="d" demo={demo} theme={theme} accent={accent} />
+export function GlanceLayout({ demo, theme, accent }: VariantProps) {
+  return <Stage layout="glance" demo={demo} theme={theme} accent={accent} />
 }
