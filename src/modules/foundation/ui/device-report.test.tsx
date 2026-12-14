@@ -57,7 +57,9 @@ describe("DeviceReport", () => {
   test("says the readings stay on the phone, not that it is dev only", () => {
     const page = html()
     expect(page).not.toContain("Dev only")
-    expect(page).toContain("These readings stay on this phone")
+    expect(page).toContain(
+      "These readings stay on this phone until you copy them."
+    )
   })
 
   test("a reading without visualViewport or the orientation API", () => {
