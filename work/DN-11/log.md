@@ -87,3 +87,6 @@ Step 5 (top row) built. Each page has its own row in fixed places (left button, 
 
 ### 2026-12-14T13:47:08Z
 Owner asked to remove the blur band from option C (called it a 'censor thing'). Removed: C is now bare corner icons with nothing behind them. Cost seen in a scrolled screenshot: the bare + sits on the Send button and nearly vanishes. pnpm test:e2e exit 0.
+
+### 2026-12-14T14:02:13Z
+Owner: D Hiding is the right idea but not smooth; Instagram's is better. Rebuilt D as scroll-linked: the row moves 1:1 with the page (offset clamped to 0..row height and to scrollY), written to el.style.translate (CSSOM) on each scroll event, no React state; on scrollend (150ms timeout fallback) it settles fully in or out with a 220ms ease-out. Verified with CDP Input.synthesizeScrollGesture (wheel, 400 px/s), sampling every frame: scroll 0→13→46 moved the row 12→-1→-34, held at -56 (hidden); scrolling up 60 brought it back 1:1 and it settled at 12. A touch gesture in headless Chromium did not scroll the page at all, so touch is unverified until the phone. pnpm check:task exit 0, pnpm test:e2e exit 0.

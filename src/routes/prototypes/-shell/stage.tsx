@@ -2,7 +2,7 @@
 // tab bar are decided. Each page has its own top row (TOP below: a left
 // button, an optional middle control, a right button); the four options
 // differ in how that row sits on the screen (stage.css, .top-a to -d).
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState, type RefObject } from "react"
 import {
   DRAFTS,
   EARNINGS,
@@ -81,23 +81,54 @@ function Switch({
   )
 }
 
-/** D: the row slides away while you scroll down and comes back the moment
- *  you scroll up. */
-function useHiding(enabled: boolean) {
-  const [hidden, setHidden] = useState(false)
+/** D: the row is tied to the scroll, as Instagram's is. Scrolling down
+ *  pushes it up by exactly as much as the page moved, scrolling up pulls it
+ *  back the same way, and when the scroll ends it settles fully in or fully
+ *  out. Written straight to the element's style (CSSOM), never through
+ *  React state, so it moves in the same frame as the page. */
+function useScrollLinked(row: RefObject<HTMLElement | null>, enabled: boolean) {
   useEffect(() => {
-    if (!enabled) return
+    const el = row.current
+    if (!enabled || !el) return
+    const height = el.offsetTop + el.offsetHeight + 8
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+    let offset = 0
     let last = window.scrollY
+    // Browsers without scrollend settle 150ms after the last scroll.
+    const hasScrollEnd = "onscrollend" in window
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const place = (settle: boolean) => {
+      el.style.transition =
+        settle && !reduce.matches
+          ? "translate 220ms cubic-bezier(0.23, 1, 0.32, 1)"
+          : "none"
+      el.style.translate = `0 ${-offset}px`
+    }
+    const settle = () => {
+      const y = window.scrollY
+      offset = offset > height / 2 && y > height ? height : 0
+      place(true)
+    }
     const onScroll = () => {
       const y = window.scrollY
-      if (y > last + 4 && y > 48) setHidden(true)
-      else if (y < last - 4) setHidden(false)
+      offset = Math.min(Math.max(offset + y - last, 0), height, Math.max(y, 0))
       last = y
+      place(false)
+      if (!hasScrollEnd) {
+        clearTimeout(timer)
+        timer = setTimeout(settle, 150)
+      }
     }
     window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [enabled])
-  return enabled && hidden
+    window.addEventListener("scrollend", settle)
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("scrollend", settle)
+      clearTimeout(timer)
+      el.style.translate = ""
+      el.style.transition = ""
+    }
+  }, [row, enabled])
 }
 
 function Stage({
@@ -110,7 +141,8 @@ function Stage({
   accent: Accent
 }) {
   const [tab, setTab] = useState<TabId>("today")
-  const hidden = useHiding(top === "d")
+  const header = useRef<HTMLElement>(null)
+  useScrollLinked(header, top === "d")
   const at = TABS.findIndex((item) => item.id === tab)
   const row = TOP[tab]
   // Which surfaces are glass: B puts the whole row on one capsule, C leaves
@@ -126,10 +158,7 @@ function Stage({
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
-      <header
-        className={`s-top${top === "b" ? " s-frost" : ""}`}
-        data-hidden={hidden ? "" : undefined}
-      >
+      <header className={`s-top${top === "b" ? " s-frost" : ""}`} ref={header}>
         <div className="s-row-top" key={tab}>
           {row.left ? (
             <button

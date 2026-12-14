@@ -210,7 +210,6 @@ html:has(.wall[data-theme="light"]) {
   max-width: 560px;
   margin: 0 auto;
   pointer-events: none;
-  transition: translate 260ms var(--move);
 }
 .s-row-top {
   display: grid;
@@ -321,11 +320,8 @@ html:has(.wall[data-theme="light"]) {
 .top-b .s-main {
   padding-top: calc(max(12px, var(--safe-t) + 8px) + 56px + 20px);
 }
-/* C needs no rule: stage.tsx leaves its corner buttons without glass. */
-/* D: A's islands, out of the way while you scroll down. */
-.top-d .s-top[data-hidden] {
-  translate: 0 calc(-100% - max(12px, var(--safe-t) + 8px) - 16px);
-}
+/* C needs no rule: stage.tsx leaves its corner buttons without glass.
+   D is A's islands tied to the scroll (stage.tsx, useScrollLinked). */
 .s-round {
   display: grid;
   place-items: center;
@@ -604,16 +600,7 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wall
-    :is(
-      .s-round,
-      .s-btn,
-      .s-tab > svg,
-      .s-sel,
-      .s-thumb,
-      .s-top,
-      .s-row-top > *
-    ) {
+  .wall :is(.s-round, .s-btn, .s-tab > svg, .s-sel, .s-thumb, .s-row-top > *) {
     transition: none;
   }
   .wall :is(.s-round, .s-btn):active,
