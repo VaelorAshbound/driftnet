@@ -56,6 +56,9 @@ export async function pushSpike(
         "x-push-spike-token": token,
       },
       body: JSON.stringify({ subscription }),
+      // A redirect would carry the token header to its target: a 3xx is
+      // reported as a failure instead.
+      redirect: "manual",
       signal: AbortSignal.timeout(15_000),
     })
   } catch (error) {

@@ -45,3 +45,15 @@ Owner 'Push' (2026-12-14): pushed 1f426a9; Claude removed and re-added floor-cha
 
 ### 2026-12-14T06:37:32Z
 Fresh-context review of PR #37 (agent-skills:code-reviewer): approve, 0 critical/required. Owner 'Fix': (1) ADR 0002 notes that Clear-Site-Data is ignored on worker-answered responses, to re-check before F20; (2) service-worker.ts comment corrected: the spec's job queue installs one worker at a time, the replaced-mid-install guard is defensive (code and its test kept); (4) precacheCheck cancels each fetched body (test RED [true,false,false] -> GREEN); nits: a11y comment, request() moved below the types, precache e2e polls until one cache is left (cleanup-off mutant still fails). Finding 3 (emergency build check) filed as DN-33. check:task 807 unit, coverage 100%; service-worker + a11y e2e 108/108 (3 repeats).
+
+### 2026-12-14T06:38:02Z
+Pushed 5c62946 under the owner's 'Fix' (plan included the push); Claude removed and re-added floor-change-approved/DN-32 at that head.
+
+### 2026-12-14T06:45:47Z
+PR #37 merged (owner 'Merge'): squash b2363e3 on main, at reviewed head 5c62946. Owner asked whether webperf/a11y audits were needed before merge: no (axe covers /dev/device light+dark; Lighthouse passed in check:full; lighthouse:live and a11y:live run after the deploy). Left for DN-32: deploy (owner approval), live-check, phone check (one ACTIVATED registration, /dev/device in the installed Chrome app).
+
+### 2026-12-14T06:55:36Z
+/agent-skills:ship on main b2363e3 (ships a81036a..b2363e3: DN-9 push + DN-32). 3 parallel reviewers: code-reviewer ship (0 crit/req), security-auditor ship (0 crit/high/med; 2 low: endpoint URL in Workers traces vs ADR 0001 wording; scripts/push-spike.ts follows redirects with the token), test-engineer adequate (18 mutants: 16 killed; survivors: emergency define forced false (DN-33), push-spike rate-limit key). Shared optional: pushState says ready while a new worker is installing (confirmed push-spike.ts:80; affects the phone test only). Main CI green. Decision: GO, pending the owner's choice to fix the phone-test items first. Rollback: void project rollback before secrets are uploaded (Cloudflare can reject rollback after a secret change, 10220); else redeploy a81036a from a worktree; worker trouble: DRIFTNET_SW_KILL=1 per ADR 0002.
+
+### 2026-12-14T07:01:08Z
+Owner 'Fix first' (2026-12-14) after the ship review. Branch fix/dn-32-ship-findings: 3b274e7 pushState counts installing+active as waiting, page says give it 10 s (tests RED->GREEN; && to || mutant killed by 6); fd480c1 push:spike redirect manual (RED->GREEN); 047c115 rate-limit key test (shared-key mutant killed) + workerd e2e POST /api/spike/push 404 no-store with headers; 54b7b9b precache e2e seeds serwist-precache-v2-<origin>/ too; 97cdf8e ADR 0001 traces note and proof step 1. check:task 810 unit, coverage 100%, floor clean; e2e security-headers+service-worker+push 44/44, axe /spike/push 4/4.

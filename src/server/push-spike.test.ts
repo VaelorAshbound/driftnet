@@ -66,12 +66,16 @@ async function post(
     vapid?: string | null
     type?: string
     allowed?: boolean
+    ip?: string
+    /** Collects the key of every rate-limit call. */
+    limitKeys?: string[]
   } = {}
 ) {
   const { token = TOKEN, secret = TOKEN, type = "application/json" } = options
   const vapid = options.vapid === undefined ? PAIR.privateKey : options.vapid
   const headers: Record<string, string> = { "content-type": type }
   if (token !== null) headers["x-push-spike-token"] = token
+  if (options.ip) headers["cf-connecting-ip"] = options.ip
   return createPushSpike(PAIR.publicKey).request(
     "/",
     {
@@ -83,7 +87,10 @@ async function post(
       PUSH_SPIKE_TOKEN: secret,
       VAPID_PRIVATE_KEY: vapid ?? undefined,
       PUSH_SPIKE_LIMITER: {
-        limit: async () => ({ success: options.allowed ?? true }),
+        limit: async ({ key }: { key: string }) => {
+          options.limitKeys?.push(key)
+          return { success: options.allowed ?? true }
+        },
       },
     }
   )
@@ -154,6 +161,16 @@ describe("POST /api/spike/push", () => {
     expect(await res.json()).toEqual(API_NOT_FOUND)
     expect(fetchSpy).not.toHaveBeenCalled()
     logs.expectLogged("foundation.push-spike.denied", { level: "warn", reason })
+  })
+
+  test("limits each visitor on their own: the key is their address", async () => {
+    pushAnswers(201)
+    const limitKeys: string[] = []
+    await post(
+      { subscription: await subscription() },
+      { ip: "203.0.113.7", limitKeys }
+    )
+    expect(limitKeys).toEqual(["203.0.113.7"])
   })
 
   test("over the rate limit: a 429 before the token is even checked", async () => {

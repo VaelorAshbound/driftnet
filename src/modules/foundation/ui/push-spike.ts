@@ -27,7 +27,9 @@ export type Subscription = {
 }
 
 type Registration = {
+  installing: unknown
   waiting: unknown
+  active: unknown
   pushManager: {
     getSubscription(): Promise<Subscription | null>
     subscribe(options: {
@@ -77,7 +79,13 @@ export async function pushState(env: PushEnv, key: string): Promise<PushState> {
   try {
     const registration = await env.registration()
     if (!registration) return { kind: "unsupported" }
-    if (registration.waiting) return { kind: "waiting" }
+    // A newer worker installing or installed while the old one (no push
+    // listener) is in charge: a push now would reach the old one.
+    if (
+      registration.waiting ||
+      (registration.installing && registration.active)
+    )
+      return { kind: "waiting" }
     if (env.permission() === "denied") return { kind: "denied" }
     const current = await registration.pushManager.getSubscription()
     return current && sameKey(current, keyBytes(key))
