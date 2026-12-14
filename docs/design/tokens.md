@@ -80,15 +80,18 @@ toggle's chosen side at it.
 
 **Tint rule:** a soft badge or icon tile is its colour at 16% over the surface
 (`color-mix(in oklab, var(--brand) 16%, transparent)`, or `--destructive`), text in that
-same colour. Never `--primary`: by day its text on its own tint is 1.4:1. That is
+same colour. Never `--primary`: by day its text on its own tint is at most 1.4:1. That is
 shadcn's own soft badge, in our colours.
 
 **`--input` is an edge, not a fill.** shadcn's nova style also uses `--input` as a fill
 (the switch's unchecked track, disabled fields, night field and outline-button
-backgrounds at `/20`–`/80`). At edge strength those fills are too heavy: DN-13 points
-them at `--secondary` or `--muted` and keeps `border-input`. Nova's outline button and
-outline badge use `border-border` by day, which is the 0.1 hairline and fails 3:1:
-DN-13 makes them `border-input` in both themes.
+backgrounds at `/20`–`/80`). At edge strength those fills are too heavy. DN-13 points
+field backgrounds at `--field` *ours* (below), every other `bg-input` fill at `--muted`,
+and keeps `border-input` where nova has it. The switch has a transparent border in nova,
+so its `--muted` track would have no edge (1.16:1): DN-13 gives the switch
+`border-input`. Nova's outline button (by day) and outline badge (both themes) use
+`border-border`, the 0.1 hairline that fails 3:1: DN-13 makes them `border-input` in
+both themes.
 
 ## Glass *ours*
 
@@ -149,7 +152,9 @@ Three weights: 400, 500, 650. Figures are tabular and lining everywhere
 | `badge` | 11 / 1 | 650 | +0.01em | Badges, the tab count |
 
 Never below 11px; body never below 16px (it also stops the phone zooming into fields).
-shadcn's input drops to 14px on wide screens (`md:text-sm`): DN-13 removes that.
+shadcn's input and textarea drop to 14px on wide screens (`md:text-sm`), and its select
+trigger, native select and combobox are `text-sm` at every width: DN-13 sets all of
+them to 16px.
 Running text stops at 65 characters a line (`max-width: 65ch`).
 
 ## Shape
@@ -197,9 +202,9 @@ them.
 
 | State | Look |
 |---|---|
-| Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`). Filled buttons: the fill at 90% (nova uses `/80`) |
+| Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`, and `bg-input/50` for the outline button at night). Filled buttons: the fill at 90% (nova uses `/80`) |
 | Pressed | Scale 0.97, `--duration-fast`, `--ease-out` |
-| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13, in every component: `outline-none` becomes `outline-hidden`, and nova's `focus-visible:ring-3 ring-ring/50 border-ring` becomes `focus-visible:outline-solid outline-2 outline-offset-2 outline-ring`. The band is added to the control's own shadow (its glass edge stays), as the prototype does: `inset 0 0 0 1px var(--input), 0 0 0 2px var(--ring-offset)` |
+| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13 replaces every nova focus ring, whatever its variant (`focus-visible:`, `data-focus-visible:`, `focus-within:`, `has-focus:`, `has-[:focus-visible]`): `ring-3 ring-ring/50 border-ring` becomes `outline-solid outline-2 outline-offset-2 outline-ring ring-2 ring-ring-offset`, every class with that same variant. `outline-solid` is needed because nova's base classes set `outline-none`, which stays. The band is `ring-2`: Tailwind draws the ring on top of the control's own shadow, so the glass edge stays. `--ring-offset` goes in `@theme inline` as `--color-ring-offset`; `ring-(--ring-offset)` would set the ring's width, not its colour. Nova's `aria-invalid:ring-3` stays a ring, in `--destructive` |
 | Disabled | Opacity 0.5, no pointer events (shadcn's own) |
 | Invalid (`aria-invalid`) | Edge `--destructive`, plus the error text below the field (shadcn's own) |
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
@@ -213,12 +218,13 @@ glass-solid colour on it.
 
 | Token | Value | Used for |
 |---|---|---|
-| `shadow-sm` | `--glass-edge` only | Controls on glass (also shadcn's `shadow-xs`) |
+| `shadow-sm` | `--glass-edge` only | Controls on glass |
 | `shadow-md` | `--shadow-lift` | Cards, the bars |
-| `shadow-lg` | `0 24px 60px -24px var(--shadow-color)` | Sheet, toast, and menus and popovers (nova gives those `shadow-md`; DN-13 moves them up). New, not in the prototype |
+| `shadow-lg` | `0 24px 60px -24px var(--shadow-color)` | Sheet, toast, menus and popovers. Nova gives most popups `shadow-md` (context menu and menubar are already `shadow-lg`): DN-13 moves them all to `shadow-lg`. New, not in the prototype |
 
 `--shadow-color` *ours* is `--shadow-lift`'s colour: `rgb(20 22 30 / 0.14)` by day,
-`rgb(0 0 0 / 0.4)` at night. `shadow-xl` is not used.
+`rgb(0 0 0 / 0.4)` at night. `shadow-xl` is not used: nova's chart tooltip has it, and
+DN-13 makes it `shadow-lg`.
 
 Layers (z-index): content 0, top row and tab bar 10, overlay and sheet 50 (shadcn's
 `z-50`), toast 60. The wallpaper is a fixed canvas under everything.
