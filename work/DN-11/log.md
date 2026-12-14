@@ -108,3 +108,9 @@ Step 6 decided by the owner: C Wide (Send fills the width, Edit a 48px round pen
 
 ### 2026-12-14T14:19:00Z
 Step 7 (content card) built; buttons fixed to C Wide. Options in -shell/content.tsx: A Cards (one card per item, meta line names the kind), B Grouped (one card per kind, hairline rows), C Faces (initials avatar tinted with a wallpaper hue), D Compact (draft = company + subject + buttons, one-line replies). Fixed while building: h3 UA margins on .t-head and grid overflow from nowrap text (.s-block min-width 0). Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, full-page screenshots top and scrolled in both themes.
+
+### 2026-12-14T14:19:51Z
+Step 7 decided by the owner: B Grouped (one glass card per kind, hairline rows, count heading). Owner rejected C Faces and D Compact. Next: step 8, sheet.
+
+### 2026-12-14T14:25:18Z
+Step 8 (sheet) built; content fixed to B Grouped (other card layouts removed). Edit sheet on the native modal dialog (closedby=any, focus returns to the pencil), CSS transitions with @starting-style and allow-discrete: open 460ms drawer curve, close 240ms; grabber drag with rubber band up and throw projection on release; reduced motion fades. Options: A Docked glass, B Floating glass (8px inset, all corners round), C Full screen paper with close at top-left, D Docked paper with heavier scrim. Reused and rewrote the unused round-2 sheet.tsx. Playwright behaviour check per option: Escape closes, focus back on pencil, tap outside closes (A,B,D), slow 40px drag springs back, flick closes, 240px pull up moves 106px; C close button closes. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean.

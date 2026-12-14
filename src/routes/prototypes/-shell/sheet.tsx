@@ -1,8 +1,22 @@
-// DN-11 prototype: a glass sheet on the native <dialog>, so focus, Escape
-// and the inert page come from the browser. CSS animates the rise and the
-// fall (its styles left with round 2's chrome.css; step 8 restyles it). The grabber drags it 1:1; on release the throw decides:
-// where the sheet would come to rest, not where the finger let go.
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react"
+// DN-11 prototype, step 8: the sheet. Tapping a draft's pencil opens it to
+// edit the subject and message. Four looks (stage.css, .sheet-a to -d):
+// A docked glass, B floating glass, C full screen, D docked paper.
+//
+// A native modal <dialog>: the browser traps focus, makes the page behind
+// inert, closes on Escape or a tap on the dimmed page (closedby="any")
+// and returns focus to the pencil. Open and close
+// are CSS transitions (@starting-style, display allow-discrete), so they
+// can be interrupted. The grabber drags it 1:1; on release the throw
+// decides, by where a throw at that speed would come to rest, not where the
+// finger let go. Dragging up meets growing resistance instead of a wall.
+import { useEffect, useRef, type PointerEvent } from "react"
+import type { Draft } from "./data"
+import { ActionIcon } from "./icons"
+
+export type SheetLook = "a" | "b" | "c" | "d"
+
+/** Which draft is open, and a counter so the same draft can open again. */
+export type Editing = { draft: Draft; n: number }
 
 type Drag = { pointer: number; startY: number; y: number; t: number; v: number }
 
@@ -12,29 +26,24 @@ function rubber(over: number, size: number) {
 }
 
 export function Sheet({
-  open,
-  onClose,
-  label,
-  children,
+  look,
+  editing,
 }: {
-  open: boolean
-  onClose: () => void
-  label: string
-  children: ReactNode
+  look: SheetLook
+  editing: Editing | null
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDialogElement>(null)
   const drag = useRef<Drag | null>(null)
 
   useEffect(() => {
-    const element = dialog.current
-    if (!element) return
-    if (open && !element.open) element.showModal()
-    if (!open && element.open) element.close()
-  }, [open])
+    const element = sheet.current
+    if (editing && element && !element.open) element.showModal()
+  }, [editing])
+
+  const close = () => sheet.current?.close()
 
   const onDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current) return
+    if (drag.current || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = {
       pointer: event.pointerId,
@@ -43,11 +52,11 @@ export function Sheet({
       t: event.timeStamp,
       v: 0,
     }
-    if (panel.current) panel.current.style.transition = "none"
+    if (sheet.current) sheet.current.style.transition = "none"
   }
   const onMove = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current
-    const element = panel.current
+    const element = sheet.current
     if (!state || !element || state.pointer !== event.pointerId) return
     const raw = event.clientY - state.startY
     const y = raw >= 0 ? raw : rubber(raw, element.offsetHeight)
@@ -55,48 +64,82 @@ export function Sheet({
     if (dt > 0) state.v = 0.7 * (((y - state.y) / dt) * 1000) + 0.3 * state.v
     state.y = y
     state.t = event.timeStamp
-    element.style.transform = `translateY(${y}px)`
+    element.style.translate = `0 ${y}px`
   }
   const onUp = (event: PointerEvent<HTMLDivElement>) => {
     const state = drag.current
-    const element = panel.current
+    const element = sheet.current
     if (!state || !element || state.pointer !== event.pointerId) return
     drag.current = null
     // Where a throw at this speed comes to rest (scroll-style decay).
     const rest = state.y + (state.v / 1000) * (0.998 / (1 - 0.998))
-    const close = rest > element.offsetHeight * 0.5
+    // Clearing the inline values hands the sheet back to the stylesheet,
+    // which animates on from where the finger left it.
     element.style.transition = ""
-    element.style.transform = ""
-    if (close) dialog.current?.close()
+    element.style.translate = ""
+    if (rest > element.offsetHeight * 0.5) close()
   }
+
+  const draft = editing?.draft
+  const full = look === "c"
+  const closeButton = (
+    <button
+      type="button"
+      className="s-round s-btn-quiet"
+      aria-label="Close"
+      onClick={close}
+    >
+      <ActionIcon name="close" />
+    </button>
+  )
 
   return (
     <dialog
-      ref={dialog}
-      className="g-sheet"
-      aria-label={label}
-      onClose={onClose}
-      onCancel={onClose}
+      ref={sheet}
+      className={`s-sheet sheet-${look}${look === "a" || look === "b" ? " s-frost" : ""}`}
+      aria-labelledby="sheet-title"
+      closedby="any"
     >
-      {/* A tap outside the panel closes the sheet; Escape does too. */}
-      <button
-        type="button"
-        className="g-scrim"
-        aria-label="Close"
-        tabIndex={-1}
-        onClick={onClose}
-      />
-      <div ref={panel} className="g-sheet-panel">
-        <div
-          className="g-grab"
-          aria-hidden="true"
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-        />
-        {children}
-      </div>
+      {editing && draft ? (
+        <form
+          key={editing.n}
+          className="s-sheet-in"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          {full ? null : (
+            <div
+              className="s-grab"
+              aria-hidden="true"
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+            />
+          )}
+          <header className="s-sheet-head">
+            {full ? closeButton : null}
+            <div className="s-sheet-title">
+              <p className="t-meta">Draft to</p>
+              <h2 id="sheet-title" className="t-head">
+                {draft.contact} · {draft.company}
+              </h2>
+            </div>
+            {full ? null : closeButton}
+          </header>
+          <label className="s-field">
+            <span className="t-meta">Subject</span>
+            <input name="subject" defaultValue={draft.subject} />
+          </label>
+          <label className="s-field s-field-grow">
+            <span className="t-meta">Message</span>
+            <textarea name="body" rows={6} defaultValue={draft.preview} />
+          </label>
+          <p className="t-meta">Your changes are kept as you type.</p>
+          <button type="button" className="s-btn s-btn-main" onClick={close}>
+            Send
+          </button>
+        </form>
+      ) : null}
     </dialog>
   )
 }

@@ -1,10 +1,12 @@
-// DN-11 prototype, step 7: the content card. Wallpaper, type, accent,
-// glass, tab bar, top row, switch and buttons are decided. The four options
-// draw the same content four ways (content.tsx, stage.css .card-a to -d).
+// DN-11 prototype, step 8: the sheet. Wallpaper, type, accent, glass, tab
+// bar, top row, switch, buttons and content cards are decided. Tap a
+// draft's pencil: the four options are four sheets (sheet.tsx, stage.css
+// .sheet-a to -d).
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { Content, type Card } from "./content"
+import { Content } from "./content"
 import { DRAFTS, TABS, type TabId } from "./data"
 import { ActionIcon, TabIcon, type ActionName } from "./icons"
+import { Sheet, type Editing, type SheetLook } from "./sheet"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
@@ -125,15 +127,16 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
 }
 
 function Stage({
-  card,
+  look,
   theme,
   accent,
 }: {
-  card: Card
+  look: SheetLook
   theme: Theme
   accent: Accent
 }) {
   const [tab, setTab] = useState<TabId>("approve")
+  const [editing, setEditing] = useState<Editing | null>(null)
   const header = useRef<HTMLElement>(null)
   useScrollLinked(header)
   const at = TABS.findIndex((item) => item.id === tab)
@@ -141,7 +144,7 @@ function Stage({
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-a glass card-${card} accent-${accent}`}
+      className={`wall wall-type-a glass accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
@@ -184,7 +187,9 @@ function Stage({
       </header>
       <main className="s-main">
         <h1 className="s-vh">Sample content</h1>
-        <Content card={card} />
+        <Content
+          onEdit={(draft) => setEditing({ draft, n: (editing?.n ?? 0) + 1 })}
+        />
       </main>
       <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
         {TABS.map((item) => {
@@ -217,19 +222,20 @@ function Stage({
           ))}
         </div>
       </nav>
+      <Sheet look={look} editing={editing} />
     </div>
   )
 }
 
-export function CardA({ theme, accent }: VariantProps) {
-  return <Stage card="a" theme={theme} accent={accent} />
+export function SheetA({ theme, accent }: VariantProps) {
+  return <Stage look="a" theme={theme} accent={accent} />
 }
-export function CardB({ theme, accent }: VariantProps) {
-  return <Stage card="b" theme={theme} accent={accent} />
+export function SheetB({ theme, accent }: VariantProps) {
+  return <Stage look="b" theme={theme} accent={accent} />
 }
-export function CardC({ theme, accent }: VariantProps) {
-  return <Stage card="c" theme={theme} accent={accent} />
+export function SheetC({ theme, accent }: VariantProps) {
+  return <Stage look="c" theme={theme} accent={accent} />
 }
-export function CardD({ theme, accent }: VariantProps) {
-  return <Stage card="d" theme={theme} accent={accent} />
+export function SheetD({ theme, accent }: VariantProps) {
+  return <Stage look="d" theme={theme} accent={accent} />
 }

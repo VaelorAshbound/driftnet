@@ -9,7 +9,7 @@ const PROTOTYPE_MARKERS = [
   "Shell prototype",
   "proto-picker",
   "wall-type-",
-  "B Grouped",
+  "B Floating",
   "Hanken Grotesk",
   "Northfield Roofing",
   "Ironvale Fitness",
