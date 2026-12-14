@@ -1,7 +1,14 @@
-// DN-11 prototype harness: the picker (PICKER.md's behaviour contract) and
+// The prototype harness: the picker (PICKER.md's behaviour contract) and
 // one variant at a time, full size. Switching re-mounts the variant so its
-// entrance runs again; R replays without switching.
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+// entrance runs again; R replays without switching. DN-11's shell and
+// DN-12's frame share it.
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import type { VariantProps } from "./types"
 import { FocusLayout, GlanceLayout, ListLayout, ProgressLayout } from "./stage"
 
@@ -22,15 +29,42 @@ export function ShellPrototype({
   v: number
   onSelect: (v: number) => void
 }) {
+  const Variant = VARIANTS[v - 1]?.Component ?? ListLayout
+  return (
+    <Harness
+      names={VARIANTS.map((variant) => variant.name)}
+      v={v}
+      onSelect={onSelect}
+    >
+      {(key) => <Variant key={key} demo={demo} theme={theme} accent={accent} />}
+    </Harness>
+  )
+}
+
+/** The picker and the stage. `children` renders the chosen variant with the
+ *  key that re-mounts it. Every variant has a bottom tab bar or dock: the
+ *  picker goes on top. */
+export function Harness({
+  names,
+  v,
+  onSelect,
+  children,
+}: {
+  names: readonly string[]
+  v: number
+  onSelect: (v: number) => void
+  children: (key: string) => ReactNode
+}) {
   const current = v - 1
   const [replays, setReplays] = useState(0)
   const [ready, setReady] = useState(false)
   const picker = useRef<HTMLElement>(null)
   const highlight = useRef<HTMLSpanElement>(null)
+  const count = names.length
 
   const select = (index: number) => {
-    if (index < 0 || index >= VARIANTS.length) return
-    setReplays((count) => count + 1)
+    if (index < 0 || index >= count) return
+    setReplays((replay) => replay + 1)
     onSelect(index + 1)
   }
 
@@ -72,7 +106,6 @@ export function ShellPrototype({
       )
         return
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      const count = VARIANTS.length
       const number = Number.parseInt(event.key, 10)
       if (number >= 1 && number <= count) {
         setReplays((replay) => replay + 1)
@@ -89,21 +122,11 @@ export function ShellPrototype({
     }
     document.addEventListener("keydown", onKey)
     return () => document.removeEventListener("keydown", onKey)
-  }, [current, onSelect])
-
-  const Variant = VARIANTS[current]?.Component ?? ListLayout
+  }, [current, count, onSelect])
 
   return (
     <>
-      <div className="proto-stage">
-        <Variant
-          key={`${current}-${replays}`}
-          demo={demo}
-          theme={theme}
-          accent={accent}
-        />
-      </div>
-      {/* Every variant has a bottom tab bar: the picker goes on top. */}
+      <div className="proto-stage">{children(`${current}-${replays}`)}</div>
       <nav
         ref={picker}
         className="proto-picker"
@@ -116,16 +139,16 @@ export function ShellPrototype({
           className="proto-picker-highlight"
           aria-hidden="true"
         />
-        {VARIANTS.map((variant, index) => (
+        {names.map((name, index) => (
           <button
-            key={variant.name}
+            key={name}
             type="button"
             className="proto-picker-item"
             data-active={index === current ? "" : undefined}
             aria-current={index === current ? "true" : undefined}
             onClick={() => select(index)}
           >
-            {variant.name}
+            {name}
           </button>
         ))}
         <span className="proto-picker-divider" aria-hidden="true" />
@@ -133,7 +156,7 @@ export function ShellPrototype({
           type="button"
           className="proto-picker-item proto-picker-replay"
           aria-label="Replay animation (R)"
-          onClick={() => setReplays((count) => count + 1)}
+          onClick={() => setReplays((replay) => replay + 1)}
         >
           ↻
         </button>

@@ -20,7 +20,10 @@ type Middle =
 
 /** The top row of each page. The positions never move: a page without a
  *  left button or a middle control leaves that place empty. */
-const TOP: Record<TabId, { left?: Action; middle?: Middle; right: Action }> = {
+export const TOP: Record<
+  TabId,
+  { left?: Action; middle?: Middle; right: Action }
+> = {
   today: {
     left: { label: "Add", icon: "plus" },
     right: { label: "More", icon: "list" },
@@ -50,7 +53,7 @@ const TOP: Record<TabId, { left?: Action; middle?: Middle; right: Action }> = {
 
 /** The two-way switch (step 5b, B Lilac): the chosen side is the accent;
  *  the fill and its labels are one clipped layer. */
-function Switch({
+export function Switch({
   label,
   options,
 }: {
@@ -84,7 +87,7 @@ function Switch({
  *  back the same way, and when the scroll ends it settles fully in or fully
  *  out. Written straight to the element's style (CSSOM), never through
  *  React state, so it moves in the same frame as the page. */
-function useScrollLinked(row: RefObject<HTMLElement | null>) {
+export function useScrollLinked(row: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = row.current
     if (!el) return
@@ -130,7 +133,7 @@ function useScrollLinked(row: RefObject<HTMLElement | null>) {
 }
 
 /** How long Today shows its skeleton before the content (a real fetch). */
-const LOAD_MS = 1400
+export const LOAD_MS = 1400
 
 function Stage({
   layout,
