@@ -96,9 +96,11 @@
   font-size: 14px;
 }
 
+/* Top, but under the app's own top row (48px, or B's 56px capsule), so the
+   row's middle control stays visible. */
 .proto-picker[data-position="top"] {
   bottom: auto;
-  top: 24px;
+  top: calc(max(12px, env(safe-area-inset-top, 0px) + 8px) + 64px);
 }
 
 /* The stage: one variant at a time, full size. The prototype draws its own
