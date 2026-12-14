@@ -29,6 +29,7 @@
     "test:db": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   },
   "dependencies": {
+    "@base-ui/react": "catalog:",
     "@block65/webcrypto-web-push": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",

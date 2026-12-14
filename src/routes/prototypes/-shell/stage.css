@@ -492,76 +492,89 @@ html:has(.wall[data-theme="light"]) {
   border-top: 1px solid light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.1));
 }
 
-/* The sheet (step 8). It rises on the drawer curve and leaves faster than
-   it came: the owner is waiting to see it, not to see it go. */
-html:has(.s-sheet[open]) {
-  overflow: hidden;
-}
-.s-sheet {
+/* The sheet (step 8): shadcn's Drawer parts (drawer.tsx), styled after its
+   classes. Base UI sets data-starting-style / data-ending-style around the
+   open and close, data-swiping and --drawer-swipe-movement-y while a finger
+   drags it, and --drawer-swipe-strength (0.1 to 1) for how hard it was
+   thrown, which shortens the close. It rises on the drawer curve. */
+.s-drawer-overlay {
   position: fixed;
-  inset: auto 0 0;
+  z-index: 50;
+  inset: 0;
+  min-height: 100dvh;
+  background: rgb(8 8 14 / 0.34);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity 460ms var(--move);
+}
+.s-drawer-overlay:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.s-drawer-overlay[data-ending-style] {
+  transition-duration: 280ms;
+}
+.s-drawer-viewport {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+}
+.s-drawer-popup {
+  --gap: 0px;
+  --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
+  --field-edge: light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.12));
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   max-width: 560px;
   max-height: calc(100dvh - var(--safe-t) - 24px);
   margin: 0 auto;
-  padding: 0;
+  border-radius: 28px 28px 0 0;
+  outline: none;
+  color: var(--ink);
+  transform: translate3d(0, var(--drawer-swipe-movement-y, 0px), 0);
+  transition: transform 460ms var(--move);
+}
+.s-drawer-popup[data-swiping] {
+  transition-duration: 0ms;
+  user-select: none;
+}
+.s-drawer-popup:is([data-starting-style], [data-ending-style]) {
+  transform: translate3d(0, calc(100% + var(--gap) + 2px), 0);
+}
+.s-drawer-popup[data-ending-style] {
+  transition-duration: calc(var(--drawer-swipe-strength, 1) * 320ms);
+}
+.s-drawer-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 0;
-  border-radius: 28px 28px 0 0;
-  color: var(--ink);
-  translate: 0 100%;
-  transition:
-    translate 240ms var(--move),
-    display 240ms allow-discrete,
-    overlay 240ms allow-discrete;
+  border-radius: inherit;
 }
-.s-sheet[open] {
-  translate: 0 0;
-  transition-duration: 460ms;
-}
-@starting-style {
-  .s-sheet[open] {
-    translate: 0 100%;
-  }
-}
-.s-sheet::backdrop {
-  background: rgb(8 8 14 / 0.34);
-  opacity: 0;
-  transition:
-    opacity 240ms ease,
-    display 240ms allow-discrete,
-    overlay 240ms allow-discrete;
-}
-.s-sheet[open]::backdrop {
-  opacity: 1;
-  transition-duration: 460ms;
-}
-@starting-style {
-  .s-sheet[open]::backdrop {
-    opacity: 0;
-  }
-}
-.s-sheet-in {
+.s-drawer-handle {
   display: grid;
-  gap: 14px;
-  padding: 0 16px calc(16px + var(--safe-b));
-}
-.s-grab {
-  display: grid;
+  flex: none;
   place-items: center;
-  height: 32px;
-  margin: 0 -16px -8px;
+  height: 24px;
   cursor: grab;
-  touch-action: none;
 }
-.s-grab::before {
+.s-drawer-handle::before {
   content: "";
   width: 40px;
   height: 5px;
   border-radius: 3px;
   background: light-dark(rgb(17 18 22 / 0.22), rgb(255 255 255 / 0.3));
+}
+.s-sheet-in {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px calc(16px + var(--safe-b));
 }
 .s-sheet-head {
   display: flex;
@@ -598,35 +611,25 @@ html:has(.s-sheet[open]) {
 .s-field :is(input, textarea):focus-visible {
   box-shadow: 0 0 0 2px var(--accent);
 }
-.s-sheet {
-  --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
-  --field-edge: light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.12));
-}
 .s-sheet .s-btn-main {
   width: 100%;
 }
 /* B: the sheet floats clear of the edges, all four corners round. */
 .sheet-b {
-  inset: auto 8px calc(8px + var(--safe-b));
+  --gap: calc(8px + var(--safe-b));
+  right: 8px;
+  bottom: var(--gap);
+  left: 8px;
   width: auto;
   max-width: 544px;
   border-radius: 32px;
-  translate: 0 calc(100% + 40px);
-}
-.sheet-b[open] {
-  translate: 0 0;
-}
-@starting-style {
-  .sheet-b[open] {
-    translate: 0 calc(100% + 40px);
-  }
 }
 .sheet-b .s-sheet-in {
   padding-bottom: 16px;
 }
 /* C: a whole screen, like writing a new email. */
 .sheet-c {
-  inset: 0;
+  top: 0;
   max-width: none;
   height: 100dvh;
   max-height: none;
@@ -634,6 +637,8 @@ html:has(.s-sheet[open]) {
   background: var(--frost-solid);
 }
 .sheet-c .s-sheet-in {
+  box-sizing: border-box;
+  width: 100%;
   max-width: 560px;
   margin: 0 auto;
   padding-top: max(12px, var(--safe-t) + 8px);
@@ -651,7 +656,7 @@ html:has(.s-sheet[open]) {
   background: var(--frost-solid);
   box-shadow: 0 -8px 32px var(--shade);
 }
-.sheet-d::backdrop {
+.s-drawer-overlay:has(+ .s-drawer-viewport .sheet-d) {
   background: rgb(8 8 14 / 0.5);
 }
 
@@ -793,19 +798,13 @@ html:has(.s-sheet[open]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* The sheet fades instead of rising. */
-  .wall .s-sheet,
-  .wall .s-sheet[open] {
-    translate: none;
-    transition-property: opacity, display, overlay;
+  /* The sheet fades instead of rising; it still follows a finger. */
+  .wall .s-drawer-popup {
+    transition-property: opacity;
   }
-  .wall .s-sheet:not([open]) {
+  .wall .s-drawer-popup:is([data-starting-style], [data-ending-style]) {
+    transform: none;
     opacity: 0;
-  }
-  @starting-style {
-    .wall .s-sheet[open] {
-      opacity: 0;
-    }
   }
   .wall :is(.s-round, .s-btn, .s-tab > svg, .s-sel, .s-fill, .s-row-top > *) {
     transition: none;

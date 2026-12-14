@@ -42,6 +42,7 @@ catalog:
   vitest: 5.1.2
   void: 1.14.0
   zod: 4.6.7
+  "@base-ui/react": 1.9.0
 
 allowBuilds:
   esbuild: true

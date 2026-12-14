@@ -137,6 +137,8 @@ function Stage({
 }) {
   const [tab, setTab] = useState<TabId>("approve")
   const [editing, setEditing] = useState<Editing | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   useScrollLinked(header)
   const at = TABS.findIndex((item) => item.id === tab)
@@ -144,6 +146,7 @@ function Stage({
   const waiting = DRAFTS.length
   return (
     <div
+      ref={wall}
       className={`wall wall-type-a glass accent-${accent}`}
       data-theme={theme}
     >
@@ -188,7 +191,10 @@ function Stage({
       <main className="s-main">
         <h1 className="s-vh">Sample content</h1>
         <Content
-          onEdit={(draft) => setEditing({ draft, n: (editing?.n ?? 0) + 1 })}
+          onEdit={(draft) => {
+            setEditing({ draft, n: (editing?.n ?? 0) + 1 })
+            setSheetOpen(true)
+          }}
         />
       </main>
       <nav className="s-tabs s-frost" aria-label="Main" data-at={at}>
@@ -222,7 +228,13 @@ function Stage({
           ))}
         </div>
       </nav>
-      <Sheet look={look} editing={editing} />
+      <Sheet
+        look={look}
+        editing={editing}
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        container={wall}
+      />
     </div>
   )
 }
