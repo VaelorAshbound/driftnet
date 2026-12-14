@@ -90,3 +90,9 @@ Owner asked to remove the blur band from option C (called it a 'censor thing'). 
 
 ### 2026-12-14T14:02:13Z
 Owner: D Hiding is the right idea but not smooth; Instagram's is better. Rebuilt D as scroll-linked: the row moves 1:1 with the page (offset clamped to 0..row height and to scrollY), written to el.style.translate (CSSOM) on each scroll event, no React state; on scrollend (150ms timeout fallback) it settles fully in or out with a 220ms ease-out. Verified with CDP Input.synthesizeScrollGesture (wheel, 400 px/s), sampling every frame: scroll 0→13→46 moved the row 12→-1→-34, held at -56 (hidden); scrolling up 60 brought it back 1:1 and it settled at 12. A touch gesture in headless Chromium did not scroll the page at all, so touch is unverified until the phone. pnpm check:task exit 0, pnpm test:e2e exit 0.
+
+### 2026-12-14T14:05:19Z
+Step 5 decided by the owner: D (islands tied to the scroll, like Instagram; owner confirmed it is smooth on the phone). Owner dislikes the look of the two-way switch (heavy grey slider) but keeps a switch there. Next: step 5b, four switch looks.
+
+### 2026-12-14T14:07:57Z
+Step 5b (switch look) built; the owner sent the phone's app-drawer category chips as a reference. Options: A Text (no slider; bold chosen word with a sliding accent bar), B Lilac (accent fill and its labels as one clipped layer, like the tab bar), C Slim (40px, translucent lit thumb, 14px labels, 44px touch area), D Chips (two separate pills, chosen one accent-filled, the other glass, after the reference). Top row option D is fixed (scroll-linked), the unchosen top-row code is removed, and the prototype opens on Approve. Verification: pnpm check:task exit 0, pnpm test:e2e exit 0, console clean, screenshots of all four on Approve and Inbox in both themes.

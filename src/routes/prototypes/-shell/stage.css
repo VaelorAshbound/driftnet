@@ -241,9 +241,6 @@ html:has(.wall[data-theme="light"]) {
   height: 48px;
   border-radius: var(--r-btn);
 }
-.s-inset {
-  background: light-dark(rgb(17 18 22 / 0.06), rgb(255 255 255 / 0.08));
-}
 .s-search {
   display: flex;
   align-items: center;
@@ -279,12 +276,12 @@ html:has(.wall[data-theme="light"]) {
 }
 .s-switch {
   position: relative;
-  min-inline-size: 0;
-  margin: 0;
-  border: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  min-inline-size: 0;
+  margin: 0;
   padding: 4px;
+  border: 0;
 }
 .s-switch > button {
   position: relative;
@@ -298,30 +295,106 @@ html:has(.wall[data-theme="light"]) {
 .s-switch > button[aria-pressed="true"] {
   color: var(--ink);
 }
+
+/* The four switch looks (step 5b). */
+/* A Text: no slider. The chosen word is bold ink with a short accent bar
+   under it that slides across. */
+.sw-a .s-switch > button {
+  font-weight: 500;
+}
+.sw-a .s-switch > button[aria-pressed="true"] {
+  font-weight: 700;
+}
+.s-mark {
+  position: absolute;
+  bottom: 7px;
+  left: 4px;
+  display: flex;
+  justify-content: center;
+  width: calc(50% - 4px);
+  pointer-events: none;
+  transition: translate 280ms var(--move);
+}
+.s-mark::before {
+  content: "";
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.s-switch[data-at="1"] .s-mark {
+  translate: 100% 0;
+}
+/* B Lilac: the chosen side is the accent, the same fill as Send. The fill
+   and its labels are one clipped layer, so a label's colour changes
+   exactly at the fill's edge (the tab bar does the same). */
+.s-fill {
+  position: absolute;
+  z-index: 2;
+  inset: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  border-radius: var(--r-btn);
+  color: var(--on-accent);
+  background: var(--accent-fill);
+  font: var(--btn);
+  letter-spacing: var(--btn-track);
+  pointer-events: none;
+  clip-path: inset(0 50% 0 0 round 999px);
+  transition: clip-path 280ms var(--move);
+}
+.s-switch[data-at="1"] .s-fill {
+  clip-path: inset(0 0 0 50% round 999px);
+}
+/* C Slim: lower and quieter, a translucent lit thumb. The buttons' touch
+   area still reaches 44px. */
+.sw-c .s-switch {
+  height: 40px;
+  padding: 3px;
+}
+.sw-c .s-switch > button {
+  font-size: 14px;
+}
+.sw-c .s-switch > button::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
 .s-thumb {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc(50% - 4px);
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
   border-radius: var(--r-btn);
-  box-shadow: 0 1px 4px var(--shade);
+  background: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.16));
+  box-shadow:
+    inset 0 1px 0 light-dark(#ffffff, rgb(255 255 255 / 0.25)),
+    0 1px 3px var(--shade);
   transition: translate 280ms var(--move);
 }
 .s-switch[data-at="1"] .s-thumb {
   translate: 100% 0;
 }
+/* D Chips: two separate pills, as in the phone's own app drawer. The
+   chosen one is the accent; the other is glass. */
+.s-chips {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: auto;
+  padding: 0;
+}
+.s-chips > button {
+  height: 44px;
+  padding: 0 18px;
+}
+.s-chips > button[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent-fill);
+}
 
-/* B: the whole row is one glass capsule. */
-.top-b .s-top {
-  padding: 4px;
-  border-radius: var(--r-bar);
-}
-.top-b .s-main {
-  padding-top: calc(max(12px, var(--safe-t) + 8px) + 56px + 20px);
-}
-/* C needs no rule: stage.tsx leaves its corner buttons without glass.
-   D is A's islands tied to the scroll (stage.tsx, useScrollLinked). */
 .s-round {
   display: grid;
   place-items: center;
@@ -435,14 +508,16 @@ html:has(.wall[data-theme="light"]) {
   background: var(--accent-fill);
 }
 /* Accent 3 by day: the sheen of the wallpaper, light from above. */
-.wall[data-theme="light"].accent-3 .s-btn-main {
+.wall[data-theme="light"].accent-3
+  :is(.s-btn-main, .s-fill, .s-chips > [aria-pressed="true"]) {
   background-image:
     linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
     linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7);
 }
 @media (prefers-color-scheme: light) {
-  .wall[data-theme="system"].accent-3 .s-btn-main {
+  .wall[data-theme="system"].accent-3
+    :is(.s-btn-main, .s-fill, .s-chips > [aria-pressed="true"]) {
     background-image:
       linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0) 55%),
       linear-gradient(115deg, #f7c9e6, #d9ccff 50%, #c2dbff);
@@ -600,7 +675,17 @@ html:has(.wall[data-theme="light"]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wall :is(.s-round, .s-btn, .s-tab > svg, .s-sel, .s-thumb, .s-row-top > *) {
+  .wall
+    :is(
+      .s-round,
+      .s-btn,
+      .s-tab > svg,
+      .s-sel,
+      .s-thumb,
+      .s-mark,
+      .s-fill,
+      .s-row-top > *
+    ) {
     transition: none;
   }
   .wall :is(.s-round, .s-btn):active,

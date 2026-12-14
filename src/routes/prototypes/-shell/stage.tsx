@@ -1,7 +1,8 @@
-// DN-11 prototype, step 5: the top row. Wallpaper, type, accent, glass and
-// tab bar are decided. Each page has its own top row (TOP below: a left
-// button, an optional middle control, a right button); the four options
-// differ in how that row sits on the screen (stage.css, .top-a to -d).
+// DN-11 prototype, step 5b: the two-way switch. Wallpaper, type, accent,
+// glass, tab bar and top row (islands tied to the scroll) are decided. The
+// four options are four looks for the switch in the top row of Approve
+// (Drafts / Follow-ups) and Inbox (New / All): stage.css, .sw-a to -d.
+// The prototype opens on Approve so the switch is the first thing you see.
 import { useEffect, useRef, useState, type RefObject } from "react"
 import {
   DRAFTS,
@@ -16,7 +17,7 @@ import { ActionIcon, TabIcon, type ActionName } from "./icons"
 import type { Accent, Theme, VariantProps } from "./types"
 import { Wallpaper } from "./wallpaper"
 
-type Top = "a" | "b" | "c" | "d"
+type Look = "a" | "b" | "c" | "d"
 
 type Action = { label: string; icon: ActionName }
 type Middle =
@@ -56,21 +57,33 @@ const TOP: Record<TabId, { left?: Action; middle?: Middle; right: Action }> = {
 function Switch({
   label,
   options,
-  glass,
+  look,
 }: {
   label: string
   options: [string, string]
-  glass: string
+  look: Look
 }) {
   const [on, setOn] = useState(0)
+  const chips = look === "d"
   return (
-    <fieldset className={`s-ctl s-switch${glass}`} data-at={on}>
+    <fieldset
+      className={`s-ctl s-switch${chips ? " s-chips" : " s-frost"}`}
+      data-at={on}
+    >
       <legend className="s-vh">{label}</legend>
-      <span className="s-thumb s-lens" aria-hidden="true" />
+      {look === "a" ? <span className="s-mark" aria-hidden="true" /> : null}
+      {look === "b" ? (
+        <span className="s-fill" aria-hidden="true">
+          <span>{options[0]}</span>
+          <span>{options[1]}</span>
+        </span>
+      ) : null}
+      {look === "c" ? <span className="s-thumb" aria-hidden="true" /> : null}
       {options.map((text, index) => (
         <button
           key={text}
           type="button"
+          className={chips && on !== index ? "s-frost" : undefined}
           aria-pressed={on === index}
           onClick={() => setOn(index)}
         >
@@ -86,10 +99,10 @@ function Switch({
  *  back the same way, and when the scroll ends it settles fully in or fully
  *  out. Written straight to the element's style (CSSOM), never through
  *  React state, so it moves in the same frame as the page. */
-function useScrollLinked(row: RefObject<HTMLElement | null>, enabled: boolean) {
+function useScrollLinked(row: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = row.current
-    if (!enabled || !el) return
+    if (!el) return
     const height = el.offsetTop + el.offsetHeight + 8
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
     let offset = 0
@@ -128,42 +141,38 @@ function useScrollLinked(row: RefObject<HTMLElement | null>, enabled: boolean) {
       el.style.translate = ""
       el.style.transition = ""
     }
-  }, [row, enabled])
+  }, [row])
 }
 
 function Stage({
-  top,
+  look,
   theme,
   accent,
 }: {
-  top: Top
+  look: Look
   theme: Theme
   accent: Accent
 }) {
-  const [tab, setTab] = useState<TabId>("today")
+  const [tab, setTab] = useState<TabId>("approve")
   const header = useRef<HTMLElement>(null)
-  useScrollLinked(header, top === "d")
+  useScrollLinked(header)
   const at = TABS.findIndex((item) => item.id === tab)
   const row = TOP[tab]
-  // Which surfaces are glass: B puts the whole row on one capsule, C leaves
-  // the corner buttons bare, with nothing behind them.
-  const roundGlass = top === "a" || top === "d" ? " s-frost" : ""
-  const ctlGlass = top === "b" ? " s-inset" : " s-frost"
   const [first, ...rest] = DRAFTS
   const [reply, ...moreReplies] = REPLIES
   const waiting = DRAFTS.length
   return (
     <div
-      className={`wall wall-type-a glass top-${top} accent-${accent}`}
+      className={`wall wall-type-a glass sw-${look} accent-${accent}`}
       data-theme={theme}
     >
       <Wallpaper theme={theme} />
-      <header className={`s-top${top === "b" ? " s-frost" : ""}`} ref={header}>
+      <header className="s-top" ref={header}>
         <div className="s-row-top" key={tab}>
           {row.left ? (
             <button
               type="button"
-              className={`s-round${roundGlass}`}
+              className="s-round s-frost"
               aria-label={row.left.label}
             >
               <ActionIcon name={row.left.icon} />
@@ -173,7 +182,7 @@ function Stage({
           )}
           <div className="s-mid">
             {row.middle?.kind === "search" ? (
-              <label className={`s-ctl s-search${ctlGlass}`}>
+              <label className="s-ctl s-search s-frost">
                 <ActionIcon name="search" />
                 <input
                   type="search"
@@ -186,13 +195,13 @@ function Stage({
               <Switch
                 label={row.middle.label}
                 options={row.middle.options}
-                glass={ctlGlass}
+                look={look}
               />
             ) : null}
           </div>
           <button
             type="button"
-            className={`s-round${roundGlass}`}
+            className="s-round s-frost"
             aria-label={row.right.label}
           >
             <ActionIcon name={row.right.icon} />
@@ -297,15 +306,15 @@ function Stage({
   )
 }
 
-export function TopA({ theme, accent }: VariantProps) {
-  return <Stage top="a" theme={theme} accent={accent} />
+export function SwitchA({ theme, accent }: VariantProps) {
+  return <Stage look="a" theme={theme} accent={accent} />
 }
-export function TopB({ theme, accent }: VariantProps) {
-  return <Stage top="b" theme={theme} accent={accent} />
+export function SwitchB({ theme, accent }: VariantProps) {
+  return <Stage look="b" theme={theme} accent={accent} />
 }
-export function TopC({ theme, accent }: VariantProps) {
-  return <Stage top="c" theme={theme} accent={accent} />
+export function SwitchC({ theme, accent }: VariantProps) {
+  return <Stage look="c" theme={theme} accent={accent} />
 }
-export function TopD({ theme, accent }: VariantProps) {
-  return <Stage top="d" theme={theme} accent={accent} />
+export function SwitchD({ theme, accent }: VariantProps) {
+  return <Stage look="d" theme={theme} accent={accent} />
 }
