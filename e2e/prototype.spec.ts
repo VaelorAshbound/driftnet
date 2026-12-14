@@ -8,12 +8,16 @@ import { expect, test } from "@playwright/test"
 const PROTOTYPE_MARKERS = [
   "Shell prototype",
   "proto-picker",
-  "v-harbor",
-  "v-ledger",
-  "v-tidepool",
+  "v-reef",
+  "v-lantern",
+  "v-mosaic",
   "Northfield Roofing",
   "Ironvale Fitness",
 ]
+// An imported asset is copied into the build even when the code that imports
+// it is dropped, and the service worker precaches whatever is in /assets/.
+const PROTOTYPE_FILES =
+  /^(bricolage-grotesque|fraunces|instrument-sans|unbounded|geist|(bar|rail)-(pill|block)|orb-(round|block))\b.*\.(woff2|png)$/
 
 test("the prototype route is a 404 in the production build", async ({
   page,
@@ -36,4 +40,14 @@ test("no built file holds the prototype", () => {
     return PROTOTYPE_MARKERS.some((marker) => code.includes(marker))
   })
   expect(holding).toEqual([])
+})
+
+test("no built file is one of the prototype's fonts or lens maps", () => {
+  const names = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? names(join(dir, e.name)) : [e.name]
+    )
+  const built = names("dist")
+  expect(built.length).toBeGreaterThan(0)
+  expect(built.filter((name) => PROTOTYPE_FILES.test(name))).toEqual([])
 })

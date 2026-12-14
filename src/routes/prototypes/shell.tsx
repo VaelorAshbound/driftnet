@@ -12,10 +12,17 @@ import {
   useNavigate,
 } from "@tanstack/react-router"
 import { ShellPrototype } from "./-shell/harness"
-import harborCss from "./-shell/harbor.css?url"
-import ledgerCss from "./-shell/ledger.css?url"
+import chromeCss from "./-shell/chrome.css?url"
+import lanternCss from "./-shell/lantern.css?url"
+import mosaicCss from "./-shell/mosaic.css?url"
 import pickerCss from "./-shell/picker.css?url"
-import tidepoolCss from "./-shell/tidepool.css?url"
+import reefCss from "./-shell/reef.css?url"
+
+// The type files are linked by path, not imported: an imported stylesheet's
+// fonts are copied into the build even though the stylesheet is dropped, and
+// the service worker would precache them. The dev server serves this file
+// from the source tree.
+const fontsCss = "/src/routes/prototypes/-shell/fonts.css"
 
 // Plain parsing, not Zod: this file's route options load on every page, and
 // Zod's one-time eval test is a CSP violation there (gotchas, "Zod's eval
@@ -46,7 +53,14 @@ export const Route = createFileRoute("/prototypes/shell")({
     import.meta.env.DEV
       ? {
           meta: [{ title: "Shell prototype · Driftnet" }],
-          links: [pickerCss, harborCss, ledgerCss, tidepoolCss].map((href) => ({
+          links: [
+            pickerCss,
+            fontsCss,
+            chromeCss,
+            reefCss,
+            lanternCss,
+            mosaicCss,
+          ].map((href) => ({
             rel: "stylesheet",
             href,
           })),

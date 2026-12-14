@@ -1,0 +1,589 @@
+/* DN-11 prototype, variant 2: Lantern. One thing at a time: each decision is
+   a full-screen lit scene, stacked like cards, the next one glowing through
+   the glass tab bar. Night ink and amber light; Fraunces for the words that
+   matter, Instrument Sans for the rest; slow, weighty, no bounce.
+
+   Contrast on glass, worst case, by arithmetic:
+     dark  backdrop ≤ 0.60, tint 20% of #1a1008: cream icons 3.79:1 idle,
+           3.29:1 under the droplet (+13% amber), 3.10:1 pressed.
+     light backdrop ≥ 0.40, tint 22% of #fff8ea: ink icons 5.05:1.
+     sheet headings 9.4:1 dark, 9.8:1 light. */
+
+.v-lantern {
+  --page: light-dark(#f3ead9, #0c090f);
+  --card: light-dark(#fffaf0, #1d1722);
+  --ink: light-dark(#1c120c, #f8efe0);
+  --ink-2: light-dark(#5c4c40, #c2b5a6);
+  --line: light-dark(rgb(28 18 12 / 0.13), rgb(255 235 200 / 0.14));
+  --accent: #ffb224;
+  --on-accent: #291600;
+  --accent-ink: light-dark(#8a5300, #ffc65c);
+  --bad: light-dark(#b3301b, #ff9272);
+  --warn: light-dark(#8a5300, #ffc65c);
+  --focus: light-dark(#1c120c, #fff6e6);
+  --badge: #d81b33;
+  --badge-ring: rgb(0 0 0 / 0.2);
+
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --display-weight: 500;
+  --display-track: -0.02em;
+
+  --lg-r: 32px;
+  --orb-r: 24px;
+  --drop-r: 26px;
+  --sheet-r: 40px;
+  --lg-blur: 2px;
+  --lg-chain: saturate(1.7) brightness(0.6);
+  --sheet-chain: saturate(1.4) brightness(0.46);
+  --lg-tint: light-dark(rgb(255 248 234 / 0.22), rgb(26 16 8 / 0.2));
+  --sheet-tint: light-dark(rgb(255 248 234 / 0.5), rgb(20 13 8 / 0.5));
+  --lg-solid: light-dark(#fff8ea, #1f1712);
+  --lg-icon: light-dark(#1c120c, #fff6e6);
+  --lg-icon-on: light-dark(#1c120c, #fff6e6);
+  --sheet-ink: light-dark(#1c120c, #fff6e6);
+  --lg-drop: light-dark(rgb(255 255 255 / 0.5), rgb(255 200 120 / 0.13));
+  --lg-drop-glint: light-dark(rgb(255 255 255 / 0.9), rgb(255 226 170 / 0.5));
+  --lg-drop-glint-low: light-dark(
+    rgb(255 255 255 / 0.5),
+    rgb(255 226 170 / 0.14)
+  );
+  --lg-drop-edge: light-dark(rgb(28 18 12 / 0.08), rgb(255 226 170 / 0.1));
+  --lg-drop-shadow: light-dark(rgb(60 30 0 / 0.2), rgb(0 0 0 / 0.4));
+  --lg-rim: linear-gradient(
+    165deg,
+    light-dark(rgb(255 255 255 / 0.95), rgb(255 232 190 / 0.85)) 0%,
+    light-dark(rgb(255 255 255 / 0.45), rgb(255 232 190 / 0.14)) 30%,
+    light-dark(rgb(255 255 255 / 0.2), rgb(255 232 190 / 0.03)) 58%,
+    light-dark(rgb(255 255 255 / 0.85), rgb(255 178 36 / 0.5)) 100%
+  );
+  --lg-sheen: radial-gradient(
+    130% 90% at 50% -50%,
+    light-dark(rgb(255 255 255 / 0.5), rgb(255 232 190 / 0.2)),
+    transparent 62%
+  );
+  --lg-glint: light-dark(rgb(255 255 255 / 0.9), rgb(255 232 190 / 0.5));
+  --lg-glint-low: light-dark(rgb(255 255 255 / 0.5), rgb(255 178 36 / 0.25));
+  --lg-glow: light-dark(rgb(255 255 255 / 0.5), rgb(255 214 150 / 0.2));
+  --lg-press: light-dark(rgb(255 255 255 / 0.4), rgb(255 214 150 / 0.16));
+  --lg-edge: light-dark(rgb(28 18 12 / 0.12), rgb(0 0 0 / 0.45));
+  --lg-shadow: light-dark(rgb(60 30 0 / 0.3), rgb(0 0 0 / 0.65));
+  --lg-shadow-near: light-dark(rgb(60 30 0 / 0.12), rgb(0 0 0 / 0.3));
+  --scrim: light-dark(rgb(40 20 0 / 0.22), rgb(0 0 0 / 0.4));
+
+  --island: light-dark(#1c120c, #f8efe0);
+  --island-ink: light-dark(#f8efe0, #1c120c);
+  --island-tick: #ffb224;
+  --island-undo: light-dark(#ffc65c, #8a5300);
+  --island-line: rgb(0 0 0 / 0.1);
+
+  --drop-k: 210;
+  --drop-c: 28;
+  --spring-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --sheet-ms: 560ms;
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --else-fill: var(--accent);
+  --else-ink: #291600;
+  --else-r: 50%;
+  --else-size: 46px;
+
+  /* How much of the next scene shows under the tab bar. */
+  --peek: calc(max(16px, var(--safe-b) + 4px) + 64px + 14px);
+  --lap: 44px;
+}
+.v-lantern[data-theme="light"] {
+  --lg-chain: saturate(1.9) contrast(0.45) brightness(1.45);
+  --sheet-chain: saturate(1.4) contrast(0.4) brightness(1.7);
+}
+@media (prefers-color-scheme: light) {
+  .v-lantern[data-theme="system"] {
+    --lg-chain: saturate(1.9) contrast(0.45) brightness(1.45);
+    --sheet-chain: saturate(1.4) contrast(0.4) brightness(1.7);
+  }
+}
+html:has(.v-lantern) {
+  background: #0c090f;
+}
+.v-lantern .g-else-line {
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+}
+
+/* ── the deck ── */
+.l-deck {
+  position: relative;
+  box-sizing: border-box;
+  height: 100dvh;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding-left: var(--safe-l);
+  padding-right: var(--safe-r);
+}
+output.l-deck {
+  display: block;
+}
+/* Each card tucks its top under the one before, so a snapped scene starts
+   one lap in: the first is pulled up by the same amount to match. */
+.l-slot {
+  position: relative;
+  height: calc(100dvh - var(--peek) + var(--lap));
+  margin-bottom: calc(-1 * var(--lap));
+  scroll-margin-top: calc(-1 * var(--lap));
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.l-slot:nth-child(2) {
+  margin-top: calc(-1 * var(--lap));
+}
+/* Earlier cards lie on top of later ones. */
+.l-slot:nth-child(2) {
+  z-index: 9;
+}
+.l-slot:nth-child(3) {
+  z-index: 8;
+}
+.l-slot:nth-child(4) {
+  z-index: 7;
+}
+.l-slot:nth-child(5) {
+  z-index: 6;
+}
+.l-slot:nth-child(6) {
+  z-index: 5;
+}
+.l-slot:nth-child(7) {
+  z-index: 4;
+}
+.l-slot:nth-child(8) {
+  z-index: 3;
+}
+.l-slot:nth-child(9) {
+  z-index: 2;
+}
+.l-slot:last-child {
+  height: calc(100dvh + var(--lap));
+  margin-bottom: 0;
+}
+/* A cleared scene lifts away like a lantern; the rest of the deck moves up
+   under it. When it is gone the transforms drop with it, in the same frame. */
+.l-slot:has(> [data-leaving]) ~ .l-slot {
+  transform: translateY(calc(-100dvh + var(--peek)));
+  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1) 40ms;
+}
+
+.l-scene {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--lap);
+  color: var(--ink);
+  background: var(--deep);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.55);
+  transition:
+    transform 380ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 300ms ease-out;
+}
+.l-scene[data-leaving] {
+  opacity: 0;
+  transform: translateY(-34%) scale(0.9);
+}
+[data-tone="roofing"] {
+  --deep: light-dark(#ffe7d2, #2a0e06);
+}
+[data-tone="thread"] {
+  --deep: light-dark(#e9e3ff, #140a44);
+}
+[data-tone="clinic"] {
+  --deep: light-dark(#def3df, #04271d);
+}
+[data-tone="gym"] {
+  --deep: light-dark(#ffe1ee, #310828);
+}
+[data-tone="owen"] {
+  --deep: light-dark(#d9f3fb, #062b36);
+  --tone: #7fd6ee;
+}
+[data-tone="mina"] {
+  --deep: light-dark(#fff0c9, #2f2100);
+  --tone: #ffd166;
+}
+[data-tone="money"] {
+  --deep: light-dark(#fff0c4, #1d1300);
+}
+[data-tone="win"] {
+  --deep: light-dark(#f8e7c4, #120d1c);
+}
+[data-tone="skel"] {
+  --deep: light-dark(#eadfcc, #17121b);
+}
+
+/* The picture fills the top and dissolves into the scene's own colour. */
+.l-art {
+  position: absolute;
+  inset: var(--lap) 0 auto;
+  height: 52%;
+  mask-image: linear-gradient(#000 62%, transparent);
+}
+.l-art > svg {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-text);
+}
+.l-art-face {
+  display: grid;
+  place-items: end center;
+  height: 50%;
+  background: var(--tone);
+}
+.l-art-face > svg {
+  width: min(78%, 330px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50% 50% 0 0;
+}
+
+.l-copy {
+  position: absolute;
+  inset: auto 0 calc(var(--lap) + 16px + 68px + 22px);
+  padding: 0 24px;
+}
+.l-copy > * {
+  animation: rise-in 600ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+.l-copy > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.l-copy > :nth-child(3) {
+  animation-delay: 110ms;
+}
+.l-to {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.l-to b {
+  font-weight: 650;
+}
+.l-to span {
+  color: var(--ink-2);
+}
+.l-face {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.l-face > svg {
+  width: 100%;
+  height: 100%;
+}
+.l-head {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 10.4vw, 44px);
+  font-weight: 440;
+  font-variation-settings: "opsz" 96;
+  line-height: 1.03;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.l-lede {
+  display: -webkit-box;
+  max-width: 30em;
+  margin-top: 12px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.l-quote {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 9.6vw, 40px);
+  font-style: italic;
+  font-weight: 420;
+  font-variation-settings: "opsz" 144;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.l-quote::before {
+  content: "\201c";
+}
+.l-quote::after {
+  content: "\201d";
+}
+.l-score {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 500;
+}
+.l-score b {
+  color: var(--bad);
+  font-family: var(--font-display);
+  font-size: 96px;
+  font-weight: 400;
+  font-variation-settings: "opsz" 144;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+}
+.l-scene-lead .l-head {
+  margin-top: 8px;
+}
+
+/* The button lives in one place, under the thumb, in every scene. */
+.l-acts {
+  position: absolute;
+  inset: auto 16px calc(var(--lap) + 16px);
+  display: flex;
+  gap: 10px;
+}
+.l-go {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 68px;
+  border-radius: 34px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.5),
+    inset 0 -3px 0 rgb(120 60 0 / 0.25),
+    0 0 0 6px rgb(255 178 36 / 0.14),
+    0 18px 44px -10px rgb(255 160 20 / 0.6);
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 560;
+  font-variation-settings: "opsz" 40;
+  letter-spacing: -0.012em;
+  transition: transform 180ms var(--ease-out);
+}
+.l-go:active {
+  transform: scale(0.96);
+}
+.l-go-plain {
+  font-size: 22px;
+}
+.l-quiet {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 34px;
+  color: var(--ink);
+  background: light-dark(rgb(28 18 12 / 0.08), rgb(255 240 215 / 0.1));
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 17px;
+  font-weight: 600;
+  transition: transform 180ms var(--ease-out);
+}
+.l-quiet-wide {
+  width: auto;
+  padding: 0 28px;
+}
+.l-quiet:active {
+  transform: scale(0.95);
+}
+.l-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: 52px;
+  margin-top: 18px;
+  padding: 0 22px;
+  border-radius: 26px;
+}
+
+/* Thin marks between the corner buttons: one per scene, fewer as you go. */
+.l-marks {
+  position: fixed;
+  z-index: 15;
+  top: calc(max(12px, var(--safe-t) + 8px) + 21px);
+  left: calc(16px + 48px + 14px + var(--safe-l) + var(--rail));
+  right: calc(16px + 48px + 14px + var(--safe-r));
+  display: flex;
+  gap: 5px;
+  pointer-events: none;
+}
+.l-marks i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.35),
+    0 1px 4px rgb(0 0 0 / 0.5);
+  opacity: 0.38;
+  transition: opacity 240ms ease;
+}
+.l-marks i:not([data-todo]) {
+  flex: 0.4;
+}
+.l-marks i[data-on] {
+  opacity: 1;
+}
+
+/* ── this is your money ── */
+.l-money-art {
+  position: absolute;
+  inset: calc(var(--lap) + var(--safe-t) + 70px) 0 auto;
+  height: 40%;
+  padding: 0 28px;
+  box-sizing: border-box;
+  mask-image: linear-gradient(#000 55%, transparent);
+}
+.l-money-art .art-bars {
+  width: 100%;
+  height: 100%;
+}
+.l-money-art .art-bar {
+  fill: #ffb224;
+  fill-opacity: 0.32;
+}
+.l-money-art .art-bar-now {
+  fill-opacity: 1;
+}
+.l-copy-money,
+.l-copy-win {
+  bottom: calc(var(--peek) + 28px);
+}
+.l-money {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 23vw, 96px);
+  font-weight: 420;
+  font-variation-settings: "opsz" 144;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  font-variant-numeric: lining-nums;
+}
+.l-money small {
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+.l-copy-money .l-lede {
+  font-size: 18px;
+}
+
+/* ── nothing left ── */
+.l-win-art {
+  position: absolute;
+  inset: var(--lap) 0 auto;
+  width: 100%;
+  height: 60%;
+}
+.l-lamp circle {
+  fill: url("#l-halo");
+}
+.l-lamp rect {
+  fill: url("#l-paper");
+}
+.l-lamp {
+  animation: l-lift 1800ms cubic-bezier(0.22, 0.8, 0.2, 1) backwards;
+}
+.l-lamp-b {
+  animation-delay: 120ms;
+}
+.l-lamp-c {
+  animation-delay: 260ms;
+}
+.l-lamp-d {
+  animation-delay: 380ms;
+}
+.l-lamp-e {
+  animation-delay: 460ms;
+}
+@keyframes l-lift {
+  from {
+    opacity: 0;
+    transform: translateY(260px);
+  }
+}
+.l-head-win {
+  font-size: clamp(64px, 20vw, 84px);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 0.92;
+}
+.l-copy-win .l-lede {
+  font-size: 18px;
+}
+
+/* ── loading ── */
+.l-skel-art {
+  mask-image: none;
+  background: light-dark(#dccfb8, #241c2a);
+  animation: l-breathe 1100ms ease-in-out infinite alternate;
+}
+.l-skel-line,
+.l-skel-btn {
+  border-radius: 14px;
+  background: light-dark(#dccfb8, #241c2a);
+}
+.l-skel-a {
+  width: 44%;
+  height: 22px;
+}
+.l-skel-b {
+  width: 92%;
+  height: 40px;
+  margin-top: 14px;
+}
+.l-skel-c {
+  width: 68%;
+  height: 40px;
+  margin-top: 10px;
+}
+.l-skel-btn {
+  flex: 1;
+  height: 68px;
+  border-radius: 34px;
+}
+@keyframes l-breathe {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@media (min-width: 900px) {
+  .v-lantern .l-deck {
+    width: min(560px, 100% - var(--rail) - 160px);
+    margin-left: calc(
+      var(--rail) +
+        (100% - var(--rail) - min(560px, 100% - var(--rail) - 160px)) / 2
+    );
+    --peek: 96px;
+  }
+  .v-lantern .l-scene {
+    border-radius: var(--lap);
+  }
+  .v-lantern .l-marks {
+    left: calc(50% + var(--rail) / 2 - 180px);
+    right: auto;
+    width: 360px;
+    top: 28px;
+  }
+}
+
+/* Short phones: the message preview gives a line back to the picture. */
+@media (max-height: 800px) {
+  .l-lede {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
