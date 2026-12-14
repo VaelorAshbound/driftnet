@@ -36,6 +36,25 @@ test("the database health check is the owner's: a 404 without the token", async 
   })
 })
 
+// DN-9: the push spike route, in workerd with its rate-limit binding: no
+// token (and no secret here), the API's 404 and nothing else.
+test("the push spike route is the owner's: a 404 without the token", async ({
+  request,
+}) => {
+  const res = await request.post("/api/spike/push", {
+    data: { subscription: {} },
+  })
+  expect(res.status()).toBe(404)
+  expect(res.headers()["cache-control"]).toBe("no-store")
+  expect(await res.json()).toEqual({
+    error: { code: "NOT_FOUND", message: "No such API route." },
+  })
+  const sent = res.headers()
+  expect(
+    Object.fromEntries(Object.keys(expected).map((n) => [n, sent[n]]))
+  ).toEqual(expected)
+})
+
 test("static files carry the list too", async ({ request, page }) => {
   const robots = await headersOf(request, "/robots.txt")
   expect(robots.status).toBe(200)
