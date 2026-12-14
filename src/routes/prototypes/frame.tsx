@@ -50,7 +50,8 @@ function oneOf<T extends string>(
 }
 function search(raw: Record<string, unknown>) {
   return {
-    v: raw.v === 2 || raw.v === 3 ? raw.v : 1,
+    // Sidebar won run 1; later runs open on it.
+    v: raw.v === 1 || raw.v === 3 ? raw.v : 2,
     // A screen the app doesn't have is the not-found state.
     screen:
       raw.screen === undefined

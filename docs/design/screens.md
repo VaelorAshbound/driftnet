@@ -7,8 +7,18 @@ only).
 
 ## 1. The shell (run 1, `/prototypes/frame`)
 
-The frame every screen lives in. Wide-screen navigation: **not chosen yet** (Rail,
-Sidebar or Dock).
+The frame every screen lives in. Wide-screen navigation: **Sidebar** (chosen
+2026-12-14 over Rail and Dock).
+
+**Sidebar (1024px and up)**: a solid 264px panel fixed on the left, 16px from the
+edges. Top: the five tabs with names, Approve and Inbox counts beside them
+(Approve's in the urgent colour). Below a "More" heading: Settings, Sessions and
+devices, Notifications, Jobs, Costs, then Proof pages and Public audit with a
+"Coming" badge (not links). The current place has a brand tint and
+`aria-current="page"`. It is solid, not glass: text on a fixed see-through panel over
+a scrolling page can't be contrast-checked (axe reports it incomplete), and it keeps
+the glass budget for content. Content sits in a centred column beside it; from 1280px
+Today splits into two columns (drafts left, the rest right).
 
 **Everywhere**
 
