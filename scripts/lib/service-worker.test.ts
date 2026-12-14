@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
+  CACHE_ID_PLACEHOLDER,
+  injectCacheId,
   injectPrecache,
   PRECACHE_PLACEHOLDER,
   precacheEntries,
@@ -100,6 +102,22 @@ describe("injectPrecache", () => {
   })
 })
 
+describe("injectCacheId", () => {
+  test("replaces the one placeholder with the id, as a string", () => {
+    const code = `n=\`\${${CACHE_ID_PLACEHOLDER}}-precache-\``
+    expect(injectCacheId(code, "driftnet-b1")).toBe(
+      'n=`${"driftnet-b1"}-precache-`'
+    )
+  })
+
+  test.each([
+    ["missing", "new S({})"],
+    ["twice", `${CACHE_ID_PLACEHOLDER};${CACHE_ID_PLACEHOLDER}`],
+  ])("throws when the placeholder is %s", (_case, code) => {
+    expect(() => injectCacheId(code, "driftnet-b1")).toThrow(/placeholder/)
+  })
+})
+
 // The real nested build (a few seconds): what the plugin adds to a build.
 // The build's warnings, from the last emitted() call.
 let warnings: string[] = []
@@ -136,6 +154,17 @@ describe("serviceWorker plugin", () => {
       '{"url":"/assets/index-abc.js","revision":null}'
     )
     expect(files["sw.js"]).not.toContain("process.env")
+  }, 60_000)
+
+  test("each build names its precache anew, even from the same files", async () => {
+    // A server-only fix (a header, say) leaves the file list as it was, and
+    // a cache an XSS wrote into must still not survive it (ADR 0002).
+    const id = (code = "") => /"driftnet-([0-9a-f]{12})"/.exec(code)?.[1]
+    const first = id((await emitted())["sw.js"])
+    const second = id((await emitted())["sw.js"])
+    expect(first).toMatch(/^[0-9a-f]{12}$/)
+    expect(second).toMatch(/^[0-9a-f]{12}$/)
+    expect(second).not.toBe(first)
   }, 60_000)
 
   test("every build also ships the emergency worker as /sw-kill.js", async () => {

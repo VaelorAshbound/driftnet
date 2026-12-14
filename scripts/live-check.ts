@@ -26,7 +26,21 @@ export const TOKEN_MIN_LENGTH = 32
 export const REQUEST_TIMEOUT_MS = 15_000
 
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
+
 export type Check = { name: string; ok: boolean; detail?: string }
+
+/** One request as a check sends it: redirects are read, not followed. */
+function request(
+  fetchFn: Fetch,
+  url: string,
+  init: { method: string; headers?: Record<string, string> | undefined }
+): Promise<Response> {
+  return fetchFn(url, {
+    ...init,
+    redirect: "manual",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  })
+}
 
 type Expect = {
   status: number
@@ -60,6 +74,10 @@ function problems(res: Response, text: string, want: Expect): string[] {
     }[want.csp]
     if (policy !== expected) out.push("Content-Security-Policy wrong")
     if (want.csp === "page") out.push(...scriptProblems(text, nonce))
+    if (res.headers.has("clear-site-data"))
+      out.push(
+        "Clear-Site-Data set: an emergency build left in place? (ADR 0002)"
+      )
   }
   for (const [name, value] of Object.entries(want.headers ?? {})) {
     const got = res.headers.get(name)
@@ -271,12 +289,7 @@ export async function liveChecks(
       continue
     }
     try {
-      const res = await fetchFn(url, {
-        method,
-        headers,
-        redirect: "manual",
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      })
+      const res = await request(fetchFn, url, { method, headers })
       const text = await res.text()
       if (step.isHome) home = text
       const found = problems(res, text, want)
@@ -301,12 +314,6 @@ export async function liveChecks(
   return checks
 }
 
-/**
- * The origin to check: production with no arguments, or exactly
- * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
- * passes it). Anything else is null (exit 2): a misspelt flag must not run
- * the check, token and all, against production.
- */
 // The app's service worker (DN-10), with its own policy, and not the
 // emergency one left in place by a deploy with DRIFTNET_SW_KILL=1 still set
 // (ADR 0002, "Removing the worker").
@@ -326,10 +333,8 @@ export async function workerCheck(
 ): Promise<Check> {
   const name = "GET /sw.js"
   try {
-    const res = await fetchFn(`${originUrl.origin}/sw.js`, {
+    const res = await request(fetchFn, `${originUrl.origin}/sw.js`, {
       method: "GET",
-      redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     })
     const found = problems(res, await res.text(), WORKER)
     return found.length
@@ -341,6 +346,52 @@ export async function workerCheck(
   }
 }
 
+/**
+ * Every URL in the live precache list, fetched as the worker's install
+ * would (DN-32): one the host doesn't serve fails every phone's update.
+ * Only paths on this origin are requested; the list is the live site's
+ * word, so anything else is reported, not fetched.
+ */
+export async function precacheCheck(
+  fetchFn: Fetch,
+  originUrl: URL
+): Promise<Check> {
+  const name = "GET every precache URL"
+  const get = (path: string) =>
+    request(fetchFn, `${originUrl.origin}${path}`, { method: "GET" })
+  try {
+    const worker = await (await get("/sw.js")).text()
+    const urls = [...worker.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
+    if (urls.length === 0)
+      return { name, ok: false, detail: "no precache list in /sw.js" }
+    const found = await Promise.all(
+      urls.map(async (url) => {
+        if (!url.startsWith("/") || url.startsWith("//"))
+          return `${url} not a path here`
+        const res = await get(url)
+        // Only the status matters: release the body, or its connection
+        // stays open until garbage collection.
+        await res.body?.cancel()
+        return res.status === 200 ? null : `${url} ${res.status}`
+      })
+    )
+    const failed = found.filter((f) => f !== null)
+    const counted = `${name} (${urls.length})`
+    return failed.length
+      ? { name: counted, ok: false, detail: failed.join("; ") }
+      : { name: counted, ok: true }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { name, ok: false, detail: `request failed: ${message}` }
+  }
+}
+
+/**
+ * The origin to check: production with no arguments, or exactly
+ * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
+ * passes it). Anything else is null (exit 2): a misspelt flag must not run
+ * the check, token and all, against production.
+ */
 export function parseOrigin(args: string[]): URL | null {
   const argv = args[0] === "--" ? args.slice(1) : args
   if (argv.length !== 0 && (argv.length !== 2 || argv[0] !== "--origin")) {
@@ -366,6 +417,7 @@ async function main(argv: string[]): Promise<number> {
   const checks = [
     ...(await liveChecks(send, origin, process.env.LIVE_HEALTH_TOKEN)),
     await workerCheck(send, origin),
+    await precacheCheck(send, origin),
   ]
   for (const c of checks) {
     console.log(

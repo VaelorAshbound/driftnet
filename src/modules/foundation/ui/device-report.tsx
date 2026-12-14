@@ -1,6 +1,6 @@
 import type { Orientation, Reading, Refresh } from "./device-metrics.ts"
 
-// DN-7: the view of the dev-only /dev/device page (src/routes/dev/device.tsx
+// DN-7: the view of the /dev/device page (src/routes/dev/device.tsx
 // does the measuring). Unstyled on purpose: the design starts in DN-11, and
 // these numbers are what it starts from.
 

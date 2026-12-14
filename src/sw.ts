@@ -19,8 +19,10 @@ type ClickEvent = Extendable & {
 // DOM lib in the one tsconfig.
 declare const self: {
   __SW_MANIFEST: (PrecacheEntry | string)[] | undefined
+  __SW_CACHE_ID: string
   location: { origin: string }
   registration: {
+    scope: string
     showNotification(title: string, options: Shown["options"]): Promise<void>
   }
   clients: Clients
@@ -53,10 +55,17 @@ const serwist = new Serwist({
   // The app's hashed build files and public files (icons, manifest). No
   // pages: they are no-store, and each carries its own CSP nonce.
   precacheEntries: self.__SW_MANIFEST,
-  // Removes precaches left by older Serwist versions. Entries this build
-  // dropped are removed on activate anyway. F20: runtime cache names must
+  // On activate, deletes every other precache of this scope: the older
+  // builds' (and older Serwist versions'). F20: runtime cache names must
   // not contain "-precache-", or this deletes them.
-  precacheOptions: { cleanupOutdatedCaches: true },
+  precacheOptions: {
+    // "driftnet-" and an id new each build (scripts/lib/service-worker.ts),
+    // so a new version never reuses an old precache: after an XSS, a file
+    // a script wrote into the cache can't outlive the fix (ADR 0002). Not
+    // `cacheId`: Serwist 9.6 names the precache before applying it.
+    cacheName: `${self.__SW_CACHE_ID}-precache-${self.registration.scope}`,
+    cleanupOutdatedCaches: true,
+  },
   // API calls never wake the worker: the browser sends them straight to
   // the network (Static Routing API; ignored where unsupported). Pages stay
   // with the worker for F20's offline fallback.

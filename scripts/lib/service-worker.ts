@@ -4,13 +4,15 @@
 // why this small plugin and not @serwist/vite: Start and Void build in
 // several Vite environments, and that plugin's worker was written outside
 // the client output or deleted by a later step.
-import { createHash } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto"
 import { readdirSync, readFileSync } from "node:fs"
 import { join, relative } from "node:path"
 import { build, type Plugin } from "vite-plus"
 
 /** What src/sw.ts reads its list from. The build swaps it for the array. */
 export const PRECACHE_PLACEHOLDER = "self.__SW_MANIFEST"
+/** And its cache prefix: "driftnet-" and a new id each build. */
+export const CACHE_ID_PLACEHOLDER = "self.__SW_CACHE_ID"
 
 export type PrecacheEntry = { url: string; revision: string | null }
 type PublicFile = { path: string; content: string | Uint8Array }
@@ -57,12 +59,21 @@ export function injectPrecache(
   code: string,
   entries: readonly PrecacheEntry[]
 ): string {
-  const parts = code.split(PRECACHE_PLACEHOLDER)
+  return replaceOnce(code, PRECACHE_PLACEHOLDER, JSON.stringify(entries))
+}
+
+/** And the cache id, the same way. */
+export function injectCacheId(code: string, cacheId: string): string {
+  return replaceOnce(code, CACHE_ID_PLACEHOLDER, JSON.stringify(cacheId))
+}
+
+function replaceOnce(code: string, placeholder: string, value: string) {
+  const parts = code.split(placeholder)
   if (parts.length !== 2)
     throw new Error(
-      `service worker: expected the precache placeholder once, found it ${parts.length - 1} times`
+      `service worker: expected the placeholder ${placeholder} once, found it ${parts.length - 1} times`
     )
-  return parts.join(JSON.stringify(entries))
+  return parts.join(value)
 }
 
 function publicFiles(dir: string): PublicFile[] {
@@ -135,7 +146,12 @@ export function serviceWorker(options: {
       const killCode = await bundleWorker(options.killEntry)
       const swCode = options.kill
         ? killCode
-        : injectPrecache(await bundleWorker(options.entry), entries)
+        : injectCacheId(
+            injectPrecache(await bundleWorker(options.entry), entries),
+            // New every build, not a hash of the list: a server-only fix
+            // leaves the list as it was (ADR 0002, "Security").
+            `driftnet-${randomBytes(6).toString("hex")}`
+          )
       this.emitFile({ type: "asset", fileName: "sw.js", source: swCode })
       this.emitFile({ type: "asset", fileName: "sw-kill.js", source: killCode })
     },

@@ -29,8 +29,10 @@ function workerGlobal() {
   const opened: string[] = []
   const global = {
     __SW_MANIFEST: [],
+    __SW_CACHE_ID: "driftnet-0a1b2c3d4e5f",
     location: { origin: "https://app.runtimedrift.dev" },
     registration: {
+      scope: "https://app.runtimedrift.dev/",
       showNotification: async (...args: unknown[]) => {
         shown.push(args)
       },
@@ -74,7 +76,14 @@ describe("src/sw.ts", () => {
     await import("./sw.ts")
     expect(created.options).toEqual({
       precacheEntries: list,
-      precacheOptions: { cleanupOutdatedCaches: true },
+      precacheOptions: {
+        // Per build: a new build's precache never reuses an old one's
+        // entries (ADR 0002, "Security"). "-precache-" and the scope: what
+        // Serwist's cleanup looks for.
+        cacheName:
+          "driftnet-0a1b2c3d4e5f-precache-https://app.runtimedrift.dev/",
+        cleanupOutdatedCaches: true,
+      },
       requestRules: [
         {
           condition: { urlPattern: { pathname: "/api/*" } },

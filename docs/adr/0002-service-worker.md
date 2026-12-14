@@ -37,7 +37,8 @@ sent `Cache-Control: private, no-store` (DN-6).
 - `scripts/lib/service-worker.ts` is a Vite plugin for the client environment
   only. In `generateBundle` it runs a nested Vite build of `src/sw.ts` as one
   classic script (IIFE, minified), puts the precache list in place of
-  `self.__SW_MANIFEST`, and adds the result to the client output as `/sw.js`.
+  `self.__SW_MANIFEST` and a new cache id in place of `self.__SW_CACHE_ID`,
+  and adds the result to the client output as `/sw.js`.
   A second chunk in the client build is not possible: Start's client build
   allows one entry ("multiple entries detected").
 - Precache list: every hashed `assets/` file of that build (URL only, no
@@ -47,8 +48,13 @@ sent `Cache-Control: private, no-store` (DN-6).
   it is never a denylist; an e2e test fetches every URL in the list. A
   public file under `assets/` is a build error: it would be listed twice
   and get the year-long cache. Pages are never precached.
-- `cleanupOutdatedCaches` only removes precaches of older Serwist versions;
-  entries a new build dropped are removed on activate anyway.
+- Each build names its precache anew: `driftnet-<12 random hex>-precache-<scope>`
+  (DN-32). On activate, `cleanupOutdatedCaches` deletes every other cache of
+  the scope whose name contains `-precache-`: older builds' and older
+  Serwist versions'. Set as `precacheOptions.cacheName`, not `cacheId`:
+  Serwist 9.6 names the precache before it applies `cacheId`, so `cacheId`
+  never reaches it. Cost: each deploy downloads the precache list again
+  (about 0.5 MB).
 - API calls (`/api/*`) never wake the worker: a Static Routing rule
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for
@@ -74,6 +80,13 @@ sent `Cache-Control: private, no-store` (DN-6).
   precaching. The rule detaches (`!`) that policy and comes after `/*`;
   otherwise Cloudflare joins both policies (checked: with the detach
   removed, both e2e tests in `e2e/service-worker.spec.ts` fail).
+- A page script can write into any cache of the origin. After an XSS, a
+  poisoned file in the precache would be served by the worker until the
+  entry changes, so a fix that left the file list as it was (a header, a
+  server-only change) would not remove it. The precache is named per build,
+  random rather than a hash of the list, so the next deploy's worker fills
+  a new cache and deletes the old one on activate (DN-32; security audit
+  of DN-10, Medium).
 - Workers static assets serve `/sw.js` with
   `Cache-Control: public, max-age=0, must-revalidate`, and browsers check the
   worker script for updates past the HTTP cache by default.
@@ -93,18 +106,36 @@ swipe it away and reopen once).
    check (on navigation) installs it and removes everything. Checked with
    `DRIFTNET_SW_KILL=1 vp build` (`/sw.js` equals `/sw-kill.js`); on the
    first real use, confirm the deploy's build sees the variable. Tested:
-   `e2e/service-worker.spec.ts` puts the kill worker over the real one and
-   finds no registration and no cache left.
-2. Fix forward, then deploy a normal build: the page registers the fixed
+   `e2e/service-worker.spec.ts` puts the kill worker over the real one, on
+   a page it controls, and finds no registration and no cache left, and
+   the next load comes from the network.
+2. In the same build, every page the Worker answers also sends
+   `Clear-Site-Data: "cache", "storage"` (DN-32; `src/server/entry.ts`,
+   from `__DRIFTNET_SW_KILL__` in `vite.config.ts`). It needs no working
+   JavaScript and no worker update: "storage" removes service workers,
+   the Cache API and IndexedDB; "cache" the HTTP cache. Cookies stay, so
+   the owner stays signed in. `/api` answers don't send it. Checked on a
+   local emergency build: `/` sends it, `/api/health` doesn't, `/sw.js`
+   is the kill worker; a normal build sends it nowhere.
+3. Fix forward, then deploy a normal build: the page registers the fixed
    `/sw.js` again. `pnpm live-check` fails while `/sw.js` is the
-   emergency worker, and the build warns, so a leftover
-   `DRIFTNET_SW_KILL` can't ship unnoticed.
-3. Fallback that needs no working JavaScript: the Worker can send
-   `Clear-Site-Data: "storage"` on a page response, which removes service
-   workers per the spec. Not tested in Brave.
+   emergency worker or any answer still sends `Clear-Site-Data`, and the
+   build warns, so a leftover `DRIFTNET_SW_KILL` can't ship unnoticed.
+
+**Incident rule (DN-32):** after a suspected XSS, the first deploy is an
+emergency one (`DRIFTNET_SW_KILL=1`), with the fix or before it. A script
+that ran in the page could write into the precache and any other cache;
+the kill worker and `Clear-Site-Data` remove both, and the next normal
+deploy precaches into a cache with a new name (Security). Then fix
+forward as in step 3. Revoke sessions separately if the XSS could have
+acted as the owner.
 
 The rule F20 must keep: navigations go to the network first, so a fix can
-always reach the phone.
+always reach the phone. And the incident rule depends on pages coming from
+the network: browsers ignore `Clear-Site-Data` on a response the worker
+answers (Clear Site Data spec, "Service workers"). Before F20 lets the
+worker answer page loads, check that header still clears a phone the worker
+controls (DN-32 review).
 
 ## Known limits
 
@@ -164,6 +195,28 @@ owner signs in again there, push (DN-9) goes through Chrome (Brave's
 "Google services for push messaging" setting no longer matters), Brave
 Shields don't apply, and links to the app's site may open the app even
 with Brave as the default browser (unverified).
+
+**Owner's choice (2026-12-13, DN-10 phone check): Driftnet runs as a
+Chrome WebAPK, not a Brave shortcut.** On the Xiaomi (HyperOS 4), Brave's
+Install did nothing at first: HyperOS turns a browser's "Home screen
+shortcuts" permission off by default (App info > Other permissions), and
+the dialog closes without a message. With it on, Brave added a shortcut
+that opens standalone but is not an app (not in Settings > Apps or
+launcher search). Installed from Chrome, Driftnet is a WebAPK: in
+Settings > Apps, in launcher search, standalone. Its Android
+notifications start off (DN-9 asks), and "Pause app activity if unused"
+is on, which can stop notifications.
+
+**Gesture bar strip (DN-32):** in the installed app, the strip behind
+Android's gesture bar always shows the manifest's `background_color`
+(`#0b1020`, navy), in light mode too, under a white page. A Chrome
+regression since M155 (Chromium issue 575053132, open): the WebAPK's
+window background ignores night mode, the page isn't drawn behind the
+bar in standalone mode, and `theme-color` only colours the handle. No
+manifest or page setting fixes it; a light `background_color` only moves
+the mismatch to dark mode (and makes the launch splash light). Recheck
+on each Chrome update; the flag `web-app-short-edges-cutout-mode`
+("standalone also enabled") fixes it on one phone but is off by default.
 The served icons' safe zones are checked on the pixels (maskable: 80%
 circle; monochrome: Android's 66/108 adaptive-icon zone), and
 `scripts/lib/icons.lock.json` ties the PNGs to the drawing (`pnpm icons`).

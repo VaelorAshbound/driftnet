@@ -83,6 +83,35 @@ describe("registerServiceWorker", () => {
     expect(reports).toEqual([])
   })
 
+  // The Install algorithm (Service Workers spec): a newer worker becomes
+  // registration.installing before the one it replaces turns redundant;
+  // a failed install leaves no installing worker.
+  test("says nothing when a newer worker replaces one mid-install", async () => {
+    const { registration, reports, done } = setup()
+    await done
+    const first = new FakeWorker()
+    registration.update(first)
+    const next = new FakeWorker()
+    registration.installing = next
+    first.to("redundant")
+    registration.update(next)
+    expect(reports).toEqual([])
+  })
+
+  test("still reports the newer worker if it fails", async () => {
+    const { registration, reports, done } = setup()
+    await done
+    const first = new FakeWorker()
+    registration.update(first)
+    const next = new FakeWorker()
+    registration.installing = next
+    first.to("redundant")
+    registration.update(next)
+    registration.installing = null
+    next.to("redundant")
+    expect(reports).toEqual([failed("Service worker install failed")])
+  })
+
   test("an update event with no installing worker is ignored", async () => {
     const { registration, reports, done } = setup()
     await done

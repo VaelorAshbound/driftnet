@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, rootRouteId } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import {
   type MetricsEnv,
@@ -13,16 +13,15 @@ import {
 } from "#/modules/foundation/ui/device-metrics"
 import { DeviceReport } from "#/modules/foundation/ui/device-report"
 
-// DN-7: dev only. In a production build beforeLoad answers 404 on the server
-// and the root renders the 404 page (this route's own components render only
-// in the browser: "data-only"), and the page's code is left out of the bundle.
-// No head title: it would apply to that 404 as well.
+// DN-7, in production since DN-32: the owner measures the installed app
+// here (standalone safe areas, refresh rate). It only shows this device's
+// own readings and sends them nowhere (e2e/device-page.spec.ts); the copy
+// button puts the report on the clipboard. Client only ("data-only"):
+// every reading needs the browser.
 export const Route = createFileRoute("/dev/device")({
   ssr: "data-only",
-  beforeLoad: () => {
-    if (!import.meta.env.DEV) throw notFound({ routeId: rootRouteId })
-  },
-  component: import.meta.env.DEV ? DevicePage : () => null,
+  head: () => ({ meta: [{ title: "Device · Driftnet" }] }),
+  component: DevicePage,
 })
 
 // Fixed, hidden, measured, removed. Set through the CSSOM: the strict CSP

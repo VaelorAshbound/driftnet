@@ -1,4 +1,4 @@
-// DN-7: what the dev-only /dev/device page measures on the owner's phone,
+// DN-7: what the /dev/device page measures on the owner's phone,
 // so the design (DN-11) and the Playwright profile `xiaomi-17-ultra` start
 // from the real screen instead of a guess. Pure: the page passes in the
 // window (MetricsEnv); the tests pass a fake one.

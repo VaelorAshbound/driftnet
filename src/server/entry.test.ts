@@ -138,6 +138,31 @@ describe("handleRequest: Cache-Control", () => {
   })
 })
 
+describe("handleRequest: an emergency deploy (ADR 0002, incident rule)", () => {
+  const emergency = (path: string) =>
+    handleRequest(
+      new Request(`https://app.runtimedrift.dev${path}`),
+      { api: () => Response.json({ status: "ok" }), start: page },
+      { emergency: true }
+    )
+
+  test("pages clear the browser's caches and storage", async () => {
+    // Storage holds the service worker and every cache an XSS could have
+    // written; cookies stay, so the owner stays signed in.
+    const res = await emergency("/")
+    expect(res.headers.get("clear-site-data")).toBe('"cache", "storage"')
+  })
+
+  test("/api answers don't: a fetch can't clear an open screen's data", async () => {
+    const res = await emergency("/api/health")
+    expect(res.headers.get("clear-site-data")).toBeNull()
+  })
+
+  test("a normal deploy clears nothing", async () => {
+    expect((await run("/")).headers.get("clear-site-data")).toBeNull()
+  })
+})
+
 describe("SECURITY_HEADERS", () => {
   test("HSTS for this host only: a year, no subdomains, no preload", () => {
     expect(SECURITY_HEADERS["Strict-Transport-Security"]).toBe(

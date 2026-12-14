@@ -53,6 +53,30 @@ test("the worker installs, activates and precaches the page's files", async ({
     expect(cached, path).toContain(path)
 })
 
+test("the precache is this build's; an older build's is deleted on activate", async ({
+  page,
+}) => {
+  // An older build's precache, there before this worker installs, as on a
+  // phone that last ran the previous deploy. After an XSS it could hold a
+  // poisoned file (ADR 0002, "Security").
+  await page.addInitScript(() => {
+    void caches.open(`driftnet-000000000000-precache-${location.origin}/`)
+  })
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  // "ready" comes when the worker turns active, before its activate
+  // handler has deleted the old precache: ask until one cache is left.
+  await expect.poll(() => page.evaluate(() => caches.keys())).toHaveLength(1)
+  const names = await page.evaluate(() => caches.keys())
+  const origin = new URL(page.url()).origin
+  expect(names).toEqual([
+    expect.stringMatching(
+      new RegExp(`^driftnet-[0-9a-f]{12}-precache-${origin}/$`)
+    ),
+  ])
+  expect(names[0]).not.toContain("000000000000")
+})
+
 test("every URL in the precache list is served", async ({ request }) => {
   // One URL the host doesn't serve fails every install (review of PR #29).
   const code = await (await request.get("/sw.js")).text()
@@ -87,6 +111,12 @@ test("the emergency worker removes the worker and every cache", async ({
 }) => {
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
+  // Controlled, as on a phone with the app open: a kill worker without
+  // skipWaiting would wait behind this page forever (ship check M2).
+  await page.reload()
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.controller !== null)
+  ).toBe(true)
   const state = () =>
     page.evaluate(async () => ({
       registrations: (await navigator.serviceWorker.getRegistrations()).length,
@@ -99,4 +129,74 @@ test("the emergency worker removes the worker and every cache", async ({
     navigator.serviceWorker.register("/sw-kill.js", { scope: "/" })
   )
   await expect.poll(state).toEqual({ registrations: 0, caches: 0 })
+  // The next load reaches the network, with no worker in between.
+  const next = await page.reload()
+  expect(next?.status()).toBe(200)
+  expect(next?.fromServiceWorker()).toBe(false)
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.controller)
+  ).toBeNull()
+})
+
+test("a new version waits while a page is open", async ({ page }) => {
+  // An open screen keeps the build files it loaded, so the next version
+  // must not take over under it (skipWaiting: false; ship check M1).
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  const after = await page.evaluate(async () => {
+    // The next deploy's worker, as a phone's update check finds it: same
+    // scope, a script the browser hasn't seen.
+    const reg = await navigator.serviceWorker.register("/sw.js?next", {
+      scope: "/",
+    })
+    const next = reg.installing
+    if (next)
+      await new Promise<void>((resolve) => {
+        const settled = () => next.state !== "installing"
+        if (settled()) resolve()
+        next.addEventListener("statechange", () => settled() && resolve())
+      })
+    // Time a worker with skipWaiting would take to activate.
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    const path = (w: ServiceWorker | null | undefined) =>
+      w ? new URL(w.scriptURL).pathname + new URL(w.scriptURL).search : null
+    return {
+      waiting: path(reg.waiting),
+      active: path(reg.active),
+      controller: path(navigator.serviceWorker.controller),
+    }
+  })
+  expect(after).toEqual({
+    waiting: "/sw.js?next",
+    active: "/sw.js",
+    controller: "/sw.js",
+  })
+})
+
+test("on a controlled page, pages and /api come from the network, never the worker", async ({
+  page,
+}) => {
+  // Pages carry a fresh CSP nonce each time and are no-store; a worker that
+  // served them from a cache would reuse an old nonce (ADR 0002). The page
+  // that installs the worker isn't controlled (clientsClaim is off): the
+  // next load is.
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const first = await page.reload()
+  expect(
+    await page.evaluate(() => navigator.serviceWorker.controller !== null)
+  ).toBe(true)
+  const second = await page.reload()
+  const nonce = (res: typeof first) =>
+    /'nonce-([A-Za-z0-9_-]+)'/.exec(
+      res?.headers()["content-security-policy"] ?? ""
+    )?.[1]
+  expect(first?.fromServiceWorker()).toBe(false)
+  expect(second?.fromServiceWorker()).toBe(false)
+  expect(nonce(second)).toMatch(/^[A-Za-z0-9_-]{22}$/)
+  expect(nonce(second)).not.toBe(nonce(first))
+  const api = page.waitForResponse((r) => r.url().endsWith("/api/health"))
+  await page.evaluate(() => fetch("/api/health").then((r) => r.status))
+  expect((await api).fromServiceWorker()).toBe(false)
 })

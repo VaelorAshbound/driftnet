@@ -57,3 +57,6 @@ Gap fix (owner: 'Fix gap'): Copy/Share outcomes were untested in the route. Move
 
 ### 2026-12-13T21:15:12Z
 Owner ran /agent-skills:review (code-review-and-quality skill loaded): approve, 0 critical/required. Optional 1 fixed (owner: 'Fix 1'): view test now proves Share/Copy hide without the browser API (2 mutants that survived now killed). Nits left: fixed 1 s wait in the CSP e2e (no load event to wait on), W1 row can go after merge, 10 s timer not cleared.
+
+### 2026-12-13T21:34:04Z
+PR 2 merged: #35 -> 61243c2, #36 -> 2e75f29 (rebased onto main, tree identical to the reviewed fbc832d, CI green after relabel). Local branches deleted. Remaining for DN-9: DN-32 hardening, deploy (owner approval), secrets VAPID_PRIVATE_KEY + PUSH_SPIKE_TOKEN (ADR 0001 commands, owner approval), phone test (ADR 0001 Proof steps 1-5). Follow-up nit: remove CONSTRAINTS.md W1 row (tightening) after DN-9.

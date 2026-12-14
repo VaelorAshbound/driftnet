@@ -5,6 +5,9 @@ import { timedQuery } from "#/modules/foundation"
 import { createApi } from "./server/api"
 import { handleRequest } from "./server/entry"
 
+// From vite.config.ts: true in an emergency build (DRIFTNET_SW_KILL=1).
+declare const __DRIFTNET_SW_KILL__: boolean
+
 // The app's real dependencies are wired here, the one file tests don't load:
 // under Vitest, Void's plugin isn't loaded, so void/db has no working db.
 const api = createApi({
@@ -22,9 +25,13 @@ const api = createApi({
  */
 export default createServerEntry({
   fetch(request, opts) {
-    return handleRequest(request, {
-      api: (req) => api.fetch(req, env),
-      start: (req) => handler.fetch(req, opts),
-    })
+    return handleRequest(
+      request,
+      {
+        api: (req) => api.fetch(req, env),
+        start: (req) => handler.fetch(req, opts),
+      },
+      { emergency: __DRIFTNET_SW_KILL__ }
+    )
   },
 })
