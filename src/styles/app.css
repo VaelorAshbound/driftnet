@@ -280,41 +280,36 @@
 
   /* The wallpaper (tokens.md, Glass; DN-13 T5): a still image per theme,
      rendered from the prototype's shaders (scripts/wallpaper/render.ts).
-     A fixed layer, so scrolling over it costs nothing; drawn at the size
-     of the screen's shape, so the pattern keeps the prototype's scale.
-     Only the image a rule picks is downloaded; --background shows until it
-     arrives. Without a chosen theme it follows the system, as :root does. */
+     A fixed layer, so scrolling over it costs nothing. The screen's shape
+     picks portrait or landscape (each drawn at its own size, so the
+     pattern keeps the prototype's scale); the theme picks day or night,
+     following the system without a chosen theme, as :root does. Only the
+     image in use is downloaded; --background shows until it arrives. */
+  :root {
+    --wallpaper-day: url("../assets/wallpaper/day-portrait.webp");
+    --wallpaper-night: url("../assets/wallpaper/night-portrait.webp");
+  }
+  @media (orientation: landscape) {
+    :root {
+      --wallpaper-day: url("../assets/wallpaper/day-landscape.webp");
+      --wallpaper-night: url("../assets/wallpaper/night-landscape.webp");
+    }
+  }
   body::before {
     content: "";
     position: fixed;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: var(--background) url("../assets/wallpaper/day-portrait.webp")
-      center / cover no-repeat;
-  }
-  @media (orientation: landscape) {
-    body::before {
-      background-image: url("../assets/wallpaper/day-landscape.webp");
-    }
+    background: var(--background) var(--wallpaper-day) center / cover no-repeat;
   }
   @media (prefers-color-scheme: dark) {
     :root:not(.light) body::before {
-      background-image: url("../assets/wallpaper/night-portrait.webp");
-    }
-  }
-  @media (prefers-color-scheme: dark) and (orientation: landscape) {
-    :root:not(.light) body::before {
-      background-image: url("../assets/wallpaper/night-landscape.webp");
+      background-image: var(--wallpaper-night);
     }
   }
   :root.dark body::before {
-    background-image: url("../assets/wallpaper/night-portrait.webp");
-  }
-  @media (orientation: landscape) {
-    :root.dark body::before {
-      background-image: url("../assets/wallpaper/night-landscape.webp");
-    }
+    background-image: var(--wallpaper-night);
   }
 
   ::selection {
