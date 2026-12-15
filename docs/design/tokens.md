@@ -121,7 +121,10 @@ side, so each shape is drawn at its own size instead of being cropped from the o
 `body::before` shows the one for the theme and the screen's shape, fixed, `cover`, over
 `--background`; only that one downloads on a visit. Vite fingerprints them (cached for a
 year) and the service worker precaches all four (about 113 KiB, once per new image), so
-the wallpaper is there offline and when the theme or the screen turns.
+the wallpaper is there offline and when the theme or the screen turns. Measured in DN-13 T5: it is
+not the LCP element and doesn't delay it, and it needs no shader compile (the prototype's
+WebGL took 124–193 ms on the main thread). Decoded, the portrait image holds about 14 MB
+of memory, close to the prototype's 12.5 MB drawing buffer.
 
 The blur is part of the contrast: at 44px the wallpaper becomes soft glows, so no thin
 bright line sits behind a letter.
