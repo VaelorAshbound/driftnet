@@ -240,18 +240,25 @@ export function Frame({
   const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  // A page one level down names itself in the bar (./subpage.tsx).
-  const [sub, setSub] = useState<(Sub & { owner: object }) | null>(null)
+  // Pages below a More page name themselves in the bar (./subpage.tsx).
+  // They nest (Engine > Jobs > a run), so claims stack and the newest
+  // shows; closing one gives the bar back to the page under it.
+  const [claims, setClaims] = useState<{ owner: object; sub: Sub }[]>([])
   const [claim] = useState<Claim>(() => (owner: object, next: Sub | null) => {
-    setSub((held) => {
-      if (next) return { ...next, owner }
-      return held?.owner === owner ? null : held
+    setClaims((held) => {
+      const others = held.filter((item) => item.owner !== owner)
+      return next ? [...others, { owner, sub: next }] : others
     })
   })
-  const subTitle = sub?.title ?? null
+  const sub = claims.at(-1)?.sub ?? null
+  // Opening a page moves focus to its name; closing one leaves focus to
+  // the page below (it puts it back on the row you came from).
+  const depth = claims.length
+  const shownDepth = useRef(depth)
   useEffect(() => {
-    if (subTitle !== null) heading.current?.focus()
-  }, [subTitle])
+    if (depth > shownDepth.current) heading.current?.focus()
+    shownDepth.current = depth
+  }, [depth])
   useScrollLinked(header)
   const net = useConnection(state === "offline")
   const offline = net === "offline"
