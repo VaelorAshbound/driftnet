@@ -293,7 +293,6 @@
 }
 
 /* Text buttons: still 44px tall. */
-.a-back,
 .a-link {
   display: inline-flex;
   align-items: center;
@@ -303,11 +302,6 @@
   color: var(--foreground);
   font: var(--text-label);
   letter-spacing: var(--text-label-track);
-}
-.a-back {
-  justify-self: start;
-  margin: -4px 0 -4px -4px;
-  padding: 0 12px 0 8px;
 }
 .a-link {
   padding: 0 8px;
@@ -319,7 +313,6 @@
   justify-self: start;
   margin-left: -8px;
 }
-.a-back:active,
 .a-link:active {
   scale: 0.97;
 }
@@ -648,7 +641,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.a-back, .a-link, .a-eye):hover {
+  :is(.a-link, .a-eye):hover {
     background: var(--secondary);
   }
 }
@@ -660,7 +653,6 @@
   .a-knob::after {
     transition: none;
   }
-  .a-back:active,
   .a-link:active {
     scale: none;
   }

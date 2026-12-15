@@ -11,13 +11,7 @@ import {
 } from "react"
 import { Content, type Phase } from "./content"
 import { DRAFTS, REPLIES, TABS, type Draft, type TabId } from "./data"
-import {
-  ActionIcon,
-  TabIcon,
-  UiIcon,
-  type ActionName,
-  type UiName,
-} from "./icons"
+import { ActionIcon, TabIcon, UiIcon, type UiName } from "./icons"
 import {
   Badge,
   Empty,
@@ -404,7 +398,7 @@ function Round({
   className = "",
 }: {
   label: string
-  icon: ActionName | UiName
+  icon: "plus" | "list"
   onClick?: () => void
   disabledBy?: string
   className?: string
@@ -418,8 +412,7 @@ function Round({
       aria-describedby={disabledBy}
       onClick={disabledBy ? undefined : onClick}
     >
-      {icon === "back" ? <UiIcon name="back" /> : null}
-      {icon === "plus" || icon === "list" ? <ActionIcon name={icon} /> : null}
+      <ActionIcon name={icon} />
     </button>
   )
 }
@@ -448,11 +441,9 @@ function TopRow({
   titleRef: RefObject<HTMLHeadingElement | null>
 }) {
   if (inBar(screen)) {
-    const backTo = sub ? sub.backTo : screen === "more" ? "Today" : "More"
-    const back = () => {
-      if (sub) sub.onBack()
-      else onScreen(screen === "more" ? "today" : "more")
-    }
+    const parent = screen === "more" ? "today" : "more"
+    const backTo = sub ? sub.backTo : titleOf(parent)
+    const back = sub ? sub.onBack : () => onScreen(parent)
     return (
       <div className="s-row-top f-bar-row" key={screen}>
         <div className="f-bar s-frost">
