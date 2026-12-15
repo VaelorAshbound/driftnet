@@ -115,11 +115,15 @@ export function setTheme(
   } catch {
     return false
   }
-  const update = () => applyTheme(host, colors)
+  // The event goes out once the theme is on the page: a view transition
+  // runs its update after the next frame, not straight away.
+  const update = () => {
+    applyTheme(host, colors)
+    host.dispatchEvent(new Event(THEME_EVENT))
+  }
   if (host.document.startViewTransition)
     host.document.startViewTransition(update)
   else update()
-  host.dispatchEvent(new Event(THEME_EVENT))
   return true
 }
 

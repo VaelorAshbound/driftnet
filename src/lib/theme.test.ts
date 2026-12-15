@@ -237,6 +237,24 @@ describe("setTheme", () => {
     setTheme(w.host, "dark", COLORS)
     expect(inside).toEqual([both([]), dark])
   })
+
+  // A real browser runs the update after the next frame, not inside
+  // startViewTransition: whoever hears the event must see the new theme.
+  test("announces the theme only once it is on the page", () => {
+    const w = fakeWindow(null, false)
+    let later = () => {}
+    Object.assign(w.host.document, {
+      startViewTransition: (update: () => void) => {
+        later = update
+      },
+    })
+    const heard: unknown[] = []
+    w.host.addEventListener(THEME_EVENT, () => heard.push(w.seen()))
+    setTheme(w.host, "dark", COLORS)
+    expect(heard).toEqual([])
+    later()
+    expect(heard).toEqual([dark])
+  })
 })
 
 describe("watchTheme", () => {
