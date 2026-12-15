@@ -39,3 +39,6 @@ Run 2 decision: owner picked v3 Both (checked on the phone through a 45-min allo
 
 ### 2026-12-15T06:24:22Z
 Run 3 brief written: docs/design/briefs/dn-12-run-3-account.md (Settings variants Drill in / Cards / One page; Sign-in and devices and Notifications shared; 25 states; Better Auth APIs checked in Context7: listSessions, revokeOtherSessions, changePassword revokeOtherSessions, passkey list/update/delete, generateBackupCodes, freshAge default 1 day + SESSION_NOT_FRESH). 5 open questions for the owner. Waiting for approval.
+
+### 2026-12-15T06:50:07Z
+Run 3 approved (owner, 2026-12-15Z): 1 rename to Sign-in and devices yes; 2 legal name hidden until Show NO (shown like any field, lock line kept); 3 confirm-it's-you after 15 min yes; 4 password change signs out others ticked yes; 5 live preview yes. Building /prototypes/account.

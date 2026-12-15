@@ -175,7 +175,16 @@ all three pages:
   other devices"; Better Auth's `revokeOtherSessions` or a new
   `session.revokeOthers`), listed for DN-17, not decided here.
 
-## Open questions (answer with the approval)
+## Answers (owner, 2026-12-15Z)
+
+1. Rename to "Sign-in and devices": **yes**.
+2. Legal name hidden until Show: **no**. It shows like any other field (state
+   10 keeps the lock line, without the Show button).
+3. "Confirm it's you" after 15 minutes: **yes**.
+4. Changing the password signs out other devices by default: **yes**.
+5. Live preview: **yes**.
+
+## Open questions (as asked)
 
 1. **Rename More's "Sessions and devices" to "Sign-in and devices"** and put
    passkeys, password, backup codes and email there too? Recommended: **yes**.
