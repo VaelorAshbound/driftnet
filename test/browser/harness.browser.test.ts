@@ -105,6 +105,103 @@ describe("worstContrast measures where text and icons are drawn", () => {
   })
 })
 
+// Review of PR #47: four more blind spots, each measured wrongly before.
+// #eeeeee on white is 1.16; #111216 on white, 18.72.
+describe("worstContrast measures text in form fields", () => {
+  test.each([
+    {
+      what: "an input's value beside its label",
+      html: `<div class="p-4 bg-[#fff]"><label class="text-body text-[#111216]">Name <input class="text-body text-[#eee] bg-[#fff]" value="Jordan Sample"></label></div>`,
+    },
+    {
+      what: "an input with no other text",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#eee] bg-[#fff]" value="Jordan Sample"></div>`,
+    },
+    {
+      what: "a placeholder, in its own colour",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#111216] placeholder:text-[#eee] bg-[#fff]" placeholder="Jordan Sample"></div>`,
+    },
+    {
+      what: "a textarea's text",
+      html: `<div class="p-4 bg-[#fff]"><textarea aria-label="Note" class="text-body text-[#eee] bg-[#fff]">Call back on Monday</textarea></div>`,
+    },
+    {
+      what: "a select's chosen option",
+      html: `<div class="p-4 bg-[#fff]"><select aria-label="Stage" class="text-body text-[#eee] bg-[#fff]"><option>Lead</option></select></div>`,
+    },
+  ])("$what", async ({ html }) => {
+    expect(await worstContrast(mount(html))).toBeCloseTo(1.16, 1)
+  })
+
+  // Were the field's own glyphs left in the screenshot, dark text would
+  // count as its own background and measure near 1.
+  test.each([
+    {
+      what: "value",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#111216] bg-[#fff]" value="Jordan Sample"></div>`,
+    },
+    {
+      what: "placeholder",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body placeholder:text-[#111216] bg-[#fff]" placeholder="Jordan Sample"></div>`,
+    },
+  ])("a field's $what is hidden before the screenshot", async ({ html }) => {
+    expect(await worstContrast(mount(html))).toBeCloseTo(18.72, 1)
+  })
+
+  test("an empty field without a placeholder has no text to measure", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><label class="text-body text-[#111216]">Name <input class="text-body text-[#eee] bg-[#fff]"></label></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast and text drawn by CSS", () => {
+  test("text in ::after is refused, not passed unmeasured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216] after:content-['*'] after:text-[#eee]">Name</p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/::after/)
+  })
+
+  test("an empty ::before (a shape, no text) is fine", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216] before:content-[''] before:inline-block before:size-2 before:bg-[#111216]">Name</p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast measures only what is drawn", () => {
+  test("truncated text is measured inside its box, not over its neighbour", async () => {
+    const el = mount(
+      `<div class="flex p-4 bg-[#fff]"><span class="w-16 truncate text-body text-[#111216]">Example Studio Ltd</span><span class="h-6 w-24 bg-[#111216]"></span></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("text hidden with visibility is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="invisible text-[#eee]">hidden</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("an icon hidden with visibility is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <svg viewBox="0 0 16 16" class="invisible size-4 text-[#eee]" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("an icon inside screen-reader-only text is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="sr-only"><svg viewBox="0 0 16 16" class="size-4 text-[#eee]" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
 describe("axeBoth", () => {
   test("a token pair passes in both themes", async () => {
     const el = mount(
