@@ -100,15 +100,61 @@ const HIDE_TEXT = `*, *::before, *::after {
   caret-color: transparent !important;
 }`
 
+/** A piece of text or an icon: where it is drawn and in what colour. */
+type Run = { rects: DOMRect[]; color: Rgba }
+
 /**
- * The lowest contrast between `el`'s text colour and any pixel drawn
- * under it, in the current theme (tokens.md: hide all text, then take the
- * worst background pixel). A translucent text colour is blended over each
- * pixel first, as the browser draws it.
+ * Every visible piece of text and every icon inside `el`. Text is measured
+ * over its own boxes (one per line), in its own element's colour; an icon
+ * over its box, in its colour (Phosphor draws in currentColor). Text inside
+ * an element clipped to a pixel or less is for screen readers (sr-only):
+ * its words spill out of the clip in layout but are never drawn.
+ */
+function runs(el: HTMLElement): Run[] {
+  const shown = (node: Element): boolean => {
+    for (
+      let at: Element | null = node;
+      at && el.contains(at);
+      at = at.parentElement
+    ) {
+      const { width, height } = at.getBoundingClientRect()
+      if (width <= 1 || height <= 1) return false
+    }
+    return true
+  }
+  const found: Run[] = []
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const holder = node.parentElement
+    if (!holder || !node.textContent?.trim() || !shown(holder)) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rects = [...range.getClientRects()].filter(
+      (r) => r.width > 1 && r.height > 1
+    )
+    const color = rgba(getComputedStyle(holder).color)
+    if (rects.length > 0) found.push({ rects, color })
+  }
+  for (const icon of el.querySelectorAll("svg")) {
+    const box = icon.getBoundingClientRect()
+    if (box.width > 1 && box.height > 1)
+      found.push({ rects: [box], color: rgba(getComputedStyle(icon).color) })
+  }
+  return found
+}
+
+/**
+ * The lowest contrast between any piece of text or icon in `el` and a
+ * pixel drawn under it, in the current theme (tokens.md: hide all text,
+ * then take the worst background pixel). Only the pixels under each piece
+ * count, so borders and neighbours don't; a translucent colour is blended
+ * over each pixel first, as the browser draws it.
  */
 export async function worstContrast(el: HTMLElement): Promise<number> {
   await settled()
-  const [tr, tg, tb, ta] = rgba(getComputedStyle(el).color)
+  const measured = runs(el)
+  if (measured.length === 0) throw new Error("worstContrast: no text or icon")
+  const box = el.getBoundingClientRect()
   const hide = document.createElement("style")
   hide.textContent = HIDE_TEXT
   document.head.appendChild(hide)
@@ -126,17 +172,34 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
   const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const scale = bitmap.width / box.width
   let worst = Infinity
-  for (let i = 0; i < data.length; i += 4) {
-    const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
-    const text = luminance(
-      tr * ta + r * (1 - ta),
-      tg * ta + g * (1 - ta),
-      tb * ta + b * (1 - ta)
-    )
-    const back = luminance(r, g, b)
-    const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
-    worst = Math.min(worst, ratio)
+  for (const { rects, color } of measured) {
+    const [tr, tg, tb, ta] = color
+    for (const r of rects) {
+      const x0 = Math.max(0, Math.floor((r.left - box.left) * scale))
+      const y0 = Math.max(0, Math.floor((r.top - box.top) * scale))
+      const x1 = Math.min(bitmap.width, Math.ceil((r.right - box.left) * scale))
+      const y1 = Math.min(
+        bitmap.height,
+        Math.ceil((r.bottom - box.top) * scale)
+      )
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * bitmap.width + x) * 4
+          const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
+          const text = luminance(
+            tr * ta + r * (1 - ta),
+            tg * ta + g * (1 - ta),
+            tb * ta + b * (1 - ta)
+          )
+          const back = luminance(r, g, b)
+          const ratio =
+            (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
+          worst = Math.min(worst, ratio)
+        }
+      }
+    }
   }
   return worst
 }
