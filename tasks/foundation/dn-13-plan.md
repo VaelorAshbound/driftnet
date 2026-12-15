@@ -101,8 +101,9 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   themes, glass and solid. Then a web-performance audit of a page with glass and the
   wallpaper on the phone's size (GPU cost of the 44px blur, scroll, image weight).
 - [ ] **T6 Fields (2 h).** Field, Label, Input, Textarea, Input OTP, Native Select, Switch.
-  *Done when:* each state (empty, filled, focus, invalid, disabled) passes axe and the
-  pixel test; field edges measure 3:1; all text is 16px at every width.
+  *Done when:* each state (empty, filled, focus, invalid) passes axe and the pixel test,
+  and disabled passes axe (WCAG 1.4.3 exempts it; nova fades it, and the pixel test
+  refuses faded text); field edges measure 3:1; all text is 16px at every width.
 
 **Checkpoint 2:** owner tries the controls on the phone (10 min). Before it, a full
 accessibility audit of the controls (keyboard, focus, screen reader, labels, errors).
