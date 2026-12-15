@@ -1,0 +1,130 @@
+# DN-13 plan: the design system in code
+
+Source spec: `SPEC-foundation.md` §3 (Design system). Tokens: `docs/design/tokens.md`
+v1.1. Screens: `docs/design/screens.md`. Work item: `wi show DN-13` (its log holds the
+eleven audit findings from DN-11, referred to below as A1–A11).
+
+Status: proposed, waiting for the owner's approval.
+
+## What DN-13 delivers
+
+The approved tokens in Tailwind v4, the shadcn (Base UI) components foundation's screens
+use, restyled to the tokens, glass with its fallbacks, and `/dev/kit` showing every
+component and state. Tests in a real browser run axe (0 violations, 0 incomplete) and the
+worst-pixel contrast test in both themes, in CI.
+
+Not in DN-13: the app shell, tab bar and side rail (DN-14), screens (DN-17 on), charts
+(DN-25 sets `--chart-*`).
+
+## Decisions
+
+- **Components, only what foundation's screens need** (from `screens.md`): Button,
+  Badge, Card, Field + Label, Input, Textarea, Input OTP (the sign-in code), Native
+  Select, Switch (native `<input type="checkbox" switch>`, as the spec says), Item (rows),
+  Separator, Skeleton, Empty, Spinner, Progress (the cost cap), Alert (offline and error
+  banners), Drawer (the edit sheet), Alert Dialog (confirmations), Toast. Rule 1 of the
+  tokens: shadcn first, then Base UI, then ours. Ours: the glass utility, the wallpaper,
+  the theme switch.
+- **shadcn by hand.** `components.json` written by hand (base-nova, Base UI, Phosphor),
+  each component added with the CLI and then restyled per the tokens' rules (focus as an
+  outline, press 0.97, `--brand` for states, 16px text in fields, `border-input` edges,
+  full-round buttons, `shadow-lg` popups, glass on every surface).
+- **Tests in a real browser.** A Vitest browser project (Playwright, Chromium) renders the
+  components with the app CSS loaded, runs axe in light and dark, and runs the pixel test
+  (screenshot decoded in the page, no new image library). It runs in `check:full` (CI),
+  not in `check:task` (too slow for the 90 s budget).
+- **Theme:** system by default; a switch sets `color-scheme` and `.dark` together before
+  the first paint, from a nonced script (the CSP allows no inline script otherwise).
+- **CSP risk:** our CSP blocks `style="…"` attributes in server-rendered HTML. Base UI
+  positions popups with inline styles, set on the client (allowed). Each component's test
+  renders it server-side once and checks the HTML has no `style` attribute.
+- **Theme colour changes:** the page background becomes `#ebe3f3` / `#07070b`, so
+  `src/lib/brand.ts`, the manifest and `e2e/install.spec.ts` move with it.
+
+## Tasks
+
+Each task: test first, `pnpm check:task` green, one or more small commits. A PR every
+2–3 tasks (the 1000-line PR limit). Hours are agent working time.
+
+### PR 1: Ground (about 5 h)
+
+- [x] **T1 Tokens in CSS (2 h).** Tailwind v4 with `@tailwindcss/vite`; `src/styles/app.css`
+  holds every token from `tokens.md` (colours as `light-dark()` plus the `.dark` block,
+  type roles, radius, spacing, motion, shadows, glass, small things), replacing
+  `base.css`. Hanken Grotesk self-hosted, preloaded, with a metric-matched fallback (A5).
+  Theme colour follows. *Done when:* a unit test reads every token from the built CSS and
+  matches `tokens.md`; build, size-limit, Lighthouse 100/100/100 and the install e2e pass.
+  *Done 2026-12-15:* `src/styles/tokens.test.ts` reads `tokens.md` and `app.css` (the
+  source; the install e2e checks the built page's colours); size 112 kB of 160; Lighthouse
+  100/100/100 (SEO 54: the app is noindex); all 114 e2e pass. The build no longer inlines
+  assets as `data:` URLs, which the CSP blocks (`assetsInlineLimit: 0`).
+- [ ] **T2 Theme switch (1 h).** System, light, dark; stored on the device; applied before
+  paint. *Done when:* unit tests cover the three modes; an e2e loads each with no flash
+  of the wrong theme and no CSP report.
+- [ ] **T3 Browser test harness (2 h).** Vitest browser project; helpers `axeBoth(el)`
+  and `worstContrast(el)`, proven on a plain token pair with a known ratio from
+  `tokens.md`. *Done when:* the helper reproduces two measured ratios within 0.05, and a
+  deliberately failing pair fails.
+
+**Checkpoint 1:** owner looks at a page with the new type and colours (5 min).
+
+### PR 2: Components, part 1 (about 7 h)
+
+- [ ] **T4 shadcn setup, Button and Badge (2 h).** `components.json`, `cn()`, Phosphor.
+  Every Button and Badge variant restyled. *Done when:* each variant × state (rest,
+  hover, focus, pressed, disabled) passes axe and the pixel test in both themes;
+  keyboard focus shows the outline in forced colours.
+- [ ] **T5 Glass, Card and the wallpaper (2.5 h).** The `glass` utility; solid fallback
+  without `backdrop-filter`, under `prefers-contrast: more`, under
+  `prefers-reduced-transparency`, and when the "Solid surfaces" switch is on (the
+  low-power trigger, owner 2026-12-15: the switch only). The wallpaper is a still image
+  (owner 2026-12-15), one per theme, rendered from the prototype's colours, small and
+  cached. *Done when:* card text passes the pixel test over the wallpaper in both
+  themes, glass and solid.
+- [ ] **T6 Fields (2 h).** Field, Label, Input, Textarea, Input OTP, Native Select, Switch.
+  *Done when:* each state (empty, filled, focus, invalid, disabled) passes axe and the
+  pixel test; field edges measure 3:1; all text is 16px at every width.
+
+**Checkpoint 2:** owner tries the controls on the phone (10 min).
+
+### PR 3: Components, part 2 (about 4.5 h)
+
+- [ ] **T7 Rows and feedback (1.5 h).** Item, Separator, Skeleton, Empty, Spinner,
+  Progress, Alert. *Done when:* each passes axe and the pixel test; loading announces
+  its arrival (A9).
+- [ ] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
+  *Done when:* an e2e Tab cycle never leaves the open sheet (A1); Escape and the scrim
+  close it and focus returns to the opener; under reduced motion nothing moves.
+
+### PR 4: The kit and the gates (about 3.5 h)
+
+- [ ] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
+  a theme switch. Dev only. *Done when:* the route is a 404 in the build and an e2e finds
+  no kit code in the built files.
+- [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
+  `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
+  re-measured as drawn. *Done when:* CI fails on a planted low-contrast token and on an
+  axe violation, and passes on main.
+
+**Checkpoint 3 (DN-13 done):** owner compares `/dev/kit` to the DN-11 prototype on the
+phone, then merge.
+
+Total: about 19.5 hours of work, 4 PRs, 3 short owner checks.
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Base UI or a shadcn component writes `style="…"` server-side | Blocked by the CSP in production | Server-render test per component (above) |
+| Glass is too heavy on the phone's GPU | Dropped frames | Glass budget (6 at rest) asserted in the kit; check `?fps=1` at 120 Hz on the phone at checkpoint 3. The still wallpaper removes the WebGL cost (audit A4) |
+| Browser tests slow CI | 10-minute budget | One Chromium, components in one page per theme; measure in T3 |
+| shadcn's base-nova classes change upstream | Restyle drifts | Pin the CLI version; diff on update |
+
+## Decided by the owner (2026-12-15)
+
+1. **Low-power trigger:** only a "Solid surfaces" switch (Settings, DN-22; in the kit
+   until then). It does not turn on by itself. Separately, as `tokens.md` already says,
+   the phone's own "reduce transparency" and "more contrast" settings make glass solid:
+   those are accessibility settings, not power saving.
+2. **Wallpaper:** a still image, as it looked in the prototype. No WebGL. `SPEC-foundation`
+   §3 and `tokens.md` say "moving wallpaper": updated in T5.
