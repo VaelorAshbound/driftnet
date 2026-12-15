@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { page } from "vite-plus/test/browser"
+import { wallpaperUrl } from "#/lib/wallpaper"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
 // Contrast). axeBoth runs axe in both themes; worstContrast measures text
@@ -455,6 +456,41 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
     }
   }
   return worst
+}
+
+/**
+ * Waits until the wallpaper (body::before, src/styles/app.css) for the
+ * current theme and screen shape is decoded, so a screenshot has it under
+ * the glass instead of the plain --background.
+ */
+export async function wallpaperReady(): Promise<void> {
+  const url = wallpaperUrl(window)
+  if (!url) throw new Error("wallpaperReady: no wallpaper on the page")
+  const img = new Image()
+  img.src = url
+  await img.decode()
+}
+
+/**
+ * How many different colours the page draws inside `el`'s box, from a
+ * screenshot: 1 over a flat fill, hundreds over the wallpaper.
+ */
+export async function coloursIn(el: HTMLElement): Promise<number> {
+  await settled()
+  const shot = await page.screenshot({ element: el, save: false })
+  const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
+  const bitmap = await createImageBitmap(png)
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("no 2d canvas")
+  ctx.drawImage(bitmap, 0, 0)
+  const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const seen = new Set<number>()
+  for (let i = 0; i < data.length; i += 4)
+    seen.add(
+      ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)
+    )
+  return seen.size
 }
 
 /** An interaction state: how to get into it and out again (rest: neither). */

@@ -36,7 +36,7 @@ export interface ThemeHost {
     }
     querySelector(selector: string): ThemeMeta | null
     createElement(tag: "meta"): ThemeMeta
-    startViewTransition?(update: () => void): unknown
+    startViewTransition?(update: () => unknown): unknown
   }
 }
 
@@ -97,18 +97,26 @@ export function readTheme(storage: ThemeHost["localStorage"]): Theme {
 type WritableHost = ThemeHost &
   EventTarget & {
     localStorage: { setItem(key: string, value: string): void }
+    setTimeout(handler: () => void, ms: number): unknown
   }
+
+/** The longest the crossfade waits for `ready`: the page is frozen meanwhile. */
+export const READY_WITHIN = 300
 
 /**
  * Stores the choice and applies it, as a crossfade where the browser has
- * view transitions (a rare, chosen change). False when the browser refuses
- * storage: nothing changes then, so the page never shows a choice it
- * would forget.
+ * view transitions (a rare, chosen change). The crossfade's new snapshot
+ * waits for `ready`, at most READY_WITHIN ms, and a failed `ready` only
+ * ends the wait: the T9 switch will pass `() => wallpaperDecoded(window)`
+ * (src/lib/wallpaper.ts) so the fade ends on the new wallpaper. False when
+ * the browser refuses storage: nothing changes then, so the page never
+ * shows a choice it would forget.
  */
 export function setTheme(
   host: WritableHost,
   theme: Theme,
-  colors: ThemeColors
+  colors: ThemeColors,
+  ready?: () => Promise<unknown>
 ): boolean {
   try {
     host.localStorage.setItem(THEME_KEY, theme)
@@ -122,7 +130,19 @@ export function setTheme(
     host.dispatchEvent(new Event(THEME_EVENT))
   }
   if (host.document.startViewTransition)
-    host.document.startViewTransition(update)
+    host.document.startViewTransition(() => {
+      update()
+      if (!ready) return undefined
+      return Promise.race([
+        Promise.resolve()
+          .then(ready)
+          .then(
+            () => {},
+            () => {}
+          ),
+        new Promise<void>((done) => host.setTimeout(done, READY_WITHIN)),
+      ])
+    })
   else update()
   return true
 }

@@ -92,7 +92,7 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   render with no `style`. Two token changes: more-contrast edges 2px (Chrome can't draw
   1.5px), and the destructive button's tint is mixed into solid glass (the see-through hover
   tint measured 4.37:1 on the page).
-- [ ] **T5 Glass, Card and the wallpaper (2.5 h).** The `glass` utility; solid fallback
+- [x] **T5 Glass, Card and the wallpaper (2.5 h).** The `glass` utility; solid fallback
   without `backdrop-filter`, under `prefers-contrast: more`, under
   `prefers-reduced-transparency`, and when the "Solid surfaces" switch is on (the
   low-power trigger, owner 2026-12-15: the switch only). The wallpaper is a still image
@@ -100,6 +100,14 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   cached. *Done when:* card text passes the pixel test over the wallpaper in both
   themes, glass and solid. Then a web-performance audit of a page with glass and the
   wallpaper on the phone's size (GPU cost of the 44px blur, scroll, image weight).
+  *Done 2026-12-15:* wallpaper (4 WebP, 26–31 KiB, `body::before`), the `glass` utility
+  with its four solid fallbacks (`data-surfaces="solid"` is the switch's hook; its
+  control comes with `/dev/kit` in T9 and Settings in DN-22), and the glass Card: text
+  4.5:1 or better over the wallpaper in both themes, glass and solid. Audit (Chrome,
+  400 × 869 at 2x, CPU 4x slower, 16 cards, 5 on screen): scrolling 60 fps with glass
+  and with solid, 0 frames over 20 ms; LCP is text, the wallpaper isn't on its path;
+  only the image for the theme and shape downloads. A desktop GPU can't measure the
+  blur's cost on the phone: that stays the owner's `?fps=1` check at checkpoint 3.
 - [ ] **T6 Fields (2 h).** Field, Label, Input, Textarea, Input OTP, Native Select, Switch.
   *Done when:* each state (empty, filled, focus, invalid) passes axe and the pixel test,
   and disabled passes axe (WCAG 1.4.3 exempts it; nova fades it, and the pixel test
@@ -120,7 +128,8 @@ accessibility audit of the controls (keyboard, focus, screen reader, labels, err
 ### PR 4: The kit and the gates (about 3.5 h)
 
 - [ ] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
-  a theme switch. Dev only. *Done when:* the route is a 404 in the build and an e2e finds
+  a theme switch (it calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
+  ends on the new wallpaper) and the Solid surfaces switch (`data-surfaces="solid"`). Dev only. *Done when:* the route is a 404 in the build and an e2e finds
   no kit code in the built files.
 - [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
