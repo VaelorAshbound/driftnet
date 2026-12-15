@@ -238,6 +238,38 @@ describe("setTheme", () => {
     expect(inside).toEqual([both([]), dark])
   })
 
+  // The new snapshot waits for the update's promise: with `ready`, the
+  // crossfade ends on the new wallpaper, not on its flat colour.
+  test("the crossfade waits for ready, after the theme is on", () => {
+    const w = fakeWindow(null, false)
+    const order: string[] = []
+    let returned: unknown
+    Object.assign(w.host.document, {
+      startViewTransition: (update: () => unknown) => {
+        returned = update()
+      },
+    })
+    w.host.addEventListener(THEME_EVENT, () => order.push("announced"))
+    const decoded = Promise.resolve()
+    setTheme(w.host, "dark", COLORS, () => {
+      order.push(`ready ${w.seen().classes.join(" ")}`)
+      return decoded
+    })
+    expect(order).toEqual(["announced", "ready dark"])
+    expect(returned).toBe(decoded)
+  })
+
+  test("without a view transition, ready is not waited for", () => {
+    const w = fakeWindow(null, false)
+    let asked = false
+    setTheme(w.host, "dark", COLORS, () => {
+      asked = true
+      return new Promise(() => {})
+    })
+    expect(w.seen()).toEqual(dark)
+    expect(asked).toBe(false)
+  })
+
   // A real browser runs the update after the next frame, not inside
   // startViewTransition: whoever hears the event must see the new theme.
   test("announces the theme only once it is on the page", () => {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { page } from "vite-plus/test/browser"
+import { wallpaperUrl } from "#/lib/wallpaper"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
 // Contrast). axeBoth runs axe in both themes; worstContrast measures text
@@ -463,9 +464,8 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
  * the glass instead of the plain --background.
  */
 export async function wallpaperReady(): Promise<void> {
-  const image = getComputedStyle(document.body, "::before").backgroundImage
-  const url = /url\("(.+)"\)/.exec(image)?.[1]
-  if (!url) throw new Error(`wallpaperReady: no wallpaper in ${image}`)
+  const url = wallpaperUrl(window)
+  if (!url) throw new Error("wallpaperReady: no wallpaper on the page")
   const img = new Image()
   img.src = url
   await img.decode()

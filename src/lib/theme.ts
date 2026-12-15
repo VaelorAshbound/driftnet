@@ -36,7 +36,7 @@ export interface ThemeHost {
     }
     querySelector(selector: string): ThemeMeta | null
     createElement(tag: "meta"): ThemeMeta
-    startViewTransition?(update: () => void): unknown
+    startViewTransition?(update: () => unknown): unknown
   }
 }
 
@@ -101,14 +101,17 @@ type WritableHost = ThemeHost &
 
 /**
  * Stores the choice and applies it, as a crossfade where the browser has
- * view transitions (a rare, chosen change). False when the browser refuses
- * storage: nothing changes then, so the page never shows a choice it
- * would forget.
+ * view transitions (a rare, chosen change). The crossfade's new snapshot
+ * waits for `ready`: the switch passes `() => wallpaperDecoded(window)`
+ * (src/lib/wallpaper.ts) so the fade ends on the new wallpaper. False when
+ * the browser refuses storage: nothing changes then, so the page never
+ * shows a choice it would forget.
  */
 export function setTheme(
   host: WritableHost,
   theme: Theme,
-  colors: ThemeColors
+  colors: ThemeColors,
+  ready?: () => Promise<unknown>
 ): boolean {
   try {
     host.localStorage.setItem(THEME_KEY, theme)
@@ -122,7 +125,10 @@ export function setTheme(
     host.dispatchEvent(new Event(THEME_EVENT))
   }
   if (host.document.startViewTransition)
-    host.document.startViewTransition(update)
+    host.document.startViewTransition(() => {
+      update()
+      return ready?.()
+    })
   else update()
   return true
 }
