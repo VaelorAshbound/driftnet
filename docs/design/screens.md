@@ -35,9 +35,16 @@ sideways.
 - Below 1024px: the top row (per screen, DN-11) and the floating tab bar (Today,
   Leads, Approve, Inbox, Deals). From 1024px: the chosen wide navigation replaces the
   tab bar.
-- Landmarks: one `nav` "Main", one `main` with a visually hidden `h1` naming the
-  screen; a skip link first in the tab order. The chosen place has
-  `aria-current="page"`.
+- Landmarks: one `nav` "Main", one `main`, one `h1` naming the screen; a skip
+  link first in the tab order. The chosen place has `aria-current="page"`. On the
+  five tabs the `h1` is visually hidden.
+- **Pages under More** (and More itself) have one top bar: a glass capsule with
+  the back arrow and the page's name beside it, "← Jobs" (the owner, 2026-12-15).
+  The name is the `h1` and takes focus when the page opens; the arrow's
+  accessible name says where it goes ("Back to More"). A page one level deeper (a
+  run, a job, a Settings section) puts its own name there, "← Check job boards",
+  and the arrow goes back one level ("Back to Jobs"). No separate back link or
+  big title under the bar.
 - Switching screens is instant; content rises in only when it arrives after a
   skeleton.
 - Contract: `session.current` (signed in or not; the shell never renders without
@@ -48,7 +55,7 @@ sideways.
 |---|---|---|
 | Today | loading (skeleton), live, all clear, offline, error | DN-11 content; its procedures come with the modules it summarises |
 | Leads, Approve, Inbox, Deals | empty: what will appear and when, one sentence, the tab's icon, no button | nothing until their modules (DN-14 on) |
-| More | hub: Account (Settings, Sign-in and devices, Notifications), Engine (Jobs, Costs), Coming later (Proof pages, Public audit, not links) | static; each page has its own contract (runs 3 and 4) |
+| More | hub: Account (Settings, Sign-in and devices, Notifications), Engine (Jobs, Costs), Coming later (Proof pages, Public audit, not links). One glass panel per group; each row is icon, name, a short value on the right, chevron (the owner, 2026-12-15): Sign-in and devices "2 devices", Notifications "On", Jobs "2 failed" (destructive colour when something needs you), Costs "$23.40 of $60"; Settings none | the values need a summary procedure (gap S1 below); each page has its own contract (runs 3 and 4) |
 | Not found | says so, one way back to Today; no tab chosen | the router (unknown path) |
 
 **Offline** (any screen): what was loaded stays readable. A calm solid bar,
@@ -67,6 +74,12 @@ response header.
 
 **Loading**: Today shows DN-11's skeleton; screens with nothing to fetch render at
 once.
+
+**Contract gap S1** (found 2026-12-15): the More rows' values come from four
+modules. One `shell.moreSummary` read (devices signed in, push on or off, failed
+runs needing you, spend and cap this month) keeps More to one request; until it
+loads, rows show no value, and a failed load leaves them blank rather than
+showing an error.
 
 ## 2. Sign-in (run 2, `/prototypes/sign-in`)
 
@@ -117,6 +130,9 @@ preview, and in One page the section index.
 Settings editing model: **Drill in** (v1, chosen by the owner on a phone,
 2026-12-15Z): a list of sections with a one-line summary each; a section opens
 as its own page with Save, and leaving with unsaved changes asks first. The
+list uses the More rows (one glass panel, name with its summary below,
+chevron); an open section names itself in the top bar, "← Identity", whose
+arrow asks first too. The
 alternatives were Cards (read-only cards, Edit opens a sheet or side panel) and
 One page (every field editable in place). Sign-in and devices and
 Notifications are the same in all three.
