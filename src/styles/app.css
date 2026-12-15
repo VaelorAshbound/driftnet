@@ -5,9 +5,21 @@
    Each colour is written once, as light-dark(day, night). The theme switch
    (DN-13 T2) sets color-scheme and the .dark class on <html> together, so
    light-dark() and Tailwind's dark: variant always agree. Values that are
-   not colours (the lens sheen) get their night value in .dark. */
+   not colours (the lens sheen) get their night value in .dark.
 
-@import "tailwindcss";
+   The build rewrites light-dark() into two variables set once on :root
+   (lightningcss, inside Tailwind), so the token colours switch only with
+   <html>. A .dark or color-scheme on one part of the page would switch
+   dark: classes there but not the tokens: to show both themes side by
+   side, give the night values a .dark block instead (tokens.md rule 3). */
+
+/* Tailwind reads class names from src/ only, not from the docs, logs and
+   tests (a class named in tokens.md would ship, and a docs-only commit
+   would change the stylesheet the service worker caches). Tests in src/
+   are skipped too. */
+@import "tailwindcss" source("..");
+@source not "../**/*.test.ts";
+@source not "../**/*.test.tsx";
 /* Hanken Grotesk, variable, from the pinned Fontsource package: the files
    are the package's own (gotchas: fonts stay out of the repository). Each
    subset loads only when the page uses its characters. */
@@ -105,8 +117,11 @@
 }
 
 /* Only the tokens' values exist: Tailwind's own palette, type scale,
-   weights, shadows, radii and curves are cleared, so a stray class from a
-   default (text-sm, bg-blue-500, ease-in) produces nothing. */
+   weights, letter spacing, line heights, shadows, blurs, radii and curves
+   are cleared, so a stray class from a default (text-sm, bg-blue-500,
+   tracking-tight, leading-snug, blur-md, ease-in) produces nothing. Type
+   carries its spacing and line height in its role (text-body). Container
+   sizes (max-w-md, @sm:) stay until a component needs a decision. */
 @theme {
   --color-*: initial;
   --font-*: initial;
@@ -115,6 +130,12 @@
   --shadow-*: initial;
   --radius-*: initial;
   --ease-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --blur-*: initial;
+  --drop-shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
 
   --font-sans:
     "Hanken Grotesk Variable", "Hanken Grotesk Fallback",

@@ -178,9 +178,20 @@ describe("app.css follows docs/design/tokens.md", () => {
   test("Tailwind's defaults are cleared: only the tokens' values exist", () => {
     const spaces = ["color", "font", "text", "font-weight", "shadow"]
     spaces.push("radius", "ease")
+    spaces.push("tracking", "leading", "blur")
+    spaces.push("drop-shadow", "inset-shadow", "text-shadow")
     expect(spaces.map((space) => theme.get(`--${space}-*`))).toEqual(
       spaces.map(() => "initial")
     )
+  })
+
+  test("Tailwind reads class names from src/ only, tests excluded", () => {
+    const sources = css.match(/^@(import "tailwindcss"|source).*$/gm)
+    expect(sources).toEqual([
+      '@import "tailwindcss" source("..");',
+      '@source not "../**/*.test.ts";',
+      '@source not "../**/*.test.tsx";',
+    ])
   })
 
   test.each(table("## Type"))(
