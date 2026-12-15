@@ -106,6 +106,15 @@ export default defineConfig({
           ],
         },
       },
+      {
+        // A false positive, off for this one file (owner, 2026-12-15, DN-13
+        // T6): the switch is <input type="checkbox" role="switch">, which
+        // eslint-plugin-jsx-a11y's own rule exempts (isSemanticRoleElement);
+        // oxlint's port asks for aria-checked, which ARIA in HTML says not
+        // to put on a native checkbox. ADR 0003.
+        files: ["src/components/ui/switch.tsx"],
+        rules: { "jsx-a11y/role-has-required-aria-props": "off" },
+      },
     ],
   },
   fmt: {
