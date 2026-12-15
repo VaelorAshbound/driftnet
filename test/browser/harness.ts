@@ -471,12 +471,8 @@ export async function wallpaperReady(): Promise<void> {
   await img.decode()
 }
 
-/**
- * How many different colours the page draws inside `el`'s box, from a
- * screenshot: 1 over a flat fill, hundreds over the wallpaper.
- */
-export async function coloursIn(el: HTMLElement): Promise<number> {
-  await settled()
+/** A screenshot of `el` as RGBA pixels, `scale` device pixels per CSS px. */
+async function pixels(el: HTMLElement) {
   const shot = await page.screenshot({ element: el, save: false })
   const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
   const bitmap = await createImageBitmap(png)
@@ -485,12 +481,103 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
   const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const scale = bitmap.width / el.getBoundingClientRect().width
+  return { data, width: bitmap.width, scale }
+}
+
+/**
+ * How many different colours the page draws inside `el`'s box, from a
+ * screenshot: 1 over a flat fill, hundreds over the wallpaper.
+ */
+export async function coloursIn(el: HTMLElement): Promise<number> {
+  await settled()
+  const { data } = await pixels(el)
   const seen = new Set<number>()
   for (let i = 0; i < data.length; i += 4)
     seen.add(
       ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)
     )
   return seen.size
+}
+
+/** CSS px of room `edgeContrast` needs around a control. */
+const ROOM = 3
+
+/**
+ * The lowest contrast between a control's edge and the pixels just outside
+ * it (WCAG 1.4.11: 3:1 for the boundary that shows where a control is),
+ * as drawn: the middle of the border against 2px outside, along the
+ * straight part of each side. Rounded corners are skipped (their
+ * anti-aliasing blends both colours); a side with no border is read 0.5px
+ * inside, its fill. `around` holds the control with 3px of room each side.
+ */
+export async function edgeContrast(
+  control: HTMLElement,
+  around: HTMLElement
+): Promise<number> {
+  await settled()
+  const outer = around.getBoundingClientRect()
+  const box = control.getBoundingClientRect()
+  const room = Math.min(
+    box.left - outer.left,
+    outer.right - box.right,
+    box.top - outer.top,
+    outer.bottom - box.bottom
+  )
+  if (room < ROOM)
+    throw new Error(`edgeContrast: needs ${ROOM}px of room around the control`)
+  const style = getComputedStyle(control)
+  const half = Math.min(box.width, box.height) / 2
+  const radius = Math.min(
+    half,
+    Math.max(
+      ...[
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ].map((r) => parseFloat(r) || 0)
+    )
+  )
+  const inset = (width: string) => Math.max(parseFloat(width) || 0, 1) / 2
+  const hide = document.createElement("style")
+  hide.textContent = HIDE_TEXT
+  document.head.appendChild(hide)
+  let shot: Awaited<ReturnType<typeof pixels>>
+  try {
+    await settled()
+    shot = await pixels(around)
+  } finally {
+    hide.remove()
+  }
+  const { data, width, scale } = shot
+  const at = (x: number, y: number) => {
+    const i = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4
+    return luminance(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0)
+  }
+  const ratio = (a: number, b: number) =>
+    (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+  // Control coordinates relative to `around`, in CSS px.
+  const left = box.left - outer.left
+  const top = box.top - outer.top
+  const right = left + box.width
+  const bottom = top + box.height
+  const step = 1 / scale
+  let worst = Infinity
+  for (let y = top + radius; y < bottom - radius; y += step) {
+    const l = inset(style.borderLeftWidth)
+    const r = inset(style.borderRightWidth)
+    worst = Math.min(worst, ratio(at(left + l, y), at(left - 2, y)))
+    worst = Math.min(worst, ratio(at(right - r, y), at(right + 2 - step, y)))
+  }
+  for (let x = left + radius; x < right - radius; x += step) {
+    const t = inset(style.borderTopWidth)
+    const b = inset(style.borderBottomWidth)
+    worst = Math.min(worst, ratio(at(x, top + t), at(x, top - 2)))
+    worst = Math.min(worst, ratio(at(x, bottom - b), at(x, bottom + 2 - step)))
+  }
+  if (worst === Infinity) throw new Error("edgeContrast: no straight edge")
+  return worst
 }
 
 /** An interaction state: how to get into it and out again (rest: neither). */

@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { axeBoth, inTheme, mount, slot, worstContrast } from "./harness.ts"
+import {
+  axeBoth,
+  edgeContrast,
+  inTheme,
+  mount,
+  slot,
+  worstContrast,
+} from "./harness.ts"
 
 // DN-13 T3: the two checks every kit component goes through, proven here
 // on pairs whose ratio tokens.md lists (Contrast, "Token pairs on solid
@@ -517,5 +524,54 @@ describe("slot", () => {
 
   test("says what is missing", () => {
     expect(() => slot(mount(`<div></div>`), "badge")).toThrow("no badge drawn")
+  })
+})
+
+// DN-13 T6: a control's edge against what is just outside it (WCAG 1.4.11,
+// 3:1). #767676 on white is the textbook 4.54:1.
+describe("edgeContrast", () => {
+  const field = (edge: string, extra = "") =>
+    mount(
+      `<div class="bg-[#fff] p-4"><div data-edge class="h-12 w-40 border ${edge} ${extra}"></div></div>`
+    )
+  const measure = (el: HTMLElement) =>
+    edgeContrast(el.querySelector<HTMLElement>("[data-edge]") ?? el, el)
+
+  test("a #767676 edge on white measures 4.54", async () => {
+    expect(await measure(field("border-[#767676]"))).toBeCloseTo(4.54, 1)
+  })
+
+  test("an edge the colour of the page measures 1", async () => {
+    expect(await measure(field("border-[#fff]"))).toBeCloseTo(1, 2)
+  })
+
+  test("the weakest side wins", async () => {
+    const el = field("border-[#767676] border-l-[#dddddd]")
+    expect(await measure(el)).toBeCloseTo(1.36, 1)
+  })
+
+  test("rounded corners are skipped, not read as a faint edge", async () => {
+    const el = field("border-[#767676]", "rounded-2xl")
+    expect(await measure(el)).toBeCloseTo(4.54, 1)
+  })
+
+  test("a translucent edge is read as drawn, over the field's own fill", async () => {
+    // 50% black over white blends to #7f7f7f: 4.00:1.
+    const el = field("border-[rgb(0_0_0/0.5)] bg-[#fff]")
+    expect(await measure(el)).toBeCloseTo(4, 1)
+  })
+
+  test("what is outside counts, not only the page colour", async () => {
+    const el = mount(
+      `<div class="bg-[linear-gradient(to_bottom,#fff_50%,#767676_50%)] p-4"><div data-edge class="h-12 w-40 border border-[#767676]"></div></div>`
+    )
+    expect(await measure(el)).toBeCloseTo(1, 1)
+  })
+
+  test("needs room around the control", async () => {
+    const el = mount(
+      `<div class="bg-[#fff]"><div data-edge class="h-12 w-40 border border-[#000]"></div></div>`
+    )
+    await expect(measure(el)).rejects.toThrow("room")
   })
 })
