@@ -57,14 +57,14 @@ export function applyTheme(host: ThemeHost, colors: ThemeColors): void {
   const dark = chosen
     ? stored === "dark"
     : host.matchMedia("(prefers-color-scheme: dark)").matches
-  const classes = host.document.documentElement.classList
+  const doc = host.document
+  const classes = doc.documentElement.classList
   classes.toggle("dark", dark)
   classes.toggle("light", !dark)
   // The browser takes the first theme-color tag whose media matches. The
   // root route's two (one per scheme) belong to React, which re-adds any
   // it finds changed while hydrating; so a chosen theme adds its own tag,
   // with no media, in front of them, and system mode removes it.
-  const doc = host.document
   let tag = doc.querySelector('meta[name="theme-color"][data-theme]')
   if (!chosen) {
     tag?.remove()
