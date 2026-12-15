@@ -471,6 +471,28 @@ export async function wallpaperReady(): Promise<void> {
   await img.decode()
 }
 
+/**
+ * How many different colours the page draws inside `el`'s box, from a
+ * screenshot: 1 over a flat fill, hundreds over the wallpaper.
+ */
+export async function coloursIn(el: HTMLElement): Promise<number> {
+  await settled()
+  const shot = await page.screenshot({ element: el, save: false })
+  const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
+  const bitmap = await createImageBitmap(png)
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+  const ctx = canvas.getContext("2d")
+  if (!ctx) throw new Error("no 2d canvas")
+  ctx.drawImage(bitmap, 0, 0)
+  const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const seen = new Set<number>()
+  for (let i = 0; i < data.length; i += 4)
+    seen.add(
+      ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)
+    )
+  return seen.size
+}
+
 /** An interaction state: how to get into it and out again (rest: neither). */
 export type State = {
   name: string

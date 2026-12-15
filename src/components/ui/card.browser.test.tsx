@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   axeBoth,
+  coloursIn,
   inTheme,
   render,
   slot,
@@ -22,9 +23,15 @@ import {
 // Space): radius xl, 16px padding, heading, body and meta type. Done when
 // its text holds 4.5:1 over the real wallpaper, by day and at night, as
 // glass and as solid glass.
-function lead() {
+const PLACES = {
+  top: "justify-start",
+  middle: "justify-center",
+  bottom: "justify-end",
+} as const
+
+function lead(place: keyof typeof PLACES = "top") {
   return render(
-    <div className="p-4">
+    <div className={`flex min-h-dvh flex-col p-4 ${PLACES[place]}`}>
       <Card>
         <CardHeader>
           <CardTitle>Example Studio Ltd</CardTitle>
@@ -76,22 +83,32 @@ describe("Card", () => {
     expect(footer.backdropFilter).toBe("none")
   })
 
-  test.each([
-    { theme: "light", surfaces: "glass" },
-    { theme: "dark", surfaces: "glass" },
-    { theme: "light", surfaces: "solid" },
-    { theme: "dark", surfaces: "solid" },
-  ] as const)(
-    "$theme, $surfaces: text reads at 4.5:1 over the wallpaper",
-    async ({ theme, surfaces }) => {
-      if (surfaces === "solid")
-        document.documentElement.dataset.surfaces = "solid"
-      const card = slot(lead(), "card")
-      await inTheme(theme)
-      await wallpaperReady()
-      expect(await worstContrast(card)).toBeGreaterThanOrEqual(4.5)
-    }
-  )
+  // Cards scroll over a fixed wallpaper, so they are measured at the top,
+  // the middle and the bottom of the phone's screen.
+  describe.each(["glass", "solid"] as const)("as %s", (surfaces) => {
+    test.each(
+      (["light", "dark"] as const).flatMap((theme) =>
+        (["top", "middle", "bottom"] as const).map((place) => ({
+          theme,
+          place,
+        }))
+      )
+    )(
+      "$theme, $place: text reads at 4.5:1 over the wallpaper",
+      async ({ theme, place }) => {
+        if (surfaces === "solid")
+          document.documentElement.dataset.surfaces = "solid"
+        const card = slot(lead(place), "card")
+        await inTheme(theme)
+        await wallpaperReady()
+        expect(await worstContrast(card)).toBeGreaterThanOrEqual(4.5)
+        // And it was the wallpaper under it, not a flat fill: with the card
+        // hidden, its box shows the wallpaper's many colours.
+        card.style.opacity = "0"
+        expect(await coloursIn(card)).toBeGreaterThan(64)
+      }
+    )
+  })
 
   test("passes axe in both themes", async () => {
     const found = await axeBoth(lead())
