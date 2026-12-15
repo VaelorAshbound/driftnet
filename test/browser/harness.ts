@@ -457,6 +457,20 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   return worst
 }
 
+/**
+ * Waits until the wallpaper (body::before, src/styles/app.css) for the
+ * current theme and screen shape is decoded, so a screenshot has it under
+ * the glass instead of the plain --background.
+ */
+export async function wallpaperReady(): Promise<void> {
+  const image = getComputedStyle(document.body, "::before").backgroundImage
+  const url = /url\("(.+)"\)/.exec(image)?.[1]
+  if (!url) throw new Error(`wallpaperReady: no wallpaper in ${image}`)
+  const img = new Image()
+  img.src = url
+  await img.decode()
+}
+
 /** An interaction state: how to get into it and out again (rest: neither). */
 export type State = {
   name: string
