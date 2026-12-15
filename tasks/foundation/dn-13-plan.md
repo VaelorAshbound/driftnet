@@ -128,7 +128,8 @@ accessibility audit of the controls (keyboard, focus, screen reader, labels, err
 ### PR 4: The kit and the gates (about 3.5 h)
 
 - [ ] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
-  a theme switch. Dev only. *Done when:* the route is a 404 in the build and an e2e finds
+  a theme switch (it calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
+  ends on the new wallpaper) and the Solid surfaces switch (`data-surfaces="solid"`). Dev only. *Done when:* the route is a 404 in the build and an e2e finds
   no kit code in the built files.
 - [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
