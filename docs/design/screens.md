@@ -67,3 +67,38 @@ response header.
 
 **Loading**: Today shows DN-11's skeleton; screens with nothing to fetch render at
 once.
+
+## 2. Sign-in (run 2, `/prototypes/sign-in`)
+
+Outside the shell: the wallpaper, the Driftnet wordmark and one glass card,
+400px wide and centred at every width (top-aligned when the window is short,
+so the field you type in stays visible above the keyboard). Flow: **not chosen
+yet** (Touch, One field or Both).
+
+Fed by Better Auth's own endpoints under `/api/auth/*` (SPEC-foundation C1:
+Driftnet does not wrap them). Every form is a real `<form method="post">` with
+`autocomplete` on each field; a button that can't be used says why beside it.
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Ready | The variant's first screen, "Last signed in with your passkey" | the last-login-method plugin |
+| Waiting | "Check your device", Cancel (Escape cancels) | `signIn.passkey` (browser prompt open) |
+| Cancelled | "Nothing changed. Try again, or use your password." Not an error | `signIn.passkey` rejected by the user |
+| No passkey here | One line, then the password path | `signIn.passkey` finds no credential |
+| Password | Email (`username`), password (`current-password`, show/hide), Forgot | `signIn.email` |
+| Wrong details | "Email or password is wrong." on both fields, never says which | `signIn.email` 401 |
+| Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked**, backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
+| Wrong code | "That code didn't work. Codes change every 30 seconds." | `twoFactor.verifyTotp` error |
+| Backup code | One field; each code works once | `twoFactor.verifyBackupCode` |
+| Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
+| Human check | Turnstile's box in the card when it asks; buttons off until it passes | the captcha plugin (Turnstile) |
+| Offline | "Signing in needs a connection.", buttons off with that reason | `online`/`offline` events |
+| Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
+| Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
+| Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
+| Signed out | "You were signed out on this device." once, above Ready | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
+| Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now | `passkey.addPasskey` |
+| Success | Straight to Today, no splash | `session.current` |
+
+To settle in DN-17: the minimum password length (the prototype says 12;
+Better Auth's default is 8) and the reset link's lifetime (1 hour in the copy).
