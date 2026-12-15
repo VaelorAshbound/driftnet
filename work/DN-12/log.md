@@ -36,3 +36,6 @@ Run 2 built: /prototypes/sign-in (v1 Touch, v2 One field, v3 Both), 18 URL state
 
 ### 2026-12-15T06:17:13Z
 Run 2 decision: owner picked v3 Both (checked on the phone through a 45-min allow-list tunnel). Recorded in docs/design/screens.md section 2; /prototypes/sign-in now defaults to v=3. Next: run 3 brief (settings, sessions, push preferences).
+
+### 2026-12-15T06:24:22Z
+Run 3 brief written: docs/design/briefs/dn-12-run-3-account.md (Settings variants Drill in / Cards / One page; Sign-in and devices and Notifications shared; 25 states; Better Auth APIs checked in Context7: listSessions, revokeOtherSessions, changePassword revokeOtherSessions, passkey list/update/delete, generateBackupCodes, freshAge default 1 day + SESSION_NOT_FRESH). 5 open questions for the owner. Waiting for approval.
