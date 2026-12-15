@@ -60,3 +60,9 @@ Review follow-up on fix/dn-13-review-t4 (not pushed): 279112b harness refuses fa
 
 ### 2026-12-15T19:37:48Z
 PR #47 second review: 2 required fixed (invalid-at-rest test now checks colour in both themes, mutations of day and night ring colour both fail it; T6 done-when: disabled passes axe only) + nit (badge's no-op invalid ring classes removed, tokens.md updated). Harness gaps found (pre-existing, confirmed by probe): form control text (input value, placeholder, textarea, select) not measured -> false pass; ::before/::after text not measured -> false pass; truncated text measured over neighbour -> false fail; visibility:hidden text and svg in sr-only measured -> false fail. Plan: separate harness-hardening PR before T5. Verification: test:browser 60/60; check:task pass.
+
+### 2026-12-15T19:48:10Z
+PR #47 merged (squash c649185), CI green on main. Owner: no further review, webperf or a11y needed for #47. Next: harness-hardening PR on test/dn-13-contrast-hardening (form control text, ::before/::after text, truncated text, visibility:hidden and svg in sr-only), each RED first, separate review before merge; then T5.
+
+### 2026-12-15T19:57:42Z
+Harness hardening on test/dn-13-contrast-hardening (not pushed): field text measured over content box (placeholder in ::placeholder colour), ::before/::after text refused (empty content ok), boxes clipped by overflow parents, drawn() uses checkVisibility (nearest boxed element for display:contents) and covers icons. 15 new harness tests; 8 mutations each fail a test; two lines with no effect in Chrome removed (*::placeholder in HIDE_TEXT, skipping text nodes in fields). Verification: test:browser 74/74; check:task pass. Next: separate review, then T5. T6 note: required markers must be markup, not CSS content.
