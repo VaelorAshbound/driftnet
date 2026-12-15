@@ -29,7 +29,7 @@ The prototype's pages, tabs and content are sample data; only its look is carrie
    `prefers-color-scheme`), so `light-dark()` and shadcn's `dark:` classes always agree.
 4. **Text on glass is allowed when it measures.** Glass is for surfaces (cards, bars,
    sheet, toast). Text may sit on glass when the pixel test (Contrast, below) passes as
-   drawn over the moving wallpaper, and axe passes too. So no gradient sits behind text:
+   drawn over the wallpaper, and axe passes too. So no gradient sits behind text:
    light on a surface is drawn as an inset glow, never as a `background-image` gradient
    (axe cannot check text over a gradient). Every glass surface has a solid fallback (see
    Glass). Owner's decision, 2026-12-14; SPEC-foundation section 3 says the same.
@@ -41,7 +41,7 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 
 | Token | Day | Night | Used for |
 |---|---|---|---|
-| `--background` | `#ebe3f3` | `#07070b` | Under the wallpaper; all there is without WebGL |
+| `--background` | `#ebe3f3` | `#07070b` | Under the wallpaper; shown until its image arrives |
 | `--foreground` | `#111216` | `#f6f6f8` | Headings, numbers, main text |
 | `--card` | glass: `rgb(255 255 255 / 0.2)` | glass: `rgb(70 70 80 / 0.26)` | Content cards |
 | `--card-foreground` | = foreground | = foreground | |
@@ -112,6 +112,16 @@ both themes.
 
 A glass surface is `--glass` + blur and saturate + `--glass-sheen`, `--glass-edge` and
 `--shadow-lift` as one box-shadow.
+
+**The wallpaper** (owner 2026-12-15: still, no WebGL) is the prototype's shaders drawn
+once into WebP by `scripts/wallpaper/render.ts`: Pearl by day, the black pearl by night,
+each at a portrait size (1290 × 2796, a large phone at 3x) and a landscape one
+(2560 × 1440), about 30 KiB each. The shader scales its pattern to the screen's short
+side, so each shape is drawn at its own size instead of being cropped from the other.
+`body::before` shows the one for the theme and the screen's shape, fixed, `cover`, over
+`--background`; only that one downloads on a visit. Vite fingerprints them (cached for a
+year) and the service worker precaches all four (about 113 KiB, once per new image), so
+the wallpaper is there offline and when the theme or the screen turns.
 
 The blur is part of the contrast: at 44px the wallpaper becomes soft glows, so no thin
 bright line sits behind a letter.
@@ -233,7 +243,7 @@ press, toggle or type in.
 DN-13 makes it `shadow-lg`.
 
 Layers (z-index): content 0, top row and tab bar 10, overlay and sheet 50 (shadcn's
-`z-50`), toast 60. The wallpaper is a fixed canvas under everything.
+`z-50`), toast 60. The wallpaper is a fixed layer (`body::before`) under everything.
 
 ## Layout
 
@@ -301,7 +311,7 @@ their floor (re-measured for version 1.1). DN-13 repeats this method as a browse
 against `/dev/kit`, run in CI next to axe.
 
 axe (`color-contrast`, Today, both themes): 0 violations, 0 incomplete. axe ignores
-`backdrop-filter` and does not see the wallpaper canvas, so on glass it checks the token
+`backdrop-filter` and does not see the wallpaper image, so on glass it checks the token
 blend over `--background`; the pixel test is what proves text on glass.
 
 **Controls (non-text, 3:1):** outline button edge 6.37 day / 3.61 night; field edge on the

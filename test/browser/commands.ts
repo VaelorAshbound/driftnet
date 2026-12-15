@@ -9,6 +9,8 @@ type Media = {
   forcedColors?: "active" | "none"
   contrast?: "more" | "no-preference"
   reducedMotion?: "reduce" | "no-preference"
+  /** null: back to the browser's own. */
+  colorScheme?: "light" | "dark" | null
 }
 
 function playwrightOf(context: Parameters<BrowserCommand>[0]) {
@@ -17,7 +19,7 @@ function playwrightOf(context: Parameters<BrowserCommand>[0]) {
   return context as typeof context & { page: Page; iframe: FrameLocator }
 }
 
-/** Forced colours or more contrast, as the phone's settings ask. */
+/** Forced colours, more contrast or a colour scheme, as the phone's settings ask. */
 export const emulateMedia: BrowserCommand<[media: Media]> = async (
   context,
   media

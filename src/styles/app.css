@@ -270,6 +270,45 @@
     scrollbar-color: var(--input) transparent;
   }
 
+  /* The wallpaper (tokens.md, Glass; DN-13 T5): a still image per theme,
+     rendered from the prototype's shaders (scripts/wallpaper/render.ts).
+     A fixed layer, so scrolling over it costs nothing; drawn at the size
+     of the screen's shape, so the pattern keeps the prototype's scale.
+     Only the image a rule picks is downloaded; --background shows until it
+     arrives. Without a chosen theme it follows the system, as :root does. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--background) url("../assets/wallpaper/day-portrait.webp")
+      center / cover no-repeat;
+  }
+  @media (orientation: landscape) {
+    body::before {
+      background-image: url("../assets/wallpaper/day-landscape.webp");
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) body::before {
+      background-image: url("../assets/wallpaper/night-portrait.webp");
+    }
+  }
+  @media (prefers-color-scheme: dark) and (orientation: landscape) {
+    :root:not(.light) body::before {
+      background-image: url("../assets/wallpaper/night-landscape.webp");
+    }
+  }
+  :root.dark body::before {
+    background-image: url("../assets/wallpaper/night-portrait.webp");
+  }
+  @media (orientation: landscape) {
+    :root.dark body::before {
+      background-image: url("../assets/wallpaper/night-landscape.webp");
+    }
+  }
+
   ::selection {
     background-color: color-mix(in oklab, var(--brand) 24%, transparent);
   }
