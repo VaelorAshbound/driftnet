@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
+import { Route as PrototypesAccountRouteImport } from './routes/prototypes/account'
 import { Route as PrototypesFrameRouteImport } from './routes/prototypes/frame'
 import { Route as PrototypesShellRouteImport } from './routes/prototypes/shell'
 import { Route as PrototypesSignInRouteImport } from './routes/prototypes/sign-in'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const DevDeviceRoute = DevDeviceRouteImport.update({
   id: '/dev/device',
   path: '/dev/device',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrototypesAccountRoute = PrototypesAccountRouteImport.update({
+  id: '/prototypes/account',
+  path: '/prototypes/account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypesFrameRoute = PrototypesFrameRouteImport.update({
@@ -50,6 +56,7 @@ const SpikePushRoute = SpikePushRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/account': typeof PrototypesAccountRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/account': typeof PrototypesAccountRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
+  '/prototypes/account': typeof PrototypesAccountRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -77,6 +86,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/dev/device'
+    | '/prototypes/account'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -85,6 +95,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/dev/device'
+    | '/prototypes/account'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -93,6 +104,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/dev/device'
+    | '/prototypes/account'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -102,6 +114,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevDeviceRoute: typeof DevDeviceRoute
+  PrototypesAccountRoute: typeof PrototypesAccountRoute
   PrototypesFrameRoute: typeof PrototypesFrameRoute
   PrototypesShellRoute: typeof PrototypesShellRoute
   PrototypesSignInRoute: typeof PrototypesSignInRoute
@@ -122,6 +135,13 @@ declare module '@tanstack/react-router' {
       path: '/dev/device'
       fullPath: '/dev/device'
       preLoaderRoute: typeof DevDeviceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prototypes/account': {
+      id: '/prototypes/account'
+      path: '/prototypes/account'
+      fullPath: '/prototypes/account'
+      preLoaderRoute: typeof PrototypesAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototypes/frame': {
@@ -158,6 +178,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevDeviceRoute: DevDeviceRoute,
+  PrototypesAccountRoute: PrototypesAccountRoute,
   PrototypesFrameRoute: PrototypesFrameRoute,
   PrototypesShellRoute: PrototypesShellRoute,
   PrototypesSignInRoute: PrototypesSignInRoute,
