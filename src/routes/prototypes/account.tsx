@@ -137,7 +137,7 @@ function AccountPage() {
     >
       {(key) => (
         <Account
-          key={`${key}-${page}-${state}`}
+          key={`${key}-${state}`}
           model={MODELS[v - 1] ?? "drill"}
           page={page}
           state={state}

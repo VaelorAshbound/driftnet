@@ -221,7 +221,12 @@ export function Frame({
 
   // A screen opened from inside the page (a More row, Retry, Go to Today)
   // takes the focused element away: focus goes to the new screen's heading.
+  // Not on first load: the screen it opened on is remembered (a ref, so
+  // React's dev double-run of effects doesn't count as a change).
+  const shownScreen = useRef(screen)
   useEffect(() => {
+    if (shownScreen.current === screen) return
+    shownScreen.current = screen
     if (document.activeElement === document.body) heading.current?.focus()
   }, [screen])
 

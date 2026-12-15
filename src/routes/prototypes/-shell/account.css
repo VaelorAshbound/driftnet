@@ -33,8 +33,16 @@
 }
 
 .a-card {
+  /* Dense in dark: these cards are long and full of small text, and the
+     wallpaper's bright streaks showed through the usual dark glass under
+     it (1.8:1 at worst, measured). Light glass is already bright enough. */
+  --card: light-dark(var(--glass), rgb(26 27 33 / 0.8));
   display: grid;
   gap: 14px;
+}
+/* The "didn't load" card sits in the same spot: same tint. */
+.a-page .f-error {
+  --card: light-dark(var(--glass), rgb(26 27 33 / 0.8));
 }
 .a-card :is(p, h2, dl, dd, ul, ol) {
   margin: 0;

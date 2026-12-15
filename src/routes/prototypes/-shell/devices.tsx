@@ -301,12 +301,19 @@ function PasskeysCard({
   const [removing, setRemoving] = useState<Passkey | null>(null)
   const [said, setSaid] = useState("")
   const list = useRef<HTMLUListElement>(null)
-  const focusRow = (id: string, what: "input" | "button") =>
-    requestAnimationFrame(() =>
-      list.current
-        ?.querySelector<HTMLElement>(`[data-row="${id}"] ${what}`)
-        ?.focus()
-    )
+  // Where focus goes after the next render. An effect here runs after the
+  // child dialog's own effects, so a closing dialog handing focus back to
+  // its trigger can't win the race.
+  const focusNext = useRef<string | null>(null)
+  useEffect(() => {
+    const target = focusNext.current
+    if (!target) return
+    focusNext.current = null
+    list.current?.querySelector<HTMLElement>(target)?.focus()
+  })
+  const focusRow = (id: string, what: "input" | "button") => {
+    focusNext.current = `[data-row="${id}"] ${what}`
+  }
   const added = () => {
     setAdding(false)
     const id = `p${keys.length + 1}`

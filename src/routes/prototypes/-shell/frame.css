@@ -117,8 +117,10 @@
   letter-spacing: var(--text-display-track);
   text-wrap: balance;
 }
+/* Focused by script when a page opens (tabindex -1), never by Tab: no ring. */
 .f-title:focus {
   outline: none;
+  box-shadow: none;
 }
 
 /* The More hub: grouped rows in cards. A row is the whole target. */
