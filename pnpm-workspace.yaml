@@ -11,6 +11,7 @@ minimumReleaseAge: 1440
 # beats a two-day-old major. oRPC stays on 1.x: 2.0 is still beta.
 catalog:
   "@axe-core/playwright": 4.14.1
+  axe-core: 4.14.1
   "@block65/webcrypto-web-push": 2.0.0
   "@fontsource-variable/hanken-grotesk": 5.3.1
   "@orpc/client": 1.17.3
@@ -29,6 +30,7 @@ catalog:
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.1
+  "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
   dependency-cruiser: 18.9.1
   hono: 4.13.24
