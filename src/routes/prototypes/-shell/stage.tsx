@@ -120,11 +120,19 @@ export function useScrollLinked(row: RefObject<HTMLElement | null>) {
         timer = setTimeout(settle, 150)
       }
     }
+    // Focus landing in the row (Tab, or a page's name taking focus) brings
+    // it back into view: focus never sits on something scrolled away.
+    const reveal = () => {
+      offset = 0
+      place(true)
+    }
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("scrollend", settle)
+    el.addEventListener("focusin", reveal)
     return () => {
       window.removeEventListener("scroll", onScroll)
       window.removeEventListener("scrollend", settle)
+      el.removeEventListener("focusin", reveal)
       clearTimeout(timer)
       el.style.translate = ""
       el.style.transition = ""

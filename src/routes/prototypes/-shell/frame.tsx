@@ -22,7 +22,14 @@ import {
   EmptyTitle,
 } from "./parts"
 import { Sheet, type Editing } from "./sheet"
-import { SubPageContext, type Claim, type Sub } from "./subpage"
+import {
+  claimed,
+  opened,
+  SubPageContext,
+  type Claim,
+  type Claims,
+  type Sub,
+} from "./subpage"
 import { LOAD_MS, useScrollLinked } from "./stage"
 import { Toaster, toast } from "./toast"
 import type { Theme } from "./types"
@@ -237,22 +244,35 @@ export function Frame({
   // Pages below a More page name themselves in the bar (./subpage.tsx).
   // They nest (Engine > Jobs > a run), so claims stack and the newest
   // shows; closing one gives the bar back to the page under it.
-  const [claims, setClaims] = useState<{ owner: object; sub: Sub }[]>([])
+  const [claims, setClaims] = useState<Claims>([])
   const [claim] = useState<Claim>(() => (owner: object, next: Sub | null) => {
-    setClaims((held) => {
-      const others = held.filter((item) => item.owner !== owner)
-      return next ? [...others, { owner, sub: next }] : others
-    })
+    setClaims((held) => claimed(held, owner, next))
   })
   const sub = claims.at(-1)?.sub ?? null
-  // Opening a page moves focus to its name; closing one leaves focus to
-  // the page below (it puts it back on the row you came from).
-  const depth = claims.length
-  const shownDepth = useRef(depth)
+  // A page you open starts at its top with focus on its name in the bar.
+  // Closing one leaves focus to the page below (it puts it back on the row
+  // you came from). A page open on first load moves nothing, like the
+  // screen itself: only after you click or type.
+  const touched = useRef(false)
   useEffect(() => {
-    if (depth > shownDepth.current) heading.current?.focus()
-    shownDepth.current = depth
-  }, [depth])
+    const touch = () => {
+      touched.current = true
+    }
+    window.addEventListener("pointerdown", touch, { capture: true, once: true })
+    window.addEventListener("keydown", touch, { capture: true, once: true })
+    return () => {
+      window.removeEventListener("pointerdown", touch, { capture: true })
+      window.removeEventListener("keydown", touch, { capture: true })
+    }
+  }, [])
+  const shownOwners = useRef<readonly object[]>([])
+  useEffect(() => {
+    const isOpening = opened(shownOwners.current, claims)
+    shownOwners.current = claims.map((item) => item.owner)
+    if (!isOpening || !touched.current) return
+    window.scrollTo({ top: 0 })
+    heading.current?.focus()
+  }, [claims])
   useScrollLinked(header)
   const net = useConnection(state === "offline")
   const offline = net === "offline"

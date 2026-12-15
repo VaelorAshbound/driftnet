@@ -12,6 +12,25 @@ export type Claim = (owner: object, sub: Sub | null) => void
 
 export const SubPageContext = createContext<Claim>(() => {})
 
+/** The pages holding the bar, oldest first; the last one shows. */
+export type Claims = readonly { owner: object; sub: Sub }[]
+
+/** The stack after `owner` claims the bar (`sub`) or lets go (null). Pages
+ *  nest (Engine > Jobs > a run), so a closed page hands the bar back to the
+ *  one under it. */
+export function claimed(held: Claims, owner: object, sub: Sub | null): Claims {
+  const others = held.filter((item) => item.owner !== owner)
+  return sub ? [...others, { owner, sub }] : others
+}
+
+/** Whether a page just opened: the page now on top was not in the stack
+ *  before. A page closing (the one under it back on top) is not; a page
+ *  that replaces another in one step (a run opened from a list) is. */
+export function opened(before: readonly object[], now: Claims): boolean {
+  const top = now.at(-1)
+  return top !== undefined && !before.includes(top.owner)
+}
+
 /** While `title` is set, the top bar shows it with a back arrow that calls
  *  `onBack`. Pass null to leave the bar to the frame. */
 export function useSubPage(
