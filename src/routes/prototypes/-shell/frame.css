@@ -660,7 +660,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .f-rail-item:not([aria-current]):hover .f-rail-pill,
-  .f-side-item:not([aria-current], .f-off):hover {
+  .f-side-item:not([aria-current], .f-off):hover,
+  .f-bar-back:hover {
     background: var(--secondary);
   }
 }
@@ -685,8 +686,12 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .f-frame .f-dock-sel {
+  .f-frame .f-dock-sel,
+  .f-frame .f-bar-back {
     transition: none;
+  }
+  .f-frame .f-bar-back:active {
+    transform: none;
   }
   .f-frame .f-net {
     transition-property: opacity;
