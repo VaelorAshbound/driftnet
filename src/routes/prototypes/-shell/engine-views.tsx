@@ -26,9 +26,11 @@ import {
   JOBS,
   PUSHED_RUN,
   RUNS,
+  dayOf,
   dollars,
   jobOf,
   money,
+  stamp,
   startedAt,
   type Run,
 } from "./engine-data"
@@ -207,30 +209,43 @@ function JobsBody({
   }, [open])
   const openRun = (run: Run) => setOpen(run.id)
   const run = open ? runs.runs.find((item) => item.id === open) : undefined
-  if (run) {
-    const backLabel =
-      page === "engine"
-        ? "Engine"
-        : variant === "perjob"
-          ? jobOf(run.jobId).name
-          : "Jobs"
+  // Per job: a run opens from its job's page, which stays open under it,
+  // so the run is named by its time and the way back is the job.
+  const fromJob = variant === "perjob" && page !== "engine"
+  const details = run ? (
+    <div className="s-content a-page">
+      <RunDetails
+        run={run}
+        runs={runs}
+        offline={offline}
+        fromPush={state === "push"}
+        title={fromJob ? runTime(run) : jobOf(run.jobId).name}
+        back={
+          page === "engine"
+            ? "Engine"
+            : fromJob
+              ? jobOf(run.jobId).name
+              : "Jobs"
+        }
+        onBack={() => {
+          closed.current = run.id
+          setOpen(null)
+        }}
+      />
+      <output className="s-vh">{runs.said}</output>
+    </div>
+  ) : null
+  if (fromJob)
     return (
-      <div className="s-content a-page">
-        <RunDetails
-          run={run}
-          runs={runs}
-          offline={offline}
-          fromPush={state === "push"}
-          back={backLabel}
-          onBack={() => {
-            closed.current = run.id
-            setOpen(null)
-          }}
-        />
-        <output className="s-vh">{runs.said}</output>
-      </div>
+      <PerJob
+        runs={runs}
+        offline={offline}
+        onOpen={openRun}
+        startJob={run?.jobId ?? null}
+        details={details}
+      />
     )
-  }
+  if (details) return details
   if (page === "engine")
     return (
       <EngineOverview
@@ -241,9 +256,12 @@ function JobsBody({
         onPage={onPage}
       />
     )
-  if (variant === "perjob")
-    return <PerJob runs={runs} offline={offline} onOpen={openRun} />
   return <Feed runs={runs} state={state} offline={offline} onOpen={openRun} />
+}
+
+/** A run named by when it started: "Run, Today 13:00Z". */
+function runTime(run: Run) {
+  return `Run, ${dayOf(run.at)} ${stamp(run.at).slice(11, 16)}Z`
 }
 
 function NothingYet() {
@@ -354,12 +372,18 @@ function PerJob({
   runs,
   offline,
   onOpen,
+  startJob,
+  details,
 }: {
   runs: Runs
   offline: boolean
   onOpen: (run: Run) => void
+  /** The job of a run open on first load (from a notification). */
+  startJob: string | null
+  /** A run's details, shown over this job's page while open. */
+  details: ReactNode
 }) {
-  const [jobId, setJobId] = useState<string | null>(null)
+  const [jobId, setJobId] = useState<string | null>(startJob)
   const closed = useRef<string | null>(null)
   useEffect(() => {
     if (jobId !== null || !closed.current) return
@@ -373,6 +397,7 @@ function PerJob({
     closed.current = jobId
     setJobId(null)
   })
+  if (details) return details
   if (runs.runs.length === 0)
     return (
       <Layout aside={<NextUp />}>

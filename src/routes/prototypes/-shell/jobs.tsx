@@ -483,6 +483,7 @@ export function RunDetails({
   runs,
   offline,
   fromPush,
+  title,
   back,
   onBack,
 }: {
@@ -490,13 +491,16 @@ export function RunDetails({
   runs: Runs
   offline: boolean
   fromPush: boolean
+  /** The run's name in the bar: its job ("Check job boards"), or its time
+   *  when it opens from that job's own page. */
+  title: string
   back: string
   onBack: () => void
 }) {
   const job = jobOf(run.jobId)
   const [copied, setCopied] = useState("")
-  // The bar reads "← Check job boards"; its arrow goes back to the list.
-  useSubPage(job.name, back, onBack)
+  // The bar reads "← Check job boards"; its arrow goes back where it came from.
+  useSubPage(title, back, onBack)
   const ended =
     run.took !== undefined &&
     (run.status === "done" ||
