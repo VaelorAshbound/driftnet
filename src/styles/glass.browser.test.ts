@@ -52,7 +52,18 @@ describe("glass", () => {
     const el = mount(`<div class="glass ring-2 ring-[#64459c] p-4">Lead</div>`)
     const shadow = getComputedStyle(el).boxShadow
     expect(shadow).toContain("rgb(100, 69, 156) 0px 0px 0px 2px")
+    expect(shadow).toContain(
+      "rgba(255, 255, 255, 0.55) 14px 18px 40px -26px inset"
+    )
+    expect(shadow).toContain("rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset")
     expect(shadow).toContain("rgba(20, 22, 30, 0.14) 0px 12px 30px -16px")
+  })
+
+  test("even an important shadow-lg! keeps the sheen and edge", () => {
+    const el = mount(`<div class="glass shadow-lg! p-4">Lead</div>`)
+    const shadow = getComputedStyle(el).boxShadow
+    expect(shadow).toContain("rgba(255, 255, 255, 0.9) 0px 1px 0px 0px inset")
+    expect(shadow).toContain("rgba(20, 22, 30, 0.14) 0px 24px 60px -24px")
   })
 
   // Overlays are glass with shadow-lg (tokens.md): the bigger shadow takes

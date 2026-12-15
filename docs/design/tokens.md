@@ -149,10 +149,12 @@ Glass falls back to `--glass-solid` (blur off) when:
   switch only; the web has no battery-saver signal). It sets `data-surfaces="solid"` on
   `<html>`; Settings gets it in DN-22, the kit has it until then.
 
-The `glass` utility in `app.css` does all of this. It owns its box-shadow: the sheen
-and edge always draw, a ring draws around them, and `shadow-md` / `shadow-lg` replace
-only the depth (cards keep `--shadow-lift`, overlays take `shadow-lg`). Under more
-contrast the sheen and edge become the 2px `--foreground` line, whatever the depth. Under
+The `glass` utility in `app.css` does all of this. The sheen and edge are its inset
+shadow and the lift its depth, in Tailwind's own shadow slots: a ring draws around them,
+and `shadow-md` / `shadow-lg` replace only the depth (cards keep `--shadow-lift`,
+overlays take `shadow-lg`). Under more contrast the sheen and edge become the 2px
+`--foreground` line, whatever the depth. Don't put `inset-shadow-*` on glass: it would
+replace the sheen and edge. Under
 forced colours shadows are dropped, so glass keeps a 1px `CanvasText` outline, inset.
 Tests: `src/styles/glass.browser.test.ts`.
 
