@@ -17,7 +17,7 @@ sideways.
 
 - Menu: a solid panel at the block's left. The five tabs with names, Approve and
   Inbox counts beside them (Approve's in the urgent colour); a "More" heading, then
-  Settings, Sessions and devices, Notifications, Jobs, Costs; Proof pages and Public
+  Settings, Sign-in and devices, Notifications, Jobs, Costs; Proof pages and Public
   audit with a "Coming" badge (not links). The current place has a brand tint and
   `aria-current="page"`. Solid, not glass: text on a fixed see-through panel over the
   moving wallpaper can't be contrast-checked, and it keeps the glass budget for
@@ -48,7 +48,7 @@ sideways.
 |---|---|---|
 | Today | loading (skeleton), live, all clear, offline, error | DN-11 content; its procedures come with the modules it summarises |
 | Leads, Approve, Inbox, Deals | empty: what will appear and when, one sentence, the tab's icon, no button | nothing until their modules (DN-14 on) |
-| More | hub: Account (Settings, Sessions and devices, Notifications), Engine (Jobs, Costs), Coming later (Proof pages, Public audit, not links) | static; each page has its own contract (runs 3 and 4) |
+| More | hub: Account (Settings, Sign-in and devices, Notifications), Engine (Jobs, Costs), Coming later (Proof pages, Public audit, not links) | static; each page has its own contract (runs 3 and 4) |
 | Not found | says so, one way back to Today; no tab chosen | the router (unknown path) |
 
 **Offline** (any screen): what was loaded stays readable. A calm solid bar,
@@ -107,3 +107,94 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 
 To settle in DN-17: the minimum password length (the prototype says 12;
 Better Auth's default is 8) and the reset link's lifetime (1 hour in the copy).
+
+## 3. Settings, Sign-in and devices, Notifications (run 3, `/prototypes/account`)
+
+Three More pages, inside the shell (Columns). Each has a visible page title.
+On wide screens a side column holds what helps while you edit: the live
+preview, and in One page the section index.
+
+Settings editing model: **not chosen yet** (owner picks from v1 Drill in, v2
+Cards, v3 One page). Sign-in and devices and Notifications are the same in
+all three.
+
+### Settings
+
+Sections, in this order: Identity, Legal name, Company footer, Offers, Goals,
+Schedule. Each saves on its own (one `version` per section), so a Save never
+touches another section.
+
+| Variant | How you edit | Wins when | Costs |
+|---|---|---|---|
+| 1 Drill in | A list with each section's summary; a section opens as its own page with Save | Phone-first, one thing at a time | One extra tap; you can't see two sections at once |
+| 2 Cards | Every section read-only; Edit opens the sheet (phone) or a panel in the side column (wide) | Reading your setup at a glance | Edit is two layers deep on the phone |
+| 3 One page | Every field editable in place; a changed section shows its own Save and Discard; jump chips (phone) or the side index (wide) | Setting everything up the first time | A long page; easy to leave a section half-changed |
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Loading | Skeleton cards | `settings.get` per section, `legal.get` |
+| First run | "3 of 6 set" with a bar; each missing section says what waits for it ("Outreach can't send until this is set") | `settings.get` → `value: null` |
+| Ready | Values (Cards), summaries (Drill in) or fields (One page) | `settings.get` |
+| Editing | Save and Discard appear only on a changed section; the preview follows typing | — |
+| Leave with changes | "Leave without saving?" Discard changes / Keep editing (back button, tab bar, More) | — |
+| Invalid | The message under each field, focus on the first one; messages update as you type, none before the first Save | client checks, then `VALIDATION_FAILED` |
+| Saving / saved | "Saving…" on the button, then a quiet "Saved" that fades | `settings.update` / `legal.update` |
+| Changed elsewhere | "This section changed on another device." A table: other device vs yours, only the fields that differ; Use theirs / Keep mine | `CONFLICT` |
+| Offline | Fields stay editable; Save is off with "Saving needs a connection. Your changes stay here until you're back online." | `online`/`offline` events |
+| Load failed | "Settings didn't load", Retry, request id | `settings.get` error |
+| Legal name | A normal field with a lock line: "Only in proposals, contracts and invoices. Never on public pages." Never in the preview | `legal.get` / `legal.update` |
+| Offers | Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
+| Schedule | Time zone with search; quiet hours may run overnight ("22:00 to 07:00, overnight"); a warning when the send window overlaps quiet hours | `settings.update({ section: "schedule" })` |
+| Preview | The end of every email (signature, team line, postal footer) and the foot of a proof page; "Your legal name never appears in either." Side column on wide, a "Preview" fold under the section on the phone | client only |
+
+### Sign-in and devices
+
+Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
+
+| Card / state | What it shows | Fed by |
+|---|---|---|
+| Signed-in devices | This device first (Sign out goes to the sign-in page), then the others with when they were last active; "Sign out all other devices" when there are two or more | `session.list`, `session.revoke`, Better Auth `revokeOtherSessions` |
+| Already gone | "Was already signed out" in that row, not an error | `session.revoke` → `{ revoked: false }` |
+| Only this device | "Only this device is signed in." | `session.list` |
+| Passkeys | Name, added, last used; Rename in place; Remove asks first (the last passkey says what you lose); Add waits for the device, then opens Rename on the new one | Better Auth `passkey.listUserPasskeys`, `passkey.update`, `passkey.delete`, `passkey.addPasskey` |
+| Password | Current, new (at least 12 characters, show/hide); "Sign out my other devices" **ticked**; wrong current password says so on that field | Better Auth `changePassword({ revokeOtherSessions })` |
+| Two-factor | "7 of 10 backup codes left"; under 4 left, a warning; Make new codes asks for the password, warns the old codes stop working, then shows the 10 codes once with Copy and Download | Better Auth `twoFactor.generateBackupCodes({ password })` |
+| Email | Current address; Change sends a link to the new one; pending: "Check the new inbox… keeps working until you open it", Send again, Cancel change | Better Auth `changeEmail` |
+| Confirm it's you | On a sign-in older than 15 minutes, a sensitive action (sign out all others, remove a passkey, new codes, change email) first asks for the passkey, then runs. Cancel changes nothing | Better Auth `freshAge` → `SESSION_NOT_FRESH` |
+| Loading / offline / load failed | Skeletons; "Changes here need a connection" with every action off for that reason; "Sign-in and devices didn't load", Retry | — |
+
+### Notifications
+
+| Card / state | What it shows | Fed by |
+|---|---|---|
+| This phone: on | Send a test, Turn off here; "Sent. It should arrive in a few seconds." | `push.subscribe`, `push.unsubscribe`, `push.test` |
+| Not asked | What you'd get, then Turn on notifications (the browser asks only after this tap) | `Notification.permission === "default"` |
+| Blocked | Steps to allow it again in the browser | `Notification.permission === "denied"` |
+| Not supported | "Install Driftnet first: open the browser menu and choose Install app." | no `PushManager` (iOS before install) |
+| Stopped working | "This phone stopped getting notifications. Turn them on again." | `push.test` → subscription gone (404/410) |
+| What to send | A switch per kind with an example ("Like '3 new replies'"); job failed and payment received say "Comes through quiet hours"; saves on each change | `push.preferences.get/update({ mutedKinds, expectedVersion })` |
+| Changed elsewhere | "These changed on another device. You're seeing the newest." | `CONFLICT` → reload |
+| Quiet hours | Now quiet: "Quiet until 07:00. Held notifications arrive as one summary."; a link to Settings, Schedule | `settings.get({ section: "schedule" })` |
+| Other devices | Each device that gets notifications, Remove with Undo | (gap, below) |
+| Loading / offline / load failed | As above | — |
+
+### Contract gaps found (to settle in DN-17, before the build)
+
+1. **C1: sign out all other devices.** No procedure. Use Better Auth's
+   `revokeOtherSessions` directly, or add `session.revokeOthers`.
+2. **C1: backup codes left.** The page shows "7 of 10 left"; nothing returns
+   that count. Needs a small owner procedure (count only, never the codes).
+3. **C2: offers.** `OfferSchema.id` is a fixed list and has no name, so "Add
+   an offer" can't make a new one, and `priceUsd` is whole dollars while the
+   rest of Driftnet uses cents. Either free offers (`id` UUIDv7, `name`,
+   `priceCents`) or Add picks from the fixed list.
+4. **C2: CONFLICT carries no current value.** "Other device vs yours" needs
+   the server's `{ value, version }` in the `CONFLICT` error's data.
+5. **C5: other devices.** No procedure lists subscriptions with their device
+   labels; Remove needs `push.unsubscribe` by id, not only by this browser's
+   endpoint.
+6. **C5: `push.test` result.** Needs `{ status: "sent" | "expired" }` so the
+   page can say "stopped getting notifications".
+7. **Confirm it's you.** Better Auth's `freshAge` counts from the session's
+   creation; the passkey check must make the session fresh again (re-sign-in
+   or a fresh-session flag). Decide the mechanism and the 15 minutes.
