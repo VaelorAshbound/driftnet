@@ -10,10 +10,12 @@ import { cn } from "#/lib/utils"
 const buttonVariants = cva(
   [
     "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-label whitespace-nowrap select-none",
-    "transition-[scale,color,background-color] ease-out motion-safe:active:not-aria-[haspopup]:scale-97",
+    // The press on --ease-out, colour changes on plain ease (Motion).
+    "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] motion-safe:active:not-aria-[haspopup]:scale-97",
     "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring-offset",
     "disabled:pointer-events-none disabled:opacity-50",
-    "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+    // Nova's invalid ring, but not while focused: there the band is solid.
+    "aria-invalid:border-destructive aria-invalid:not-focus-visible:ring-3 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:not-focus-visible:ring-destructive/40",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ],
   {
@@ -25,7 +27,7 @@ const buttonVariants = cva(
         outline:
           "border-input bg-background hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground dark:bg-muted contrast-more:border-2 contrast-more:border-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklab,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
         // The tint rule, the colour at 16% with text in that colour, mixed

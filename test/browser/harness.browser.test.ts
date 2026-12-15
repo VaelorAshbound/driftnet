@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { axeBoth, inTheme, mount, worstContrast } from "./harness.ts"
+import { axeBoth, inTheme, mount, slot, worstContrast } from "./harness.ts"
 
 // DN-13 T3: the two checks every kit component goes through, proven here
 // on pairs whose ratio tokens.md lists (Contrast, "Token pairs on solid
@@ -72,6 +72,31 @@ describe("worstContrast measures where text and icons are drawn", () => {
     expect(await worstContrast(el)).toBeCloseTo(3.45, 1)
   })
 
+  // Review of PR #46: both measured 18.72 before.
+  test("text in a display: contents wrapper is measured", async () => {
+    // #eeeeee on white: 1.16. The wrapper has no box of its own.
+    const el = mount(
+      `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="contents text-[#eee]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("faded text is refused, not measured at full strength", async () => {
+    // Opacity fades the text and whatever it sits on together, so its
+    // colour alone says nothing (WCAG exempts disabled controls).
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><p class="opacity-30 text-body text-[#111216]">Faded</p></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/opacity/)
+  })
+
+  test("an icon under a faded ancestor is refused too", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff] opacity-50"><svg viewBox="0 0 16 16" class="size-4" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/opacity/)
+  })
+
   test("text only a screen reader gets is not measured", async () => {
     const el = mount(
       `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="sr-only text-[#fff]">read aloud</span></p>`
@@ -115,5 +140,18 @@ describe("axeBoth", () => {
     const found = await axeBoth(el)
     expect(found.light).toEqual([])
     expect(found.dark).toEqual([expect.stringMatching(/^color-contrast: /)])
+  })
+})
+
+describe("slot", () => {
+  test("finds the slot inside, or the element itself", () => {
+    const inside = mount(`<div><span data-slot="badge">Due</span></div>`)
+    expect(slot(inside, "badge").localName).toBe("span")
+    const itself = mount(`<button data-slot="button">Send</button>`)
+    expect(slot(itself, "button")).toBe(itself)
+  })
+
+  test("says what is missing", () => {
+    expect(() => slot(mount(`<div></div>`), "badge")).toThrow("no badge drawn")
   })
 })

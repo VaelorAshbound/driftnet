@@ -207,6 +207,68 @@ describe("Button's shape and states (tokens.md)", () => {
     ])
   })
 
+  test("invalid and focused: the band stays solid, by day and at night", async () => {
+    // Review of PR #46: nova's invalid ring came later in the CSS and
+    // turned the band into a 20% red haze around the focus outline.
+    const button = the(
+      render(
+        <div>
+          <Button aria-invalid>Send draft</Button>
+        </div>
+      )
+    )
+    await userEvent.tab()
+    const seen: Record<string, string> = {}
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      const shadow = getComputedStyle(button).boxShadow
+      seen[theme] = shadow.includes("0px 0px 0px 3px") ? "red ring" : shadow
+    }
+    // --ring-offset: #fff by day, #111216 at night.
+    expect(seen.light).toContain("rgb(255, 255, 255) 0px 0px 0px 2px")
+    expect(seen.dark).toContain("rgb(17, 18, 22) 0px 0px 0px 2px")
+  })
+
+  test("invalid at rest: the red ring stays, by day and at night", async () => {
+    // Review of PR #47: a width-only check passed with the colour removed.
+    const button = the(
+      render(
+        <div>
+          <Button aria-invalid>Send draft</Button>
+        </div>
+      )
+    )
+    const rings: string[] = []
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      rings.push(getComputedStyle(button).boxShadow)
+    }
+    // --destructive at 20% by day and 40% at night, 3px wide.
+    expect(rings).toEqual([
+      expect.stringContaining(
+        "oklab(0.445639 0.138021 0.0744938 / 0.2) 0px 0px 0px 3px"
+      ),
+      expect.stringContaining(
+        "oklab(0.838303 0.0795822 0.0401248 / 0.4) 0px 0px 0px 3px"
+      ),
+    ])
+  })
+
+  test("press on --ease-out, colour changes on plain ease (Motion)", () => {
+    const button = the(
+      render(
+        <div>
+          <Button>Send draft</Button>
+        </div>
+      )
+    )
+    const style = getComputedStyle(button)
+    expect([style.transitionProperty, style.transitionTimingFunction]).toEqual([
+      "scale, color, background-color",
+      "cubic-bezier(0.23, 1, 0.32, 1), ease, ease",
+    ])
+  })
+
   test("disabled: half opacity, no pointer, axe clean", async () => {
     const el = render(
       <div className="p-4">

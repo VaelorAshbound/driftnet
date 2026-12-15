@@ -54,9 +54,12 @@ export function render(node: ReactNode): HTMLElement {
   return firstChild(main, "React tree")
 }
 
-/** The element shadcn marks `data-slot="<name>"` inside `el`. */
+/** The element shadcn marks `data-slot="<name>"`: `el` itself or inside it. */
 export function slot(el: HTMLElement, name: string): HTMLElement {
-  const found = el.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+  const selector = `[data-slot="${name}"]`
+  const found = el.matches(selector)
+    ? el
+    : el.querySelector<HTMLElement>(selector)
   if (!found) throw new Error(`no ${name} drawn`)
   return found
 }
@@ -134,11 +137,25 @@ const HIDE_TEXT = `*, *::before, *::after {
 type Run = { rects: DOMRect[]; color: Rgba }
 
 /**
+ * Throws when `node` or anything above it is faded with `opacity`. Opacity
+ * fades text together with what it sits on, so the text's colour alone
+ * can't give its contrast; measure the unfaded state instead (WCAG 1.4.3
+ * exempts disabled controls, the usual reason for it).
+ */
+function refuseFaded(node: Element) {
+  for (let at: Element | null = node; at; at = at.parentElement) {
+    if (parseFloat(getComputedStyle(at).opacity) < 1)
+      throw new Error(`worstContrast: opacity under 1 on <${at.localName}>`)
+  }
+}
+
+/**
  * Every visible piece of text and every icon inside `el`. Text is measured
  * over its own boxes (one per line), in its own element's colour; an icon
  * over its box, in its colour (Phosphor draws in currentColor). Text inside
  * an element clipped to a pixel or less is for screen readers (sr-only):
- * its words spill out of the clip in layout but are never drawn.
+ * its words spill out of the clip in layout but are never drawn. A
+ * `display: contents` element has no box at all, so it is passed over.
  */
 function runs(el: HTMLElement): Run[] {
   const shown = (node: Element): boolean => {
@@ -147,6 +164,7 @@ function runs(el: HTMLElement): Run[] {
       at && el.contains(at);
       at = at.parentElement
     ) {
+      if (getComputedStyle(at).display === "contents") continue
       const { width, height } = at.getBoundingClientRect()
       if (width <= 1 || height <= 1) return false
     }
@@ -162,13 +180,15 @@ function runs(el: HTMLElement): Run[] {
     const rects = [...range.getClientRects()].filter(
       (r) => r.width > 1 && r.height > 1
     )
-    const color = rgba(getComputedStyle(holder).color)
-    if (rects.length > 0) found.push({ rects, color })
+    if (rects.length === 0) continue
+    refuseFaded(holder)
+    found.push({ rects, color: rgba(getComputedStyle(holder).color) })
   }
   for (const icon of el.querySelectorAll("svg")) {
     const box = icon.getBoundingClientRect()
-    if (box.width > 1 && box.height > 1)
-      found.push({ rects: [box], color: rgba(getComputedStyle(icon).color) })
+    if (box.width <= 1 || box.height <= 1) continue
+    refuseFaded(icon)
+    found.push({ rects: [box], color: rgba(getComputedStyle(icon).color) })
   }
   return found
 }
