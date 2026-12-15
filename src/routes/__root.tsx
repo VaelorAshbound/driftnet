@@ -2,10 +2,12 @@ import { useEffect, type ReactNode } from "react"
 import {
   HeadContent,
   Outlet,
+  ScriptOnce,
   Scripts,
   createRootRoute,
 } from "@tanstack/react-router"
 import { THEME_COLOR } from "#/lib/brand"
+import { themeScript, watchTheme } from "#/lib/theme"
 import appCss from "#/styles/app.css?url"
 // The Latin file of the font is on every page: fetch it with the CSS, not
 // after (tokens.md, Type; audit A5). Same file the stylesheet points at.
@@ -24,8 +26,7 @@ export const Route = createRootRoute({
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover",
       },
-      // Dark mode gets the browser's dark page, not a white one under the
-      // navy status bar, until the design (DN-11) styles it (DN-10).
+      // Both schemes are supported; the theme (src/lib/theme.ts) picks one.
       { name: "color-scheme", content: "light dark" },
       // The owner's private app: never indexed (SPEC-foundation.md §8).
       { name: "robots", content: "noindex, nofollow" },
@@ -69,6 +70,8 @@ function RootComponent() {
     () => errorReporter.install(window, () => window.location.pathname),
     []
   )
+  // The theme follows the system (in system mode) and other tabs (DN-13).
+  useEffect(() => watchTheme(window, THEME_COLOR), [])
   // The service worker exists only in a build (DN-10). A failed register
   // or install is reported (foundation/ui/service-worker.ts).
   useEffect(() => {
@@ -84,7 +87,9 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // The theme script sets <html>'s class before React hydrates, so the
+    // class differs from the server's on purpose (one level deep only).
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* Status bar and task switcher color, per scheme (DN-10). Here,
@@ -99,6 +104,10 @@ function RootDocument({ children }: { children: ReactNode }) {
           content={THEME_COLOR.dark}
           media="(prefers-color-scheme: dark)"
         />
+        {/* After the theme-color tags, which it sets: the stored theme on
+            <html> before the first paint (DN-13). Nonced, and removed once
+            it has run. */}
+        <ScriptOnce>{themeScript(THEME_COLOR)}</ScriptOnce>
       </head>
       <body>
         {children}

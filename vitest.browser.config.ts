@@ -1,0 +1,38 @@
+import tailwindcss from "@tailwindcss/vite"
+import react from "@vitejs/plugin-react"
+import { defineConfig } from "vite-plus"
+import { playwright } from "vite-plus/test/browser-playwright"
+import base from "./vite.config.ts"
+
+// pnpm test:browser (DN-13): components drawn by real Chromium with the
+// app's stylesheet, so axe and the contrast test see what the owner sees
+// (gotchas: axe without the app CSS passes CSS-only failures). Too slow for
+// check:task's 90 s; run it by hand until DN-13 T10 adds it to check:full
+// and CI (CONSTRAINTS.md). The phone's size and pixel density (tokens.md,
+// Contrast, measured).
+export default defineConfig({
+  ...base,
+  plugins: [
+    tailwindcss(),
+    react({
+      compiler: { logDiagnostics: true, panicThreshold: "all_errors" },
+    }),
+  ],
+  // Bundled before the run, not mid-run: a dependency first met by a test
+  // makes Vite reload the page and that file fails (gotchas, Vite+).
+  optimizeDeps: { include: ["axe-core"] },
+  test: {
+    include: [
+      "src/**/*.browser.test.{ts,tsx}",
+      "test/browser/**/*.browser.test.{ts,tsx}",
+    ],
+    setupFiles: ["test/browser/setup.ts"],
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright({ contextOptions: { deviceScaleFactor: 2 } }),
+      viewport: { width: 400, height: 869 },
+      instances: [{ browser: "chromium" }],
+    },
+  },
+})

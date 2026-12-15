@@ -1,0 +1,8 @@
+/* The app's stylesheet, plus the classes the browser tests write, here and
+   in src/. app.css reads class names from src/ only and skips tests, so the
+   test pairs (#8a8a8a on white, the gradient) never reach the app's build. */
+@import "../../src/styles/app.css";
+@source "./";
+/* Browser tests beside the components: an explicit source wins over
+   app.css's "@source not" for *.test.* files. */
+@source "../../src/**/*.browser.test.{ts,tsx}";

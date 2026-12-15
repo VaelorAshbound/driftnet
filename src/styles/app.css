@@ -116,6 +116,25 @@
   --lens-sheen: inset 0 18px 22px -12px rgb(255 255 255 / 0.16);
 }
 
+/* The theme (src/lib/theme.ts) puts one of these on <html> before the first
+   paint, so light-dark() follows the same choice as Tailwind's dark:. Until
+   then, and without scripts, the system's scheme applies (:root above). */
+:root.light {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+
+/* A chosen theme change crossfades instead of every colour jumping at once
+   (apple-design: no abrupt brightness change). Opacity only, so it stays
+   for reduced motion too. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--duration-base);
+  animation-timing-function: ease;
+}
+
 /* Only the tokens' values exist: Tailwind's own palette, type scale,
    weights, letter spacing, line heights, shadows, blurs, radii and curves
    are cleared, so a stray class from a default (text-sm, bg-blue-500,
