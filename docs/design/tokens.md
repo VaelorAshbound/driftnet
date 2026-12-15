@@ -81,7 +81,10 @@ toggle's chosen side at it.
 **Tint rule:** a soft badge or icon tile is its colour at 16% over the surface
 (`color-mix(in oklab, var(--brand) 16%, transparent)`, or `--destructive`), text in that
 same colour. Never `--primary`: by day its text on its own tint is at most 1.4:1. That is
-shadcn's own soft badge, in our colours.
+shadcn's own soft badge, in our colours. One exception, the destructive button: its tint
+is mixed into `--glass-solid` (`color-mix(in oklab, var(--destructive) 16%,
+var(--glass-solid))`, 24% on hover), so it is opaque and its label holds 4.5:1 on any
+surface. A see-through 24% hover tint on the lilac page measured 4.37:1 (DN-13 T4).
 
 **`--input` is an edge, not a fill.** shadcn's nova style also uses `--input` as a fill
 (the switch's unchecked track, disabled fields, night field and outline-button
@@ -202,18 +205,20 @@ them.
 
 | State | Look |
 |---|---|
-| Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`, and `bg-input/50` for the outline button at night). Filled buttons: the fill at 90% (nova uses `/80`) |
+| Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`, and `bg-input/50` for the outline button at night). Filled buttons: the fill at 90% (nova uses `/80`). The secondary button's fill is already see-through (7% / 10%), so 90% of it would not show: it keeps nova's darker mix, 5% `--foreground`, in oklab like our other mixes. Destructive button: its tint at 24% (Colour, tint rule). Link badges: underlined, not darker (a 24% lilac tint measured 4.29:1 by day) |
 | Pressed | Scale 0.97, `--duration-fast`, `--ease-out` |
 | Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13 replaces every nova focus ring, whatever its variant (`focus-visible:`, `data-focus-visible:`, `focus-within:`, `has-focus:`, `has-[:focus-visible]`): `ring-3 ring-ring/50 border-ring` becomes `outline-solid outline-2 outline-offset-2 outline-ring ring-2 ring-ring-offset`, every class with that same variant. `outline-solid` is needed because nova's base classes set `outline-none`, which stays. The band is `ring-2`: Tailwind draws the ring on top of the control's own shadow, so the glass edge stays. `--ring-offset` goes in `@theme inline` as `--color-ring-offset`; `ring-(--ring-offset)` would set the ring's width, not its colour. Nova's `aria-invalid:ring-3` stays a ring, in `--destructive` |
 | Disabled | Opacity 0.5, no pointer events (shadcn's own) |
-| Invalid (`aria-invalid`) | Edge `--destructive`, plus the error text below the field (shadcn's own) |
+| Invalid (`aria-invalid`) | Edge `--destructive`, plus the error text below the field (shadcn's own). Nova's invalid ring is dropped while the control has focus (`aria-invalid:not-focus-visible:`): it came later in the CSS and turned the focus band into a 20% red haze |
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
 selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
 2px in `--foreground`, and the chosen tab's pill turns solid `--foreground` with the
 glass-solid colour on it. 2px, not 1.5px: Chrome draws a border at whole CSS pixels, even
-at pixel density 2, so 1.5px came out as the usual 1px (measured in DN-13 T4).
+at pixel density 2, so 1.5px came out as the usual 1px (measured in DN-13 T4). Badges get
+no edge, even as links: their text already holds 4.5:1, and the edge is for things you
+press, toggle or type in.
 
 ## Depth and layers
 

@@ -83,8 +83,9 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   where text is drawn, not the element's border (review of PR 1, 2026-12-15).
   `components.json`, `cn()`, Phosphor.
   Every Button and Badge variant restyled. *Done when:* each variant × state (rest,
-  hover, focus, pressed, disabled) passes axe and the pixel test in both themes;
-  keyboard focus shows the outline in forced colours.
+  hover, focus, pressed) passes axe and the pixel test in both themes, and disabled
+  passes axe (WCAG 1.4.3 exempts disabled controls from contrast, and the pixel test
+  refuses faded text); keyboard focus shows the outline in forced colours.
   *Done 2026-12-15:* 51/51 browser tests (Button: 6 variants × rest, hover, focus,
   pressed, on the page and on solid glass; disabled; Badge: 6 variants as links × rest,
   hover, focus, on a card and on solid glass), forced-colours focus for both, server
