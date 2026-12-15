@@ -511,10 +511,11 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .f-v-columns .f-side ul + ul {
+  .f-v-columns .f-side-head + ul {
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid
+      light-dark(rgb(17 18 22 / 0.1), rgb(255 255 255 / 0.1));
   }
   .f-v-columns .f-off {
     display: none;
