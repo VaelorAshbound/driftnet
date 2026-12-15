@@ -65,10 +65,15 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   `e2e/theme.spec.ts` (6 tests × 2 devices: the class is set when `<body>` is parsed, no
   CSP report, no console error, the status-bar colour, live system and other-tab
   changes). The visible switch control comes with the components (T4 on) and `/dev/kit`.
-- [ ] **T3 Browser test harness (2 h).** Vitest browser project; helpers `axeBoth(el)`
+- [x] **T3 Browser test harness (2 h).** Vitest browser project; helpers `axeBoth(el)`
   and `worstContrast(el)`, proven on a plain token pair with a known ratio from
   `tokens.md`. *Done when:* the helper reproduces two measured ratios within 0.05, and a
   deliberately failing pair fails.
+  *Done 2026-12-15:* `pnpm test:browser` (`vitest.browser.config.ts`, Chromium at
+  400 × 869, DPR 2, the app CSS and font); helpers in `test/browser/harness.ts`. Three
+  token pairs reproduce `tokens.md` within 0.05 in both themes; #8a8a8a on white measures
+  3.45 and is an axe violation; a night-only failure is caught at night; a gradient is
+  reported as needing review. 10 tests, 3 s. Joins `check:full` in T10.
 
 **Checkpoint 1:** owner looks at a page with the new type and colours (5 min).
 
