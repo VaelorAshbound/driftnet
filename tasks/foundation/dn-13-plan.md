@@ -79,12 +79,18 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
 
 ### PR 2: Components, part 1 (about 7 h)
 
-- [ ] **T4 shadcn setup, Button and Badge (2 h).** First, the pixel test measures only
+- [x] **T4 shadcn setup, Button and Badge (2 h).** First, the pixel test measures only
   where text is drawn, not the element's border (review of PR 1, 2026-12-15).
   `components.json`, `cn()`, Phosphor.
   Every Button and Badge variant restyled. *Done when:* each variant × state (rest,
   hover, focus, pressed, disabled) passes axe and the pixel test in both themes;
   keyboard focus shows the outline in forced colours.
+  *Done 2026-12-15:* 51/51 browser tests (Button: 6 variants × rest, hover, focus,
+  pressed, on the page and on solid glass; disabled; Badge: 6 variants as links × rest,
+  hover, focus, on a card and on solid glass), forced-colours focus for both, server
+  render with no `style`. Two token changes: more-contrast edges 2px (Chrome can't draw
+  1.5px), and the destructive button's tint is mixed into solid glass (4.37:1 on the
+  page otherwise).
 - [ ] **T5 Glass, Card and the wallpaper (2.5 h).** The `glass` utility; solid fallback
   without `backdrop-filter`, under `prefers-contrast: more`, under
   `prefers-reduced-transparency`, and when the "Solid surfaces" switch is on (the
