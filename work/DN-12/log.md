@@ -24,3 +24,6 @@ Run 1 decision (owner, 2026-12-14): wide navigation = Sidebar (v2), over Rail an
 
 ### 2026-12-14T21:45:14Z
 Run 1 decision changed (owner, 2026-12-14): after seeing Sidebar, owner asked for X-style content placement; built v4 Columns (menu + 600px main + side column centred as one block, main column x fixed across screens, icons-only menu 1024-1279). Owner chose Columns. screens.md section 1 rewritten; /prototypes/frame defaults to v=4. Checks on v4: axe 0/0 at 1024/1280/1440 both themes, pixel 0 of 50 below floor, console clean.
+
+### 2026-12-15T05:40:25Z
+Run 2 brief written: docs/design/briefs/dn-12-run-2-sign-in.md (sign-in, passkey first; variants Touch / One field / Both; 15 states incl. waiting, cancelled, no passkey here, password, TOTP, backup code, wrong details, too many tries, human check, offline, forgot/reset/expired link, signed out, add-passkey nudge, success). Checked against Better Auth docs (Context7): signIn.passkey autoFill (Conditional UI), twoFactor.verifyTotp trustDevice, verifyBackupCode. Open questions for the owner: trustDevice default (recommend unticked), keep the add-passkey nudge (recommend keep). Waiting for approval before building.
