@@ -75,7 +75,7 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   3.45 and is an axe violation; a night-only failure is caught at night; a gradient is
   reported as needing review. 10 tests, 3 s. Joins `check:full` in T10.
 
-**Checkpoint 1:** owner looks at a page with the new type and colours (5 min).
+**Checkpoint 1:** owner looks at a page with the new type and colours (5 min). *Approved 2026-12-15.*
 
 ### PR 2: Components, part 1 (about 7 h)
 
