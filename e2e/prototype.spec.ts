@@ -17,6 +17,10 @@ const PROTOTYPE_MARKERS = [
   "Frame prototype",
   "f-frame",
   "0193c4e2-5b1a-7f3d",
+  // DN-12's sign-in prototype.
+  "Sign-in prototype",
+  "si-card",
+  "Prototype stand-in for Cloudflare Turnstile",
 ]
 // An imported asset is copied into the build even when the code that imports
 // it is dropped, and the service worker precaches whatever is in /assets/.
@@ -25,7 +29,11 @@ const PROTOTYPE_MARKERS = [
 const PROTOTYPE_DIR = "src/routes/prototypes/-shell"
 const PROTOTYPE_CODE = /\.(ts|tsx|css|txt)$/
 
-for (const path of ["/prototypes/shell?v=2", "/prototypes/frame?v=2"]) {
+for (const path of [
+  "/prototypes/shell?v=2",
+  "/prototypes/frame?v=2",
+  "/prototypes/sign-in?v=2",
+]) {
   test(`${path} is a 404 in the production build`, async ({ page }) => {
     const res = await page.goto(path)
     expect(res?.status()).toBe(404)
