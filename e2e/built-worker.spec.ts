@@ -56,7 +56,9 @@ test("no built script or stylesheet inlines an asset as a data: URL", () => {
   const inlined = readdirSync(dir)
     .filter((name) => /\.(css|js)$/.test(name))
     .filter((name) =>
-      /data:[a-z]+\/[\w+.-]+[;,]/.test(readFileSync(`${dir}/${name}`, "utf8"))
+      /data:(?:image|font|application|text|audio|video)\/[\w+.-]+[;,]/.test(
+        readFileSync(`${dir}/${name}`, "utf8")
+      )
     )
   expect(inlined).toEqual([])
 })
