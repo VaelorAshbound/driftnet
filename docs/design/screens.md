@@ -114,9 +114,12 @@ Three More pages, inside the shell (Columns). Each has a visible page title.
 On wide screens a side column holds what helps while you edit: the live
 preview, and in One page the section index.
 
-Settings editing model: **not chosen yet** (owner picks from v1 Drill in, v2
-Cards, v3 One page). Sign-in and devices and Notifications are the same in
-all three.
+Settings editing model: **Drill in** (v1, chosen by the owner on a phone,
+2026-12-15Z): a list of sections with a one-line summary each; a section opens
+as its own page with Save, and leaving with unsaved changes asks first. The
+alternatives were Cards (read-only cards, Edit opens a sheet or side panel) and
+One page (every field editable in place). Sign-in and devices and
+Notifications are the same in all three.
 
 ### Settings
 
