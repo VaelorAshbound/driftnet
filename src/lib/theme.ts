@@ -97,12 +97,17 @@ export function readTheme(storage: ThemeHost["localStorage"]): Theme {
 type WritableHost = ThemeHost &
   EventTarget & {
     localStorage: { setItem(key: string, value: string): void }
+    setTimeout(handler: () => void, ms: number): unknown
   }
+
+/** The longest the crossfade waits for `ready`: the page is frozen meanwhile. */
+export const READY_WITHIN = 300
 
 /**
  * Stores the choice and applies it, as a crossfade where the browser has
  * view transitions (a rare, chosen change). The crossfade's new snapshot
- * waits for `ready`: the switch passes `() => wallpaperDecoded(window)`
+ * waits for `ready`, at most READY_WITHIN ms, and a failed `ready` only
+ * ends the wait: the T9 switch will pass `() => wallpaperDecoded(window)`
  * (src/lib/wallpaper.ts) so the fade ends on the new wallpaper. False when
  * the browser refuses storage: nothing changes then, so the page never
  * shows a choice it would forget.
@@ -127,7 +132,16 @@ export function setTheme(
   if (host.document.startViewTransition)
     host.document.startViewTransition(() => {
       update()
-      return ready?.()
+      if (!ready) return undefined
+      return Promise.race([
+        Promise.resolve()
+          .then(ready)
+          .then(
+            () => {},
+            () => {}
+          ),
+        new Promise<void>((done) => host.setTimeout(done, READY_WITHIN)),
+      ])
     })
   else update()
   return true

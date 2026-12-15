@@ -60,7 +60,10 @@ function fakeWindow(stored: string | null, systemDark: boolean) {
     metas.push(meta)
   }
   const media = new FakeMedia(systemDark)
+  // Timers only run when a test fires them.
+  const timers: { ms: number; fire: () => void }[] = []
   const host = Object.assign(new EventTarget(), {
+    setTimeout: (fire: () => void, ms: number) => timers.push({ ms, fire }),
     localStorage: {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => void store.set(key, value),
@@ -98,7 +101,7 @@ function fakeWindow(stored: string | null, systemDark: boolean) {
       return `${m.name} ${scheme} ${m.content}`
     }),
   })
-  return { host, store, media, seen }
+  return { host, store, media, seen, timers }
 }
 
 const own = [
@@ -240,23 +243,61 @@ describe("setTheme", () => {
 
   // The new snapshot waits for the update's promise: with `ready`, the
   // crossfade ends on the new wallpaper, not on its flat colour.
-  test("the crossfade waits for ready, after the theme is on", () => {
-    const w = fakeWindow(null, false)
-    const order: string[] = []
-    let returned: unknown
+  // The crossfade's new snapshot waits for the update's promise: with
+  // `ready`, the fade ends on the new wallpaper, not on its flat colour.
+  function transition(w: ReturnType<typeof fakeWindow>) {
+    const returned: Promise<unknown>[] = []
     Object.assign(w.host.document, {
-      startViewTransition: (update: () => unknown) => {
-        returned = update()
+      startViewTransition: (update: () => Promise<unknown>) => {
+        returned.push(update())
       },
     })
+    return returned
+  }
+
+  test("the crossfade waits for ready, after the theme is on", async () => {
+    const w = fakeWindow(null, false)
+    const returned = transition(w)
+    const order: string[] = []
     w.host.addEventListener(THEME_EVENT, () => order.push("announced"))
-    const decoded = Promise.resolve()
+    let decoded = () => {}
     setTheme(w.host, "dark", COLORS, () => {
       order.push(`ready ${w.seen().classes.join(" ")}`)
-      return decoded
+      return new Promise<void>((done) => (decoded = done))
     })
+    let settled = false
+    void returned[0]?.then(() => (settled = true))
+    await new Promise((done) => setTimeout(done, 0))
     expect(order).toEqual(["announced", "ready dark"])
-    expect(returned).toBe(decoded)
+    expect(settled).toBe(false)
+    decoded()
+    await returned[0]
+    expect(settled).toBe(true)
+  })
+
+  test("a ready that hangs is given up after 300 ms", async () => {
+    const w = fakeWindow(null, false)
+    const returned = transition(w)
+    setTheme(w.host, "dark", COLORS, () => new Promise(() => {}))
+    expect(w.timers.map((timer) => timer.ms)).toEqual([300])
+    w.timers[0]?.fire()
+    await expect(returned[0]).resolves.toBeUndefined()
+  })
+
+  test.each([
+    ["rejects", () => Promise.reject(new Error("decode"))],
+    [
+      "throws",
+      () => {
+        throw new Error("decode")
+      },
+    ],
+  ])("a ready that %s still ends the crossfade", async (_, ready) => {
+    const w = fakeWindow(null, false)
+    const returned = transition(w)
+    setTheme(w.host, "dark", COLORS, ready)
+    await expect(returned[0]).resolves.toBeUndefined()
+    expect(w.seen()).toEqual(dark)
   })
 
   test("without a view transition, ready is not waited for", () => {

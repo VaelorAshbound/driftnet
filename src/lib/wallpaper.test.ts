@@ -13,11 +13,16 @@ function fakeHost(backgroundImage: string, decode: () => Promise<void>) {
       if (pseudo !== "::before") throw new Error(pseudo)
       return { backgroundImage }
     },
+    // As in a browser: decode() before src is set rejects at once.
     Image: class {
+      #src = ""
       set src(url: string) {
+        this.#src = url
         made.push(url)
       }
-      decode = decode
+      decode() {
+        return this.#src ? decode() : Promise.reject(new Error("no src"))
+      }
     },
     setTimeout: (handler, ms) => {
       timers.push(ms)
@@ -46,8 +51,15 @@ describe("wallpaperUrl", () => {
 
 describe("wallpaperDecoded", () => {
   test("settles once the image is decoded", async () => {
-    const f = fakeHost(URL, () => Promise.resolve())
-    await wallpaperDecoded(f.host)
+    let decoded = () => {}
+    const f = fakeHost(URL, () => new Promise<void>((done) => (decoded = done)))
+    let settled = false
+    const waiting = wallpaperDecoded(f.host).then(() => (settled = true))
+    // Every pending promise runs before a real timer fires.
+    await new Promise((done) => setTimeout(done, 0))
+    expect(settled).toBe(false)
+    decoded()
+    await waiting
     expect(f.made).toEqual(["/assets/night-portrait-BkDJI9hS.webp"])
     expect(f.timers).toEqual([150])
   })
