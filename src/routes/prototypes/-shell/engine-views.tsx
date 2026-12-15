@@ -33,6 +33,7 @@ import {
   type Run,
 } from "./engine-data"
 import { UiIcon } from "./icons"
+import { useSubPage } from "./subpage"
 import {
   Act,
   JobPick,
@@ -99,15 +100,6 @@ function Layout({
   )
 }
 
-function Back({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" className="a-back" onClick={onClick}>
-      <UiIcon name="back" size={20} />
-      {label}
-    </button>
-  )
-}
-
 function runsState(state: string): JobsState {
   const known: JobsState[] = [
     "ready",
@@ -154,15 +146,16 @@ export function EngineScreen({
   const { phase, retry } = usePhase(state)
   const what =
     page === "costs" ? "Costs" : page === "engine" ? "Engine" : "Jobs"
-  const back =
-    variant === "engine" && page !== "engine" ? (
-      <Back label="Engine" onClick={() => onPage("engine")} />
-    ) : null
+  // The Engine version: Jobs and Costs sit one level below Engine.
+  useSubPage(
+    variant === "engine" && (page === "jobs" || page === "costs") ? what : null,
+    "Engine",
+    () => onPage("engine")
+  )
   if (phase === "loading")
     return (
       <div className="s-content a-page">
         <div className="a-col">
-          {back}
           <Loading cards={3} />
         </div>
       </div>
@@ -171,27 +164,18 @@ export function EngineScreen({
     return (
       <div className="s-content a-page">
         <div className="a-col">
-          {back}
           <LoadFailed what={what} onRetry={retry} />
         </div>
       </div>
     )
   if (page === "costs")
-    return (
-      <CostsBody
-        variant={variant}
-        state={state}
-        offline={offline}
-        back={back}
-      />
-    )
+    return <CostsBody variant={variant} state={state} offline={offline} />
   return (
     <JobsBody
       variant={variant}
       page={page}
       state={state}
       offline={offline}
-      back={back}
       onPage={onPage}
     />
   )
@@ -202,14 +186,12 @@ function JobsBody({
   page,
   state,
   offline,
-  back,
   onPage,
 }: {
   variant: Variant
   page: EnginePageId
   state: string
   offline: boolean
-  back: ReactNode
   onPage: (page: EnginePageId) => void
 }) {
   const runs = useRuns(runsState(state), offline)
@@ -231,7 +213,7 @@ function JobsBody({
         ? "Engine"
         : variant === "perjob"
           ? jobOf(run.jobId).name
-          : "All runs"
+          : "Jobs"
     return (
       <div className="s-content a-page">
         <RunDetails
@@ -261,15 +243,7 @@ function JobsBody({
     )
   if (variant === "perjob")
     return <PerJob runs={runs} offline={offline} onOpen={openRun} />
-  return (
-    <Feed
-      runs={runs}
-      state={state}
-      offline={offline}
-      back={back}
-      onOpen={openRun}
-    />
-  )
+  return <Feed runs={runs} state={state} offline={offline} onOpen={openRun} />
 }
 
 function NothingYet() {
@@ -294,13 +268,11 @@ function Feed({
   runs,
   state,
   offline,
-  back,
   onOpen,
 }: {
   runs: Runs
   state: string
   offline: boolean
-  back: ReactNode
   onOpen: (run: Run) => void
 }) {
   const [filter, setFilter] = useState<Filter>(
@@ -314,7 +286,6 @@ function Feed({
   const filtered = filter.status !== "all" || filter.job !== "all"
   return (
     <Layout aside={<NextUp />}>
-      {back}
       {offline ? <OfflineNote what="runs" /> : null}
       {runs.runs.length === 0 ? (
         <NothingYet />
@@ -397,6 +368,11 @@ function PerJob({
       ?.focus()
     closed.current = null
   }, [jobId])
+  // A job's own page: "← Check job boards", back to the list of jobs.
+  useSubPage(jobId ? jobOf(jobId).name : null, "Jobs", () => {
+    closed.current = jobId
+    setJobId(null)
+  })
   if (runs.runs.length === 0)
     return (
       <Layout aside={<NextUp />}>
@@ -417,15 +393,8 @@ function PerJob({
     const { job, own, latest } = chosen
     return (
       <Layout aside={<NextUp />}>
-        <Back
-          label="All jobs"
-          onClick={() => {
-            closed.current = job.id
-            setJobId(null)
-          }}
-        />
         {offline ? <OfflineNote what="runs" /> : null}
-        <Card id="e-job" title={job.name}>
+        <Card id="e-job" title="Schedule">
           <dl className="e-split">
             <div>
               <dt className="t-meta">Runs</dt>
@@ -622,19 +591,16 @@ function CostsBody({
   variant,
   state,
   offline,
-  back,
 }: {
   variant: Variant
   state: string
   offline: boolean
-  back: ReactNode
 }) {
   const spend = useSpend(spendState(state), offline)
   const { month } = spend
   const chart = variant === "perjob" && month.current && month.capCents > 0
   return (
     <Layout aside={<PerResult month={month} />}>
-      {back}
       {offline ? <OfflineNote what="spend" /> : null}
       <MonthPick spend={spend} />
       {chart ? <SpendChart month={month} /> : null}

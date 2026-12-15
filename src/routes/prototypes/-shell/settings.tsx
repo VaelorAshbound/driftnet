@@ -44,6 +44,7 @@ import {
 import { ActionIcon, UiIcon } from "./icons"
 import { Badge } from "./parts"
 import { LOAD_MS } from "./stage"
+import { useSubPage } from "./subpage"
 
 export type Model = "drill" | "cards" | "page"
 export type SettingsState =
@@ -349,14 +350,11 @@ function DrillIn({ ctx, start }: { ctx: Ctx; start: SettingsState }) {
   const [asking, setAsking] = useState(false)
   const back = useRef<SectionId | null>(null)
   const list = useRef<HTMLDivElement>(null)
-  const sectionCard = useRef<HTMLDivElement>(null)
   const moved = useRef(false)
+  // Opening a section moves focus to its name in the bar (the frame does
+  // that); closing it puts focus back on its row.
   useEffect(() => {
-    if (!moved.current) return
-    if (open) {
-      sectionCard.current?.querySelector<HTMLElement>("h2")?.focus()
-      return
-    }
+    if (!moved.current || open) return
     const id = back.current
     if (id)
       list.current
@@ -372,20 +370,20 @@ function DrillIn({ ctx, start }: { ctx: Ctx; start: SettingsState }) {
     if (open && store.dirty(open)) setAsking(true)
     else go(null)
   }
+  // "← Identity" in the bar; its arrow asks first if there are changes.
+  useSubPage(open ? sectionOf(open).title : null, "Settings", leave)
   const preview = <Preview store={store} />
   if (open) {
     const section = sectionOf(open)
     return (
       <Page aside={preview}>
-        <button type="button" className="a-back" onClick={leave}>
-          <UiIcon name="back" size={20} />
-          All settings
-        </button>
-        <div ref={sectionCard}>
-          <Card id={`a-${open}`} title={section.title}>
-            <SectionForm id={open} ctx={ctx} />
-          </Card>
-        </div>
+        <section
+          className="s-block s-frost a-card"
+          aria-label={section.title}
+          id={`a-${open}`}
+        >
+          <SectionForm id={open} ctx={ctx} />
+        </section>
         <Dialog
           open={asking}
           title="Leave without saving?"

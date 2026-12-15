@@ -111,29 +111,72 @@
 }
 
 /* A designed More page shows its title (run 3). */
-.f-title {
-  margin: 4px 4px 0;
-  font: var(--text-title);
-  letter-spacing: var(--text-display-track);
-  text-wrap: balance;
+/* The top bar of a page under More: one glass capsule holding the way back
+   and the page's name, "← Jobs" (the owner, 2026-12-15Z: title beside the
+   back button). It hugs its content and never covers the row's right end. */
+.f-bar-row {
+  grid-template-columns: minmax(0, 1fr) 48px;
+}
+.f-bar {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  max-width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  padding-right: 20px;
+  border-radius: var(--radius-full);
+}
+.f-bar-back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.f-bar-back:active {
+  transform: scale(0.94);
+}
+.f-bar-back:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.f-bar-title {
+  overflow: hidden;
+  min-width: 0;
+  margin: 0;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-track);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /* Focused by script when a page opens (tabindex -1), never by Tab: no ring. */
-.f-title:focus {
+.f-bar-title:focus {
   outline: none;
   box-shadow: none;
 }
 
-/* The More hub: grouped rows in cards. A row is the whole target. */
+/* The More hub: grouped rows, one glass panel per group (the owner's
+   reference, 2026-12-15Z: a settings list). A row is icon, name, what the
+   page would tell you, and a chevron; the whole row is the target. */
 .f-list li + li {
   border-top: 1px solid var(--secondary);
 }
 .f-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 64px;
+  min-height: 56px;
   padding: 8px 0;
   text-align: start;
 }
@@ -141,32 +184,43 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  color: var(--brand);
-  background: color-mix(in oklab, var(--brand) 16%, transparent);
+  width: 28px;
+  height: 28px;
+  color: var(--foreground);
   transition: transform var(--duration-fast) var(--ease-out);
 }
 .f-row:active .f-row-icon {
   transform: scale(0.97);
 }
+.f-row-label {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--text-body-strong-weight);
+}
+/* A row with a line under its name (the Settings sections: what is set). */
 .f-row-text {
   display: grid;
   flex: 1;
   gap: 2px;
   min-width: 0;
 }
-.f-row-label {
-  font-weight: var(--text-body-strong-weight);
-}
 .f-row-hint,
+.f-row-value,
 .f-row-go {
+  flex: none;
   color: var(--muted-foreground);
+}
+.f-row-value {
+  font: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.f-row-value[data-tone="bad"] {
+  color: var(--destructive);
+  font-weight: var(--text-body-strong-weight);
 }
 .f-row-go {
   display: grid;
-  flex: none;
+  margin-left: -6px;
 }
 
 /* The offline bar: solid, not glass (it holds text over anything). It
@@ -489,10 +543,6 @@
   .f-v-columns .f-net {
     left: var(--f-main-x);
   }
-  .f-v-columns .s-main > .f-title {
-    width: var(--f-main);
-    margin-left: calc(var(--f-main-x) + 4px);
-  }
   .f-v-columns .f-side {
     left: var(--f-x);
     width: var(--f-menu);
@@ -626,7 +676,8 @@
   }
 }
 @media (prefers-contrast: more) {
-  .f-frame :is(.f-rail-label, .f-row-hint, .f-row-go, .f-request) {
+  .f-frame
+    :is(.f-rail-label, .f-row-hint, .f-row-value, .f-row-go, .f-request) {
     color: var(--foreground);
   }
   .f-frame .f-net {

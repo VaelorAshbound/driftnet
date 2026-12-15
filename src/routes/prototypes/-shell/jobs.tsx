@@ -1,6 +1,6 @@
 // DN-12 run 4: the Jobs parts every variant uses: the runs (C3), their
 // status, a run's details, the failed runs that need you, the schedule.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useState, type ReactNode } from "react"
 import { Card, Note } from "./account-ui"
 import {
   JOBS,
@@ -19,6 +19,7 @@ import {
   type RunStatus,
 } from "./engine-data"
 import { UiIcon, type UiName } from "./icons"
+import { useSubPage } from "./subpage"
 
 export type JobsState =
   | "ready"
@@ -493,11 +494,9 @@ export function RunDetails({
   onBack: () => void
 }) {
   const job = jobOf(run.jobId)
-  const heading = useRef<HTMLHeadingElement>(null)
   const [copied, setCopied] = useState("")
-  useEffect(() => {
-    heading.current?.focus()
-  }, [])
+  // The bar reads "← Check job boards"; its arrow goes back to the list.
+  useSubPage(job.name, back, onBack)
   const ended =
     run.took !== undefined &&
     (run.status === "done" ||
@@ -506,26 +505,12 @@ export function RunDetails({
   const dismissed = runs.dismissed.includes(run.id)
   return (
     <div className="a-col">
-      <button type="button" className="a-back" onClick={onBack}>
-        <UiIcon name="back" size={20} />
-        {back}
-      </button>
       {fromPush ? (
         <Note icon="bell">
           Opened from the &ldquo;job failed&rdquo; notification.
         </Note>
       ) : null}
-      <section className="s-block s-frost a-card" aria-labelledby="e-run-h">
-        <div className="a-card-head">
-          <h2
-            className="t-head a-card-title"
-            id="e-run-h"
-            ref={heading}
-            tabIndex={-1}
-          >
-            {job.name}
-          </h2>
-        </div>
+      <section className="s-block s-frost a-card" aria-label="This run">
         <p className="e-state" data-status={run.status}>
           <StatusIcon status={run.status} />
           <span className="t-body">{runLine(run, runs.elapsed)}</span>

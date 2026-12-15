@@ -678,11 +678,11 @@
 }
 
 /* Prototype only: on phones the variant picker floats just under the top
-   row, where the page title sits. Room for it, so the title stays
-   readable; the shipped page has no picker and no gap. */
+   bar, over the start of the page. Room for it; the shipped page has no
+   picker and no gap. */
 @media (max-width: 1023.98px) {
-  body:has(.proto-picker[data-position="top"]) .f-title {
-    margin-top: 44px;
+  body:has(.proto-picker[data-position="top"]) .f-frame .s-main {
+    padding-top: calc(max(12px, var(--safe-t) + 8px) + 48px + 20px + 48px);
   }
 }
 .a-diff tbody th {

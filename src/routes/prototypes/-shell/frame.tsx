@@ -2,7 +2,13 @@
 // screens (Rail, Sidebar, Dock); below 1024px all three are DN-11's phone
 // layout. Every screen and state here is shared, so the variants differ only
 // in how you move around. Today is DN-11's approved content, unchanged.
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import { Content, type Phase } from "./content"
 import { DRAFTS, REPLIES, TABS, type Draft, type TabId } from "./data"
 import {
@@ -22,6 +28,7 @@ import {
   EmptyTitle,
 } from "./parts"
 import { Sheet, type Editing } from "./sheet"
+import { SubPageContext, type Claim, type Sub } from "./subpage"
 import { LOAD_MS, useScrollLinked } from "./stage"
 import { Toaster, toast } from "./toast"
 import type { Theme } from "./types"
@@ -38,7 +45,16 @@ export type MoreId =
   | "engine"
 export type Screen = TabId | "more" | MoreId | "missing"
 
-type MoreItem = { id: MoreId; label: string; hint: string; icon: UiName }
+type MoreItem = {
+  id: MoreId
+  label: string
+  hint: string
+  icon: UiName
+  /** What the page would tell you at a glance, on the row's right (the
+   *  owner, 2026-12-15Z). Sample values; "bad" ones need you. */
+  value?: string
+  tone?: "bad"
+}
 
 export const MORE: { group: string; items: MoreItem[] }[] = [
   {
@@ -55,12 +71,14 @@ export const MORE: { group: string; items: MoreItem[] }[] = [
         label: "Sign-in and devices",
         hint: "Passkeys, password, and where you are signed in",
         icon: "devices",
+        value: "2 devices",
       },
       {
         id: "notifications",
         label: "Notifications",
         hint: "What reaches your phone, and when",
         icon: "bell",
+        value: "On",
       },
     ],
   },
@@ -72,12 +90,15 @@ export const MORE: { group: string; items: MoreItem[] }[] = [
         label: "Jobs",
         hint: "Searches, audits and sends running in the background",
         icon: "jobs",
+        value: "2 failed",
+        tone: "bad",
       },
       {
         id: "costs",
         label: "Costs",
         hint: "What the AI and services cost, against your cap",
         icon: "costs",
+        value: "$23.40 of $60",
       },
     ],
   },
@@ -90,6 +111,8 @@ const ENGINE_ITEM: MoreItem = {
   label: "Engine",
   hint: "What runs in the background, and what it costs",
   icon: "jobs",
+  value: "2 need you",
+  tone: "bad",
 }
 const ALL_ITEMS = [...MORE_ITEMS, ENGINE_ITEM]
 function moreGroups(engine: boolean) {
@@ -217,6 +240,18 @@ export function Frame({
   const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  // A page one level down names itself in the bar (./subpage.tsx).
+  const [sub, setSub] = useState<(Sub & { owner: object }) | null>(null)
+  const [claim] = useState<Claim>(() => (owner: object, next: Sub | null) => {
+    setSub((held) => {
+      if (next) return { ...next, owner }
+      return held?.owner === owner ? null : held
+    })
+  })
+  const subTitle = sub?.title ?? null
+  useEffect(() => {
+    if (subTitle !== null) heading.current?.focus()
+  }, [subTitle])
   useScrollLinked(header)
   const net = useConnection(state === "offline")
   const offline = net === "offline"
@@ -281,7 +316,13 @@ export function Frame({
         </a>
         <Wallpaper theme={theme} />
         <header className="s-top" ref={header}>
-          <TopRow screen={screen} offline={offline} onScreen={go} />
+          <TopRow
+            screen={screen}
+            offline={offline}
+            onScreen={go}
+            sub={sub}
+            titleRef={heading}
+          />
         </header>
         <main
           className="s-main"
@@ -289,11 +330,13 @@ export function Frame({
           tabIndex={-1}
           data-still={still ? "" : undefined}
         >
-          <h1 className={page ? "f-title" : "s-vh"} ref={heading} tabIndex={-1}>
-            {titleOf(screen)}
-          </h1>
+          {inBar(screen) ? null : (
+            <h1 className="s-vh" ref={heading} tabIndex={-1}>
+              {titleOf(screen)}
+            </h1>
+          )}
           {page ? (
-            page
+            <SubPageContext value={claim}>{page}</SubPageContext>
           ) : (
             <Body
               screen={screen}
@@ -374,18 +417,53 @@ function Round({
   )
 }
 
+/** Pages under More (and More itself) name themselves in the top bar,
+ *  beside the way back: one glass capsule, "← Jobs". The five tabs keep
+ *  their own headers. */
+function inBar(screen: Screen) {
+  return screen === "more" || isMore(screen)
+}
+
 /** The top row: Today keeps DN-11's Add and More; the empty tabs show no
  *  controls until their modules give them something to act on; the pages
- *  under More have a way back. */
+ *  under More have a way back, with their title beside it. */
 function TopRow({
   screen,
   offline,
   onScreen,
+  sub,
+  titleRef,
 }: {
   screen: Screen
   offline: boolean
   onScreen: Go
+  sub: Sub | null
+  titleRef: RefObject<HTMLHeadingElement | null>
 }) {
+  if (inBar(screen)) {
+    const backTo = sub ? sub.backTo : screen === "more" ? "Today" : "More"
+    const back = () => {
+      if (sub) sub.onBack()
+      else onScreen(screen === "more" ? "today" : "more")
+    }
+    return (
+      <div className="s-row-top f-bar-row" key={screen}>
+        <div className="f-bar s-frost">
+          <button
+            type="button"
+            className="f-bar-back"
+            aria-label={`Back to ${backTo}`}
+            onClick={back}
+          >
+            <UiIcon name="back" />
+          </button>
+          <h1 className="f-bar-title" ref={titleRef} tabIndex={-1}>
+            {sub ? sub.title : titleOf(screen)}
+          </h1>
+        </div>
+      </div>
+    )
+  }
   let left = <span />
   let right = <span />
   if (screen === "today") {
@@ -401,22 +479,6 @@ function TopRow({
         label="More"
         icon="list"
         className="f-phone-only"
-        onClick={() => onScreen("more")}
-      />
-    )
-  } else if (screen === "more") {
-    left = (
-      <Round
-        label="Back to Today"
-        icon="back"
-        onClick={() => onScreen("today")}
-      />
-    )
-  } else if (isMore(screen)) {
-    left = (
-      <Round
-        label="Back to More"
-        icon="back"
         onClick={() => onScreen("more")}
       />
     )
@@ -581,10 +643,12 @@ function MoreHub({ onScreen, engine }: { onScreen: Go; engine: boolean }) {
                   <span className="f-row-icon" aria-hidden="true">
                     <UiIcon name={item.icon} />
                   </span>
-                  <span className="f-row-text">
-                    <span className="f-row-label">{item.label}</span>
-                    <span className="t-meta f-row-hint">{item.hint}</span>
-                  </span>
+                  <span className="f-row-label">{item.label}</span>
+                  {item.value ? (
+                    <span className="f-row-value" data-tone={item.tone}>
+                      {item.value}
+                    </span>
+                  ) : null}
                   <span className="f-row-go" aria-hidden="true">
                     <UiIcon name="chevron" size={20} />
                   </span>
@@ -604,10 +668,7 @@ function MoreHub({ onScreen, engine }: { onScreen: Go; engine: boolean }) {
               <span className="f-row-icon" aria-hidden="true">
                 <UiIcon name={item.icon} />
               </span>
-              <span className="f-row-text">
-                <span className="f-row-label">{item.label}</span>
-                <span className="t-meta f-row-hint">{item.hint}</span>
-              </span>
+              <span className="f-row-label">{item.label}</span>
               <Badge variant="outline">Coming</Badge>
             </li>
           ))}
