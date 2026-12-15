@@ -42,3 +42,12 @@ Run 3 brief written: docs/design/briefs/dn-12-run-3-account.md (Settings variant
 
 ### 2026-12-15T06:50:07Z
 Run 3 approved (owner, 2026-12-15Z): 1 rename to Sign-in and devices yes; 2 legal name hidden until Show NO (shown like any field, lock line kept); 3 confirm-it's-you after 15 min yes; 4 password change signs out others ticked yes; 5 live preview yes. Building /prototypes/account.
+
+### 2026-12-15T08:41:32Z
+Run 3 built (account pages, /prototypes/account). v1 Drill in, v2 Cards, v3 One page for Settings; Sign-in and devices and Notifications shared. Commits 3ecefa6, 5723489, b1b577f, 42ec148, 92d7a12, a27d14a (not pushed). Verified: vp check clean; pnpm check:task pass (839 tests, coverage 100%); vp build + e2e/prototype.spec.ts 12/12 (account route 404 in prod, no markers in build); interaction walk 63/63 twice, console clean; run 1 frame walk passes after label rename (test needed a hydration wait); axe 600 cases (6 widths x 2 themes x 50 states): 0 findings except v2 Cards phone sheet open (aria-hidden-focus on Base UI aria-hidden + focus guards, color-contrast incomplete) - same on run 1's frame sheet, Base UI design, noted for DN-17; pixel contrast 118 pairs 0 below floor after denser dark card tint (was 1.8:1 over a wallpaper streak); impeccable 4.13.11 source scan no findings. Fixes found while testing: picker covered phone titles (prototype-only room), first-load title focus ring, passkey focus race. screens.md section 3 drafted with 7 contract gaps for DN-17. Next: owner picks the Settings variant, then run 4 brief (Jobs and costs).
+
+### 2026-12-15T08:47:09Z
+Run 3 decided: owner picked v1 Drill in for Settings (on a phone via the private tunnel, 2026-12-15Z). Recorded in screens.md section 3. /prototypes/account already defaults to v=1. Prototype kept for DN-17 like runs 1 and 2. Next: run 4 brief (Jobs and costs).
+
+### 2026-12-15T08:49:20Z
+Run 4 brief written: docs/design/briefs/dn-12-run-4-engine.md (Feed / Per job / Engine; 20 states; cost-per-result idea; 4 questions: 80% warning push, cap stops AI only, 90-day run history, Dismiss failed runs). Waiting for owner answers before building.

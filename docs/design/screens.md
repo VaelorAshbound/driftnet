@@ -201,3 +201,70 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 7. **Confirm it's you.** Better Auth's `freshAge` counts from the session's
    creation; the passkey check must make the session fresh again (re-sign-in
    or a fresh-session flag). Decide the mechanism and the 15 minutes.
+
+## 4. Jobs and Costs (run 4, `/prototypes/engine`)
+
+Two More pages, inside the shell (Columns): what runs in the background and
+what it costs. Owner answers (2026-12-15Z): a push at 80% of the cap, once a
+month ("system" kind); the cap stops AI only; runs are kept 14 days, plus each
+job's latest run and failed runs until retried or dismissed; failed runs can be
+dismissed.
+
+| Variant | Answer to "is the engine OK?" | Wins when | Costs |
+|---|---|---|---|
+| 1 Feed | Every run, newest first, grouped by day; failed ones flagged in a note above; filter chips (All, Failed, Running) and a job menu. Costs: cap meter, then by service, by task, what it bought | You want to see what happened, in order | The answer is a list to read, not a sentence |
+| 2 Per job | One row per job (failing first) with its last run and next run; a job opens its own runs. Costs adds the month-so-far chart with the forecast and the cap line | Six jobs, each with its own rhythm | One tap more to see a run; needs per-job data the contract lacks |
+| 3 Engine | One page: a status line ("2 jobs need you · $23.40 of $60"), Needs you, Running now, Money this month, Next up. All runs and Costs one tap deeper; More shows a single Engine item | A daily glance from the phone | Two pages become three; the full lists sit one level down |
+
+### Jobs
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Loading | Skeleton cards | `jobs.list` |
+| Ready | Runs with icon and word per status: done (its summary), running ("attempt 2 of 5 · started 42 s ago", ticking), waiting ("Tries again in 5 min: …"), queued, skipped (why), failed ("Failed after 5 of 5 attempts: …") | `jobs.list` |
+| Needs you | Each failed run with Retry and Dismiss; Dismiss leaves "… dismissed. Undo" | `jobs.retry`, (gap: dismiss) |
+| Filtered, nothing | "No failed runs for Find new places in the last 14 days." Clear filter | `jobs.list({ status, jobId })` |
+| Nothing ran yet | What starts the jobs, and when they run | `jobs.list` → empty |
+| Live | A running run finishes in place; a new run joins the top, or "1 new run · Show" when you've scrolled down | refetch on focus / interval |
+| Run details | Job name, status line, Retry and Dismiss (failed only), started, ended, took, attempts, error code and text, job id and schedule, run id with Copy; "What the job was given isn't stored, only a fingerprint of it" | `jobs.get` |
+| From the push | Run details with "Opened from the 'job failed' notification." | C5 `job-failed` push → `/more/jobs/<runId>` |
+| Retried elsewhere | "This run already started again, from another device." | `jobs.retry` → `CONFLICT` |
+| Offline | "Offline. Showing runs as of 14:02. Changes need a connection."; Retry and Dismiss off for that reason | `online`/`offline` events |
+| Load failed | "Jobs didn't load", Retry | `jobs.list` error |
+
+### Costs
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Ready | "$23.40 of $60" with a meter (spent, held, left); "Held while 2 AI calls finish. Unused money comes back."; the amount waiting for OpenRouter's numbers; a forecast line | `spend.summary` |
+| By service | Bars for AI, browser runs, email, database; "The cap stops AI only. The others are counted here and never stopped." | `spend.summary.byService` |
+| By AI task | Table: task, calls, total, each | `spend.summary.byTask` (gap: calls) |
+| What it bought | Sites audited and first emails drafted this month, with the price of each | (gap) |
+| Chart (Per job) | Spend by day so far, the forecast dashed, the cap dashed and named; a "Move through the month" slider moves the crosshair; Show as a table | (gap: per-day series) |
+| No cap | "AI drafts and audits are off until you set one. Without a cap the limit is $0." Set a cap | `capCents: 0` |
+| Near (80%) | "82% of the cap is used. At $60, AI drafts and audits pause until 1 January. You got one notification at 80%." | `spentCents ≥ 0.8 × capCents` |
+| Reached | Meter in red; "AI paused today at 13:40 until 1 January", then what is paused (drafts, reply sorting, AI checks in audits) and what still runs; Raise the cap | `spentCents ≥ capCents` (gap: when it paused) |
+| Set the cap | Field in dollars; over $1,000 refused; a cap below the spent amount warns that AI pauses on save; "Saving…", then "Cap saved: $75 a month." | `spend.setCap({ capCents, expectedVersion })`, `VALIDATION_FAILED` |
+| Changed elsewhere | "The cap changed on another device: $80." Use theirs / Keep mine | `spend.setCap` → `CONFLICT` |
+| Last month | Month menu; "Cap then" instead of "Left" | `spend.summary({ month })` |
+| Offline / load failed | As Jobs | — |
+
+### Contract gaps found (to settle before the build)
+
+1. **C3: next run.** `jobs.list` has no schedule or next run time for
+   scheduled jobs. Per job, Engine and Next up need `{ jobId, every, nextAt }`.
+2. **C3: per-job summary.** Per job needs each job's latest run and failure
+   count without paging through every run (`jobs.summary`).
+3. **C3: dismiss.** No procedure marks a failed run as no longer needing
+   the owner (`jobs.dismiss`, with undo); retention keeps undismissed failures.
+4. **C3: retention.** 14 days, plus each job's latest run and undismissed
+   failures (owner answer 3).
+5. **C4: per-day series.** `spend.summary` has no spend by day for the chart
+   and forecast.
+6. **C4: call counts and unknown amount.** `byTask` has no call count, and
+   there is no amount for calls whose cost OpenRouter hasn't reported yet.
+7. **C4: what it bought.** Sites audited and first emails drafted per month
+   come from other modules (audit, outreach); a read model or a count per
+   task is needed.
+8. **C5: cap warning push.** A "system" push at 80% of the cap, once a month
+   (owner answer 1).

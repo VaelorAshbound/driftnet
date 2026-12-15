@@ -161,7 +161,16 @@ every page:
   series (the chart), no call counts per task, no unknown-outcome amount;
   run 4's answers below may add more.
 
-## Open questions (with recommendations)
+## Answers (owner, 2026-12-15Z)
+
+1. Push at 80% of the cap: **yes**, once a month, "system" kind.
+2. The cap stops **AI only**.
+3. Run history: **14 days**. Kept beyond that: each job's latest run (a
+   monthly job would otherwise show no history for half the month) and failed
+   runs until retried or dismissed.
+4. Dismiss for failed runs: **yes**.
+
+## Open questions (as asked)
 
 1. **Warn before the cap: a push at 80%?** Recommended: **yes**, once per
    month, as the "system" kind. Finding out after AI paused is too late.
