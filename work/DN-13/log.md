@@ -90,3 +90,6 @@ Re-review of #49 fixes: APPROVE, no Critical/Required. Applied all optional + ni
 
 ### 2026-12-15T22:30:32Z
 Pre-merge checks (owner asked webperf/a11y). Lighthouse mobile x3 on builds: main 100/100/100, LCP ~0.91s, 417 KiB; B 100/100/100, LCP ~0.92s, 449 KiB (+1 wallpaper). SEO 54 on both (pre-existing). Pixel contrast over the wallpaper on built pages (/, /dev/device, 404; light/dark; 400 and 1280 wide): worst 4.7:1 on /dev/device at night (text straight on the wallpaper). Fix: device report on a glass Card (commit on B): now >=12.5:1. e2e first failed with timeouts: 12 orphaned workerd from earlier vp preview runs held ~2 GB (fuser -k on the preview port leaves workerd alive); killed by pid, e2e 126/126. B now: browser 159/159, check:task 970 tests, changed lines 24/24. Not pushed.
+
+### 2026-12-15T22:36:10Z
+Owner 'go': pushed A (feat/dn-13-glass) and opened #50 into main; closed #49 with a comment pointing to #50 (its remote branch kept). CI on #50: constraints, db, db-cleanup, zizmor all pass. B (feat/dn-13-card, local) waits for #50 to merge, then rebase onto main, push, PR. Both must merge before the next deploy (/dev/device contrast).
