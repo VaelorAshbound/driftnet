@@ -82,13 +82,15 @@ function rgba(css: string): Rgba {
   return [r, g, b, a / 255]
 }
 
+/** One 8-bit sRGB channel as linear light (WCAG 2.2). */
+function linear(channel: number) {
+  const c = channel / 255
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+}
+
 /** WCAG 2.2 relative luminance of an 8-bit sRGB colour. */
 function luminance(r: number, g: number, b: number) {
-  const [lr, lg, lb] = [r, g, b].map((v) => {
-    const c = v / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * (lr ?? 0) + 0.7152 * (lg ?? 0) + 0.0722 * (lb ?? 0)
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
 const HIDE_TEXT = `*, *::before, *::after {
