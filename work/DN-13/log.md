@@ -93,3 +93,12 @@ Pre-merge checks (owner asked webperf/a11y). Lighthouse mobile x3 on builds: mai
 
 ### 2026-12-15T22:36:10Z
 Owner 'go': pushed A (feat/dn-13-glass) and opened #50 into main; closed #49 with a comment pointing to #50 (its remote branch kept). CI on #50: constraints, db, db-cleanup, zizmor all pass. B (feat/dn-13-card, local) waits for #50 to merge, then rebase onto main, push, PR. Both must merge before the next deploy (/dev/device contrast).
+
+### 2026-12-15T22:41:48Z
+Owner 'you do it': squash-merged #50 (6ec4e66). Rebased B onto main (tree identical to the tested one), owner 'push': pushed feat/dn-13-card, opened #51 (685 lines). CI on #51: constraints, db, db-cleanup, zizmor pass; MERGEABLE CLEAN. Waiting on owner to merge #51. This log entry is uncommitted (goes in with the next task's branch).
+
+### 2026-12-15T23:12:44Z
+Owner decision (2026-12-15, AskUserQuestion): oxlint jsx-a11y/role-has-required-aria-props is off for src/components/ui/switch.tsx only (vite.config.ts lint override). Reason: false positive on <input type=checkbox role=switch> (eslint-plugin-jsx-a11y exempts it via isSemanticRoleElement; ARIA in HTML says no aria-checked on a native checkbox). Other files keep the rule (probe: a div role=switch elsewhere still warns). ADR 0003.
+
+### 2026-12-15T23:15:38Z
+T6 Fields done on feat/dn-13-fields (not pushed). Commits: f4cd1c1 edgeContrast helper (+ optimizeDeps for kit deps), 8396fc8 Switch (native, ADR 0003, lint override approved), then fields. Verification: pnpm test:browser 224/224; field tests 37, switch 21, harness edge 7; check:task 984 tests, changed lines 33/33, floor clean; vp build ok. Deliberate breaks: fields 7 (fill, edge, placeholder, focus, invalid ring, 13px on wide, autofill) and switch 5 (brand, edge, role, reduced motion, tap area) all fail tests; edgeContrast 2. Decision: code field is one Input, not Input OTP (input-otp writes style attrs in SSR HTML; CSP). Open: aria-describedby wiring belongs to forms (DN-17); checkpoint 2 (owner on phone) needs the a11y audit first. Next: checkpoint 2 audit, or T7.
