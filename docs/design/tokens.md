@@ -128,7 +128,7 @@ battery saver on.
 Glass falls back to `--glass-solid` (blur off) when:
 
 - the browser has no `backdrop-filter`;
-- `prefers-contrast: more` (also: text becomes `--foreground`, edges a 1.5px
+- `prefers-contrast: more` (also: text becomes `--foreground`, edges a 2px
   `--foreground` line);
 - `prefers-reduced-transparency: reduce` (**not in the prototype yet**: DN-13 adds it);
 - low-power moments (spec 3). The web has no battery-saver signal, so DN-13 decides the
@@ -211,8 +211,9 @@ them.
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
 selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
-1.5px in `--foreground`, and the chosen tab's pill turns solid `--foreground` with the
-glass-solid colour on it.
+2px in `--foreground`, and the chosen tab's pill turns solid `--foreground` with the
+glass-solid colour on it. 2px, not 1.5px: Chrome draws a border at whole CSS pixels, even
+at pixel density 2, so 1.5px came out as the usual 1px (measured in DN-13 T4).
 
 ## Depth and layers
 

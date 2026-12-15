@@ -1,4 +1,7 @@
 import axe from "axe-core"
+import type { ReactNode } from "react"
+import { flushSync } from "react-dom"
+import { createRoot, type Root } from "react-dom/client"
 import { page } from "vite-plus/test/browser"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
@@ -16,19 +19,46 @@ export async function inTheme(theme: ThemeName) {
   await settled()
 }
 
-/**
- * Adds markup to a fresh <main> (axe expects content in a landmark) and
- * returns its first element. The previous one is removed.
- */
-export function mount(html: string): HTMLElement {
+let root: Root | undefined
+
+/** A fresh <main> (axe expects content in a landmark); the last one goes. */
+function freshMain(): HTMLElement {
+  root?.unmount()
+  root = undefined
   document.querySelector("main[data-harness]")?.remove()
   const main = document.createElement("main")
   main.dataset.harness = ""
-  main.innerHTML = html
   document.body.appendChild(main)
+  return main
+}
+
+function firstChild(main: HTMLElement, what: string): HTMLElement {
   const first = main.firstElementChild
-  if (!(first instanceof HTMLElement)) throw new Error(`mount: ${html}`)
+  if (!(first instanceof HTMLElement)) throw new Error(`nothing drawn: ${what}`)
   return first
+}
+
+/** Adds markup to a fresh <main> and returns its first element. */
+export function mount(html: string): HTMLElement {
+  const main = freshMain()
+  main.innerHTML = html
+  return firstChild(main, html)
+}
+
+/** Renders React into a fresh <main> and returns its first element. */
+export function render(node: ReactNode): HTMLElement {
+  const main = freshMain()
+  const next = createRoot(main)
+  root = next
+  flushSync(() => next.render(node))
+  return firstChild(main, "React tree")
+}
+
+/** The element shadcn marks `data-slot="<name>"` inside `el`. */
+export function slot(el: HTMLElement, name: string): HTMLElement {
+  const found = el.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+  if (!found) throw new Error(`no ${name} drawn`)
+  return found
 }
 
 /**
@@ -100,15 +130,61 @@ const HIDE_TEXT = `*, *::before, *::after {
   caret-color: transparent !important;
 }`
 
+/** A piece of text or an icon: where it is drawn and in what colour. */
+type Run = { rects: DOMRect[]; color: Rgba }
+
 /**
- * The lowest contrast between `el`'s text colour and any pixel drawn
- * under it, in the current theme (tokens.md: hide all text, then take the
- * worst background pixel). A translucent text colour is blended over each
- * pixel first, as the browser draws it.
+ * Every visible piece of text and every icon inside `el`. Text is measured
+ * over its own boxes (one per line), in its own element's colour; an icon
+ * over its box, in its colour (Phosphor draws in currentColor). Text inside
+ * an element clipped to a pixel or less is for screen readers (sr-only):
+ * its words spill out of the clip in layout but are never drawn.
+ */
+function runs(el: HTMLElement): Run[] {
+  const shown = (node: Element): boolean => {
+    for (
+      let at: Element | null = node;
+      at && el.contains(at);
+      at = at.parentElement
+    ) {
+      const { width, height } = at.getBoundingClientRect()
+      if (width <= 1 || height <= 1) return false
+    }
+    return true
+  }
+  const found: Run[] = []
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const holder = node.parentElement
+    if (!holder || !node.textContent?.trim() || !shown(holder)) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rects = [...range.getClientRects()].filter(
+      (r) => r.width > 1 && r.height > 1
+    )
+    const color = rgba(getComputedStyle(holder).color)
+    if (rects.length > 0) found.push({ rects, color })
+  }
+  for (const icon of el.querySelectorAll("svg")) {
+    const box = icon.getBoundingClientRect()
+    if (box.width > 1 && box.height > 1)
+      found.push({ rects: [box], color: rgba(getComputedStyle(icon).color) })
+  }
+  return found
+}
+
+/**
+ * The lowest contrast between any piece of text or icon in `el` and a
+ * pixel drawn under it, in the current theme (tokens.md: hide all text,
+ * then take the worst background pixel). Only the pixels under each piece
+ * count, so borders and neighbours don't; a translucent colour is blended
+ * over each pixel first, as the browser draws it.
  */
 export async function worstContrast(el: HTMLElement): Promise<number> {
   await settled()
-  const [tr, tg, tb, ta] = rgba(getComputedStyle(el).color)
+  const measured = runs(el)
+  if (measured.length === 0) throw new Error("worstContrast: no text or icon")
+  const box = el.getBoundingClientRect()
   const hide = document.createElement("style")
   hide.textContent = HIDE_TEXT
   document.head.appendChild(hide)
@@ -126,17 +202,75 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
   const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  const scale = bitmap.width / box.width
   let worst = Infinity
-  for (let i = 0; i < data.length; i += 4) {
-    const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
-    const text = luminance(
-      tr * ta + r * (1 - ta),
-      tg * ta + g * (1 - ta),
-      tb * ta + b * (1 - ta)
-    )
-    const back = luminance(r, g, b)
-    const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
-    worst = Math.min(worst, ratio)
+  for (const { rects, color } of measured) {
+    const [tr, tg, tb, ta] = color
+    for (const rect of rects) {
+      const x0 = Math.max(0, Math.floor((rect.left - box.left) * scale))
+      const y0 = Math.max(0, Math.floor((rect.top - box.top) * scale))
+      const x1 = Math.min(
+        bitmap.width,
+        Math.ceil((rect.right - box.left) * scale)
+      )
+      const y1 = Math.min(
+        bitmap.height,
+        Math.ceil((rect.bottom - box.top) * scale)
+      )
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * bitmap.width + x) * 4
+          const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
+          const text = luminance(
+            tr * ta + r * (1 - ta),
+            tg * ta + g * (1 - ta),
+            tb * ta + b * (1 - ta)
+          )
+          const back = luminance(r, g, b)
+          const ratio =
+            (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
+          worst = Math.min(worst, ratio)
+        }
+      }
+    }
   }
   return worst
+}
+
+/** An interaction state: how to get into it and out again (rest: neither). */
+export type State = {
+  name: string
+  enter?: () => Promise<void> | void
+  leave?: () => Promise<void> | void
+}
+
+/**
+ * The checks every kit component passes in each of its states, by day and
+ * at night: text and icons in `target` at `floor` or better (tokens.md,
+ * Contrast: 4.5:1 for text under 18.66px bold), and no axe finding in
+ * `el`. One line per failure, empty when all pass. Ends in the light theme.
+ */
+export async function failuresInStates(
+  el: HTMLElement,
+  target: HTMLElement,
+  states: State[],
+  floor = 4.5
+): Promise<string[]> {
+  const failures: string[] = []
+  for (const state of states) {
+    await state.enter?.()
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      const ratio = await worstContrast(target)
+      if (ratio < floor)
+        failures.push(`${state.name} ${theme}: ${ratio.toFixed(2)}`)
+    }
+    const found = await axeBoth(el)
+    for (const theme of ["light", "dark"] as const)
+      for (const line of found[theme])
+        failures.push(`${state.name} ${theme}: ${line}`)
+    await state.leave?.()
+    await inTheme("light")
+  }
+  return failures
 }

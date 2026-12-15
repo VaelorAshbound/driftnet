@@ -22,9 +22,10 @@ describe("worstContrast reproduces tokens.md's measured ratios", () => {
 
 describe("worstContrast takes the worst pixel, not an average", () => {
   test("text over two backgrounds measures against the weaker one", async () => {
-    // #111216 on white is 18.72; on #8a8a8a, 5.42.
+    // #111216 on white is 18.72; on #8a8a8a, 5.42. Centred, the words sit
+    // over both halves.
     const el = mount(
-      `<p class="p-4 text-body text-[#111216] bg-[linear-gradient(to_right,#fff_50%,#8a8a8a_50%)]">Two halves</p>`
+      `<p class="p-4 text-center text-body text-[#111216] bg-[linear-gradient(to_right,#fff_50%,#8a8a8a_50%)]">Two halves</p>`
     )
     expect(await worstContrast(el)).toBeCloseTo(5.42, 1)
   })
@@ -44,6 +45,38 @@ describe("worstContrast takes the worst pixel, not an average", () => {
       `<p class="p-4 text-display text-foreground bg-background">WWWW</p>`
     )
     expect(await worstContrast(el)).toBeCloseTo(14.99, 1)
+  })
+})
+
+// T4: a component is more than its text. Only the pixels under each
+// piece of text or icon count, each in its own colour.
+describe("worstContrast measures where text and icons are drawn", () => {
+  test("a border in the text's own colour is not a background", async () => {
+    const el = mount(
+      `<p class="p-4 text-body border-4 border-[#111216] text-[#111216] bg-[#fff]">Edge</p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("each piece of text is measured in its own colour", async () => {
+    const el = mount(
+      `<p class="p-4 text-body text-[#111216] bg-[#fff]">Dark <span class="text-[#8a8a8a]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(3.45, 1)
+  })
+
+  test("an icon is measured in its colour", async () => {
+    const el = mount(
+      `<p class="p-4 text-[#8a8a8a] bg-[#fff]"><svg viewBox="0 0 16 16" class="size-4" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(3.45, 1)
+  })
+
+  test("text only a screen reader gets is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="sr-only text-[#fff]">read aloud</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
   })
 })
 
@@ -68,7 +101,7 @@ describe("axeBoth", () => {
   // counts as a finding (tokens.md, rule 4: no gradient behind text).
   test("text over a gradient is reported as needing review", async () => {
     const el = mount(
-      `<p class="p-4 text-body text-[#111216] bg-[linear-gradient(to_right,#fff_50%,#8a8a8a_50%)]">Two halves</p>`
+      `<p class="p-4 text-center text-body text-[#111216] bg-[linear-gradient(to_right,#fff_50%,#8a8a8a_50%)]">Two halves</p>`
     )
     const found = await axeBoth(el)
     expect(found.light).toEqual([expect.stringMatching(/^color-contrast: /)])
