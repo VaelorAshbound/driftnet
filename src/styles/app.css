@@ -120,8 +120,11 @@
    weights, letter spacing, line heights, shadows, blurs, radii and curves
    are cleared, so a stray class from a default (text-sm, bg-blue-500,
    tracking-tight, leading-snug, blur-md, ease-in) produces nothing. Type
-   carries its spacing and line height in its role (text-body). Container
-   sizes (max-w-md, @sm:) stay until a component needs a decision. */
+   carries its spacing and line height in its role (text-body), and the
+   bare transition class takes the motion tokens. Two defaults stay until
+   a component needs a decision: container sizes (max-w-md, @sm:) and the
+   animations (animate-pulse is tokens.md's skeleton pulse; animate-spin
+   is shadcn's spinner). */
 @theme {
   --color-*: initial;
   --font-*: initial;
@@ -136,6 +139,8 @@
   --drop-shadow-*: initial;
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: ease;
 
   --font-sans:
     "Hanken Grotesk Variable", "Hanken Grotesk Fallback",

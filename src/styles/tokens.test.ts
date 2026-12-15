@@ -185,6 +185,15 @@ describe("app.css follows docs/design/tokens.md", () => {
     )
   })
 
+  // tokens.md, Motion: colour and opacity changes use plain ease; small
+  // state changes take --duration-fast. The bare transition class follows.
+  test("the transition class uses the motion tokens, not Tailwind's", () => {
+    expect({
+      duration: theme.get("--default-transition-duration"),
+      curve: theme.get("--default-transition-timing-function"),
+    }).toEqual({ duration: "var(--duration-fast)", curve: "ease" })
+  })
+
   test("Tailwind reads class names from src/ only, tests excluded", () => {
     const sources = css.match(/^@(import "tailwindcss"|source).*$/gm)
     expect(sources).toEqual([
