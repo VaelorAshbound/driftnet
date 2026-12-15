@@ -319,6 +319,110 @@ describe("worstContrast clips only by real containing boxes", () => {
   })
 })
 
+// Recheck of PR #48: the containing box, gradient children, and branches
+// no test covered.
+describe("worstContrast finds the real containing box", () => {
+  test("a display: contents relative wrapper contains nothing", async () => {
+    const el = mount(
+      `<div class="relative h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="contents relative"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a transform on an inline element contains no absolute box", async () => {
+    const el = mount(
+      `<div class="relative h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="[transform:translateX(0)]"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a transform on an inline element contains no fixed box", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216] [transform:translateX(0)]">Seen<div class="size-6 overflow-hidden"><span class="[transform:translateX(0)]"><span class="fixed top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a filter on a display: contents element contains no fixed box", async () => {
+    // Chrome computes its transform to none but keeps filter and contain.
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216] [transform:translateX(0)]">Seen<div class="size-6 overflow-hidden"><span class="contents [filter:blur(0)]"><span class="fixed top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("an inline relative element does contain an absolute box", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="relative"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test.each([
+    "[transform:translateX(0)]",
+    "[translate:0]",
+    "[scale:1]",
+    "[rotate:0deg]",
+    "[perspective:10px]",
+    "[filter:blur(0)]",
+    "[backdrop-filter:blur(0)]",
+    "[contain:layout]",
+  ])("%s on an overflow box makes it contain a fixed box", async (holds) => {
+    // So the box clips it: placed outside, the faint text is not drawn.
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden ${holds}"><span class="fixed top-4 left-24 text-[#eee]">faint</span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("contain: paint clips like overflow", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 [contain:paint]"><div class="ml-10 text-[#eee]">faint</div></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast refuses ink it can't measure", () => {
+  test("gradient text is refused on a child of the clipped element too", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="bg-linear-to-r from-[#eee] to-[#ddd] bg-clip-text text-transparent"><strong>faint</strong></span></p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/background-clip/)
+  })
+
+  test("outlined text (-webkit-text-stroke) is refused", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="text-transparent [-webkit-text-stroke:1px_#eee]">faint</span></p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/stroke/)
+  })
+})
+
+describe("worstContrast and more fields", () => {
+  test("a submit input with no value is measured by its default label", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><input type="submit" class="text-body text-[#eee] bg-[#fff]"></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a select with multiple is refused as a list box", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><select multiple aria-label="Stage" class="text-body text-[#111216]"><option>Lead</option></select></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/list box/)
+  })
+
+  test("a bordered field's text is measured inside border and padding", async () => {
+    // The icon is drawn from the padding box's edge, inside the border.
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><textarea aria-label="Note" class="resize-none border-8 border-[#fff] pl-10 text-body text-[#111216] bg-[linear-gradient(to_right,#111216_2.5rem,#fff_2.5rem)]">Call back on Monday</textarea></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
 describe("worstContrast and visibility", () => {
   test("an invisible display: contents element hides its text", async () => {
     const el = mount(

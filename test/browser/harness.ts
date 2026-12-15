@@ -161,14 +161,29 @@ function drawn(node: Element): boolean {
   return boxed?.checkVisibility() ?? false
 }
 
-/** Does `style` make its element the containing block of fixed boxes? */
+/**
+ * Does `style` make its element the containing block of fixed boxes (and
+ * so of absolute ones too)? A display: contents element has no box to be
+ * one, and transforms and containment don't apply to inline boxes.
+ */
 function holdsFixed(style: CSSStyleDeclaration): boolean {
+  if (style.display === "contents") return false
+  const filtered = style.filter !== "none" || style.backdropFilter !== "none"
+  if (style.display === "inline") return filtered
   return (
-    ["transform", "translate", "scale", "rotate", "perspective", "filter"].some(
+    filtered ||
+    ["transform", "translate", "scale", "rotate", "perspective"].some(
       (property) => style.getPropertyValue(property) !== "none"
     ) ||
-    style.backdropFilter !== "none" ||
     /paint|layout|strict|content/.test(style.contain)
+  )
+}
+
+/** Does `style` make its element the containing block of absolute boxes? */
+function holdsAbsolute(style: CSSStyleDeclaration): boolean {
+  return (
+    (style.display !== "contents" && style.position !== "static") ||
+    holdsFixed(style)
   )
 }
 
@@ -176,9 +191,9 @@ function holdsFixed(style: CSSStyleDeclaration): boolean {
  * `rect` cut to what shows through every box from `node` up to `el` that
  * clips its overflow: truncated text runs on in layout under its
  * neighbours, and sr-only text spills out of its 1px box but is never
- * drawn. Null when under a pixel is left. An absolute or fixed box is
- * clipped only from its containing block up, and an inline element's
- * overflow clips nothing.
+ * drawn. `contain: paint` clips the same way. Null when under a pixel is
+ * left. An absolute or fixed box is clipped only from its containing block
+ * up, and an inline element's overflow clips nothing.
  */
 function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
   let { left, top, right, bottom } = rect
@@ -197,17 +212,17 @@ function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
       const box = at.getBoundingClientRect()
       const innerLeft = box.left + at.clientLeft
       const innerTop = box.top + at.clientTop
-      if (style.overflowX !== "visible") {
+      const painted = /paint|strict|content/.test(style.contain)
+      if (painted || style.overflowX !== "visible") {
         left = Math.max(left, innerLeft)
         right = Math.min(right, innerLeft + at.clientWidth)
       }
-      if (style.overflowY !== "visible") {
+      if (painted || style.overflowY !== "visible") {
         top = Math.max(top, innerTop)
         bottom = Math.min(bottom, innerTop + at.clientHeight)
       }
     }
-    if (style.position === "absolute")
-      escapesTo = (s) => s.position !== "static" || holdsFixed(s)
+    if (style.position === "absolute") escapesTo = holdsAbsolute
     if (style.position === "fixed") escapesTo = holdsFixed
   }
   if (right - left <= 1 || bottom - top <= 1) return null
@@ -216,16 +231,23 @@ function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
 
 /**
  * The colour text is drawn in: -webkit-text-fill-color when set (it
- * computes to `color` otherwise). Throws on gradient text: a transparent
- * fill over a background clipped to the glyphs, which no single colour
- * describes.
+ * computes to `color` otherwise). Throws on ink no single colour
+ * describes: gradient text (a transparent fill over a background clipped
+ * to the glyphs of this element or one above it) and outlined text.
  */
 function ink(node: Element, style = getComputedStyle(node)): Rgba {
-  const fill = rgba(style.webkitTextFillColor || style.color)
-  if (fill[3] === 0 && style.backgroundClip === "text")
+  if (parseFloat(style.webkitTextStrokeWidth) > 0)
     throw new Error(
-      `worstContrast: gradient text (background-clip: text) in <${node.localName}> is not measured`
+      `worstContrast: outlined text (-webkit-text-stroke) in <${node.localName}> is not measured`
     )
+  const fill = rgba(style.webkitTextFillColor || style.color)
+  if (fill[3] > 0) return fill
+  for (let at: Element | null = node; at; at = at.parentElement) {
+    if (getComputedStyle(at).backgroundClip === "text")
+      throw new Error(
+        `worstContrast: gradient text (background-clip: text) in <${node.localName}> is not measured`
+      )
+  }
   return fill
 }
 
@@ -280,8 +302,10 @@ function fieldRun(field: Element): Run | null {
       throw new Error(
         `worstContrast: <input type="${field.type}"> is not measured`
       )
-    text = field.value || field.placeholder
-    if (!field.value) style = getComputedStyle(field, "::placeholder")
+    // Chrome draws "Submit" and "Reset" when such a button has no value.
+    const label = { submit: "Submit", reset: "Reset" }[field.type]
+    text = field.value || label || field.placeholder
+    if (!field.value && !label) style = getComputedStyle(field, "::placeholder")
   }
   if (!text.trim()) return null
   // From the border box and computed widths: Chrome's clientLeft and
@@ -337,6 +361,8 @@ function runs(el: HTMLElement): Run[] {
       .map((rect) => clip(rect, node, el))
       .filter((rect) => rect !== null)
     // Nothing is drawn in a transparent colour (Input OTP's real input).
+    // An icon in a transparent colour is skipped too, even if it paints
+    // with its own fill attribute: Phosphor icons draw in currentColor.
     if (shown.length === 0 || color[3] === 0) return
     refuseFaded(node)
     found.push({ rects: shown, color })
