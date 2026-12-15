@@ -1,4 +1,4 @@
-import type { FrameLocator, Page } from "@playwright/test"
+import type { CDPSession, FrameLocator, Page } from "@playwright/test"
 import type { BrowserCommand } from "vite-plus/test/node"
 
 // Commands the browser tests call (vitest.browser.config.ts). They run in
@@ -6,9 +6,10 @@ import type { BrowserCommand } from "vite-plus/test/node"
 // mouse down, and switch the media features the phone's settings switch.
 
 type Media = {
-  forcedColors?: "active" | "none"
-  contrast?: "more" | "no-preference"
+  forcedColors?: "active" | "none" | null
+  contrast?: "more" | "no-preference" | null
   reducedMotion?: "reduce" | "no-preference"
+  colorScheme?: "light" | "dark" | null
 }
 
 function playwrightOf(context: Parameters<BrowserCommand>[0]) {
@@ -17,12 +18,36 @@ function playwrightOf(context: Parameters<BrowserCommand>[0]) {
   return context as typeof context & { page: Page; iframe: FrameLocator }
 }
 
-/** Forced colours or more contrast, as the phone's settings ask. */
+/**
+ * Forced colours, more contrast or a colour scheme, as the phone's settings
+ * ask. null puts the browser's own back.
+ */
 export const emulateMedia: BrowserCommand<[media: Media]> = async (
   context,
   media
 ) => {
   await playwrightOf(context).page.emulateMedia(media)
+}
+
+const sessions = new WeakMap<Page, CDPSession>()
+
+/**
+ * prefers-reduced-transparency, which Playwright's emulateMedia lacks: set
+ * through Chrome's DevTools protocol. false puts the browser's own back.
+ */
+export const reduceTransparency: BrowserCommand<[reduce: boolean]> = async (
+  context,
+  reduce
+) => {
+  const { page } = playwrightOf(context)
+  // One session per page: another session's empty list would not clear it.
+  const cdp = sessions.get(page) ?? (await page.context().newCDPSession(page))
+  sessions.set(page, cdp)
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: reduce
+      ? [{ name: "prefers-reduced-transparency", value: "reduce" }]
+      : [],
+  })
 }
 
 /** Moves the mouse onto the element and presses, without letting go. */
@@ -45,6 +70,7 @@ export const release: BrowserCommand<[]> = async (context) => {
 declare module "vitest/browser" {
   interface BrowserCommands {
     emulateMedia: (media: Media) => Promise<void>
+    reduceTransparency: (reduce: boolean) => Promise<void>
     pressDown: (selector: string) => Promise<void>
     release: () => Promise<void>
   }

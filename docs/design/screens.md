@@ -21,9 +21,9 @@ sideways.
   Inbox counts beside them (Approve's in the urgent colour); a "More" heading, then
   Settings, Sign-in and devices, Notifications, Jobs, Costs; Proof pages and Public
   audit with a "Coming" badge (not links). The current place has a brand tint and
-  `aria-current="page"`. Solid, not glass: text on a fixed see-through panel over the
-  moving wallpaper can't be contrast-checked, and it keeps the glass budget for
-  content.
+  `aria-current="page"`. Solid, not glass: it keeps the glass budget for content. (It
+  was also because a moving wallpaper couldn't be contrast-checked under a fixed
+  panel; the wallpaper is still since DN-13 T5.)
 - Main column: 600px. The top row (Add, Back) sits above it, aligned to it.
 - Side column: Today puts replies, the lead and money here; other screens leave it
   empty for now (later: search, once Leads exists).

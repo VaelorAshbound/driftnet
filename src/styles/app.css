@@ -116,6 +116,14 @@
   --lens-sheen: inset 0 18px 22px -12px rgb(255 255 255 / 0.16);
 }
 
+/* More contrast (tokens.md, Glass): quiet text is drawn at full strength. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted-foreground: var(--foreground);
+    --secondary-foreground: var(--foreground);
+  }
+}
+
 /* The theme (src/lib/theme.ts) puts one of these on <html> before the first
    paint, so light-dark() follows the same choice as Tailwind's dark:. Until
    then, and without scripts, the system's scheme applies (:root above). */
@@ -270,6 +278,41 @@
     scrollbar-color: var(--input) transparent;
   }
 
+  /* The wallpaper (tokens.md, Glass; DN-13 T5): a still image per theme,
+     rendered from the prototype's shaders (scripts/wallpaper/render.ts).
+     A fixed layer, so scrolling over it costs nothing. The screen's shape
+     picks portrait or landscape (each drawn at its own size, so the
+     pattern keeps the prototype's scale); the theme picks day or night,
+     following the system without a chosen theme, as :root does. A visit
+     downloads only the image in use (the service worker precaches all
+     four); --background shows until it arrives. */
+  :root {
+    --wallpaper-day: url("../assets/wallpaper/day-portrait.webp");
+    --wallpaper-night: url("../assets/wallpaper/night-portrait.webp");
+  }
+  @media (orientation: landscape) {
+    :root {
+      --wallpaper-day: url("../assets/wallpaper/day-landscape.webp");
+      --wallpaper-night: url("../assets/wallpaper/night-landscape.webp");
+    }
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--background) var(--wallpaper-day) center / cover no-repeat;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.light) body::before {
+      background-image: var(--wallpaper-night);
+    }
+  }
+  :root.dark body::before {
+    background-image: var(--wallpaper-night);
+  }
+
   ::selection {
     background-color: color-mix(in oklab, var(--brand) 24%, transparent);
   }
@@ -286,5 +329,49 @@
     margin-right: max(8px, env(safe-area-inset-right));
     margin-bottom: max(8px, env(safe-area-inset-bottom));
     margin-left: max(8px, env(safe-area-inset-left));
+  }
+}
+
+/* Glass (tokens.md, Glass; DN-13 T5): --glass, blurred and saturated, with
+   the sheen and edge as its inset shadow and --shadow-lift as its depth.
+   Both go through Tailwind's own slots (--tw-inset-shadow, --tw-shadow),
+   which every ring and shadow-* utility composes: a ring draws around the
+   glass, and shadow-md / shadow-lg replace only the depth. (An
+   inset-shadow-* utility would replace the sheen and edge: not used on
+   glass.) It turns solid (--glass-solid, blur off) when the browser has no
+   backdrop-filter, the phone asks for less transparency or more contrast
+   (then the sheen and edge become a 2px --foreground edge), or the "Solid
+   surfaces" switch puts data-surfaces="solid" on <html>. Under forced
+   colours shadows are dropped, so an outline keeps the edge. */
+@utility glass {
+  background-color: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  --tw-inset-shadow: var(--glass-sheen), var(--glass-edge);
+  --tw-shadow: var(--shadow-lift);
+  /* Tailwind's own composition, so it draws the same whichever rule wins. */
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow, 0 0 #0000),
+    var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
+    var(--tw-shadow);
+
+  @supports not (backdrop-filter: blur(1px)) {
+    background-color: var(--glass-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-solid);
+    backdrop-filter: none;
+  }
+  :root[data-surfaces="solid"] & {
+    background-color: var(--glass-solid);
+    backdrop-filter: none;
+  }
+  @media (prefers-contrast: more) {
+    background-color: var(--glass-solid);
+    backdrop-filter: none;
+    --tw-inset-shadow: inset 0 0 0 2px var(--foreground);
+  }
+  @media (forced-colors: active) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
   }
 }

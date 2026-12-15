@@ -72,3 +72,9 @@ PR #48 review (REQUEST CHANGES, no critical): fixed all 5 required + 4 optional 
 
 ### 2026-12-15T20:59:10Z
 PR #48 recheck (2 false passes + untested branches): fixed, local commit. containing box skips display:contents and inline transforms/contain (Chrome: contents element computes transform none but keeps filter/contain); gradient text checked on ancestors; text-stroke throws; contain:paint clips; submit/reset default label measured; tests for each holdsFixed property, multiple select, bordered field. 19 new tests (7 RED first, rest mutation guards); 18 mutations each fail a test. Verification: test:browser 117/117; check:task pass. Next: push (owner), merge (owner), then T5.
+
+### 2026-12-15T21:08:54Z
+PR #48 merged (squash e2f795c), CI on main checked. Owner: no further review, webperf or a11y for #48 (test-only). Next: T5 glass, Card, wallpaper on a new branch.
+
+### 2026-12-15T21:15:43Z
+T5 slice 1 committed (wallpaper): shaders restored from DN-11 prototype into scripts/wallpaper/, render.ts -> 4 WebP (day/night x portrait 1290x2796 / landscape 2560x1440, q0.8, 26-31 KiB); body::before fixed cover, theme by .dark/.light or prefers-color-scheme; precache includes all 4 (~113 KiB once) - kept for offline/theme switch. Decision: two shapes per theme (not one) because the shader scales to the short side; a single image would crop to 2x scale on one shape. Verification: test:browser 126/126 (9 new), 2 mutations fail tests; e2e 126/126; build + size-limit ok; check:task pass. Next: slice 2 glass utility + fallbacks (no backdrop-filter, contrast more, reduced transparency, Solid surfaces switch).
