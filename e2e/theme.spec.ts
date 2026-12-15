@@ -37,8 +37,7 @@ async function load(
   await page.waitForLoadState("networkidle")
   return page.evaluate(
     (errors) => ({
-      ...(window as unknown as { __theme: { atBody: string; csp: string[] } })
-        .__theme,
+      ...window.__theme,
       now: document.documentElement.className,
       page: getComputedStyle(document.documentElement).backgroundColor,
       // What the browser uses: the first theme-color tag whose media
@@ -124,3 +123,9 @@ test("a theme chosen in another tab applies here", async ({ page }) => {
   ).toHaveAttribute("content", THEME_COLOR.dark)
   await expect(page.locator('meta[name="theme-color"]')).toHaveCount(3)
 })
+
+declare global {
+  interface Window {
+    __theme: { atBody: string; csp: string[] }
+  }
+}
