@@ -29,8 +29,9 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
         // The tint rule, the colour at 16% with text in that colour, mixed
-        // into solid glass rather than see-through: a see-through tint on the
-        // lilac page measured 4.37:1, under the 4.5:1 the label needs.
+        // into solid glass rather than see-through, so the label holds 4.5:1
+        // on any surface: the see-through 24% hover tint on the lilac page
+        // measured 4.37:1.
         destructive:
           "bg-[color-mix(in_oklab,var(--destructive)_16%,var(--glass-solid))] text-destructive hover:bg-[color-mix(in_oklab,var(--destructive)_24%,var(--glass-solid))]",
         link: "text-brand underline-offset-4 hover:underline",

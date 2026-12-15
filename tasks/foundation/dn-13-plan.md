@@ -89,8 +89,8 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   pressed, on the page and on solid glass; disabled; Badge: 6 variants as links × rest,
   hover, focus, on a card and on solid glass), forced-colours focus for both, server
   render with no `style`. Two token changes: more-contrast edges 2px (Chrome can't draw
-  1.5px), and the destructive button's tint is mixed into solid glass (4.37:1 on the
-  page otherwise).
+  1.5px), and the destructive button's tint is mixed into solid glass (the see-through hover
+  tint measured 4.37:1 on the page).
 - [ ] **T5 Glass, Card and the wallpaper (2.5 h).** The `glass` utility; solid fallback
   without `backdrop-filter`, under `prefers-contrast: more`, under
   `prefers-reduced-transparency`, and when the "Solid surfaces" switch is on (the
