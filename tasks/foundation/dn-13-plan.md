@@ -58,9 +58,13 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   source; the install e2e checks the built page's colours); size 112 kB of 160; Lighthouse
   100/100/100 (SEO 54: the app is noindex); all 114 e2e pass. The build no longer inlines
   assets as `data:` URLs, which the CSP blocks (`assetsInlineLimit: 0`).
-- [ ] **T2 Theme switch (1 h).** System, light, dark; stored on the device; applied before
+- [x] **T2 Theme switch (1 h).** System, light, dark; stored on the device; applied before
   paint. *Done when:* unit tests cover the three modes; an e2e loads each with no flash
   of the wrong theme and no CSP report.
+  *Done 2026-12-15:* `src/lib/theme.ts` (28 unit tests, 100% covered) and
+  `e2e/theme.spec.ts` (6 tests × 2 devices: the class is set when `<body>` is parsed, no
+  CSP report, no console error, the status-bar colour, live system and other-tab
+  changes). The visible switch control comes with the components (T4 on) and `/dev/kit`.
 - [ ] **T3 Browser test harness (2 h).** Vitest browser project; helpers `axeBoth(el)`
   and `worstContrast(el)`, proven on a plain token pair with a known ratio from
   `tokens.md`. *Done when:* the helper reproduces two measured ratios within 0.05, and a
