@@ -6,7 +6,10 @@ import {
   createRootRoute,
 } from "@tanstack/react-router"
 import { THEME_COLOR } from "#/lib/brand"
-import baseCss from "#/styles/base.css?url"
+import appCss from "#/styles/app.css?url"
+// The Latin file of the font is on every page: fetch it with the CSS, not
+// after (tokens.md, Type; audit A5). Same file the stylesheet points at.
+import fontLatin from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url"
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { pageTitle } from "#/modules/foundation/ui/not-found"
@@ -34,7 +37,14 @@ export const Route = createRootRoute({
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "stylesheet", href: baseCss },
+      { rel: "stylesheet", href: appCss },
+      {
+        rel: "preload",
+        href: fontLatin,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
     ],
   }),
   // Strict CSP for every page, with this render's nonce (src/router.tsx,

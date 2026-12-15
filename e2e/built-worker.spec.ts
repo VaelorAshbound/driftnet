@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, readdirSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 
 // DN-6: what Void actually hands Cloudflare (dist/server/wrangler.json, from
@@ -44,4 +44,18 @@ test("static files stay outside the Worker", () => {
     directory: "../client",
     html_handling: "drop-trailing-slash",
   })
+})
+
+// DN-13: the page CSP (src/lib/csp.ts) allows fonts, images and styles only
+// from 'self', so a data: URL is blocked. Vite inlines assets under 4 KiB as
+// data: URLs unless build.assetsInlineLimit says no (vite.config.ts); the
+// font's small Cyrillic subset was the first to hit it.
+test("no built script or stylesheet inlines an asset as a data: URL", () => {
+  const dir = "dist/client/assets"
+  const inlined = readdirSync(dir)
+    .filter((name) => /\.(css|js)$/.test(name))
+    .filter((name) =>
+      /data:[\w/+.-]+;base64/.test(readFileSync(`${dir}/${name}`, "utf8"))
+    )
+  expect(inlined).toEqual([])
 })
