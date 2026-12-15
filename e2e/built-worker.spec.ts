@@ -49,13 +49,14 @@ test("static files stay outside the Worker", () => {
 // DN-13: the page CSP (src/lib/csp.ts) allows fonts, images and styles only
 // from 'self', so a data: URL is blocked. Vite inlines assets under 4 KiB as
 // data: URLs unless build.assetsInlineLimit says no (vite.config.ts); the
-// font's small Cyrillic subset was the first to hit it.
+// font's small Cyrillic subset was the first to hit it. Both forms count:
+// base64 (data:font/woff2;base64,…) and URL-encoded (data:image/svg+xml,…).
 test("no built script or stylesheet inlines an asset as a data: URL", () => {
   const dir = "dist/client/assets"
   const inlined = readdirSync(dir)
     .filter((name) => /\.(css|js)$/.test(name))
     .filter((name) =>
-      /data:[\w/+.-]+;base64/.test(readFileSync(`${dir}/${name}`, "utf8"))
+      /data:[a-z]+\/[\w+.-]+[;,]/.test(readFileSync(`${dir}/${name}`, "utf8"))
     )
   expect(inlined).toEqual([])
 })
