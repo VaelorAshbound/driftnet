@@ -381,7 +381,53 @@ export function NextUp({ title = "Next up" }: { title?: string }) {
 /** The status and job filters, one row above the list. */
 export type Filter = { status: "all" | "failed" | "running"; job: string }
 
-export function Filters({
+/** All, Failed, Running: one row of chips. Failed and Running carry their
+ *  count, so a failure shows without a separate note. */
+export function StatusChips({
+  value,
+  onChange,
+  failed,
+  running,
+}: {
+  value: Filter
+  onChange: (value: Filter) => void
+  failed: number
+  running: number
+}) {
+  const id = useId()
+  const chips = [
+    ["all", "All", 0],
+    ["failed", "Failed", failed],
+    ["running", "Running", running],
+  ] as const
+  return (
+    <fieldset className="e-chips">
+      <legend className="s-vh">Show</legend>
+      {chips.map(([status, label, count]) => (
+        <label key={status} className="e-chip">
+          <input
+            type="radio"
+            name={`${id}-status`}
+            checked={value.status === status}
+            aria-label={count > 0 ? `${label}, ${count}` : undefined}
+            onChange={() => onChange({ ...value, status })}
+          />
+          <span>
+            {label}
+            {count > 0 ? (
+              <span className="e-count" data-tone={status} aria-hidden="true">
+                {count}
+              </span>
+            ) : null}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
+/** Which job: a quiet menu in the Runs card's header. */
+export function JobPick({
   value,
   onChange,
 }: {
@@ -390,27 +436,7 @@ export function Filters({
 }) {
   const id = useId()
   return (
-    <div className="e-filters">
-      <fieldset className="e-chips">
-        <legend className="s-vh">Show</legend>
-        {(
-          [
-            ["all", "All"],
-            ["failed", "Failed"],
-            ["running", "Running"],
-          ] as const
-        ).map(([status, label]) => (
-          <label key={status} className="e-chip">
-            <input
-              type="radio"
-              name={`${id}-status`}
-              checked={value.status === status}
-              onChange={() => onChange({ ...value, status })}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
+    <>
       <label className="s-vh" htmlFor={`${id}-job`}>
         Job
       </label>
@@ -427,7 +453,7 @@ export function Filters({
           </option>
         ))}
       </select>
-    </div>
+    </>
   )
 }
 

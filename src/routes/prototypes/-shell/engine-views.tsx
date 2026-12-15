@@ -35,7 +35,8 @@ import {
 import { UiIcon } from "./icons"
 import {
   Act,
-  Filters,
+  JobPick,
+  StatusChips,
   Incoming,
   NeedsYou,
   NextUp,
@@ -315,27 +316,22 @@ function Feed({
     <Layout aside={<NextUp />}>
       {back}
       {offline ? <OfflineNote what="runs" /> : null}
-      {failed > 0 && filter.status !== "failed" ? (
-        <Note icon="failed" tone="warn">
-          {failed === 1
-            ? "1 failed run needs you."
-            : `${failed} failed runs need you.`}{" "}
-          <button
-            type="button"
-            className="a-link e-inline"
-            onClick={() => setFilter({ status: "failed", job: "all" })}
-          >
-            Show failed
-          </button>
-        </Note>
-      ) : null}
       {runs.runs.length === 0 ? (
         <NothingYet />
       ) : (
         <>
-          <Filters value={filter} onChange={setFilter} />
+          <StatusChips
+            value={filter}
+            onChange={setFilter}
+            failed={failed}
+            running={runs.runs.filter((run) => run.status === "running").length}
+          />
           <Incoming runs={runs} />
-          <Card id="e-runs" title="Runs">
+          <Card
+            id="e-runs"
+            title="Runs"
+            aside={<JobPick value={filter} onChange={setFilter} />}
+          >
             {visible.length === 0 ? (
               <div className="e-none">
                 <p className="t-body">

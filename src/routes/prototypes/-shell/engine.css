@@ -135,16 +135,12 @@
   gap: 12px;
 }
 
-/* Filters: one row above the list. */
-.e-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
+/* Filters: one row of chips above the list; the job menu sits quietly in
+   the list's header. */
 .e-chips {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -193,16 +189,41 @@
   outline: 2px solid var(--brand);
   outline-offset: 3px;
 }
-.e-select {
-  min-height: 44px;
-  max-width: 100%;
-  padding: 0 12px;
-  border: 0;
+.e-chip > span {
+  gap: 8px;
+}
+/* The count: red for failed runs (they need you), neutral for running. */
+.e-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: var(--radius-full);
   color: var(--foreground);
-  background: var(--glass-solid);
-  box-shadow: inset 0 0 0 1px var(--input);
+  background: var(--secondary);
+  font: var(--text-badge);
+  font-variant-numeric: tabular-nums;
+}
+.e-count[data-tone="failed"] {
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+}
+.e-select {
+  /* As wide as the chosen job's name, not the longest one. */
+  field-sizing: content;
+  min-width: 0;
+  max-width: 60%;
+  min-height: 44px;
+  margin-right: -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--muted-foreground);
+  background: transparent;
   font: var(--text-label);
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
 .e-select:focus-visible {
   outline: 2px solid var(--brand);
