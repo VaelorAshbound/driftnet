@@ -76,9 +76,8 @@ const rgb = (hex: string) =>
 test("the page takes the theme color, as the splash and status bar do", async ({
   page,
 }) => {
-  // Until the design (DN-11) styles the page (src/styles/base.css): without
-  // it the page is white in dark mode too, under the navy status bar and
-  // right after the navy splash. Default text is the sign of the scheme.
+  // The page's --background and --foreground tokens (src/styles/app.css,
+  // DN-13) follow the scheme, as the status bar and the splash do.
   const colors = async (colorScheme: "light" | "dark") => {
     await page.emulateMedia({ colorScheme })
     await page.goto("/")
@@ -89,11 +88,11 @@ test("the page takes the theme color, as the splash and status bar do", async ({
   }
   expect(await colors("dark")).toEqual({
     page: rgb(THEME_COLOR.dark),
-    text: "rgb(255, 255, 255)",
+    text: rgb("#f6f6f8"),
   })
   expect(await colors("light")).toEqual({
     page: rgb(THEME_COLOR.light),
-    text: "rgb(0, 0, 0)",
+    text: rgb("#111216"),
   })
 })
 

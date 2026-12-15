@@ -9,10 +9,10 @@ describe("THEME_COLOR", () => {
       expect(color).toMatch(/^#[0-9a-f]{6}$/)
   })
 
-  test("the page's stylesheet uses the same colors (src/styles/base.css)", () => {
-    const css = readFileSync("src/styles/base.css", "utf8")
+  test("the page's background token is the same colors (src/styles/app.css)", () => {
+    const css = readFileSync("src/styles/app.css", "utf8")
     expect(css).toContain(
-      `light-dark(${THEME_COLOR.light}, ${THEME_COLOR.dark})`
+      `--background: light-dark(${THEME_COLOR.light}, ${THEME_COLOR.dark});`
     )
   })
 })
