@@ -9,7 +9,6 @@ import {
   wallpaperReady,
   type State,
 } from "#test/browser/harness.ts"
-import { Field, FieldLabel } from "./field"
 import { Switch } from "./switch"
 
 // DN-13 T6: the switch is the native checkbox with the `switch` attribute
@@ -26,10 +25,12 @@ function row(
   props: React.ComponentProps<typeof Switch> = {}
 ) {
   const inner = (
-    <Field orientation="horizontal">
+    <div className="flex items-center gap-3">
       <Switch id="s" {...props} />
-      <FieldLabel htmlFor="s">Push for replies</FieldLabel>
-    </Field>
+      <label htmlFor="s" className="text-body-strong text-foreground">
+        Push for replies
+      </label>
+    </div>
   )
   const el = render(
     surface === "glass" ? (
