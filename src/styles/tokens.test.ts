@@ -72,8 +72,7 @@ const code = (cell: string) => /`([^`]+)`/.exec(cell)?.[1] ?? ""
 
 /** What tokens.md's Day or Night cell asks for: a value, `var(--x)` for
  *  "= x", or "" for a cell in words (each has its own test). */
-function wanted(cell: string, day: string): string {
-  if (cell === "same") return day
+function wanted(cell: string): string {
   const alias = /^= ([\w-]+)/.exec(cell)
   if (alias) return `var(--${alias[1]})`
   const value = code(cell)
@@ -97,8 +96,9 @@ function expected(day: string, night: string) {
 
 const themed = [...table("## Colour"), ...table("## Glass *ours*")]
   .map(([token, dayCell, nightCell]) => {
-    const day = wanted(dayCell, "")
-    return { name: code(token), day, night: wanted(nightCell, day) }
+    const day = wanted(dayCell)
+    const night = nightCell === "same" ? day : wanted(nightCell)
+    return { name: code(token), day, night }
   })
   .filter(({ name }) => name !== "" && !name.includes("…"))
 const written = themed.filter(({ day, night }) => day !== "" && night !== "")
