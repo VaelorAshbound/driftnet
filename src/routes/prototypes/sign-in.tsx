@@ -1,7 +1,7 @@
 // DN-12 run 2: sign-in (the /prototype skill). Dev only, like ./frame.tsx:
 // in a production build beforeLoad answers 404 and the component and its
 // styles are dropped (e2e/prototype.spec.ts).
-//   ?v=1..3      Touch, One field, Both
+//   ?v=1..3      Touch, One field, Both (chosen; the default)
 //   ?state=ready|waiting|cancelled|nopasskey|password|code|backup|wrong|
 //          wrongcode|limited|check|offline|forgot|sent|reset|expired|
 //          signedout|nudge
@@ -58,7 +58,7 @@ function oneOf<T extends string>(
 }
 function search(raw: Record<string, unknown>) {
   return {
-    v: raw.v === 2 || raw.v === 3 ? raw.v : 1,
+    v: raw.v === 1 || raw.v === 2 ? raw.v : 3,
     state: oneOf(STATES, raw.state, "ready"),
     theme: oneOf(THEMES, raw.theme, "system"),
   }

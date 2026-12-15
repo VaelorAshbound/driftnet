@@ -72,8 +72,13 @@ once.
 
 Outside the shell: the wallpaper, the Driftnet wordmark and one glass card,
 400px wide and centred at every width (top-aligned when the window is short,
-so the field you type in stays visible above the keyboard). Flow: **not chosen
-yet** (Touch, One field or Both).
+so the field you type in stays visible above the keyboard).
+
+Flow: **Both** (v3, chosen by the owner on a phone, 2026-12-15Z): the passkey
+button, "or", then the email and password form, all on the first screen.
+Nothing hides behind a link; the passkey stays the first and biggest action.
+The alternatives were Touch (passkey only) and One field (email first, passkey
+offered in autofill).
 
 Fed by Better Auth's own endpoints under `/api/auth/*` (SPEC-foundation C1:
 Driftnet does not wrap them). Every form is a real `<form method="post">` with
