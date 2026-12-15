@@ -79,7 +79,9 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
 
 ### PR 2: Components, part 1 (about 7 h)
 
-- [ ] **T4 shadcn setup, Button and Badge (2 h).** `components.json`, `cn()`, Phosphor.
+- [ ] **T4 shadcn setup, Button and Badge (2 h).** First, the pixel test measures only
+  where text is drawn, not the element's border (review of PR 1, 2026-12-15).
+  `components.json`, `cn()`, Phosphor.
   Every Button and Badge variant restyled. *Done when:* each variant × state (rest,
   hover, focus, pressed, disabled) passes axe and the pixel test in both themes;
   keyboard focus shows the outline in forced colours.
@@ -89,12 +91,14 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   low-power trigger, owner 2026-12-15: the switch only). The wallpaper is a still image
   (owner 2026-12-15), one per theme, rendered from the prototype's colours, small and
   cached. *Done when:* card text passes the pixel test over the wallpaper in both
-  themes, glass and solid.
+  themes, glass and solid. Then a web-performance audit of a page with glass and the
+  wallpaper on the phone's size (GPU cost of the 44px blur, scroll, image weight).
 - [ ] **T6 Fields (2 h).** Field, Label, Input, Textarea, Input OTP, Native Select, Switch.
   *Done when:* each state (empty, filled, focus, invalid, disabled) passes axe and the
   pixel test; field edges measure 3:1; all text is 16px at every width.
 
-**Checkpoint 2:** owner tries the controls on the phone (10 min).
+**Checkpoint 2:** owner tries the controls on the phone (10 min). Before it, a full
+accessibility audit of the controls (keyboard, focus, screen reader, labels, errors).
 
 ### PR 3: Components, part 2 (about 4.5 h)
 
