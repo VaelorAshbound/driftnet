@@ -210,9 +210,15 @@ month ("system" kind); the cap stops AI only; runs are kept 14 days, plus each
 job's latest run and failed runs until retried or dismissed; failed runs can be
 dismissed.
 
+Chosen: **Feed** (v1, the owner on a phone, 2026-12-15Z). The owner's note
+on the first filter area (a "2 failed runs need you" note, chips, then a wide
+job menu): too many layers saying the same thing. Now one row of chips, where
+Failed and Running carry their count (failed in red), and the job menu sits
+quietly in the Runs card's header. No separate note.
+
 | Variant | Answer to "is the engine OK?" | Wins when | Costs |
 |---|---|---|---|
-| 1 Feed | Every run, newest first, grouped by day; failed ones flagged in a note above; filter chips (All, Failed, Running) and a job menu. Costs: cap meter, then by service, by task, what it bought | You want to see what happened, in order | The answer is a list to read, not a sentence |
+| 1 Feed | Every run, newest first, grouped by day; chips All, Failed (count, red), Running (count); the job menu in the list's header. Costs: cap meter, then by service, by task, what it bought | You want to see what happened, in order | The answer is a list to read, not a sentence |
 | 2 Per job | One row per job (failing first) with its last run and next run; a job opens its own runs. Costs adds the month-so-far chart with the forecast and the cap line | Six jobs, each with its own rhythm | One tap more to see a run; needs per-job data the contract lacks |
 | 3 Engine | One page: a status line ("2 jobs need you · $23.40 of $60"), Needs you, Running now, Money this month, Next up. All runs and Costs one tap deeper; More shows a single Engine item | A daily glance from the phone | Two pages become three; the full lists sit one level down |
 
