@@ -141,11 +141,18 @@ battery saver on.
 Glass falls back to `--glass-solid` (blur off) when:
 
 - the browser has no `backdrop-filter`;
-- `prefers-contrast: more` (also: text becomes `--foreground`, edges a 2px
-  `--foreground` line);
-- `prefers-reduced-transparency: reduce` (**not in the prototype yet**: DN-13 adds it);
-- low-power moments (spec 3). The web has no battery-saver signal, so DN-13 decides the
-  trigger (for example a setting); **not in the prototype**.
+- `prefers-contrast: more` (also: `--muted-foreground` and `--secondary-foreground`
+  become `--foreground`, and the edge is a 2px `--foreground` line, drawn inset so
+  nothing moves);
+- `prefers-reduced-transparency: reduce` (added in DN-13; not in the prototype);
+- the "Solid surfaces" switch is on (owner 2026-12-15: the low-power trigger is this
+  switch only; the web has no battery-saver signal). It sets `data-surfaces="solid"` on
+  `<html>`; Settings gets it in DN-22, the kit has it until then.
+
+The `glass` utility in `app.css` does all of this. Its shadow goes through
+`--tw-shadow`, so a ring or a `shadow-*` utility on the same surface still draws. Under
+forced colours shadows are dropped, so glass keeps a 1px `CanvasText` outline, inset.
+Tests: `src/styles/glass.browser.test.ts`.
 
 ## Type
 
