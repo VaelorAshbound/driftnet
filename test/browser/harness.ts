@@ -54,9 +54,12 @@ export function render(node: ReactNode): HTMLElement {
   return firstChild(main, "React tree")
 }
 
-/** The element shadcn marks `data-slot="<name>"` inside `el`. */
+/** The element shadcn marks `data-slot="<name>"`: `el` itself or inside it. */
 export function slot(el: HTMLElement, name: string): HTMLElement {
-  const found = el.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+  const selector = `[data-slot="${name}"]`
+  const found = el.matches(selector)
+    ? el
+    : el.querySelector<HTMLElement>(selector)
   if (!found) throw new Error(`no ${name} drawn`)
   return found
 }

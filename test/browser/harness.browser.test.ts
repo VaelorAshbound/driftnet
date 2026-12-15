@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { axeBoth, inTheme, mount, worstContrast } from "./harness.ts"
+import { axeBoth, inTheme, mount, slot, worstContrast } from "./harness.ts"
 
 // DN-13 T3: the two checks every kit component goes through, proven here
 // on pairs whose ratio tokens.md lists (Contrast, "Token pairs on solid
@@ -140,5 +140,18 @@ describe("axeBoth", () => {
     const found = await axeBoth(el)
     expect(found.light).toEqual([])
     expect(found.dark).toEqual([expect.stringMatching(/^color-contrast: /)])
+  })
+})
+
+describe("slot", () => {
+  test("finds the slot inside, or the element itself", () => {
+    const inside = mount(`<div><span data-slot="badge">Due</span></div>`)
+    expect(slot(inside, "badge").localName).toBe("span")
+    const itself = mount(`<button data-slot="button">Send</button>`)
+    expect(slot(itself, "button")).toBe(itself)
+  })
+
+  test("says what is missing", () => {
+    expect(() => slot(mount(`<div></div>`), "badge")).toThrow("no badge drawn")
   })
 })
