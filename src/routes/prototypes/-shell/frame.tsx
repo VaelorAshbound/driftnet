@@ -46,13 +46,13 @@ export const MORE: { group: string; items: MoreItem[] }[] = [
       {
         id: "settings",
         label: "Settings",
-        hint: "Theme, your details and the legal pages",
+        hint: "Your details, offers, goals and hours",
         icon: "settings",
       },
       {
         id: "sessions",
-        label: "Sessions and devices",
-        hint: "Where you are signed in",
+        label: "Sign-in and devices",
+        hint: "Passkeys, password, and where you are signed in",
         icon: "devices",
       },
       {
@@ -183,12 +183,16 @@ export function Frame({
   state,
   screen,
   onScreen,
+  page,
 }: {
   nav: Nav
   theme: Theme
   state: NetState
   screen: Screen
   onScreen: (screen: Screen) => void
+  /** A More page designed by a later run (run 3: the account pages). It
+   *  replaces the placeholder, and the page's title shows. */
+  page?: ReactNode
 }) {
   const wall = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLElement>(null)
@@ -260,26 +264,30 @@ export function Frame({
           tabIndex={-1}
           data-still={still ? "" : undefined}
         >
-          <h1 className="s-vh" ref={heading} tabIndex={-1}>
+          <h1 className={page ? "f-title" : "s-vh"} ref={heading} tabIndex={-1}>
             {titleOf(screen)}
           </h1>
-          <Body
-            screen={screen}
-            today={state === "loading" ? "loading" : today}
-            offline={offline}
-            sent={sent}
-            onSend={send}
-            onEdit={(draft) => {
-              setEditing({ draft, n: (editing?.n ?? 0) + 1 })
-              setSheetOpen(true)
-            }}
-            onRetry={() => {
-              setStill(false)
-              setToday("loading")
-              setAttempt((count) => count + 1)
-            }}
-            onScreen={go}
-          />
+          {page ? (
+            page
+          ) : (
+            <Body
+              screen={screen}
+              today={state === "loading" ? "loading" : today}
+              offline={offline}
+              sent={sent}
+              onSend={send}
+              onEdit={(draft) => {
+                setEditing({ draft, n: (editing?.n ?? 0) + 1 })
+                setSheetOpen(true)
+              }}
+              onRetry={() => {
+                setStill(false)
+                setToday("loading")
+                setAttempt((count) => count + 1)
+              }}
+              onScreen={go}
+            />
+          )}
         </main>
         <PhoneTabs screen={screen} waiting={waiting} onScreen={go} />
         {nav === "rail" ? (

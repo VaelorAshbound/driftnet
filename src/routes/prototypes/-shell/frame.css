@@ -110,6 +110,17 @@
   gap: 12px;
 }
 
+/* A designed More page shows its title (run 3). */
+.f-title {
+  margin: 4px 4px 0;
+  font: var(--text-title);
+  letter-spacing: var(--text-display-track);
+  text-wrap: balance;
+}
+.f-title:focus {
+  outline: none;
+}
+
 /* The More hub: grouped rows in cards. A row is the whole target. */
 .f-list li + li {
   border-top: 1px solid var(--secondary);
@@ -475,6 +486,10 @@
   }
   .f-v-columns .f-net {
     left: var(--f-main-x);
+  }
+  .f-v-columns .s-main > .f-title {
+    width: var(--f-main);
+    margin-left: calc(var(--f-main-x) + 4px);
   }
   .f-v-columns .f-side {
     left: var(--f-x);
