@@ -139,8 +139,9 @@ export default defineConfig({
       "test/**/*.test.ts",
       "scripts/**/*.test.ts",
     ],
-    // test/db/ needs a database: pnpm test:db (vitest.db.config.ts).
-    exclude: ["**/node_modules/**", "test/db/**"],
+    // test/db/ needs a database, *.browser.test.* a browser: pnpm test:db
+    // and pnpm test:browser (vitest.browser.config.ts).
+    exclude: ["**/node_modules/**", "test/db/**", "**/*.browser.test.*"],
     // CONSTRAINTS.md, "Coverage". Every source file is listed, tested or not,
     // so an untested file shows as 0% instead of hiding. Route files and the
     // two entry files are thin wiring that Playwright covers (DN-14); keep
