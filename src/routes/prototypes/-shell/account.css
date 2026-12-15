@@ -1,0 +1,683 @@
+/* DN-12 run 3: the account pages. Cards in the main column; on wide
+   screens (Columns) a side column for the preview, the jump index and the
+   Cards edit panel. One glass surface per card; fields, switches and rows
+   inside are not glass. */
+
+.a-page {
+  align-items: start;
+}
+.a-col,
+.a-aside,
+.a-loading {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.a-aside {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .f-v-columns .s-main > .s-content.a-page:has(> .a-aside) {
+    width: calc(var(--f-main) + var(--f-gutter) + var(--f-aside));
+    grid-template-columns: var(--f-main) var(--f-aside);
+    column-gap: var(--f-gutter);
+  }
+  .f-v-columns .a-aside {
+    position: sticky;
+    top: calc(max(12px, var(--safe-t) + 8px) + 48px + 20px);
+    display: grid;
+  }
+  .f-v-columns .a-phone-only {
+    display: none;
+  }
+}
+
+.a-card {
+  display: grid;
+  gap: 14px;
+}
+.a-card :is(p, h2, dl, dd, ul, ol) {
+  margin: 0;
+}
+.a-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+}
+.a-card-title:focus {
+  outline: none;
+}
+.a-strong {
+  color: var(--foreground);
+  font-weight: var(--text-body-strong-weight);
+}
+.a-wide {
+  width: 100%;
+}
+.a-full {
+  flex-basis: 100%;
+}
+.a-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.a-skel {
+  gap: 12px;
+}
+
+/* Forms. */
+.a-form {
+  display: grid;
+  gap: 14px;
+}
+.a-label {
+  color: var(--foreground);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
+}
+.a-field textarea {
+  min-height: 4lh;
+}
+.a-field [aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
+}
+.a-error {
+  color: var(--destructive);
+  font: var(--text-meta);
+  font-weight: var(--text-body-strong-weight);
+}
+.a-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: var(--text-label);
+  cursor: pointer;
+}
+.a-check > input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+.a-secret {
+  position: relative;
+}
+.a-secret > input {
+  padding-right: 56px;
+}
+.a-eye {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  translate: 0 -50%;
+}
+
+/* Save and Discard, and the quiet "Saved" that fades. */
+.a-savebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+.a-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--foreground);
+  font: var(--text-meta);
+  font-weight: var(--text-body-strong-weight);
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.a-saved[data-shown] {
+  opacity: 1;
+  transition-duration: 160ms;
+}
+.a-saved > svg {
+  color: var(--brand);
+}
+.a-saved-line {
+  min-height: 1lh;
+}
+
+/* A switch: a native checkbox, invisible, over the drawn track. */
+.a-toggles {
+  display: grid;
+}
+.a-toggles > .a-toggle + .a-toggle {
+  border-top: 1px solid var(--secondary);
+}
+.a-toggle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 0;
+}
+.a-toggle-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.a-switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+}
+.a-switch > input {
+  position: absolute;
+  z-index: 1;
+  inset: -6px;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+}
+.a-knob {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-full);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1.5px var(--muted-foreground);
+  transition: background-color 160ms ease;
+}
+.a-knob::after {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  content: "";
+  transition:
+    translate 200ms var(--ease-out),
+    background-color 160ms ease;
+}
+.a-switch > input:checked + .a-knob {
+  background: var(--brand-day, var(--brand));
+  box-shadow: none;
+}
+.a-switch > input:checked + .a-knob::after {
+  background: #ffffff;
+  translate: 20px 0;
+}
+.a-switch > input:focus-visible + .a-knob {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.a-switch > input[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+.a-switch > input[aria-disabled="true"] + .a-knob {
+  opacity: 0.5;
+}
+.a-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--foreground);
+  font: var(--text-meta);
+}
+
+/* A calm line: a status, a reason. Warn adds the urgent colour to the
+   icon and the edge, never to the words. */
+.a-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--secondary);
+  font: var(--text-meta);
+  font-weight: var(--text-body-strong-weight);
+}
+.a-note > svg {
+  flex: none;
+  margin-top: -1px;
+}
+.a-note[data-tone="warn"] {
+  box-shadow: inset 0 0 0 1.5px var(--destructive);
+}
+.a-note[data-tone="warn"] > svg {
+  color: var(--destructive);
+}
+
+/* "3 of 6 set". */
+.a-progress {
+  gap: 8px;
+}
+.a-progress progress {
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  background: var(--secondary);
+  appearance: none;
+}
+.a-progress progress::-webkit-progress-bar {
+  background: var(--secondary);
+}
+.a-progress progress::-webkit-progress-value {
+  border-radius: var(--radius-full);
+  background: var(--brand);
+}
+.a-progress progress::-moz-progress-bar {
+  border-radius: var(--radius-full);
+  background: var(--brand);
+}
+
+/* Text buttons: still 44px tall. */
+.a-back,
+.a-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  font: var(--text-label);
+  letter-spacing: var(--text-label-track);
+}
+.a-back {
+  justify-self: start;
+  margin: -4px 0 -4px -4px;
+  padding: 0 12px 0 8px;
+}
+.a-link {
+  padding: 0 8px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.a-go {
+  justify-self: start;
+  margin-left: -8px;
+}
+.a-back:active,
+.a-link:active {
+  scale: 0.97;
+}
+
+/* Read-only values (Cards). */
+.a-read {
+  display: grid;
+  gap: 10px;
+}
+.a-read > div {
+  display: grid;
+  gap: 2px;
+}
+.a-read dd {
+  color: var(--foreground);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.a-offers-read {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.a-offers-read > li {
+  display: grid;
+  gap: 2px;
+}
+
+/* The jump index (One page): chips on the phone, a list in the side
+   column. */
+.a-jump ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-jump-head {
+  margin: 0 0 8px 4px;
+}
+.a-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px var(--input);
+  font: var(--text-label);
+  text-decoration: none;
+}
+.a-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.a-aside .a-jump {
+  padding: 16px;
+  border-radius: var(--radius-xl);
+  background: var(--glass-solid);
+}
+
+/* The preview, folded on the phone. */
+.a-fold > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font: var(--text-label);
+  cursor: pointer;
+}
+.a-preview-body {
+  display: grid;
+  gap: 8px;
+}
+.a-mail {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--input);
+  font: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+.a-mail > p {
+  margin: 0;
+}
+.a-mail-foot {
+  color: var(--muted-foreground);
+}
+.a-missing {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+
+/* Offers: each a small fieldset; removed ones leave an Undo. */
+.a-offers {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-offer-set {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--input);
+}
+.a-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.a-offer-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.a-offer-tools .s-round {
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+}
+.a-offer-tools [aria-disabled="true"] {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+.a-remove {
+  margin-left: auto;
+}
+.a-removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 6px 0 14px;
+  border-radius: 20px;
+  background: var(--secondary);
+  font: var(--text-meta);
+  font-weight: var(--text-body-strong-weight);
+}
+.a-add {
+  justify-self: start;
+}
+
+/* Conflict: theirs beside yours. */
+.a-conflict {
+  display: grid;
+  gap: 12px;
+}
+.a-diff {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-meta);
+}
+.a-diff :is(th, td) {
+  padding: 8px 6px;
+  border-top: 1px solid var(--secondary);
+  color: var(--foreground);
+  text-align: start;
+  vertical-align: top;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.a-diff thead th {
+  border-top: 0;
+  color: var(--muted-foreground);
+  font-weight: var(--text-body-strong-weight);
+}
+
+/* Devices, passkeys, push devices: rows in a card. */
+.a-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-rows > li + li {
+  border-top: 1px solid var(--secondary);
+}
+.a-device {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+}
+.a-device-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--brand);
+}
+.a-device-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.a-here {
+  padding-top: 0;
+  border-bottom: 1px solid var(--secondary);
+}
+.a-ended {
+  padding-right: 4px;
+}
+.a-ended:focus {
+  outline: none;
+}
+.a-row-tools {
+  display: flex;
+  gap: 4px;
+}
+.a-row-tools .s-round {
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+}
+.a-rename {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Backup codes: shown once. */
+.a-codes {
+  display: grid;
+  gap: 12px;
+}
+.a-codes > p:focus {
+  outline: none;
+}
+.a-code-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  padding: 14px 14px 14px 36px;
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--input);
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.a-steps {
+  display: grid;
+  gap: 6px;
+  padding-left: 20px;
+  color: var(--foreground);
+}
+
+/* Dialogs: solid, never glass (text over anything). */
+.a-dialog {
+  box-sizing: border-box;
+  width: min(calc(100vw - 32px), 420px);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 28px;
+  color: var(--foreground);
+  background: var(--glass-solid);
+  box-shadow: var(--shadow-lift);
+}
+.a-dialog::backdrop {
+  background: rgb(10 10 14 / 0.45);
+}
+.a-dialog-in {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+.a-dialog-in :is(h2, p) {
+  margin: 0;
+}
+.a-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.a-danger {
+  color: var(--destructive-foreground, #ffffff);
+  background: var(--destructive);
+  box-shadow: none;
+}
+.wall[data-theme] .a-danger {
+  box-shadow: none;
+}
+.a-wait {
+  display: grid;
+  place-items: center;
+  color: var(--brand);
+}
+.a-wait > svg {
+  animation: a-pulse 1.2s var(--ease-out) infinite alternate;
+}
+@keyframes a-pulse {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* The Cards panel's close button. */
+.a-close {
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.a-back, .a-link, .a-eye):hover {
+    background: var(--secondary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-wait > svg {
+    animation: none;
+  }
+  .a-knob,
+  .a-knob::after {
+    transition: none;
+  }
+  .a-back:active,
+  .a-link:active {
+    scale: none;
+  }
+}
+@media (forced-colors: active) {
+  .a-knob {
+    border: 2px solid CanvasText;
+  }
+  .a-switch > input:checked + .a-knob {
+    background: Highlight;
+  }
+  .a-field [aria-invalid="true"] {
+    outline: 2px solid CanvasText;
+  }
+}
+
+/* Prototype only: on phones the variant picker floats just under the top
+   row, where the page title sits. Room for it, so the title stays
+   readable; the shipped page has no picker and no gap. */
+@media (max-width: 1023.98px) {
+  body:has(.proto-picker[data-position="top"]) .f-title {
+    margin-top: 44px;
+  }
+}
+.a-diff tbody th {
+  width: 1%;
+  white-space: nowrap;
+}
