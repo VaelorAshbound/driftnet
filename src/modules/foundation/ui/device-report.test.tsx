@@ -40,6 +40,14 @@ function html(props: Partial<Parameters<typeof DeviceReport>[0]> = {}) {
   )
 }
 
+// DN-13 T5: its text sat straight on the wallpaper (4.7:1 at night on a
+// phone, tokens.md rule 4 asks for a surface): it is a glass Card now.
+test("the report sits on a glass card, inside the page's main", () => {
+  expect(html()).toMatch(
+    /^<main[^>]*><div data-slot="card"[^>]*class="[^"]*\bglass\b[^"]*"[^>]*><div data-slot="card-content"[^>]*><h1>Device diagnostics<\/h1>/
+  )
+})
+
 describe("DeviceReport", () => {
   test("a page with a heading, the measured orientation and the other to do", () => {
     const page = html()
