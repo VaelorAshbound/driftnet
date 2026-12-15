@@ -283,8 +283,9 @@
      A fixed layer, so scrolling over it costs nothing. The screen's shape
      picks portrait or landscape (each drawn at its own size, so the
      pattern keeps the prototype's scale); the theme picks day or night,
-     following the system without a chosen theme, as :root does. Only the
-     image in use is downloaded; --background shows until it arrives. */
+     following the system without a chosen theme, as :root does. A visit
+     downloads only the image in use (the service worker precaches all
+     four); --background shows until it arrives. */
   :root {
     --wallpaper-day: url("../assets/wallpaper/day-portrait.webp");
     --wallpaper-night: url("../assets/wallpaper/night-portrait.webp");
@@ -332,24 +333,26 @@
 }
 
 /* Glass (tokens.md, Glass; DN-13 T5): --glass, blurred and saturated, with
-   --glass-sheen, --glass-edge and --shadow-lift as one shadow. The shadow
-   goes through --tw-shadow, so a ring or a shadow-* utility on the same
-   surface still draws. It turns solid (--glass-solid, blur off) when the
-   browser has no backdrop-filter, the phone asks for less transparency or
-   more contrast (then with a 2px --foreground edge), or the "Solid
-   surfaces" switch puts data-surfaces="solid" on <html>. Under forced
-   colours shadows are dropped, so an outline keeps the edge. */
+   the sheen and edge (--glass-rim) and a depth shadow. Glass owns its
+   box-shadow (!important): Tailwind's ring and shadow-* utilities set
+   their own box-shadow too, and would wipe the rim. They still work
+   through their variables: a ring draws around the glass, and shadow-lg
+   or shadow-md replaces the depth (--tw-shadow, --shadow-lift unless
+   set). It turns solid (--glass-solid, blur off) when the browser has no
+   backdrop-filter, the phone asks for less transparency or more contrast
+   (then the rim is a 2px --foreground edge), or the "Solid surfaces"
+   switch puts data-surfaces="solid" on <html>. Under forced colours
+   shadows are dropped, so an outline keeps the edge. */
 @utility glass {
   background-color: var(--glass);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  --tw-shadow: var(--glass-sheen), var(--glass-edge), var(--shadow-lift);
+  --glass-rim: var(--glass-sheen), var(--glass-edge);
+  --tw-shadow: var(--shadow-lift);
   box-shadow:
     var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000),
     var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000),
-    var(--tw-shadow);
+    var(--glass-rim), var(--tw-shadow) !important;
 
-  /* No -webkit- copy: the build drops it for our targets (Safari 18 reads
-     backdrop-filter itself). */
   @supports not (backdrop-filter: blur(1px)) {
     background-color: var(--glass-solid);
   }
@@ -364,7 +367,7 @@
   @media (prefers-contrast: more) {
     background-color: var(--glass-solid);
     backdrop-filter: none;
-    --tw-shadow: inset 0 0 0 2px var(--foreground), var(--shadow-lift);
+    --glass-rim: inset 0 0 0 2px var(--foreground);
   }
   @media (forced-colors: active) {
     outline: 1px solid CanvasText;
