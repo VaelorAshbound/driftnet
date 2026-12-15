@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
 import { cn, TYPE_SIZES } from "./utils"
 
@@ -15,8 +16,7 @@ describe("cn knows the type tokens", () => {
     expect(cn("text-label", "text-badge")).toBe("text-badge")
   })
 
-  test("the list matches app.css's --text-* tokens", async () => {
-    const { readFileSync } = await import("node:fs")
+  test("the list matches app.css's --text-* tokens", () => {
     const css = readFileSync("src/styles/app.css", "utf8")
     const tokens = [...css.matchAll(/^\s+--text-([a-z-]+):/gm)]
       .map((m) => m[1] ?? "")

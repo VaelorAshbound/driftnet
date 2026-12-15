@@ -54,6 +54,13 @@ export function render(node: ReactNode): HTMLElement {
   return firstChild(main, "React tree")
 }
 
+/** The element shadcn marks `data-slot="<name>"` inside `el`. */
+export function slot(el: HTMLElement, name: string): HTMLElement {
+  const found = el.querySelector<HTMLElement>(`[data-slot="${name}"]`)
+  if (!found) throw new Error(`no ${name} drawn`)
+  return found
+}
+
 /**
  * Fonts loaded and finite animations finished: axe and screenshots
  * measure the settled state (gotchas: scan only after animations end).
@@ -199,13 +206,16 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   let worst = Infinity
   for (const { rects, color } of measured) {
     const [tr, tg, tb, ta] = color
-    for (const r of rects) {
-      const x0 = Math.max(0, Math.floor((r.left - box.left) * scale))
-      const y0 = Math.max(0, Math.floor((r.top - box.top) * scale))
-      const x1 = Math.min(bitmap.width, Math.ceil((r.right - box.left) * scale))
+    for (const rect of rects) {
+      const x0 = Math.max(0, Math.floor((rect.left - box.left) * scale))
+      const y0 = Math.max(0, Math.floor((rect.top - box.top) * scale))
+      const x1 = Math.min(
+        bitmap.width,
+        Math.ceil((rect.right - box.left) * scale)
+      )
       const y1 = Math.min(
         bitmap.height,
-        Math.ceil((r.bottom - box.top) * scale)
+        Math.ceil((rect.bottom - box.top) * scale)
       )
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
@@ -225,4 +235,42 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
     }
   }
   return worst
+}
+
+/** An interaction state: how to get into it and out again (rest: neither). */
+export type State = {
+  name: string
+  enter?: () => Promise<void> | void
+  leave?: () => Promise<void> | void
+}
+
+/**
+ * The checks every kit component passes in each of its states, by day and
+ * at night: text and icons in `target` at `floor` or better (tokens.md,
+ * Contrast: 4.5:1 for text under 18.66px bold), and no axe finding in
+ * `el`. One line per failure, empty when all pass. Ends in the light theme.
+ */
+export async function failuresInStates(
+  el: HTMLElement,
+  target: HTMLElement,
+  states: State[],
+  floor = 4.5
+): Promise<string[]> {
+  const failures: string[] = []
+  for (const state of states) {
+    await state.enter?.()
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      const ratio = await worstContrast(target)
+      if (ratio < floor)
+        failures.push(`${state.name} ${theme}: ${ratio.toFixed(2)}`)
+    }
+    const found = await axeBoth(el)
+    for (const theme of ["light", "dark"] as const)
+      for (const line of found[theme])
+        failures.push(`${state.name} ${theme}: ${line}`)
+    await state.leave?.()
+    await inTheme("light")
+  }
+  return failures
 }

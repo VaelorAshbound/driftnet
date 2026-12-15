@@ -3,10 +3,11 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  failuresInStates,
   inTheme,
   render,
-  worstContrast,
-  type ThemeName,
+  slot,
+  type State,
 } from "#test/browser/harness.ts"
 import { Button } from "./button"
 
@@ -22,28 +23,27 @@ const VARIANTS = [
   "link",
 ] as const
 const SURFACES = ["bg-background", "bg-glass-solid"] as const
-const THEMES: ThemeName[] = ["light", "dark"]
 const SELECTOR = "[data-slot=button]"
 
-type State = "rest" | "hover" | "focus" | "pressed"
-
-async function enter(state: State, button: HTMLElement) {
-  if (state === "hover") await userEvent.hover(button)
-  if (state === "focus") await userEvent.tab()
-  if (state === "pressed") await commands.pressDown(SELECTOR)
+function states(button: HTMLElement): State[] {
+  return [
+    // The mouse stays where the last test left it, often over this $button.
+    { name: "rest", enter: () => userEvent.unhover(button) },
+    {
+      name: "hover",
+      enter: () => userEvent.hover(button),
+      leave: () => userEvent.unhover(button),
+    },
+    { name: "focus", enter: () => userEvent.tab(), leave: () => button.blur() },
+    {
+      name: "pressed",
+      enter: () => commands.pressDown(SELECTOR),
+      leave: () => commands.release(),
+    },
+  ]
 }
 
-async function leave(state: State, button: HTMLElement) {
-  if (state === "hover") await userEvent.unhover(button)
-  if (state === "focus") button.blur()
-  if (state === "pressed") await commands.release()
-}
-
-function the(el: HTMLElement): HTMLElement {
-  const button = el.querySelector<HTMLElement>(SELECTOR)
-  if (!button) throw new Error("no button drawn")
-  return button
-}
+const the = (el: HTMLElement) => slot(el, "button")
 
 afterEach(async () => {
   await commands.release()
@@ -68,22 +68,7 @@ describe.each(SURFACES)("Button on %s", (surface) => {
         </div>
       )
       const button = the(el)
-      const failures: string[] = []
-      for (const state of ["rest", "hover", "focus", "pressed"] as const) {
-        await enter(state, button)
-        for (const theme of THEMES) {
-          await inTheme(theme)
-          const ratio = await worstContrast(button)
-          if (ratio < 4.5)
-            failures.push(`${state} ${theme}: ${ratio.toFixed(2)}`)
-        }
-        const found = await axeBoth(el)
-        for (const theme of THEMES)
-          for (const line of found[theme])
-            failures.push(`${state} ${theme}: ${line}`)
-        await leave(state, button)
-        await inTheme("light")
-      }
+      const failures = await failuresInStates(el, button, states(button))
       expect(failures).toEqual([])
     }
   )

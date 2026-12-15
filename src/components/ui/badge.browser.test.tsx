@@ -2,11 +2,11 @@ import { CalendarDotsIcon } from "@phosphor-icons/react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import {
-  axeBoth,
+  failuresInStates,
   inTheme,
   render,
-  worstContrast,
-  type ThemeName,
+  slot,
+  type State,
 } from "#test/browser/harness.ts"
 import { Badge } from "./badge"
 
@@ -21,7 +21,6 @@ const VARIANTS = [
   "destructive",
   "link",
 ] as const
-const THEMES: ThemeName[] = ["light", "dark"]
 const SELECTOR = "[data-slot=badge]"
 const SURFACES = {
   card: (badge: React.ReactNode) => (
@@ -34,10 +33,19 @@ const SURFACES = {
   ),
 }
 
-function the(el: HTMLElement): HTMLElement {
-  const badge = el.querySelector<HTMLElement>(SELECTOR)
-  if (!badge) throw new Error("no badge drawn")
-  return badge
+const the = (el: HTMLElement) => slot(el, "badge")
+
+function states(badge: HTMLElement): State[] {
+  return [
+    // The mouse stays where the last test left it, often over this $badge.
+    { name: "rest", enter: () => userEvent.unhover(badge) },
+    {
+      name: "hover",
+      enter: () => userEvent.hover(badge),
+      leave: () => userEvent.unhover(badge),
+    },
+    { name: "focus", enter: () => userEvent.tab(), leave: () => badge.blur() },
+  ]
 }
 
 afterEach(async () => {
@@ -65,24 +73,7 @@ describe.each(Object.entries(SURFACES))("Badge on %s", (_, surface) => {
         )
       )
       const badge = the(el)
-      const failures: string[] = []
-      for (const state of ["rest", "hover", "focus"] as const) {
-        if (state === "hover") await userEvent.hover(badge)
-        if (state === "focus") await userEvent.tab()
-        for (const theme of THEMES) {
-          await inTheme(theme)
-          const ratio = await worstContrast(badge)
-          if (ratio < 4.5)
-            failures.push(`${state} ${theme}: ${ratio.toFixed(2)}`)
-        }
-        const found = await axeBoth(el)
-        for (const theme of THEMES)
-          for (const line of found[theme])
-            failures.push(`${state} ${theme}: ${line}`)
-        if (state === "hover") await userEvent.unhover(badge)
-        if (state === "focus") badge.blur()
-        await inTheme("light")
-      }
+      const failures = await failuresInStates(el, badge, states(badge))
       expect(failures).toEqual([])
     }
   )
