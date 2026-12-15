@@ -69,3 +69,9 @@ Owner picked v1 Feed for Jobs and Costs (phone, 2026-12-15Z), with feedback: the
 
 ### 2026-12-15T10:32:38Z
 Shell change (owner, 2026-12-15Z): pages under More get one glass top bar (back arrow + title as h1, '← Jobs'); one level deeper names itself via useSubPage ('← Check job boards', '← Identity'), arrow goes back one level. More hub and Settings Drill in list: Instagram-style rows in one glass panel per group, value on the right (2 devices, On, 2 failed red, $23.40 of $60). Commit bd317b2. Checks: vp check clean; check:task pass (100%, src/.void moved aside); vp build + e2e/prototype.spec.ts 14/14; walks 61/61 (engine) and 63/63 (account); axe all engine+account states: 0 violations (bar title contrast 'incomplete' = glass), pixel contrast 0 of 76 failing (bar title min 11.1 dark, 14.6 light). screens.md section 1 + 3 updated; contract gap S1 shell.moreSummary. Next: ask owner before push + DN-12 PR.
+
+### 2026-12-15T11:47:49Z
+PRs #42 (ca9cc59) and #43 (7471145) squash-merged by owner approval ('Merge', 2026-12-15Z). Prototype stays on feat/dn-12-screen-prototypes, unmerged. All acceptance and verification boxes checked with evidence. Owner asked about web-perf/a11y audits: not for docs-only PRs; added to DN-14 (the real shell) instead. Next: DN-13.
+
+### 2026-12-15T11:47:49Z
+phase: define -> done
