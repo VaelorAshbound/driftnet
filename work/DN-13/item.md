@@ -1,11 +1,11 @@
 ---
 id: DN-13
 title: "F10: Design system in code with /dev/kit and axe in both themes"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-15T12:19:38Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

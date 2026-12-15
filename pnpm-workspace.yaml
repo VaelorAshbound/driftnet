@@ -12,6 +12,7 @@ minimumReleaseAge: 1440
 catalog:
   "@axe-core/playwright": 4.14.1
   "@block65/webcrypto-web-push": 2.0.0
+  "@fontsource-variable/hanken-grotesk": 5.3.1
   "@orpc/client": 1.17.3
   "@lhci/cli": 0.17.0
   "@playwright/test": 1.65.2
@@ -22,6 +23,7 @@ catalog:
   "@stryker-mutator/vitest-runner": 10.1.1
   "@tanstack/react-router": 1.171.0
   "@tanstack/react-start": 1.170.1
+  "@tailwindcss/vite": 4.3.5
   "@types/node": 24.19.5
   "@types/pg": 8.23.1
   "@types/react": 19.3.3
@@ -35,6 +37,7 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   serwist: 9.6.0
+  tailwindcss: 4.3.5
   size-limit: 14.3.0
   typescript: 7.0.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.2000

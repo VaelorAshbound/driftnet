@@ -4,9 +4,11 @@
 // design (DN-11, DN-12) replaces it: change ACCENT and `mark`, then run
 // `pnpm icons` again.
 import { createHash } from "node:crypto"
-import { THEME_COLOR } from "../../src/lib/brand.ts"
 
-const INK = THEME_COLOR.dark
+// The tile's own colour (DN-10's dark theme colour). DN-13 moved the theme
+// colour to the design's background; the icons keep theirs until the mark
+// is redesigned.
+const INK = "#0b1020"
 const ACCENT = "#5eead4"
 
 // A wave under a dot, on a 32-unit grid centered on (16, 16). With the

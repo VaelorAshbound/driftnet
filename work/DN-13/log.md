@@ -12,3 +12,18 @@ Audit findings for the kit (2026-12-14, 6 audits on the DN-11 branch): (1) sheet
 
 ### 2026-12-14T19:17:04Z
 Supersedes the 'outline-hidden' item in the audit findings above: keep nova's outline-none; the focus outline is a real outline (outline-solid outline-2 outline-offset-2 outline-ring) plus ring-2 ring-ring-offset band, on every focus variant. Full rules: docs/design/tokens.md, States (after the PR #40 second review).
+
+### 2026-12-15T11:54:56Z
+phase: backlog -> define
+
+### 2026-12-15T11:54:56Z
+Started 2026-12-15Z on branch feat/dn-13-design-kit (from chore/dn-12-close, which carries the DN-12 close commit). Skills: using-agent-skills -> planning-and-task-breakdown (plan), then incremental-implementation + test-driven-development, frontend-ui-engineering, shadcn, source-driven-development (Context7 for Tailwind v4, Vitest browser, Base UI). Plan written: tasks/foundation/dn-13-plan.md (10 tasks, 4 PRs, ~20 h, 3 owner checkpoints). Waiting for the owner's approval and two answers: low-power trigger (proposal: 'Solid surfaces' device switch, auto on prefers-reduced-transparency) and wallpaper (proposal: keep WebGL with audit fixes, still-image fallback).
+
+### 2026-12-15T11:57:04Z
+Owner 2026-12-15: low-power trigger = only a 'Solid surfaces' switch (no auto); reduced-transparency and more-contrast still make glass solid (accessibility, per tokens.md). Wallpaper = still image ('the one we saw in the prototype wasn't moving'), no WebGL; spec/tokens wording updated in T5. Plan approval pending: owner asked to have the plan read out.
+
+### 2026-12-15T12:19:38Z
+phase: define -> build
+
+### 2026-12-15T12:19:38Z
+Owner approved the plan 2026-12-15 ('Approved' + build, frontend-ui-engineering, apple-design, animation-vocabulary, emil-design-eng, find-animation-opportunities). T1 done: src/styles/app.css (Tailwind 4.3.5 via @tailwindcss/vite; every tokens.md colour as light-dark(), .dark only for --lens-sheen; @theme clears Tailwind's palette, type, weights, shadows, radii, curves; 8 type roles in rem; Hanken Grotesk from @fontsource-variable/hanken-grotesk 5.3.1, latin file preloaded; size-matched fallbacks measured with fontTools: Arial/Liberation Sans size-adjust 100.67% ascent 99.33% descent 30.1%, Roboto 101.35%/98.66%/29.9%). base.css removed (safe-area body margins moved into app.css). THEME_COLOR now #ebe3f3/#07070b (manifest too); icons keep their own #0b1020 ink, unchanged. Found and fixed: the build inlined the 1.6 KB cyrillic-ext font as data: (CSP font-src 'self' blocks it): vite build.assetsInlineLimit 0 + e2e/built-worker.spec.ts test (RED then GREEN). Tailwind base zeroes h1 margins: the placeholder h1 gets mt-6 so e2e/safe-area's merge test stays unchanged (floor-guard refused an edited assertion; reverted). Verification: tokens.test.ts 61 tests (mutation check: wrong brand, meta tracking, radius-xl each fail); pnpm check:task pass (876 tests, coverage 100%, floor-guard clean); vp build ok; size-limit / 112 kB of 160; pnpm test:e2e 114/114; pnpm lighthouse exit 0 (perf/a11y/bp 100, seo 54 noindex). Next: T2 theme switch, after the owner says go.

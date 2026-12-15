@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
@@ -43,6 +44,10 @@ export default defineConfig({
     ],
   },
   build: {
+    // Never inline an asset as a data: URL: the page CSP allows fonts and
+    // images only from 'self' (src/lib/csp.ts), so an inlined file would be
+    // blocked. Every asset is its own file (e2e/built-worker.spec.ts).
+    assetsInlineLimit: 0,
     rolldownOptions: { output: { sourcemapExcludeSources: true } },
   },
   plugins: app
@@ -50,6 +55,8 @@ export default defineConfig({
         // Void must come before the framework plugin (Void's TanStack Start
         // guide, node_modules/void/docs/integrations/frameworks).
         voidPlugin(),
+        // The design tokens and utilities (src/styles/app.css, DN-13).
+        tailwindcss(),
         tanstackStart(),
         // After Start. The Rust port of React Compiler (oxc-transform-react),
         // not Babel. `all_errors` turns a component the compiler would skip

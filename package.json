@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@block65/webcrypto-web-push": "catalog:",
+    "@fontsource-variable/hanken-grotesk": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "hono": "catalog:",
@@ -45,6 +46,7 @@
     "@size-limit/file": "catalog:",
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
+    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "@types/react": "catalog:",
@@ -55,6 +57,7 @@
     "oxc-transform-react": "catalog:",
     "pg": "catalog:",
     "size-limit": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
