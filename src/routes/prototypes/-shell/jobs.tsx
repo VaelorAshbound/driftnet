@@ -499,8 +499,10 @@ export function RunDetails({
 }) {
   const job = jobOf(run.jobId)
   const [copied, setCopied] = useState("")
-  // The bar reads "← Check job boards"; its arrow goes back where it came from.
-  useSubPage(title, back, onBack)
+  // The bar names the run ("← Check job boards", or "← Run, Today 13:00Z"
+  // under its job's page); its arrow goes back where it came from. A run
+  // is always one level below whatever it opened from.
+  useSubPage(title, back, onBack, 2)
   const ended =
     run.took !== undefined &&
     (run.status === "done" ||

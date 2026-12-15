@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vite-plus/test"
 import { claimed, opened, type Claims, type Sub } from "./subpage"
 
-const sub = (title: string, backTo: string): Sub => ({
+const sub = (title: string, backTo: string, level = 1): Sub => ({
   title,
   backTo,
+  level,
   onBack: () => {},
 })
 const owners = (claims: Claims) => claims.map((item) => item.owner)
@@ -17,6 +18,30 @@ describe("claimed", () => {
     const withRun = claimed(withJobs, run, sub("Check job boards", "Jobs"))
     expect(titles(withRun)).toEqual(["Jobs", "Check job boards"])
     expect(titles(claimed(withRun, run, null))).toEqual(["Jobs"])
+  })
+
+  it("keeps a run above its job when the run claims first (both open on load)", () => {
+    const job = {}
+    const run = {}
+    const runFirst = claimed(
+      [],
+      run,
+      sub("Run, Today 13:00Z", "Check job boards", 2)
+    )
+    const both = claimed(runFirst, job, sub("Check job boards", "Jobs", 1))
+    expect(titles(both)).toEqual(["Check job boards", "Run, Today 13:00Z"])
+  })
+
+  it("keeps a page under the one on top when it claims again", () => {
+    const jobs = {}
+    const run = {}
+    const open = claimed(
+      claimed([], jobs, sub("Jobs", "Engine", 1)),
+      run,
+      sub("Check job boards", "Jobs", 2)
+    )
+    const renamed = claimed(open, jobs, sub("Jobs", "Engine", 1))
+    expect(titles(renamed)).toEqual(["Jobs", "Check job boards"])
   })
 
   it("ignores a page letting go of a bar it doesn't hold", () => {

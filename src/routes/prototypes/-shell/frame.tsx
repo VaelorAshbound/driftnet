@@ -258,11 +258,13 @@ export function Frame({
     const touch = () => {
       touched.current = true
     }
-    window.addEventListener("pointerdown", touch, { capture: true, once: true })
-    window.addEventListener("keydown", touch, { capture: true, once: true })
+    // A screen reader in browse mode may send only a click.
+    const kinds = ["pointerdown", "keydown", "click"] as const
+    for (const kind of kinds)
+      window.addEventListener(kind, touch, { capture: true, once: true })
     return () => {
-      window.removeEventListener("pointerdown", touch, { capture: true })
-      window.removeEventListener("keydown", touch, { capture: true })
+      for (const kind of kinds)
+        window.removeEventListener(kind, touch, { capture: true })
     }
   }, [])
   const shownOwners = useRef<readonly object[]>([])

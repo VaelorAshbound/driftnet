@@ -26,11 +26,11 @@ import {
   JOBS,
   PUSHED_RUN,
   RUNS,
+  clockAt,
   dayOf,
   dollars,
   jobOf,
   money,
-  stamp,
   startedAt,
   type Run,
 } from "./engine-data"
@@ -261,7 +261,7 @@ function JobsBody({
 
 /** A run named by when it started: "Run, Today 13:00Z". */
 function runTime(run: Run) {
-  return `Run, ${dayOf(run.at)} ${stamp(run.at).slice(11, 16)}Z`
+  return `Run, ${dayOf(run.at)} ${clockAt(run.at)}Z`
 }
 
 function NothingYet() {

@@ -522,6 +522,11 @@ function clock(minuteOfDay: number) {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
 }
 
+/** The time of day a run started, "13:00" (UTC). */
+export function clockAt(minutesAgo: number): string {
+  return clock(NOW_MIN - minutesAgo)
+}
+
 /** Which day a run belongs to, for the list's group headings. */
 export function dayOf(minutesAgo: number): string {
   const start = NOW_MIN - minutesAgo
