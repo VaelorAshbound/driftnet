@@ -1,0 +1,496 @@
+/* DN-12 run 4: Jobs and Costs. Builds on account.css (cards, rows, notes,
+   the side column). Status never by colour alone: every status has an icon
+   and a word. One red (tokens 1.1): failed and "cap reached" only. */
+
+/* Run status icons. */
+.e-status {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--muted-foreground);
+}
+.e-status[data-status="done"],
+.e-status[data-status="running"] {
+  color: var(--brand);
+}
+.e-status[data-status="failed"] {
+  color: var(--destructive);
+}
+.e-status[data-status="running"] > svg {
+  animation: e-spin 1.1s linear infinite;
+}
+@keyframes e-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* A run or a job as a row: the whole row opens it. */
+.e-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.e-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.e-row-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.e-line {
+  overflow-wrap: anywhere;
+}
+.e-when {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.e-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+.e-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+.e-flag {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: var(--radius-full);
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+  font: var(--text-badge);
+}
+
+/* Day groups in a list of runs. */
+.e-days {
+  display: grid;
+  gap: 16px;
+}
+.e-day {
+  display: grid;
+  gap: 4px;
+}
+.e-day > h3,
+.e-day > h2 {
+  margin: 0;
+}
+.e-kept {
+  margin: 0;
+}
+
+/* Failed runs that need you: the run, then its two actions. */
+.e-failed {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+.e-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.e-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.e-more {
+  justify-self: start;
+}
+.e-inline {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.e-none {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+/* Filters: one row above the list. */
+.e-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.e-chips {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.e-chip {
+  position: relative;
+  display: inline-flex;
+}
+.e-chip > input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.e-chip > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px var(--input);
+  font: var(--text-label);
+}
+/* The chosen filter is a state, drawn like the switch's chosen side
+   (stage.css .s-fill): lilac with dark ink by night, brand ink with a white
+   label by day. */
+.e-chip > input:checked + span {
+  color: #221846;
+  background: var(--brand-night);
+  box-shadow: none;
+}
+.wall[data-theme="light"] .e-chip > input:checked + span {
+  color: #ffffff;
+  background: var(--brand-day);
+}
+@media (prefers-color-scheme: light) {
+  .wall[data-theme="system"] .e-chip > input:checked + span {
+    color: #ffffff;
+    background: var(--brand-day);
+  }
+}
+.e-chip > input:focus-visible + span {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.e-select {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--foreground);
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px var(--input);
+  font: var(--text-label);
+}
+.e-select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+
+/* "1 new run · Show": stays at the top of the viewport while scrolled. */
+.e-incoming {
+  position: sticky;
+  top: calc(max(12px, var(--safe-t) + 8px) + 60px);
+  z-index: 2;
+  justify-self: center;
+}
+
+/* A run's details. */
+.e-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.e-facts {
+  display: grid;
+  gap: 12px;
+}
+.e-facts > div {
+  display: grid;
+  gap: 2px;
+}
+.e-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.e-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Money. Columns of figures line up; the hero figure doesn't need to. */
+.e-num {
+  font-variant-numeric: tabular-nums;
+}
+.e-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+.e-hero-num {
+  font: var(--text-title);
+  letter-spacing: -0.02em;
+}
+.e-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.e-split > div {
+  display: grid;
+  gap: 2px;
+}
+.e-split dd {
+  margin: 0;
+  font-weight: var(--text-body-strong-weight);
+}
+
+/* The meter: the fill carries the level, the track is a lighter step of
+   the same hue. The numbers beside it say the same in words. */
+.e-meter {
+  display: block;
+  overflow: visible;
+}
+.e-meter-track {
+  fill: color-mix(in oklab, var(--brand) 18%, transparent);
+}
+.e-meter-held {
+  fill: color-mix(in oklab, var(--brand) 50%, transparent);
+}
+.e-meter-fill,
+.e-bar-fill {
+  fill: var(--brand);
+}
+.e-meter[data-level="reached"] .e-meter-fill {
+  fill: var(--destructive);
+}
+
+.e-capform {
+  display: grid;
+  gap: 12px;
+}
+.e-money {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--text-label);
+}
+.e-money > input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Spend by service: name and amount, then a thin bar. */
+.e-bars {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.e-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+}
+.e-bar-value {
+  font-weight: var(--text-body-strong-weight);
+}
+.e-bar-svg {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+/* Tables: by task, and the chart's table view. */
+.e-table-wrap {
+  overflow-x: auto;
+}
+.e-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.e-table :is(th, td) {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--secondary);
+  text-align: end;
+  vertical-align: top;
+}
+.e-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: start;
+}
+.e-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.e-table thead th {
+  color: var(--muted-foreground);
+  font: var(--text-meta);
+}
+.e-table tbody th {
+  font-weight: var(--text-body-strong-weight);
+}
+
+/* What it bought. */
+.e-worth {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.e-worth > li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.e-worth-num {
+  min-width: 2.5ch;
+  font: var(--text-title);
+}
+
+/* The chart. Marks: 2px line, a 10% wash, a dashed forecast in the same
+   hue, the cap dashed in the secondary text colour and named. */
+.e-chart {
+  width: 100%;
+  min-height: 200px;
+}
+.e-chart > svg {
+  display: block;
+  overflow: visible;
+  border-radius: 8px;
+}
+.e-chart > svg:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 4px;
+}
+.e-grid {
+  stroke: var(--secondary);
+  stroke-width: 1;
+}
+.e-axis {
+  fill: var(--muted-foreground);
+  font: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.e-area {
+  fill: color-mix(in oklab, var(--brand) 12%, transparent);
+}
+.e-spent,
+.e-forecast {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.e-forecast {
+  stroke-dasharray: 2 5;
+}
+.e-cap-line {
+  stroke: var(--muted-foreground);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.e-ref {
+  fill: var(--foreground);
+  font: var(--text-meta);
+  font-weight: 650;
+}
+.e-dot {
+  fill: var(--brand);
+  stroke: var(--glass-solid);
+  stroke-width: 2;
+}
+.e-cross {
+  stroke: var(--muted-foreground);
+  stroke-width: 1;
+}
+.e-tip-box {
+  fill: var(--glass-solid);
+  stroke: var(--input);
+  stroke-width: 1;
+}
+.e-tip-value {
+  fill: var(--foreground);
+  font: var(--text-label);
+  font-variant-numeric: tabular-nums;
+}
+.e-tip-label {
+  fill: var(--muted-foreground);
+  font: var(--text-meta);
+}
+.e-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+/* The Engine page's status line. */
+.e-status-big {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: var(--text-heading);
+  letter-spacing: var(--text-heading-track);
+}
+.e-status-big .e-status {
+  margin-left: -8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .e-row:hover {
+    background: var(--secondary);
+  }
+  .e-chip > input:hover + span {
+    box-shadow: inset 0 0 0 1.5px var(--foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .e-status[data-status="running"] > svg {
+    animation: none;
+  }
+}
+
+/* The chart's scrubber: a native range, so keys, touch and screen readers
+   all work; it moves the crosshair. */
+.e-scrub {
+  display: grid;
+  gap: 4px;
+}
+.e-scrub > input {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+/* Notes and meta lines wrap without leaving one word alone below. */
+.a-page :is(.t-body, .t-meta) {
+  text-wrap: pretty;
+}

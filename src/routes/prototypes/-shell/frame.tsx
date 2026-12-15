@@ -35,6 +35,7 @@ export type MoreId =
   | "notifications"
   | "jobs"
   | "costs"
+  | "engine"
 export type Screen = TabId | "more" | MoreId | "missing"
 
 type MoreItem = { id: MoreId; label: string; hint: string; icon: UiName }
@@ -83,6 +84,21 @@ export const MORE: { group: string; items: MoreItem[] }[] = [
 ]
 const MORE_ITEMS = MORE.flatMap((group) => group.items)
 
+/** DN-12 run 4, variant Engine: one More item in place of Jobs and Costs. */
+const ENGINE_ITEM: MoreItem = {
+  id: "engine",
+  label: "Engine",
+  hint: "What runs in the background, and what it costs",
+  icon: "jobs",
+}
+const ALL_ITEMS = [...MORE_ITEMS, ENGINE_ITEM]
+function moreGroups(engine: boolean) {
+  if (!engine) return MORE
+  return MORE.map((group) =>
+    group.group === "Engine" ? { ...group, items: [ENGINE_ITEM] } : group
+  )
+}
+
 export const COMING: { label: string; hint: string; icon: UiName }[] = [
   {
     label: "Proof pages",
@@ -103,6 +119,7 @@ const RUN: Record<MoreId, number> = {
   notifications: 3,
   jobs: 4,
   costs: 4,
+  engine: 4,
 }
 
 const EMPTY: Record<
@@ -135,12 +152,12 @@ function isTab(screen: Screen): screen is TabId {
   return TABS.some((tab) => tab.id === screen)
 }
 function isMore(screen: Screen): screen is MoreId {
-  return MORE_ITEMS.some((item) => item.id === screen)
+  return ALL_ITEMS.some((item) => item.id === screen)
 }
 function titleOf(screen: Screen): string {
   if (isTab(screen)) return TABS.find((tab) => tab.id === screen)?.label ?? ""
   if (isMore(screen))
-    return MORE_ITEMS.find((item) => item.id === screen)?.label ?? ""
+    return ALL_ITEMS.find((item) => item.id === screen)?.label ?? ""
   return screen === "more" ? "More" : "Page not found"
 }
 
@@ -184,12 +201,15 @@ export function Frame({
   screen,
   onScreen,
   page,
+  engine = false,
 }: {
   nav: Nav
   theme: Theme
   state: NetState
   screen: Screen
   onScreen: (screen: Screen) => void
+  /** Run 4's Engine variant: More lists Engine instead of Jobs and Costs. */
+  engine?: boolean
   /** A More page designed by a later run (run 3: the account pages). It
    *  replaces the placeholder, and the page's title shows. */
   page?: ReactNode
@@ -291,6 +311,7 @@ export function Frame({
                 setAttempt((count) => count + 1)
               }}
               onScreen={go}
+              engine={engine}
             />
           )}
         </main>
@@ -299,7 +320,12 @@ export function Frame({
           <Rail screen={screen} counts={counts} onScreen={go} />
         ) : null}
         {nav === "sidebar" || nav === "columns" ? (
-          <Sidebar screen={screen} counts={counts} onScreen={go} />
+          <Sidebar
+            screen={screen}
+            counts={counts}
+            onScreen={go}
+            engine={engine}
+          />
         ) : null}
         {nav === "dock" ? (
           <Dock screen={screen} waiting={waiting} onScreen={go} />
@@ -413,6 +439,7 @@ function Body({
   onEdit,
   onRetry,
   onScreen,
+  engine,
 }: {
   screen: Screen
   today: Phase | "error"
@@ -422,6 +449,7 @@ function Body({
   onEdit: (draft: Draft) => void
   onRetry: () => void
   onScreen: Go
+  engine: boolean
 }) {
   if (screen === "today") {
     if (today === "error") return <LoadError onRetry={onRetry} />
@@ -448,9 +476,9 @@ function Body({
       </Whole>
     )
   }
-  if (screen === "more") return <MoreHub onScreen={onScreen} />
+  if (screen === "more") return <MoreHub onScreen={onScreen} engine={engine} />
   if (isMore(screen)) {
-    const item = MORE_ITEMS.find((entry) => entry.id === screen)
+    const item = ALL_ITEMS.find((entry) => entry.id === screen)
     return (
       <Whole>
         <EmptyMedia>{item ? <UiIcon name={item.icon} /> : null}</EmptyMedia>
@@ -530,10 +558,10 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-function MoreHub({ onScreen }: { onScreen: Go }) {
+function MoreHub({ onScreen, engine }: { onScreen: Go; engine: boolean }) {
   return (
     <div className="s-content">
-      {MORE.map((group) => (
+      {moreGroups(engine).map((group) => (
         <section
           key={group.group}
           className="s-block s-frost f-list"
@@ -761,12 +789,18 @@ function Sidebar({
   screen,
   counts,
   onScreen,
+  engine = false,
 }: {
   screen: Screen
   counts: Counts
   onScreen: Go
+  engine?: boolean
 }) {
-  const current = wideCurrent(screen)
+  // In the Engine variant, Jobs and Costs are pages inside Engine.
+  const current =
+    engine && (screen === "jobs" || screen === "costs")
+      ? "engine"
+      : wideCurrent(screen)
   return (
     <nav className="f-side f-solid f-wide-only" aria-label="Main">
       <ul>
@@ -810,22 +844,24 @@ function Sidebar({
       </ul>
       <h2 className="t-meta f-side-head">More</h2>
       <ul>
-        {MORE_ITEMS.map((item) => {
-          const on = current === item.id
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={`f-side-item f-side-small${on ? " f-on" : ""}`}
-                aria-current={on ? "page" : undefined}
-                onClick={() => onScreen(item.id)}
-              >
-                <UiIcon name={item.icon} size={20} />
-                <span className="f-side-label">{item.label}</span>
-              </button>
-            </li>
-          )
-        })}
+        {moreGroups(engine)
+          .flatMap((group) => group.items)
+          .map((item) => {
+            const on = current === item.id
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={`f-side-item f-side-small${on ? " f-on" : ""}`}
+                  aria-current={on ? "page" : undefined}
+                  onClick={() => onScreen(item.id)}
+                >
+                  <UiIcon name={item.icon} size={20} />
+                  <span className="f-side-label">{item.label}</span>
+                </button>
+              </li>
+            )
+          })}
         {COMING.map((item) => (
           <li key={item.label} className="f-side-item f-side-small f-off">
             <UiIcon name={item.icon} size={20} />

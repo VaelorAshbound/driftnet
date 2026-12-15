@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
 import { Route as PrototypesAccountRouteImport } from './routes/prototypes/account'
+import { Route as PrototypesEngineRouteImport } from './routes/prototypes/engine'
 import { Route as PrototypesFrameRouteImport } from './routes/prototypes/frame'
 import { Route as PrototypesShellRouteImport } from './routes/prototypes/shell'
 import { Route as PrototypesSignInRouteImport } from './routes/prototypes/sign-in'
@@ -30,6 +31,11 @@ const DevDeviceRoute = DevDeviceRouteImport.update({
 const PrototypesAccountRoute = PrototypesAccountRouteImport.update({
   id: '/prototypes/account',
   path: '/prototypes/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrototypesEngineRoute = PrototypesEngineRouteImport.update({
+  id: '/prototypes/engine',
+  path: '/prototypes/engine',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypesFrameRoute = PrototypesFrameRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
   '/prototypes/account': typeof PrototypesAccountRoute
+  '/prototypes/engine': typeof PrototypesEngineRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
   '/prototypes/account': typeof PrototypesAccountRoute
+  '/prototypes/engine': typeof PrototypesEngineRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/dev/device': typeof DevDeviceRoute
   '/prototypes/account': typeof PrototypesAccountRoute
+  '/prototypes/engine': typeof PrototypesEngineRoute
   '/prototypes/frame': typeof PrototypesFrameRoute
   '/prototypes/shell': typeof PrototypesShellRoute
   '/prototypes/sign-in': typeof PrototypesSignInRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dev/device'
     | '/prototypes/account'
+    | '/prototypes/engine'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dev/device'
     | '/prototypes/account'
+    | '/prototypes/engine'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dev/device'
     | '/prototypes/account'
+    | '/prototypes/engine'
     | '/prototypes/frame'
     | '/prototypes/shell'
     | '/prototypes/sign-in'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DevDeviceRoute: typeof DevDeviceRoute
   PrototypesAccountRoute: typeof PrototypesAccountRoute
+  PrototypesEngineRoute: typeof PrototypesEngineRoute
   PrototypesFrameRoute: typeof PrototypesFrameRoute
   PrototypesShellRoute: typeof PrototypesShellRoute
   PrototypesSignInRoute: typeof PrototypesSignInRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/prototypes/account'
       fullPath: '/prototypes/account'
       preLoaderRoute: typeof PrototypesAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prototypes/engine': {
+      id: '/prototypes/engine'
+      path: '/prototypes/engine'
+      fullPath: '/prototypes/engine'
+      preLoaderRoute: typeof PrototypesEngineRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototypes/frame': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DevDeviceRoute: DevDeviceRoute,
   PrototypesAccountRoute: PrototypesAccountRoute,
+  PrototypesEngineRoute: PrototypesEngineRoute,
   PrototypesFrameRoute: PrototypesFrameRoute,
   PrototypesShellRoute: PrototypesShellRoute,
   PrototypesSignInRoute: PrototypesSignInRoute,

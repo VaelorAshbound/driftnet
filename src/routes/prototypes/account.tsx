@@ -152,12 +152,28 @@ function AccountPage() {
               replace: true,
             })
           }
-          onElsewhere={(screen) =>
+          onElsewhere={(screen) => {
+            if (
+              screen === "jobs" ||
+              screen === "costs" ||
+              screen === "engine"
+            ) {
+              void navigate({
+                to: "/prototypes/engine",
+                search: {
+                  v: 1,
+                  page: screen === "costs" ? "costs" : "jobs",
+                  state: "ready",
+                  theme,
+                },
+              })
+              return
+            }
             void navigate({
               to: "/prototypes/frame",
               search: { v: 4, screen, state: "live", theme },
             })
-          }
+          }}
           onSignedOut={() =>
             void navigate({
               to: "/prototypes/sign-in",

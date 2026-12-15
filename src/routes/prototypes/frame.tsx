@@ -101,12 +101,25 @@ function FramePage() {
           theme={theme}
           state={state}
           screen={screen}
-          onScreen={(next) =>
+          onScreen={(next) => {
+            // Run 4 designed Jobs and Costs: they open its prototype.
+            if (next === "jobs" || next === "costs" || next === "engine") {
+              void navigate({
+                to: "/prototypes/engine",
+                search: {
+                  v: 1,
+                  page: next === "costs" ? "costs" : "jobs",
+                  state: "ready",
+                  theme,
+                },
+              })
+              return
+            }
             void navigate({
               search: (previous) => ({ ...previous, screen: next }),
               replace: true,
             })
-          }
+          }}
         />
       )}
     </Harness>

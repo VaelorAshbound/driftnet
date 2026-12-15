@@ -25,6 +25,10 @@ const PROTOTYPE_MARKERS = [
   "Account prototype",
   "a-offer-set",
   "driftnet-backup-codes.txt",
+  // DN-12's engine prototype (Jobs and Costs).
+  "Engine prototype",
+  "e-meter-fill",
+  "Himalayas didn",
 ]
 // An imported asset is copied into the build even when the code that imports
 // it is dropped, and the service worker precaches whatever is in /assets/.
@@ -38,6 +42,7 @@ for (const path of [
   "/prototypes/frame?v=2",
   "/prototypes/sign-in?v=2",
   "/prototypes/account?v=2",
+  "/prototypes/engine?v=2",
 ]) {
   test(`${path} is a 404 in the production build`, async ({ page }) => {
     const res = await page.goto(path)
