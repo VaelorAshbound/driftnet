@@ -207,6 +207,48 @@ describe("Button's shape and states (tokens.md)", () => {
     ])
   })
 
+  test("invalid and focused: the band stays solid --ring-offset", async () => {
+    // Review of PR #46: nova's invalid ring came later in the CSS and
+    // turned the band into a 20% red haze around the focus outline.
+    const button = the(
+      render(
+        <div>
+          <Button aria-invalid>Send draft</Button>
+        </div>
+      )
+    )
+    await userEvent.tab()
+    const style = getComputedStyle(button)
+    expect(style.boxShadow).toContain("rgb(255, 255, 255) 0px 0px 0px 2px")
+    expect(style.outlineColor).toBe("rgb(100, 69, 156)")
+  })
+
+  test("invalid at rest: the red ring stays (tokens.md, States)", () => {
+    const button = the(
+      render(
+        <div>
+          <Button aria-invalid>Send draft</Button>
+        </div>
+      )
+    )
+    expect(getComputedStyle(button).boxShadow).toMatch(/0px 0px 0px 3px/)
+  })
+
+  test("press on --ease-out, colour changes on plain ease (Motion)", () => {
+    const button = the(
+      render(
+        <div>
+          <Button>Send draft</Button>
+        </div>
+      )
+    )
+    const style = getComputedStyle(button)
+    expect([style.transitionProperty, style.transitionTimingFunction]).toEqual([
+      "scale, color, background-color",
+      "cubic-bezier(0.23, 1, 0.32, 1), ease, ease",
+    ])
+  })
+
   test("disabled: half opacity, no pointer, axe clean", async () => {
     const el = render(
       <div className="p-4">

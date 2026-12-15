@@ -12,12 +12,19 @@ describe("cn knows the type tokens", () => {
     )
   })
 
+  test("--ease-drawer is a timing function, like ease-out", () => {
+    expect(cn("ease-out", "ease-drawer")).toBe("ease-drawer")
+  })
+
   test("the later type size wins, like any other font size", () => {
     expect(cn("text-label", "text-badge")).toBe("text-badge")
   })
 
   test("the list matches app.css's --text-* tokens", () => {
-    const css = readFileSync("src/styles/app.css", "utf8")
+    const css = readFileSync(
+      new URL("../styles/app.css", import.meta.url),
+      "utf8"
+    )
     const tokens = [...css.matchAll(/^\s+--text-([a-z-]+):/gm)]
       .map((m) => m[1] ?? "")
       .filter((name) => !name.includes("--"))

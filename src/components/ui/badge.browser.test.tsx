@@ -170,6 +170,29 @@ describe("Badge's shape and states (tokens.md)", () => {
     })
   })
 
+  test("an invalid link badge's focus: the band stays solid", async () => {
+    const badge = the(
+      render(
+        <div>
+          <Badge
+            aria-invalid
+            render={({ children, ...props }) => (
+              <a href="#leads" {...props}>
+                {children}
+              </a>
+            )}
+          >
+            Due
+          </Badge>
+        </div>
+      )
+    )
+    await userEvent.tab()
+    expect(getComputedStyle(badge).boxShadow).toContain(
+      "rgb(255, 255, 255) 0px 0px 0px 2px"
+    )
+  })
+
   test("a link badge's focus in forced colours: the outline is drawn", async () => {
     await commands.emulateMedia({ forcedColors: "active" })
     const badge = the(
