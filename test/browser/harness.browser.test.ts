@@ -81,6 +81,14 @@ describe("worstContrast measures where text and icons are drawn", () => {
     expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
   })
 
+  test("a display: contents wrapper clips nothing, even with overflow set", async () => {
+    // It has no box: an overflow on it must not cut its text to nothing.
+    const el = mount(
+      `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="contents overflow-hidden text-[#eee]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
   test("faded text is refused, not measured at full strength", async () => {
     // Opacity fades the text and whatever it sits on together, so its
     // colour alone says nothing (WCAG exempts disabled controls).
@@ -100,6 +108,362 @@ describe("worstContrast measures where text and icons are drawn", () => {
   test("text only a screen reader gets is not measured", async () => {
     const el = mount(
       `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="sr-only text-[#fff]">read aloud</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+// Review of PR #47: four more blind spots, each measured wrongly before.
+// #eeeeee on white is 1.16; #111216 on white, 18.72.
+describe("worstContrast measures text in form fields", () => {
+  test.each([
+    {
+      what: "an input's value beside its label",
+      html: `<div class="p-4 bg-[#fff]"><label class="text-body text-[#111216]">Name <input class="text-body text-[#eee] bg-[#fff]" value="Jordan Sample"></label></div>`,
+    },
+    {
+      what: "an input with no other text",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#eee] bg-[#fff]" value="Jordan Sample"></div>`,
+    },
+    {
+      what: "a placeholder, in its own colour",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#111216] placeholder:text-[#eee] bg-[#fff]" placeholder="Jordan Sample"></div>`,
+    },
+    {
+      what: "a textarea's text",
+      html: `<div class="p-4 bg-[#fff]"><textarea aria-label="Note" class="text-body text-[#eee] bg-[#fff]">Call back on Monday</textarea></div>`,
+    },
+    {
+      what: "a select's chosen option",
+      html: `<div class="p-4 bg-[#fff]"><select aria-label="Stage" class="text-body text-[#eee] bg-[#fff]"><option>Lead</option></select></div>`,
+    },
+  ])("$what", async ({ html }) => {
+    expect(await worstContrast(mount(html))).toBeCloseTo(1.16, 1)
+  })
+
+  // Were the field's own glyphs left in the screenshot, dark text would
+  // count as its own background and measure near 1.
+  test.each([
+    {
+      what: "value",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body text-[#111216] bg-[#fff]" value="Jordan Sample"></div>`,
+    },
+    {
+      what: "placeholder",
+      html: `<div class="p-4 bg-[#fff]"><input aria-label="Name" class="text-body placeholder:text-[#111216] bg-[#fff]" placeholder="Jordan Sample"></div>`,
+    },
+  ])("a field's $what is hidden before the screenshot", async ({ html }) => {
+    expect(await worstContrast(mount(html))).toBeCloseTo(18.72, 1)
+  })
+
+  test("an empty field without a placeholder has no text to measure", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><label class="text-body text-[#111216]">Name <input class="text-body text-[#eee] bg-[#fff]"></label></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast and text drawn by CSS", () => {
+  test("text in ::after is refused, not passed unmeasured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216] after:content-['*'] after:text-[#eee]">Name</p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/::after/)
+  })
+
+  test("an empty ::before (a shape, no text) is fine", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216] before:content-[''] before:inline-block before:size-2 before:bg-[#111216]">Name</p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast measures only what is drawn", () => {
+  test("truncated text is measured inside its box, not over its neighbour", async () => {
+    const el = mount(
+      `<div class="flex p-4 bg-[#fff]"><span class="w-16 truncate text-body text-[#111216]">Example Studio Ltd</span><span class="h-6 w-24 bg-[#111216]"></span></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("text hidden with visibility is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="invisible text-[#eee]">hidden</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("an icon hidden with visibility is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <svg viewBox="0 0 16 16" class="invisible size-4 text-[#eee]" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("an icon inside screen-reader-only text is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="sr-only"><svg viewBox="0 0 16 16" class="size-4 text-[#eee]" aria-hidden="true"><rect width="16" height="16" fill="currentColor"/></svg></span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+// Review of PR #48: more cases measured wrongly, each probed in Chromium.
+// Same pairs: #eeeeee on white 1.16, #111216 on white (or white on #111216)
+// 18.72.
+describe("worstContrast and fields without text", () => {
+  test.each([
+    { type: "checkbox", extra: "" },
+    { type: "checkbox", extra: "switch" },
+    { type: "radio", extra: "" },
+    { type: "range", extra: "" },
+    { type: "color", extra: "" },
+  ])("a $type $extra input is a control, not text", async ({ type, extra }) => {
+    const el = mount(
+      `<div class="p-4 bg-[#111216]"><label class="text-body text-[#fff]">Remind me <input type="${type}" ${extra} class="text-[#fff]"></label></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("a date input is refused: its picker icon sits in the text box", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><input type="date" aria-label="Due" class="text-body text-[#111216]" value="2026-12-15"></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/type="date"/)
+  })
+
+  test("a list box (select with size) is refused: it draws several options", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><select size="3" aria-label="Stage" class="text-body text-[#111216]"><option>Lead</option><option>Won</option></select></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/list box/)
+  })
+
+  test("the field's text is measured inside its padding, not over an icon there", async () => {
+    // An icon drawn as a background in the left padding. (In an input,
+    // clip() already cuts to the content box: Chrome counts the padding in
+    // an input's clientLeft, not in a textarea's.)
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><textarea aria-label="Note" class="resize-none pl-10 text-body text-[#111216] bg-[linear-gradient(to_right,#111216_2rem,#fff_2rem)]">Call back on Monday</textarea></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("a value of spaces hides the placeholder, so its colour is not read", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><label class="text-body text-[#111216]">Name <input class="text-body text-[#111216] placeholder:text-[#eee] bg-[#fff]" value="  " placeholder="Jordan Sample"></label></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast and transparent text", () => {
+  test("a transparent input over code slots (Input OTP) is not measured", async () => {
+    const el = mount(
+      `<div class="relative flex gap-2 p-4 bg-[#fff] text-body text-[#111216]"><span>4</span><span>2</span><input aria-label="Code" class="absolute inset-0 bg-transparent text-transparent" value="42"></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("text-transparent text is not measured", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="text-transparent">unseen</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("gradient text (clipped background) is refused", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="bg-linear-to-r from-[#eee] to-[#ddd] bg-clip-text text-transparent">faint</span></p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/background-clip/)
+  })
+
+  test("-webkit-text-fill-color wins over color", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="[-webkit-text-fill-color:#eee]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+})
+
+describe("worstContrast clips only by real containing boxes", () => {
+  test("absolute text escaping an overflow box is still measured", async () => {
+    const el = mount(
+      `<div class="relative h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="absolute top-4 left-24 text-[#eee]">faint</span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("fixed text escaping an overflow box is still measured", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216] [transform:translateX(0)]">Seen<div class="size-6 overflow-hidden"><span class="fixed top-4 left-24 text-[#eee]">faint</span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("absolute text is clipped by an overflow box that contains it", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="relative size-6 overflow-hidden"><span class="absolute top-0 left-16 text-[#eee]">faint</span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("overflow on an inline element clips nothing", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="overflow-hidden text-[#eee]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+})
+
+// Recheck of PR #48: the containing box, gradient children, and branches
+// no test covered.
+describe("worstContrast finds the real containing box", () => {
+  test("a display: contents relative wrapper contains nothing", async () => {
+    const el = mount(
+      `<div class="relative h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="contents relative"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a transform on an inline element contains no absolute box", async () => {
+    const el = mount(
+      `<div class="relative h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="[transform:translateX(0)]"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a transform on an inline element contains no fixed box", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216] [transform:translateX(0)]">Seen<div class="size-6 overflow-hidden"><span class="[transform:translateX(0)]"><span class="fixed top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a filter on a display: contents element contains no fixed box", async () => {
+    // Chrome computes its transform to none but keeps filter and contain.
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216] [transform:translateX(0)]">Seen<div class="size-6 overflow-hidden"><span class="contents [filter:blur(0)]"><span class="fixed top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("an inline relative element does contain an absolute box", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden"><span class="relative"><span class="absolute top-4 left-24 text-[#eee]">faint</span></span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test.each([
+    "[transform:translateX(0)]",
+    "[translate:0]",
+    "[scale:1]",
+    "[rotate:0deg]",
+    "[perspective:10px]",
+    "[filter:blur(0)]",
+    "[backdrop-filter:blur(0)]",
+    "[contain:layout]",
+  ])("%s on an overflow box makes it contain a fixed box", async (holds) => {
+    // So the box clips it: placed outside, the faint text is not drawn.
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 overflow-hidden ${holds}"><span class="fixed top-4 left-24 text-[#eee]">faint</span></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("contain: paint clips like overflow", async () => {
+    const el = mount(
+      `<div class="h-24 p-4 bg-[#fff] text-body text-[#111216]">Seen<div class="size-6 [contain:paint]"><div class="ml-10 text-[#eee]">faint</div></div></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast refuses ink it can't measure", () => {
+  test("gradient text is refused on a child of the clipped element too", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="bg-linear-to-r from-[#eee] to-[#ddd] bg-clip-text text-transparent"><strong>faint</strong></span></p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/background-clip/)
+  })
+
+  test("outlined text (-webkit-text-stroke) is refused", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="text-transparent [-webkit-text-stroke:1px_#eee]">faint</span></p>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/stroke/)
+  })
+})
+
+describe("worstContrast and more fields", () => {
+  test("a submit input with no value is measured by its default label", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><input type="submit" class="text-body text-[#eee] bg-[#fff]"></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
+  test("a select with multiple is refused as a list box", async () => {
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><select multiple aria-label="Stage" class="text-body text-[#111216]"><option>Lead</option></select></div>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/list box/)
+  })
+
+  test("a bordered field's text is measured inside border and padding", async () => {
+    // The icon is drawn from the padding box's edge, inside the border.
+    const el = mount(
+      `<div class="p-4 bg-[#fff]"><textarea aria-label="Note" class="resize-none border-8 border-[#fff] pl-10 text-body text-[#111216] bg-[linear-gradient(to_right,#111216_2.5rem,#fff_2.5rem)]">Call back on Monday</textarea></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+})
+
+describe("worstContrast and visibility", () => {
+  test("an invisible display: contents element hides its text", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="contents invisible text-[#eee]">hidden</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("a visible display: contents element inside an invisible one shows", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Seen <span class="invisible">hidden <span class="contents visible text-[#eee]">faint</span></span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+})
+
+describe("worstContrast and other CSS-drawn content", () => {
+  test("a list marker is refused", async () => {
+    const el = mount(
+      `<ul class="list-disc p-8 bg-[#fff] text-body text-[#111216] marker:text-[#eee]"><li>Lead</li></ul>`
+    )
+    await expect(worstContrast(el)).rejects.toThrow(/marker/)
+  })
+
+  test("a list without markers is fine", async () => {
+    const el = mount(
+      `<ul class="p-4 bg-[#fff] text-body text-[#111216]"><li>Lead</li></ul>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("::after set to display: none draws nothing", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216] after:hidden after:content-['*']">Name</p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
+  })
+
+  test("a hidden element's ::after draws nothing", async () => {
+    const el = mount(
+      `<p class="p-4 bg-[#fff] text-body text-[#111216]">Name <span class="hidden after:content-['*']"></span></p>`
     )
     expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
   })

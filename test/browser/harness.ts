@@ -149,46 +149,246 @@ function refuseFaded(node: Element) {
   }
 }
 
+/** Is `node` drawn? (Clipping, such as sr-only's 1px box, is `clip`'s job.) */
+function drawn(node: Element): boolean {
+  // visibility is inherited, so the node's own value is right even when it
+  // is display: contents; display: none and content-visibility are asked
+  // of the nearest box (a display: contents element has none).
+  if (getComputedStyle(node).visibility !== "visible") return false
+  let boxed: Element | null = node
+  while (boxed && getComputedStyle(boxed).display === "contents")
+    boxed = boxed.parentElement
+  return boxed?.checkVisibility() ?? false
+}
+
 /**
- * Every visible piece of text and every icon inside `el`. Text is measured
- * over its own boxes (one per line), in its own element's colour; an icon
- * over its box, in its colour (Phosphor draws in currentColor). Text inside
- * an element clipped to a pixel or less is for screen readers (sr-only):
- * its words spill out of the clip in layout but are never drawn. A
- * `display: contents` element has no box at all, so it is passed over.
+ * Does `style` make its element the containing block of fixed boxes (and
+ * so of absolute ones too)? A display: contents element has no box to be
+ * one, and transforms and containment don't apply to inline boxes.
+ */
+function holdsFixed(style: CSSStyleDeclaration): boolean {
+  if (style.display === "contents") return false
+  const filtered = style.filter !== "none" || style.backdropFilter !== "none"
+  if (style.display === "inline") return filtered
+  return (
+    filtered ||
+    ["transform", "translate", "scale", "rotate", "perspective"].some(
+      (property) => style.getPropertyValue(property) !== "none"
+    ) ||
+    /paint|layout|strict|content/.test(style.contain)
+  )
+}
+
+/** Does `style` make its element the containing block of absolute boxes? */
+function holdsAbsolute(style: CSSStyleDeclaration): boolean {
+  return (
+    (style.display !== "contents" && style.position !== "static") ||
+    holdsFixed(style)
+  )
+}
+
+/**
+ * `rect` cut to what shows through every box from `node` up to `el` that
+ * clips its overflow: truncated text runs on in layout under its
+ * neighbours, and sr-only text spills out of its 1px box but is never
+ * drawn. `contain: paint` clips the same way. Null when under a pixel is
+ * left. An absolute or fixed box is clipped only from its containing block
+ * up, and an inline element's overflow clips nothing.
+ */
+function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
+  let { left, top, right, bottom } = rect
+  // Set while the walk is between an absolute or fixed box and the
+  // containing block it escapes to.
+  let escapesTo: ((style: CSSStyleDeclaration) => boolean) | null = null
+  for (
+    let at: Element | null = node;
+    at && el.contains(at);
+    at = at.parentElement
+  ) {
+    const style = getComputedStyle(at)
+    if (escapesTo && !escapesTo(style)) continue
+    escapesTo = null
+    if (style.display !== "contents" && style.display !== "inline") {
+      const box = at.getBoundingClientRect()
+      const innerLeft = box.left + at.clientLeft
+      const innerTop = box.top + at.clientTop
+      const painted = /paint|strict|content/.test(style.contain)
+      if (painted || style.overflowX !== "visible") {
+        left = Math.max(left, innerLeft)
+        right = Math.min(right, innerLeft + at.clientWidth)
+      }
+      if (painted || style.overflowY !== "visible") {
+        top = Math.max(top, innerTop)
+        bottom = Math.min(bottom, innerTop + at.clientHeight)
+      }
+    }
+    if (style.position === "absolute") escapesTo = holdsAbsolute
+    if (style.position === "fixed") escapesTo = holdsFixed
+  }
+  if (right - left <= 1 || bottom - top <= 1) return null
+  return new DOMRect(left, top, right - left, bottom - top)
+}
+
+/**
+ * The colour text is drawn in: -webkit-text-fill-color when set (it
+ * computes to `color` otherwise). Throws on ink no single colour
+ * describes: gradient text (a transparent fill over a background clipped
+ * to the glyphs of this element or one above it) and outlined text.
+ */
+function ink(node: Element, style = getComputedStyle(node)): Rgba {
+  if (parseFloat(style.webkitTextStrokeWidth) > 0)
+    throw new Error(
+      `worstContrast: outlined text (-webkit-text-stroke) in <${node.localName}> is not measured`
+    )
+  const fill = rgba(style.webkitTextFillColor || style.color)
+  if (fill[3] > 0) return fill
+  for (let at: Element | null = node; at; at = at.parentElement) {
+    if (getComputedStyle(at).backgroundClip === "text")
+      throw new Error(
+        `worstContrast: gradient text (background-clip: text) in <${node.localName}> is not measured`
+      )
+  }
+  return fill
+}
+
+const FIELDS = "input, textarea, select"
+/** Inputs that draw their value (or placeholder) as text. */
+const TEXT_INPUTS = new Set([
+  "text",
+  "search",
+  "email",
+  "url",
+  "tel",
+  "password",
+  "number",
+  "button",
+  "submit",
+  "reset",
+])
+/** Inputs that draw a control and no text: their labels carry the words. */
+const CONTROL_INPUTS = new Set([
+  "checkbox",
+  "radio",
+  "range",
+  "color",
+  "hidden",
+  "image",
+])
+
+/**
+ * A field's text, which isn't a text node with a box on the page: an
+ * input's value or, while it is empty, its placeholder (in ::placeholder's
+ * colour; Chrome hides it with the field's text fill), a textarea's text,
+ * a select's chosen option. Measured over the field's content box. Null
+ * for a control without text; throws on fields drawn some other way. A
+ * resizable textarea with no padding has its grip in that box and fails
+ * (3.26 for #111216 on white): give it padding, as shadcn's has.
+ */
+function fieldRun(field: Element): Run | null {
+  let text = ""
+  let style = getComputedStyle(field)
+  if (field instanceof HTMLSelectElement) {
+    if (field.multiple || field.size > 1)
+      throw new Error(
+        "worstContrast: a list box (select with multiple or size) is not measured"
+      )
+    text = field.selectedOptions[0]?.text ?? ""
+  } else if (field instanceof HTMLTextAreaElement) {
+    text = field.value || field.placeholder
+    if (!field.value) style = getComputedStyle(field, "::placeholder")
+  } else if (field instanceof HTMLInputElement) {
+    if (CONTROL_INPUTS.has(field.type)) return null
+    if (!TEXT_INPUTS.has(field.type))
+      throw new Error(
+        `worstContrast: <input type="${field.type}"> is not measured`
+      )
+    // Chrome draws "Submit" and "Reset" when such a button has no value.
+    const label = { submit: "Submit", reset: "Reset" }[field.type]
+    text = field.value || label || field.placeholder
+    if (!field.value && !label) style = getComputedStyle(field, "::placeholder")
+  }
+  if (!text.trim()) return null
+  // From the border box and computed widths: Chrome's clientLeft and
+  // clientWidth on an input already leave its padding out.
+  const box = getComputedStyle(field)
+  const px = (value: string) => parseFloat(value) || 0
+  const outer = field.getBoundingClientRect()
+  const left = outer.left + px(box.borderLeftWidth) + px(box.paddingLeft)
+  const top = outer.top + px(box.borderTopWidth) + px(box.paddingTop)
+  const right = outer.right - px(box.borderRightWidth) - px(box.paddingRight)
+  const bottom =
+    outer.bottom - px(box.borderBottomWidth) - px(box.paddingBottom)
+  const content = new DOMRect(left, top, right - left, bottom - top)
+  return { rects: [content], color: ink(field, style) }
+}
+
+/**
+ * Throws on content drawn by CSS: `content` in a drawn ::before or ::after
+ * (text, quotes, counters, images), or a list marker. It has no node or
+ * box to measure, so it would pass unmeasured: put it in the markup. An
+ * empty `content` (a shape) is fine.
+ */
+function refuseCssContent(node: Element) {
+  for (const pseudo of ["::before", "::after"]) {
+    const { content, display } = getComputedStyle(node, pseudo)
+    if (display === "none") continue
+    if (!["none", "normal", '""', "''"].includes(content))
+      throw new Error(
+        `worstContrast: content in ${pseudo} of <${node.localName}> is not measured`
+      )
+  }
+  const style = getComputedStyle(node)
+  if (
+    style.display === "list-item" &&
+    (style.listStyleType !== "none" || style.listStyleImage !== "none")
+  )
+    throw new Error(
+      `worstContrast: the list marker of <${node.localName}> is not measured`
+    )
+}
+
+/**
+ * Every drawn piece of text and every icon inside `el`. Text is measured
+ * over its own boxes (one per line), in its own element's ink; field
+ * text over the field's content box; an icon over its box, in its colour
+ * (Phosphor draws in currentColor). Each box is cut to what its clipping
+ * parents show.
  */
 function runs(el: HTMLElement): Run[] {
-  const shown = (node: Element): boolean => {
-    for (
-      let at: Element | null = node;
-      at && el.contains(at);
-      at = at.parentElement
-    ) {
-      if (getComputedStyle(at).display === "contents") continue
-      const { width, height } = at.getBoundingClientRect()
-      if (width <= 1 || height <= 1) return false
-    }
-    return true
-  }
   const found: Run[] = []
+  const add = (node: Element, rects: DOMRect[], color: Rgba) => {
+    const shown = rects
+      .map((rect) => clip(rect, node, el))
+      .filter((rect) => rect !== null)
+    // Nothing is drawn in a transparent colour (Input OTP's real input).
+    // An icon in a transparent colour is skipped too, even if it paints
+    // with its own fill attribute: Phosphor icons draw in currentColor.
+    if (shown.length === 0 || color[3] === 0) return
+    refuseFaded(node)
+    found.push({ rects: shown, color })
+  }
+  for (const node of [el, ...el.querySelectorAll("*")])
+    if (drawn(node)) refuseCssContent(node)
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const holder = node.parentElement
-    if (!holder || !node.textContent?.trim() || !shown(holder)) continue
+    if (!holder || !node.textContent?.trim()) continue
+    if (!drawn(holder)) continue
     const range = document.createRange()
     range.selectNodeContents(node)
-    const rects = [...range.getClientRects()].filter(
-      (r) => r.width > 1 && r.height > 1
-    )
-    if (rects.length === 0) continue
-    refuseFaded(holder)
-    found.push({ rects, color: rgba(getComputedStyle(holder).color) })
+    add(holder, [...range.getClientRects()], ink(holder))
+  }
+  for (const field of el.querySelectorAll(FIELDS)) {
+    const run = drawn(field) ? fieldRun(field) : null
+    if (run) add(field, run.rects, run.color)
   }
   for (const icon of el.querySelectorAll("svg")) {
-    const box = icon.getBoundingClientRect()
-    if (box.width <= 1 || box.height <= 1) continue
-    refuseFaded(icon)
-    found.push({ rects: [box], color: rgba(getComputedStyle(icon).color) })
+    if (!drawn(icon)) continue
+    add(
+      icon,
+      [icon.getBoundingClientRect()],
+      rgba(getComputedStyle(icon).color)
+    )
   }
   return found
 }
