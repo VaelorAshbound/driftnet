@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
+import { emulateMedia, pressDown, release } from "./test/browser/commands.ts"
 import base from "./vite.config.ts"
 
 // pnpm test:browser (DN-13): components drawn by real Chromium with the
@@ -33,6 +34,7 @@ export default defineConfig({
       provider: playwright({ contextOptions: { deviceScaleFactor: 2 } }),
       viewport: { width: 400, height: 869 },
       instances: [{ browser: "chromium" }],
+      commands: { emulateMedia, pressDown, release },
     },
   },
 })

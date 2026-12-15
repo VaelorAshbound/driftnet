@@ -1,4 +1,7 @@
 import axe from "axe-core"
+import type { ReactNode } from "react"
+import { flushSync } from "react-dom"
+import { createRoot, type Root } from "react-dom/client"
 import { page } from "vite-plus/test/browser"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
@@ -16,19 +19,39 @@ export async function inTheme(theme: ThemeName) {
   await settled()
 }
 
-/**
- * Adds markup to a fresh <main> (axe expects content in a landmark) and
- * returns its first element. The previous one is removed.
- */
-export function mount(html: string): HTMLElement {
+let root: Root | undefined
+
+/** A fresh <main> (axe expects content in a landmark); the last one goes. */
+function freshMain(): HTMLElement {
+  root?.unmount()
+  root = undefined
   document.querySelector("main[data-harness]")?.remove()
   const main = document.createElement("main")
   main.dataset.harness = ""
-  main.innerHTML = html
   document.body.appendChild(main)
+  return main
+}
+
+function firstChild(main: HTMLElement, what: string): HTMLElement {
   const first = main.firstElementChild
-  if (!(first instanceof HTMLElement)) throw new Error(`mount: ${html}`)
+  if (!(first instanceof HTMLElement)) throw new Error(`nothing drawn: ${what}`)
   return first
+}
+
+/** Adds markup to a fresh <main> and returns its first element. */
+export function mount(html: string): HTMLElement {
+  const main = freshMain()
+  main.innerHTML = html
+  return firstChild(main, html)
+}
+
+/** Renders React into a fresh <main> and returns its first element. */
+export function render(node: ReactNode): HTMLElement {
+  const main = freshMain()
+  const next = createRoot(main)
+  root = next
+  flushSync(() => next.render(node))
+  return firstChild(main, "React tree")
 }
 
 /**

@@ -1,0 +1,51 @@
+import type { FrameLocator, Page } from "@playwright/test"
+import type { BrowserCommand } from "vite-plus/test/node"
+
+// Commands the browser tests call (vitest.browser.config.ts). They run in
+// Node and drive Playwright, for what the page can't do itself: hold the
+// mouse down, and switch the media features the phone's settings switch.
+
+type Media = {
+  forcedColors?: "active" | "none"
+  contrast?: "more" | "no-preference"
+  reducedMotion?: "reduce" | "no-preference"
+}
+
+function playwrightOf(context: Parameters<BrowserCommand>[0]) {
+  if (context.provider.name !== "playwright")
+    throw new Error(`needs Playwright, not ${context.provider.name}`)
+  return context as typeof context & { page: Page; iframe: FrameLocator }
+}
+
+/** Forced colours or more contrast, as the phone's settings ask. */
+export const emulateMedia: BrowserCommand<[media: Media]> = async (
+  context,
+  media
+) => {
+  await playwrightOf(context).page.emulateMedia(media)
+}
+
+/** Moves the mouse onto the element and presses, without letting go. */
+export const pressDown: BrowserCommand<[selector: string]> = async (
+  context,
+  selector
+) => {
+  const { iframe, page } = playwrightOf(context)
+  const box = await iframe.locator(selector).boundingBox()
+  if (!box) throw new Error(`pressDown: ${selector} is not drawn`)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+}
+
+/** Lets go of the mouse button. */
+export const release: BrowserCommand<[]> = async (context) => {
+  await playwrightOf(context).page.mouse.up()
+}
+
+declare module "vitest/browser" {
+  interface BrowserCommands {
+    emulateMedia: (media: Media) => Promise<void>
+    pressDown: (selector: string) => Promise<void>
+    release: () => Promise<void>
+  }
+}
