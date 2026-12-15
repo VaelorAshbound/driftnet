@@ -149,33 +149,21 @@ function refuseFaded(node: Element) {
   }
 }
 
-/** Is `node` drawn, as far as anything inside `el` decides? */
-function drawn(node: Element, el: HTMLElement): boolean {
+/** Is `node` drawn? (Clipping, such as sr-only's 1px box, is `clip`'s job.) */
+function drawn(node: Element): boolean {
   // visibility: hidden, display: none, content-visibility. A display:
   // contents element has no box to ask, so ask its nearest one.
   let boxed: Element | null = node
   while (boxed && getComputedStyle(boxed).display === "contents")
     boxed = boxed.parentElement
-  if (!boxed?.checkVisibility({ visibilityProperty: true })) return false
-  for (
-    let at: Element | null = node;
-    at && el.contains(at);
-    at = at.parentElement
-  ) {
-    // A display: contents element has no box of its own.
-    if (getComputedStyle(at).display === "contents") continue
-    // Clipped to a pixel or less: screen-reader text (sr-only). Its words
-    // spill out of the clip in layout but are never drawn.
-    const { width, height } = at.getBoundingClientRect()
-    if (width <= 1 || height <= 1) return false
-  }
-  return true
+  return boxed?.checkVisibility({ visibilityProperty: true }) ?? false
 }
 
 /**
  * `rect` cut to what shows through every box from `node` up to `el` that
- * clips its overflow (truncated text runs on in layout under its
- * neighbours); null when under a pixel is left.
+ * clips its overflow: truncated text runs on in layout under its
+ * neighbours, and sr-only text spills out of its 1px box but is never
+ * drawn. Null when under a pixel is left.
  */
 function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
   let { left, top, right, bottom } = rect
@@ -185,6 +173,7 @@ function clip(rect: DOMRect, node: Element, el: HTMLElement): DOMRect | null {
     at = at.parentElement
   ) {
     const style = getComputedStyle(at)
+    // No box of its own: its overflow clips nothing.
     if (style.display === "contents") continue
     const box = at.getBoundingClientRect()
     const innerLeft = box.left + at.clientLeft
@@ -211,32 +200,31 @@ const FIELDS = "input, textarea, select"
  * chosen option. Measured over the field's content box.
  */
 function fieldRun(field: Element): Run | null {
-  const value =
-    field instanceof HTMLSelectElement
-      ? (field.selectedOptions[0]?.text ?? "")
-      : field instanceof HTMLInputElement ||
-          field instanceof HTMLTextAreaElement
-        ? field.value
-        : ""
-  const placeholder =
-    !value.trim() &&
-    (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-      ? field.placeholder
-      : ""
-  if (!value.trim() && !placeholder.trim()) return null
-  const style = getComputedStyle(field)
-  const px = (v: string) => parseFloat(v) || 0
-  const box = field.getBoundingClientRect()
-  const left = box.left + px(style.borderLeftWidth) + px(style.paddingLeft)
-  const top = box.top + px(style.borderTopWidth) + px(style.paddingTop)
-  const right = box.right - px(style.borderRightWidth) - px(style.paddingRight)
-  const bottom =
-    box.bottom - px(style.borderBottomWidth) - px(style.paddingBottom)
-  const ink = placeholder ? getComputedStyle(field, "::placeholder") : style
-  return {
-    rects: [new DOMRect(left, top, right - left, bottom - top)],
-    color: rgba(ink.color),
+  let text = ""
+  let ink = getComputedStyle(field)
+  if (field instanceof HTMLSelectElement) {
+    text = field.selectedOptions[0]?.text ?? ""
+  } else if (
+    field instanceof HTMLInputElement ||
+    field instanceof HTMLTextAreaElement
+  ) {
+    text = field.value
+    if (!text.trim()) {
+      text = field.placeholder
+      ink = getComputedStyle(field, "::placeholder")
+    }
   }
+  if (!text.trim()) return null
+  const style = getComputedStyle(field)
+  const px = (value: string) => parseFloat(value) || 0
+  const box = field.getBoundingClientRect()
+  const content = new DOMRect(
+    box.left + field.clientLeft + px(style.paddingLeft),
+    box.top + field.clientTop + px(style.paddingTop),
+    field.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
+    field.clientHeight - px(style.paddingTop) - px(style.paddingBottom)
+  )
+  return { rects: [content], color: rgba(ink.color) }
 }
 
 /**
@@ -272,12 +260,12 @@ function runs(el: HTMLElement): Run[] {
     found.push({ rects: shown, color })
   }
   for (const node of [el, ...el.querySelectorAll("*")])
-    if (drawn(node, el)) refusePseudoText(node)
+    if (drawn(node)) refusePseudoText(node)
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const holder = node.parentElement
     if (!holder || !node.textContent?.trim()) continue
-    if (!drawn(holder, el)) continue
+    if (!drawn(holder)) continue
     const range = document.createRange()
     range.selectNodeContents(node)
     add(
@@ -287,11 +275,11 @@ function runs(el: HTMLElement): Run[] {
     )
   }
   for (const field of el.querySelectorAll(FIELDS)) {
-    const run = drawn(field, el) ? fieldRun(field) : null
+    const run = drawn(field) ? fieldRun(field) : null
     if (run) add(field, run.rects, run.color)
   }
   for (const icon of el.querySelectorAll("svg")) {
-    if (!drawn(icon, el)) continue
+    if (!drawn(icon)) continue
     add(
       icon,
       [icon.getBoundingClientRect()],

@@ -81,6 +81,14 @@ describe("worstContrast measures where text and icons are drawn", () => {
     expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
   })
 
+  test("a display: contents wrapper clips nothing, even with overflow set", async () => {
+    // It has no box: an overflow on it must not cut its text to nothing.
+    const el = mount(
+      `<p class="p-4 text-body text-[#111216] bg-[#fff]">Seen <span class="contents overflow-hidden text-[#eee]">faint</span></p>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(1.16, 1)
+  })
+
   test("faded text is refused, not measured at full strength", async () => {
     // Opacity fades the text and whatever it sits on together, so its
     // colour alone says nothing (WCAG exempts disabled controls).
