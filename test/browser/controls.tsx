@@ -23,14 +23,16 @@ function blur() {
 }
 
 /** At rest, then focused from the keyboard: the page's first control. */
-export const REST_AND_FOCUS: State[] = [
-  { name: "rest" },
-  {
-    name: "focus",
-    enter: async () => {
-      blur()
-      await userEvent.tab()
+export function states(): State[] {
+  return [
+    { name: "rest" },
+    {
+      name: "focus",
+      enter: async () => {
+        blur()
+        await userEvent.tab()
+      },
+      leave: blur,
     },
-    leave: blur,
-  },
-]
+  ]
+}

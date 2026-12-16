@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
   onSurface,
-  REST_AND_FOCUS,
+  states,
   SURFACES,
   type Surface,
 } from "#test/browser/controls.tsx"
@@ -112,7 +112,7 @@ describe.each(SURFACES)("Fields on %s", (surface) => {
       for (const shown of [{}, { filled: true }, { invalid: true }]) {
         const { el, group } = field(kind, shown, surface)
         if (surface === "glass") await wallpaperReady()
-        const failures = await failuresInStates(el, group, REST_AND_FOCUS)
+        const failures = await failuresInStates(el, group, states())
         expect({ shown, failures }).toEqual({ shown, failures: [] })
       }
     }

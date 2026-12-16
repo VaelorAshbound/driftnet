@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import {
   onSurface,
-  REST_AND_FOCUS,
+  states,
   SURFACES,
   type Surface,
 } from "#test/browser/controls.tsx"
@@ -68,7 +68,7 @@ describe.each(SURFACES)("Switch on %s", (surface) => {
     async (_, props) => {
       const { el } = row(surface, props)
       if (surface === "glass") await wallpaperReady()
-      expect(await failuresInStates(el, el, REST_AND_FOCUS)).toEqual([])
+      expect(await failuresInStates(el, el, states())).toEqual([])
     }
   )
 
