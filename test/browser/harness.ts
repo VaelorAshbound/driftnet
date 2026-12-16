@@ -127,6 +127,11 @@ function luminance(r: number, g: number, b: number) {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
+/** WCAG 2.2 contrast ratio of two luminances, in either order. */
+function contrast(a: number, b: number) {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
 const HIDE_TEXT = `*, *::before, *::after {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
@@ -406,51 +411,25 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   const measured = runs(el)
   if (measured.length === 0) throw new Error("worstContrast: no text or icon")
   const box = el.getBoundingClientRect()
-  const hide = document.createElement("style")
-  hide.textContent = HIDE_TEXT
-  document.head.appendChild(hide)
-  let shot: string
-  try {
-    await settled()
-    shot = await page.screenshot({ element: el, save: false })
-  } finally {
-    hide.remove()
-  }
-  const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
-  const bitmap = await createImageBitmap(png)
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-  const ctx = canvas.getContext("2d")
-  if (!ctx) throw new Error("no 2d canvas")
-  ctx.drawImage(bitmap, 0, 0)
-  const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
-  const scale = bitmap.width / box.width
+  const { data, width, height, scale } = await pixelsWithoutText(el)
   let worst = Infinity
   for (const { rects, color } of measured) {
     const [tr, tg, tb, ta] = color
     for (const rect of rects) {
       const x0 = Math.max(0, Math.floor((rect.left - box.left) * scale))
       const y0 = Math.max(0, Math.floor((rect.top - box.top) * scale))
-      const x1 = Math.min(
-        bitmap.width,
-        Math.ceil((rect.right - box.left) * scale)
-      )
-      const y1 = Math.min(
-        bitmap.height,
-        Math.ceil((rect.bottom - box.top) * scale)
-      )
+      const x1 = Math.min(width, Math.ceil((rect.right - box.left) * scale))
+      const y1 = Math.min(height, Math.ceil((rect.bottom - box.top) * scale))
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
-          const i = (y * bitmap.width + x) * 4
+          const i = (y * width + x) * 4
           const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
           const text = luminance(
             tr * ta + r * (1 - ta),
             tg * ta + g * (1 - ta),
             tb * ta + b * (1 - ta)
           )
-          const back = luminance(r, g, b)
-          const ratio =
-            (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
-          worst = Math.min(worst, ratio)
+          worst = Math.min(worst, contrast(text, luminance(r, g, b)))
         }
       }
     }
@@ -482,7 +461,20 @@ async function pixels(el: HTMLElement) {
   ctx.drawImage(bitmap, 0, 0)
   const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
   const scale = bitmap.width / el.getBoundingClientRect().width
-  return { data, width: bitmap.width, scale }
+  return { data, width: bitmap.width, height: bitmap.height, scale }
+}
+
+/** The same, with all text and icons hidden: only what is drawn under them. */
+async function pixelsWithoutText(el: HTMLElement) {
+  const hide = document.createElement("style")
+  hide.textContent = HIDE_TEXT
+  document.head.appendChild(hide)
+  try {
+    await settled()
+    return await pixels(el)
+  } finally {
+    hide.remove()
+  }
 }
 
 /**
@@ -498,6 +490,22 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
       ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)
     )
   return seen.size
+}
+
+/** The middle of a border this wide; 0.5px in where there is none. */
+function middle(borderWidth: string) {
+  return Math.max(parseFloat(borderWidth) || 0, 1) / 2
+}
+
+/** A box's largest corner radius as drawn: at most half its smaller side. */
+function largestRadius(style: CSSStyleDeclaration, box: DOMRect) {
+  const radii = [
+    style.borderTopLeftRadius,
+    style.borderTopRightRadius,
+    style.borderBottomRightRadius,
+    style.borderBottomLeftRadius,
+  ].map((radius) => parseFloat(radius) || 0)
+  return Math.min(Math.max(...radii), box.width / 2, box.height / 2)
 }
 
 /** CSS px of room `edgeContrast` needs around a control. */
@@ -527,55 +535,37 @@ export async function edgeContrast(
   if (room < ROOM)
     throw new Error(`edgeContrast: needs ${ROOM}px of room around the control`)
   const style = getComputedStyle(control)
-  const half = Math.min(box.width, box.height) / 2
-  const radius = Math.min(
-    half,
-    Math.max(
-      ...[
-        style.borderTopLeftRadius,
-        style.borderTopRightRadius,
-        style.borderBottomRightRadius,
-        style.borderBottomLeftRadius,
-      ].map((r) => parseFloat(r) || 0)
-    )
-  )
-  const inset = (width: string) => Math.max(parseFloat(width) || 0, 1) / 2
-  const hide = document.createElement("style")
-  hide.textContent = HIDE_TEXT
-  document.head.appendChild(hide)
-  let shot: Awaited<ReturnType<typeof pixels>>
-  try {
-    await settled()
-    shot = await pixels(around)
-  } finally {
-    hide.remove()
-  }
-  const { data, width, scale } = shot
+  const radius = largestRadius(style, box)
+  const { data, width, scale } = await pixelsWithoutText(around)
   const at = (x: number, y: number) => {
     const i = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4
     return luminance(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0)
   }
-  const ratio = (a: number, b: number) =>
-    (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-  // Control coordinates relative to `around`, in CSS px.
+  // The control's sides relative to `around`, in CSS px.
   const left = box.left - outer.left
   const top = box.top - outer.top
   const right = left + box.width
   const bottom = top + box.height
+  // Where each side is read: the middle of its border, and 2px outside (the
+  // far sides one device pixel less, as a pixel is named by its near corner).
   const step = 1 / scale
+  const inLeft = left + middle(style.borderLeftWidth)
+  const inRight = right - middle(style.borderRightWidth)
+  const inTop = top + middle(style.borderTopWidth)
+  const inBottom = bottom - middle(style.borderBottomWidth)
   let worst = Infinity
-  for (let y = top + radius; y < bottom - radius; y += step) {
-    const l = inset(style.borderLeftWidth)
-    const r = inset(style.borderRightWidth)
-    worst = Math.min(worst, ratio(at(left + l, y), at(left - 2, y)))
-    worst = Math.min(worst, ratio(at(right - r, y), at(right + 2 - step, y)))
-  }
-  for (let x = left + radius; x < right - radius; x += step) {
-    const t = inset(style.borderTopWidth)
-    const b = inset(style.borderBottomWidth)
-    worst = Math.min(worst, ratio(at(x, top + t), at(x, top - 2)))
-    worst = Math.min(worst, ratio(at(x, bottom - b), at(x, bottom + 2 - step)))
-  }
+  for (let y = top + radius; y < bottom - radius; y += step)
+    worst = Math.min(
+      worst,
+      contrast(at(inLeft, y), at(left - 2, y)),
+      contrast(at(inRight, y), at(right + 2 - step, y))
+    )
+  for (let x = left + radius; x < right - radius; x += step)
+    worst = Math.min(
+      worst,
+      contrast(at(x, inTop), at(x, top - 2)),
+      contrast(at(x, inBottom), at(x, bottom + 2 - step))
+    )
   if (worst === Infinity) throw new Error("edgeContrast: no straight edge")
   return worst
 }
