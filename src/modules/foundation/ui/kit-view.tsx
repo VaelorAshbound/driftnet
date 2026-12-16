@@ -1,0 +1,362 @@
+import { PaperPlaneTiltIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import type {
+  ChangeEventHandler,
+  ComponentProps,
+  FormEventHandler,
+  ReactNode,
+} from "react"
+import { Badge } from "#/components/ui/badge"
+import { Button } from "#/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "#/components/ui/card"
+import { CodeInput } from "#/components/ui/code-input"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "#/components/ui/field"
+import { Input } from "#/components/ui/input"
+import { NativeSelect, NativeSelectOption } from "#/components/ui/native-select"
+import { Switch } from "#/components/ui/switch"
+import { Textarea } from "#/components/ui/textarea"
+import { THEMES, type Theme } from "#/lib/theme"
+
+// DN-13: the view of the dev-only /dev/kit page (src/routes/dev/kit.tsx
+// holds its state): the controls built so far, every state, for the
+// accessibility audit and the owner's phone check (checkpoint 2). T9 adds
+// the components T7 and T8 bring. At most 6 glass cards (tokens.md, the
+// glass budget). Fictional data only.
+
+/** The code the page takes as right. */
+export const KIT_CODE = "204816"
+
+type Props = {
+  theme: Theme
+  onTheme: ChangeEventHandler<HTMLSelectElement>
+  /** The browser refused to store the theme, so it didn't change. */
+  themeRefused: boolean
+  solid: boolean
+  onSolid: ChangeEventHandler<HTMLInputElement>
+  codeError: string | undefined
+  codeAccepted: boolean
+  /** The form with the field named `code` was sent. */
+  onCode: FormEventHandler<HTMLFormElement>
+}
+
+const THEME_NAMES: Record<Theme, string> = {
+  system: "Same as the phone",
+  light: "Day",
+  dark: "Night",
+}
+
+function Section(props: {
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>{props.title}</h2>
+        </CardTitle>
+        <CardDescription>{props.description}</CardDescription>
+      </CardHeader>
+      <CardContent>{props.children}</CardContent>
+    </Card>
+  )
+}
+
+function Appearance(props: Props) {
+  return (
+    <Section title="Appearance" description="Changes this whole page.">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="kit-theme">Theme</FieldLabel>
+          <NativeSelect
+            id="kit-theme"
+            className="w-full"
+            value={props.theme}
+            aria-describedby={
+              props.themeRefused ? "kit-theme-error" : undefined
+            }
+            onChange={props.onTheme}
+          >
+            {THEMES.map((theme) => (
+              <NativeSelectOption key={theme} value={theme}>
+                {THEME_NAMES[theme]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+          <FieldError id="kit-theme-error">
+            {props.themeRefused &&
+              "This browser doesn't let the page save a theme."}
+          </FieldError>
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="kit-solid">Solid surfaces</FieldLabel>
+            <FieldDescription id="kit-solid-hint">
+              No see-through glass. Easier on the battery.
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="kit-solid"
+            aria-describedby="kit-solid-hint"
+            checked={props.solid}
+            onChange={props.onSolid}
+          />
+        </Field>
+      </FieldGroup>
+    </Section>
+  )
+}
+
+function TryTheCode(props: Props) {
+  const error = props.codeError
+  return (
+    <Section
+      title="Try the code field"
+      description="Nothing is sent: the check runs on this page."
+    >
+      <form noValidate className="flex flex-col gap-4" onSubmit={props.onCode}>
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor="kit-code">Code</FieldLabel>
+          <CodeInput
+            id="kit-code"
+            name="code"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={
+              error ? "kit-code-error kit-code-hint" : "kit-code-hint"
+            }
+          />
+          <FieldDescription id="kit-code-hint">
+            204 816 is right. Any other code is wrong.
+          </FieldDescription>
+          <FieldError id="kit-code-error">{error}</FieldError>
+        </Field>
+        <Button type="submit">Check the code</Button>
+        {/* There before the answer, so a screen reader announces it. */}
+        <output className="text-meta empty:hidden">
+          {props.codeAccepted ? "Code accepted." : ""}
+        </output>
+      </form>
+    </Section>
+  )
+}
+
+const VARIANTS = [
+  ["default", "Send draft"],
+  ["outline", "Edit"],
+  ["secondary", "Snooze"],
+  ["ghost", "Skip"],
+  ["destructive", "Delete lead"],
+  ["link", "See the audit"],
+] as const
+
+function Buttons() {
+  return (
+    <Section title="Buttons and badges" description="Every look and size.">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2">
+          {VARIANTS.map(([variant, label]) => (
+            <Button key={variant} variant={variant}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm">Small</Button>
+          <Button>
+            <PaperPlaneTiltIcon data-icon="inline-start" aria-hidden="true" />
+            With an icon
+          </Button>
+          <Button size="icon" aria-label="Add a lead">
+            <PlusIcon aria-hidden="true" />
+          </Button>
+          <Button size="icon-sm" variant="outline" aria-label="Delete the note">
+            <TrashIcon aria-hidden="true" />
+          </Button>
+          <Button disabled>Disabled</Button>
+          <Button variant="outline" aria-invalid>
+            Invalid
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge>New</Badge>
+          <Badge variant="secondary">Snoozed</Badge>
+          <Badge variant="destructive">Bounced</Badge>
+          <Badge variant="outline">Larkhaven</Badge>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
+type ControlProps = Pick<
+  ComponentProps<"input">,
+  "id" | "disabled" | "aria-invalid" | "aria-describedby"
+> & { filled: boolean }
+
+const STATES = ["Empty", "Filled", "Invalid", "Disabled"] as const
+
+/** One control in its four states, its error read with it. */
+function States(props: {
+  legend: string
+  id: string
+  error: string
+  draw: (control: ControlProps) => ReactNode
+}) {
+  return (
+    <FieldSet>
+      <FieldLegend>{props.legend}</FieldLegend>
+      {STATES.map((state) => {
+        const id = `${props.id}-${state.toLowerCase()}`
+        const invalid = state === "Invalid"
+        const disabled = state === "Disabled"
+        return (
+          <Field
+            key={state}
+            data-invalid={invalid || undefined}
+            data-disabled={disabled || undefined}
+          >
+            <FieldLabel htmlFor={id}>{state}</FieldLabel>
+            {props.draw({
+              id,
+              disabled,
+              filled: state !== "Empty",
+              "aria-invalid": invalid || undefined,
+              "aria-describedby": invalid ? `${id}-error` : undefined,
+            })}
+            {invalid && (
+              <FieldError id={`${id}-error`}>{props.error}</FieldError>
+            )}
+          </Field>
+        )
+      })}
+    </FieldSet>
+  )
+}
+
+function Fields() {
+  return (
+    <Section title="Fields" description="Each one empty, filled and so on.">
+      <FieldGroup className="gap-8">
+        <States
+          legend="Text"
+          id="kit-text"
+          error="Enter a whole email address, like owner@example.com."
+          draw={({ filled, ...control }) => (
+            <Input
+              {...control}
+              placeholder="owner@example.com"
+              defaultValue={filled ? "jordan.sample@example" : undefined}
+            />
+          )}
+        />
+        <States
+          legend="Long text"
+          id="kit-long"
+          error="Keep the note under 200 characters."
+          draw={({ filled, ...control }) => (
+            <Textarea
+              {...control}
+              placeholder="What should the note say?"
+              defaultValue={
+                filled
+                  ? "Their booking page takes 6 seconds on a phone."
+                  : undefined
+              }
+            />
+          )}
+        />
+        <States
+          legend="Choice"
+          id="kit-choice"
+          error="Choose a stage."
+          draw={({ filled, ...control }) => (
+            <NativeSelect
+              {...control}
+              className="w-full"
+              defaultValue={filled && !control["aria-invalid"] ? "won" : ""}
+            >
+              <NativeSelectOption value="">Choose a stage</NativeSelectOption>
+              <NativeSelectOption value="new">New</NativeSelectOption>
+              <NativeSelectOption value="won">Won</NativeSelectOption>
+            </NativeSelect>
+          )}
+        />
+      </FieldGroup>
+    </Section>
+  )
+}
+
+const SWITCHES = [
+  ["off", "Push for replies", {}],
+  ["on", "Morning digest", { defaultChecked: true }],
+  ["invalid", "Outreach", { "aria-invalid": true }],
+  ["disabled", "Auto-send", { disabled: true, defaultChecked: true }],
+] as const
+
+function Switches() {
+  return (
+    <Section title="Switches" description="Off, on, invalid and disabled.">
+      <FieldGroup>
+        {SWITCHES.map(([state, label, control]) => {
+          const id = `kit-switch-${state}`
+          const invalid = state === "invalid"
+          return (
+            <Field
+              key={state}
+              orientation="horizontal"
+              data-invalid={invalid || undefined}
+              data-disabled={state === "disabled" || undefined}
+            >
+              <FieldContent>
+                <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                {invalid && (
+                  <FieldError id={`${id}-error`}>
+                    Add a sending address first.
+                  </FieldError>
+                )}
+              </FieldContent>
+              <Switch
+                id={id}
+                aria-describedby={invalid ? `${id}-error` : undefined}
+                {...control}
+              />
+            </Field>
+          )
+        })}
+      </FieldGroup>
+    </Section>
+  )
+}
+
+export function KitView(props: Props) {
+  return (
+    <main className="mx-auto flex max-w-[600px] flex-col gap-4">
+      <Card>
+        <CardContent>
+          <h1 className="text-title">Component kit</h1>
+          <p>Every control so far. This page exists only in development.</p>
+        </CardContent>
+      </Card>
+      <Appearance {...props} />
+      <TryTheCode {...props} />
+      <Buttons />
+      <Fields />
+      <Switches />
+    </main>
+  )
+}

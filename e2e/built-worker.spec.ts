@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs"
+import { join } from "node:path"
 import { expect, test } from "@playwright/test"
 
 // DN-6: what Void actually hands Cloudflare (dist/server/wrangler.json, from
@@ -61,4 +62,20 @@ test("no built script or stylesheet inlines an asset as a data: URL", () => {
       )
     )
   expect(inlined).toEqual([])
+})
+
+// DN-13: /dev/kit is dev only. Its route answers 404 in a build
+// (e2e/a11y.spec.ts), and nothing the page draws ships, to the browser or
+// in the Worker.
+test("the dev-only component kit isn't in the build", () => {
+  const markers = ["Component kit", "kit-solid", "Code accepted."]
+  const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
+    .filter((name) => /\.(css|js|json|html)$/.test(name))
+    .map((name) => join("dist", name))
+  expect(files.length).toBeGreaterThan(0)
+  const found = files.filter((file) => {
+    const code = readFileSync(file, "utf8")
+    return markers.some((marker) => code.includes(marker))
+  })
+  expect(found).toEqual([])
 })

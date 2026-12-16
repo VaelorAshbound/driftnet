@@ -1,0 +1,144 @@
+import { flushSync } from "react-dom"
+import { createRoot, type Root } from "react-dom/client"
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
+import { page, userEvent } from "vite-plus/test/browser"
+import { Route } from "#/routes/dev/kit"
+import { THEME_KEY } from "#/lib/theme"
+import { axeBoth, inTheme, wallpaperReady, worstContrast } from "./harness.ts"
+
+// DN-13: /dev/kit, drawn as the route draws it (its own <main>, so not the
+// harness's render). Dev only: e2e/built-worker.spec.ts checks the build.
+let root: Root
+let host: HTMLElement
+
+beforeEach(() => {
+  document.querySelector("main[data-harness]")?.remove()
+  localStorage.removeItem(THEME_KEY)
+  host = document.body.appendChild(document.createElement("div"))
+  root = createRoot(host)
+  const Page = Route.options.component
+  if (!Page) throw new Error("the kit route draws nothing")
+  flushSync(() => root.render(<Page />))
+})
+
+afterEach(async () => {
+  root.unmount()
+  host.remove()
+  localStorage.removeItem(THEME_KEY)
+  delete document.documentElement.dataset.surfaces
+  await page.viewport(400, 869)
+  await inTheme("light")
+})
+
+function control(id: string) {
+  const found = host.querySelector<HTMLInputElement>(`#${id}`)
+  if (!found) throw new Error(`no #${id} on the page`)
+  return found
+}
+
+/** What a screen reader reads after the control's name. */
+function description(el: HTMLElement) {
+  return (el.getAttribute("aria-describedby") ?? "")
+    .split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ")
+}
+
+describe("/dev/kit", () => {
+  test("no axe violations or incomplete results, in both themes", async () => {
+    await wallpaperReady()
+    expect(await axeBoth(document.body)).toEqual({ light: [], dark: [] })
+  })
+
+  test.each(["light", "dark"] as const)(
+    "every text holds 4.5:1 on its glass (%s)",
+    async (theme) => {
+      // Tall enough for the longest card: a screenshot shows no more than
+      // the screen.
+      await page.viewport(400, 1600)
+      await inTheme(theme)
+      await wallpaperReady()
+      // Disabled controls fade (WCAG 1.4.3 exempts them), and the measure
+      // refuses faded text.
+      for (const off of host.querySelectorAll("[data-disabled]")) off.remove()
+      const low: string[] = []
+      const cards = host.querySelectorAll<HTMLElement>(".glass")
+      for (const card of cards) {
+        const worst = await worstContrast(card)
+        if (worst < 4.5)
+          low.push(`${card.querySelector("h1, h2")?.textContent}: ${worst}`)
+      }
+      expect(cards.length).toBeGreaterThan(0)
+      expect(low).toEqual([])
+    }
+  )
+
+  test("at most 6 glass surfaces (tokens.md, the glass budget)", () => {
+    const count = host.querySelectorAll(".glass").length
+    expect(count).toBeGreaterThan(0)
+    expect(count).toBeLessThanOrEqual(6)
+  })
+
+  test("fits a 320px wide screen without scrolling sideways", () => {
+    host.style.width = "304px"
+    const wide = [...host.querySelectorAll<HTMLElement>("main *")].filter(
+      (el) => el.getBoundingClientRect().right > 304.5
+    )
+    expect(wide.map((el) => el.outerHTML.slice(0, 80))).toEqual([])
+  })
+
+  test("every field has a label, and its hint or error is read with it", () => {
+    const fields = host.querySelectorAll<HTMLInputElement>(
+      "input, textarea, select"
+    )
+    expect(fields.length).toBeGreaterThan(12)
+    const unlabelled = [...fields].filter((f) => f.labels?.length !== 1)
+    const unexplained = [...fields].filter(
+      (f) => f.getAttribute("aria-invalid") === "true" && !description(f)
+    )
+    expect(unlabelled.map((f) => f.id)).toEqual([])
+    expect(unexplained.map((f) => f.id)).toEqual([])
+  })
+
+  test("the theme choice goes on the page and is kept", async () => {
+    await userEvent.selectOptions(control("kit-theme"), "dark")
+    await expect
+      .poll(() => document.documentElement.classList.contains("dark"))
+      .toBe(true)
+    expect(localStorage.getItem(THEME_KEY)).toBe("dark")
+    expect(control("kit-theme").value).toBe("dark")
+  })
+
+  test("Solid surfaces turns every glass solid, and back", async () => {
+    const card = host.querySelector(".glass")
+    const blur = () => card && getComputedStyle(card).backdropFilter
+    expect(blur()).toContain("blur")
+    await userEvent.click(control("kit-solid"))
+    expect(blur()).toBe("none")
+    await userEvent.click(control("kit-solid"))
+    expect(blur()).toContain("blur")
+  })
+
+  test("a wrong code: the error is read with the field, which takes focus", async () => {
+    const code = control("kit-code")
+    await userEvent.type(code, "123456{Enter}")
+    expect(code.getAttribute("aria-invalid")).toBe("true")
+    expect(description(code)).toContain("That code didn't work")
+    expect(document.activeElement).toBe(code)
+  })
+
+  test("a short code says how many digits it needs", async () => {
+    const code = control("kit-code")
+    await userEvent.type(code, "2048{Enter}")
+    expect(description(code)).toContain("Enter all 6 digits")
+  })
+
+  test("the right code after a wrong one clears the error and says so", async () => {
+    const code = control("kit-code")
+    await userEvent.type(code, "123456{Enter}")
+    await userEvent.clear(code)
+    await userEvent.type(code, "204816{Enter}")
+    expect(code.getAttribute("aria-invalid")).not.toBe("true")
+    expect(host.querySelector("output")?.textContent).toBe("Code accepted.")
+  })
+})
