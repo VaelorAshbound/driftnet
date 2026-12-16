@@ -115,7 +115,7 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   and disabled passes axe (WCAG 1.4.3 exempts it; nova fades it, and the pixel test
   refuses faded text); field edges measure 3:1; all text is 16px at every width.
   *Done 2026-12-15:* all of it, on glass over the wallpaper, solid glass and the page,
-  in both themes (browser tests 275). Field edges are measured by `edgeContrast`
+  in both themes (browser tests 278). Field edges are measured by `edgeContrast`
   (harness, new). The code is one Input (`code-input.tsx`), not Input OTP, and the
   Switch is the native checkbox with `role="switch"` (ADR 0003: both shadcn parts put
   style attributes in server HTML, which the CSP blocks). oxlint's
@@ -124,7 +124,9 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   `aria-describedby` belongs to the forms (DN-17); checkpoint 2's audit checks it.
   For checkpoint 2, as there is no Safari here: the Switch's thumb and 44px tap area in
   Safari (both are pseudo-elements on an input; on a Mac a mouse click in the outer 6px
-  may not count), and code autofill on the phone.
+  may not count), code autofill on the phone, and typing over
+  a digit in a full code with the phone's keyboard (a keyboard that composes digits may
+  still push out the last one).
 
 **Checkpoint 2:** owner tries the controls on the phone (10 min). Before it, a full
 accessibility audit of the controls (keyboard, focus, screen reader, labels, errors).

@@ -117,3 +117,6 @@ Independent review of T6 (separate code-reviewer agent): request changes on both
 
 ### 2026-12-16T09:59:20Z
 Second review pass: both branches approved (0 Required). Its Optional finding fixed: a digit typed inside a full code no longer pushes out the last one (blockStrayKey, browser + unit tests; Enter and paste still work). Not re-reviewed. T6 is now three stacked PRs: feat/dn-13-switch (#52), feat/dn-13-fields (991 lines), feat/dn-13-code-button (code field fix + Button night edge). Fields: unit 995, browser 270; code-button: browser 275; check:task and build pass on both. For DN-17: a 7th digit pasted or autofilled can repeat onChange with the same code, so auto-submit must ignore an unchanged value.
+
+### 2026-12-16T10:16:58Z
+Third review pass (code field only): approved, 3 Optional. Fixed: a pasted whole code replaces the old one, Enter as \r passes (Firefox before 129); handlers grouped in codeHandlers so unit tests cover the wiring (project coverage back to 100%). Left for checkpoint 2: phone keyboards that compose digits. #52 pushed at 498cc50, CI green, not merged. code-button branch: unit 1010, browser 278, check:task and build pass.
