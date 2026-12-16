@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { axeBoth, inTheme, mount, slot, worstContrast } from "./harness.ts"
+import {
+  axeBoth,
+  edgeContrast,
+  inTheme,
+  mount,
+  pointContrast,
+  slot,
+  worstContrast,
+} from "./harness.ts"
 
 // DN-13 T3: the two checks every kit component goes through, proven here
 // on pairs whose ratio tokens.md lists (Contrast, "Token pairs on solid
@@ -517,5 +525,140 @@ describe("slot", () => {
 
   test("says what is missing", () => {
     expect(() => slot(mount(`<div></div>`), "badge")).toThrow("no badge drawn")
+  })
+})
+
+// DN-13 T6: a control's edge against what is just outside it (WCAG 1.4.11,
+// 3:1). #767676 on white is the textbook 4.54:1.
+describe("edgeContrast", () => {
+  const field = (edge: string, extra = "") =>
+    mount(
+      `<div class="bg-[#fff] p-4"><div data-edge class="h-12 w-40 border ${edge} ${extra}"></div></div>`
+    )
+  const measure = (el: HTMLElement) =>
+    edgeContrast(el.querySelector<HTMLElement>("[data-edge]") ?? el, el)
+
+  test("a #767676 edge on white measures 4.54", async () => {
+    expect(await measure(field("border-[#767676]"))).toBeCloseTo(4.54, 1)
+  })
+
+  test("an edge the colour of the page measures 1", async () => {
+    expect(await measure(field("border-[#fff]"))).toBeCloseTo(1, 2)
+  })
+
+  test("the weakest side wins", async () => {
+    const el = field("border-[#767676] border-l-[#dddddd]")
+    expect(await measure(el)).toBeCloseTo(1.36, 1)
+  })
+
+  test("rounded corners are skipped, not read as a faint edge", async () => {
+    const el = field("border-[#767676]", "rounded-2xl")
+    expect(await measure(el)).toBeCloseTo(4.54, 1)
+  })
+
+  test("a translucent edge is read as drawn, over the field's own fill", async () => {
+    // 50% black over white blends to #7f7f7f: 4.00:1.
+    const el = field("border-[rgb(0_0_0/0.5)] bg-[#fff]")
+    expect(await measure(el)).toBeCloseTo(4, 1)
+  })
+
+  test("what is outside counts, not only the page colour", async () => {
+    const el = mount(
+      `<div class="bg-[linear-gradient(to_bottom,#fff_50%,#767676_50%)] p-4"><div data-edge class="h-12 w-40 border border-[#767676]"></div></div>`
+    )
+    expect(await measure(el)).toBeCloseTo(1, 1)
+  })
+
+  test.each([0.25, 0.5, 0.75])(
+    "a control %spx off the pixel grid measures the same",
+    async (off) => {
+      const el = mount(
+        `<div class="bg-[#fff] p-4"><div data-edge class="relative h-12 w-40 border border-[#767676]"></div></div>`
+      )
+      const control = el.querySelector<HTMLElement>("[data-edge]") ?? el
+      control.style.top = `${off}px`
+      control.style.left = `${off}px`
+      expect(await measure(el)).toBeCloseTo(4.54, 1)
+    }
+  )
+
+  test.each([0.25, 0.5, 0.75])(
+    "surroundings %spx off the pixel grid measure the same",
+    async (off) => {
+      const el = field("border-[#767676]")
+      el.style.position = "relative"
+      el.style.width = "300px"
+      el.style.top = `${off}px`
+      el.style.left = `${off}px`
+      expect(await measure(el)).toBeCloseTo(4.54, 1)
+    }
+  )
+
+  test("needs room around the control", async () => {
+    const el = mount(
+      `<div class="bg-[#fff]"><div data-edge class="h-12 w-40 border border-[#000]"></div></div>`
+    )
+    await expect(measure(el)).rejects.toThrow("room")
+  })
+})
+
+describe("pointContrast", () => {
+  const halves = () =>
+    mount(
+      `<div class="h-10 w-40 bg-[linear-gradient(to_right,#fff_50%,#767676_50%)]"></div>`
+    )
+
+  test("two points of a control against each other, in either order", async () => {
+    const el = halves()
+    expect(await pointContrast(el, [20, 20], [140, 20])).toBeCloseTo(4.54, 1)
+    expect(await pointContrast(el, [140, 20], [20, 20])).toBeCloseTo(4.54, 1)
+  })
+
+  test("two points on one colour measure 1", async () => {
+    expect(await pointContrast(halves(), [20, 5], [60, 30])).toBeCloseTo(1, 2)
+  })
+
+  test.each([
+    [-1, 5],
+    [5, -1],
+    [160, 5],
+    [5, 40],
+  ])("a point outside the element (%s, %s) is refused", async (x, y) => {
+    await expect(pointContrast(halves(), [x, y], [20, 20])).rejects.toThrow(
+      "outside"
+    )
+  })
+})
+
+// Taking the screenshot scrolls the element into view.
+describe("an element below the fold", () => {
+  const below = (html: string) => {
+    const el = mount(
+      `<div><div class="h-[1500px]"></div><div data-slot="target">${html}</div></div>`
+    )
+    scrollTo(0, 0)
+    return slot(el, "target")
+  }
+
+  test("worstContrast measures it the same", async () => {
+    const el = below(
+      `<div class="bg-[#fff] p-4"><p class="text-[#767676]">Larkhaven</p></div>`
+    )
+    expect(await worstContrast(el)).toBeCloseTo(4.54, 1)
+  })
+
+  test("edgeContrast measures it the same", async () => {
+    const el = below(
+      `<div class="bg-[#fff] p-4"><div data-edge class="h-12 w-40 border border-[#767676]"></div></div>`
+    )
+    const control = el.querySelector<HTMLElement>("[data-edge]") ?? el
+    expect(await edgeContrast(control, el)).toBeCloseTo(4.54, 1)
+  })
+
+  test("pointContrast measures it the same", async () => {
+    const el = below(
+      `<div class="h-10 w-40 bg-[linear-gradient(to_right,#fff_50%,#767676_50%)]"></div>`
+    )
+    expect(await pointContrast(el, [20, 20], [140, 20])).toBeCloseTo(4.54, 1)
   })
 })

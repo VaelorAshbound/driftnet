@@ -26,7 +26,18 @@ export default defineConfig({
   ],
   // Bundled before the run, not mid-run: a dependency first met by a test
   // makes Vite reload the page and that file fails (gotchas, Vite+).
-  optimizeDeps: { include: ["axe-core"] },
+  optimizeDeps: {
+    include: [
+      "axe-core",
+      "@base-ui/react/button",
+      "@base-ui/react/input",
+      "@base-ui/react/merge-props",
+      "@base-ui/react/use-render",
+      "@phosphor-icons/react",
+      "class-variance-authority",
+      "cn/config",
+    ],
+  },
   test: {
     include: [
       "src/**/*.browser.test.{ts,tsx}",

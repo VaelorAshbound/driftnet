@@ -127,6 +127,11 @@ function luminance(r: number, g: number, b: number) {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
 }
 
+/** WCAG 2.2 contrast ratio of two luminances, in either order. */
+function contrast(a: number, b: number) {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
 const HIDE_TEXT = `*, *::before, *::after {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
@@ -405,56 +410,30 @@ export async function worstContrast(el: HTMLElement): Promise<number> {
   await settled()
   const measured = runs(el)
   if (measured.length === 0) throw new Error("worstContrast: no text or icon")
-  const box = el.getBoundingClientRect()
-  const hide = document.createElement("style")
-  hide.textContent = HIDE_TEXT
-  document.head.appendChild(hide)
-  let shot: string
-  try {
-    await settled()
-    shot = await page.screenshot({ element: el, save: false })
-  } finally {
-    hide.remove()
-  }
-  const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
-  const bitmap = await createImageBitmap(png)
-  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-  const ctx = canvas.getContext("2d")
-  if (!ctx) throw new Error("no 2d canvas")
-  ctx.drawImage(bitmap, 0, 0)
-  const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
-  const scale = bitmap.width / box.width
+  const { data, width, height, scale, left, top } = await pixelsWithoutText(el)
   let worst = Infinity
   for (const { rects, color } of measured) {
     const [tr, tg, tb, ta] = color
     for (const rect of rects) {
-      const x0 = Math.max(0, Math.floor((rect.left - box.left) * scale))
-      const y0 = Math.max(0, Math.floor((rect.top - box.top) * scale))
-      const x1 = Math.min(
-        bitmap.width,
-        Math.ceil((rect.right - box.left) * scale)
-      )
-      const y1 = Math.min(
-        bitmap.height,
-        Math.ceil((rect.bottom - box.top) * scale)
-      )
+      const x0 = Math.max(0, Math.floor((rect.left - left) * scale))
+      const y0 = Math.max(0, Math.floor((rect.top - top) * scale))
+      const x1 = Math.min(width, Math.ceil((rect.right - left) * scale))
+      const y1 = Math.min(height, Math.ceil((rect.bottom - top) * scale))
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
-          const i = (y * bitmap.width + x) * 4
+          const i = (y * width + x) * 4
           const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3)
           const text = luminance(
             tr * ta + r * (1 - ta),
             tg * ta + g * (1 - ta),
             tb * ta + b * (1 - ta)
           )
-          const back = luminance(r, g, b)
-          const ratio =
-            (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)
-          worst = Math.min(worst, ratio)
+          worst = Math.min(worst, contrast(text, luminance(r, g, b)))
         }
       }
     }
   }
+  if (worst === Infinity) throw new Error("worstContrast: nothing measured")
   return worst
 }
 
@@ -472,11 +451,13 @@ export async function wallpaperReady(): Promise<void> {
 }
 
 /**
- * How many different colours the page draws inside `el`'s box, from a
- * screenshot: 1 over a flat fill, hundreds over the wallpaper.
+ * A screenshot of `el` as RGBA pixels, `scale` device pixels per CSS px. Its
+ * corner is at (`left`, `top`) in the viewport: Playwright rounds the box out
+ * to whole CSS px. The screenshot can scroll the page, so the corner, and
+ * every position compared with it, is read before.
  */
-export async function coloursIn(el: HTMLElement): Promise<number> {
-  await settled()
+async function pixels(el: HTMLElement) {
+  const box = el.getBoundingClientRect()
   const shot = await page.screenshot({ element: el, save: false })
   const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
   const bitmap = await createImageBitmap(png)
@@ -485,12 +466,159 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
   const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
+  return {
+    data,
+    width: bitmap.width,
+    height: bitmap.height,
+    scale: devicePixelRatio,
+    left: Math.floor(box.left),
+    top: Math.floor(box.top),
+  }
+}
+
+/** The same, with all text and icons hidden: only what is drawn under them. */
+async function pixelsWithoutText(el: HTMLElement) {
+  const hide = document.createElement("style")
+  hide.textContent = HIDE_TEXT
+  document.head.appendChild(hide)
+  try {
+    await settled()
+    return await pixels(el)
+  } finally {
+    hide.remove()
+  }
+}
+
+/**
+ * How many different colours the page draws inside `el`'s box, from a
+ * screenshot: 1 over a flat fill, hundreds over the wallpaper.
+ */
+export async function coloursIn(el: HTMLElement): Promise<number> {
+  await settled()
+  const { data } = await pixels(el)
   const seen = new Set<number>()
   for (let i = 0; i < data.length; i += 4)
     seen.add(
       ((data[i] ?? 0) << 16) | ((data[i + 1] ?? 0) << 8) | (data[i + 2] ?? 0)
     )
   return seen.size
+}
+
+/**
+ * An element's box on the whole CSS px Chrome paints it at: read half a
+ * pixel off, a 1px edge is missed.
+ */
+function painted(el: HTMLElement) {
+  const box = el.getBoundingClientRect()
+  return {
+    left: Math.round(box.left),
+    top: Math.round(box.top),
+    right: Math.round(box.right),
+    bottom: Math.round(box.bottom),
+  }
+}
+
+/** The luminance of the pixel drawn at (x, y) in the viewport, in CSS px. */
+function luminanceAt(
+  shot: Awaited<ReturnType<typeof pixels>>,
+  x: number,
+  y: number
+) {
+  const { data, width, height, scale } = shot
+  const column = Math.floor((x - shot.left) * scale)
+  const line = Math.floor((y - shot.top) * scale)
+  if (column < 0 || column >= width || line < 0 || line >= height)
+    throw new Error(`(${x}, ${y}) is outside the element`)
+  const i = (line * width + column) * 4
+  return luminance(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0)
+}
+
+/**
+ * The contrast between two points of `el` as drawn, in CSS px from its
+ * corner: a part of a control against its neighbour (WCAG 1.4.11).
+ */
+export async function pointContrast(
+  el: HTMLElement,
+  a: readonly [x: number, y: number],
+  b: readonly [x: number, y: number]
+): Promise<number> {
+  await settled()
+  const box = painted(el)
+  const shot = await pixelsWithoutText(el)
+  const at = ([x, y]: readonly [number, number]) =>
+    luminanceAt(shot, box.left + x, box.top + y)
+  return contrast(at(a), at(b))
+}
+
+/** The middle of a border this wide; 0.5px in where there is none. */
+function middle(borderWidth: string) {
+  return Math.max(parseFloat(borderWidth) || 0, 1) / 2
+}
+
+/** A box's largest corner radius as drawn: at most half its smaller side. */
+function largestRadius(style: CSSStyleDeclaration, box: DOMRect) {
+  const radii = [
+    style.borderTopLeftRadius,
+    style.borderTopRightRadius,
+    style.borderBottomRightRadius,
+    style.borderBottomLeftRadius,
+  ].map((radius) => parseFloat(radius) || 0)
+  return Math.min(Math.max(...radii), box.width / 2, box.height / 2)
+}
+
+/** CSS px of room `edgeContrast` needs around a control. */
+const ROOM = 3
+
+/**
+ * The lowest contrast between a control's edge and the pixels just outside
+ * it (WCAG 1.4.11: 3:1 for the boundary that shows where a control is),
+ * as drawn: the middle of the border against 2px outside, along the
+ * straight part of each side. Rounded corners are skipped (their
+ * anti-aliasing blends both colours); a side with no border is read 0.5px
+ * inside, its fill. `around` holds the control with 3px of room each side.
+ */
+export async function edgeContrast(
+  control: HTMLElement,
+  around: HTMLElement
+): Promise<number> {
+  await settled()
+  const outer = around.getBoundingClientRect()
+  const box = control.getBoundingClientRect()
+  const room = Math.min(
+    box.left - outer.left,
+    outer.right - box.right,
+    box.top - outer.top,
+    outer.bottom - box.bottom
+  )
+  if (room < ROOM)
+    throw new Error(`edgeContrast: needs ${ROOM}px of room around the control`)
+  const style = getComputedStyle(control)
+  const radius = largestRadius(style, box)
+  const { left, top, right, bottom } = painted(control)
+  const shot = await pixelsWithoutText(around)
+  const at = (x: number, y: number) => luminanceAt(shot, x, y)
+  // Where each side is read: the middle of its border, and 2px outside (the
+  // far sides one device pixel less, as a pixel is named by its near corner).
+  const step = 1 / shot.scale
+  const inLeft = left + middle(style.borderLeftWidth)
+  const inRight = right - middle(style.borderRightWidth)
+  const inTop = top + middle(style.borderTopWidth)
+  const inBottom = bottom - middle(style.borderBottomWidth)
+  let worst = Infinity
+  for (let y = top + radius; y < bottom - radius; y += step)
+    worst = Math.min(
+      worst,
+      contrast(at(inLeft, y), at(left - 2, y)),
+      contrast(at(inRight, y), at(right + 2 - step, y))
+    )
+  for (let x = left + radius; x < right - radius; x += step)
+    worst = Math.min(
+      worst,
+      contrast(at(x, inTop), at(x, top - 2)),
+      contrast(at(x, inBottom), at(x, bottom + 2 - step))
+    )
+  if (worst === Infinity) throw new Error("edgeContrast: no straight edge")
+  return worst
 }
 
 /** An interaction state: how to get into it and out again (rest: neither). */
