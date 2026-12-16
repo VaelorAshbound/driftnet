@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import {
+  onSurface,
+  states,
+  SURFACES,
+  type Surface,
+} from "#test/browser/controls.tsx"
+import {
   axeBoth,
   edgeContrast,
   failuresInStates,
@@ -8,7 +14,6 @@ import {
   pointContrast,
   render,
   wallpaperReady,
-  type State,
 } from "#test/browser/harness.ts"
 import { Switch } from "./switch"
 
@@ -18,8 +23,6 @@ import { Switch } from "./switch"
 // chosen side --brand, an --input edge on the unchosen track, 44px to tap,
 // the thumb moves on --duration-move and --ease-drawer, not under reduced
 // motion.
-const SURFACES = ["glass", "bg-glass-solid", "bg-background"] as const
-type Surface = (typeof SURFACES)[number]
 
 const SHOWN: [string, React.ComponentProps<typeof Switch>][] = [
   ["off", {}],
@@ -44,32 +47,10 @@ function row(
       </label>
     </div>
   )
-  const el = render(
-    surface === "glass" ? (
-      <div className="p-4">
-        <div className="glass rounded-xl p-4">{inner}</div>
-      </div>
-    ) : (
-      <div className={`p-4 ${surface}`}>{inner}</div>
-    )
-  )
+  const el = render(onSurface(surface, inner))
   const control = el.querySelector<HTMLInputElement>("#s")
   if (!control) throw new Error("no switch drawn")
   return { el, control }
-}
-
-function states(): State[] {
-  return [
-    { name: "rest" },
-    {
-      name: "focus",
-      enter: async () => {
-        ;(document.activeElement as HTMLElement | null)?.blur()
-        await userEvent.tab()
-      },
-      leave: () => (document.activeElement as HTMLElement | null)?.blur(),
-    },
-  ]
 }
 
 afterEach(async () => {

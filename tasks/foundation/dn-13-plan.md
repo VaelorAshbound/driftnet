@@ -19,8 +19,9 @@ Not in DN-13: the app shell, tab bar and side rail (DN-14), screens (DN-17 on), 
 ## Decisions
 
 - **Components, only what foundation's screens need** (from `screens.md`): Button,
-  Badge, Card, Field + Label, Input, Textarea, Input OTP (the sign-in code), Native
-  Select, Switch (native `<input type="checkbox" switch>`, as the spec says), Item (rows),
+  Badge, Card, Field + Label, Input, Textarea, a code field (the sign-in code: one
+  Input, not Input OTP, ADR 0003), Native Select, Switch (native
+  `<input type="checkbox" switch>`, ADR 0003), Item (rows),
   Separator, Skeleton, Empty, Spinner, Progress (the cost cap), Alert (offline and error
   banners), Drawer (the edit sheet), Alert Dialog (confirmations), Toast. Rule 1 of the
   tokens: shadcn first, then Base UI, then ours. Ours: the glass utility, the wallpaper,
@@ -108,10 +109,22 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
   and with solid, 0 frames over 20 ms; LCP is text, the wallpaper isn't on its path;
   only the image for the theme and shape downloads. A desktop GPU can't measure the
   blur's cost on the phone: that stays the owner's `?fps=1` check at checkpoint 3.
-- [ ] **T6 Fields (2 h).** Field, Label, Input, Textarea, Input OTP, Native Select, Switch.
+- [x] **T6 Fields (2 h).** Field, Label, Input, Textarea, the code field (was Input OTP),
+  Native Select, Switch.
   *Done when:* each state (empty, filled, focus, invalid) passes axe and the pixel test,
   and disabled passes axe (WCAG 1.4.3 exempts it; nova fades it, and the pixel test
   refuses faded text); field edges measure 3:1; all text is 16px at every width.
+  *Done 2026-12-15:* all of it, on glass over the wallpaper, solid glass and the page,
+  in both themes (browser tests 271). Field edges are measured by `edgeContrast`
+  (harness, new). The code is one Input (`code-input.tsx`), not Input OTP, and the
+  Switch is the native checkbox with `role="switch"` (ADR 0003: both shadcn parts put
+  style attributes in server HTML, which the CSP blocks). oxlint's
+  `role-has-required-aria-props` is off for `switch.tsx` only (owner, a false
+  positive). Not done: wiring each field's description and error to its control with
+  `aria-describedby` belongs to the forms (DN-17); checkpoint 2's audit checks it.
+  For checkpoint 2, as there is no Safari here: the Switch's thumb and 44px tap area in
+  Safari (both are pseudo-elements on an input; on a Mac a mouse click in the outer 6px
+  may not count), and code autofill on the phone.
 
 **Checkpoint 2:** owner tries the controls on the phone (10 min). Before it, a full
 accessibility audit of the controls (keyboard, focus, screen reader, labels, errors).
