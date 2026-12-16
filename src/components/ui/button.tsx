@@ -1,6 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "#/lib/utils"
+import { focusRing, invalidRing } from "./control-states"
 
 // shadcn's base-nova Button, restyled to docs/design/tokens.md (DN-13):
 // round, the label type, 48px (44px small: the touch target), the 0.97
@@ -12,10 +13,10 @@ const buttonVariants = cva(
     "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-label whitespace-nowrap select-none",
     // The press on --ease-out, colour changes on plain ease (Motion).
     "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] motion-safe:active:not-aria-[haspopup]:scale-97",
-    "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring-offset",
+    "outline-none",
+    focusRing,
     "disabled:pointer-events-none disabled:opacity-50",
-    // Nova's invalid ring, but not while focused: there the band is solid.
-    "aria-invalid:border-destructive aria-invalid:not-focus-visible:ring-3 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:not-focus-visible:ring-destructive/40",
+    invalidRing,
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ],
   {

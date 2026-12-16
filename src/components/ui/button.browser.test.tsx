@@ -229,6 +229,22 @@ describe("Button's shape and states (tokens.md)", () => {
     expect(seen.dark).toContain("rgb(17, 18, 22) 0px 0px 0px 2px")
   })
 
+  test("invalid: the edge is full --destructive, by day and at night", async () => {
+    const button = the(
+      render(
+        <div>
+          <Button aria-invalid>Send draft</Button>
+        </div>
+      )
+    )
+    const edges: string[] = []
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      edges.push(getComputedStyle(button).borderTopColor)
+    }
+    expect(edges).toEqual(["rgb(152, 32, 26)", "rgb(255, 180, 171)"])
+  })
+
   test("invalid at rest: the red ring stays, by day and at night", async () => {
     // Review of PR #47: a width-only check passed with the colour removed.
     const button = the(

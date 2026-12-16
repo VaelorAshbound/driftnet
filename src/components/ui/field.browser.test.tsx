@@ -277,6 +277,73 @@ describe("Fields' shape and states (tokens.md)", () => {
     expect([control?.value, seen]).toEqual([kept, [kept]])
   })
 
+  test.each([
+    ["a 7th digit", "9", 2, 2, "204816", 2, 0],
+    ["a letter", "a", 2, 2, "204816", 2, 0],
+    ["a digit over a selected one", "9", 2, 3, "209816", 3, 1],
+  ])(
+    "%s typed inside a full code",
+    async (_, key, from, to, value, cursor, changes) => {
+      let changed = 0
+      const el = render(
+        <div>
+          <CodeInput
+            aria-label="Code"
+            defaultValue="204816"
+            onChange={() => changed++}
+          />
+        </div>
+      )
+      const control = el.querySelector("input")
+      control?.focus()
+      control?.setSelectionRange(from, to)
+      await userEvent.keyboard(key)
+      expect([control?.value, control?.selectionStart, changed]).toEqual([
+        value,
+        cursor,
+        changes,
+      ])
+    }
+  )
+
+  test.each([
+    ["a whole code, cursor at the end", "135 790", 6, "135790"],
+    ["a whole code, cursor inside", "135790", 2, "135790"],
+    ["part of a code", "13", 2, "201348"],
+  ])("pasting %s over an old code", async (_, copied, cursor, value) => {
+    const el = render(
+      <div>
+        <input aria-label="Message" defaultValue={copied} />
+        <CodeInput aria-label="Code" defaultValue="204816" />
+      </div>
+    )
+    const [message, control] = el.querySelectorAll("input")
+    message?.focus()
+    message?.select()
+    await userEvent.copy()
+    control?.focus()
+    control?.setSelectionRange(cursor, cursor)
+    await userEvent.paste()
+    expect(control?.value).toBe(value)
+  })
+
+  test("Enter in a full code sends the form", async () => {
+    let sent = 0
+    const el = render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          sent++
+        }}
+      >
+        <CodeInput aria-label="Code" defaultValue="204816" />
+      </form>
+    )
+    el.querySelector("input")?.focus()
+    await userEvent.keyboard("{Enter}")
+    expect(sent).toBe(1)
+  })
+
   test("a controlled code input gets and shows the clean code, up to its length", async () => {
     function Form() {
       const [code, setCode] = useState("")

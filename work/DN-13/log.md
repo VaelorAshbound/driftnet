@@ -114,3 +114,12 @@ Switch gaps closed on feat/dn-13-switch (9ca26ad pointContrast, 876cc20 fix): of
 
 ### 2026-12-16T09:40:00Z
 Independent review of T6 (separate code-reviewer agent): request changes on both, 2 Required, 5 Optional, 1 Nit, all fixed. PR 1 branch: 0b532a2 (contrast helpers: fractional positions, out-of-bounds points, below the fold, refuse empty), 498cc50 (tap area 42 -> 44px, SelectedItem, ADR wording). Fields branch: CodeInput strips non-digits instead of maxLength/pattern (paste '204 816'), FieldError ignores empty messages, Switch keeps 52px in a vertical Field, Button/Badge on control-states.ts (Button's night invalid edge fixed). PR 1 branch: browser 224, unit 973; fields branch: browser 271, check:task and build pass. To check on the phone/Safari: Switch pseudo-elements and tap area, code autofill.
+
+### 2026-12-16T09:59:20Z
+Second review pass: both branches approved (0 Required). Its Optional finding fixed: a digit typed inside a full code no longer pushes out the last one (blockStrayKey, browser + unit tests; Enter and paste still work). Not re-reviewed. T6 is now three stacked PRs: feat/dn-13-switch (#52), feat/dn-13-fields (991 lines), feat/dn-13-code-button (code field fix + Button night edge). Fields: unit 995, browser 270; code-button: browser 275; check:task and build pass on both. For DN-17: a 7th digit pasted or autofilled can repeat onChange with the same code, so auto-submit must ignore an unchanged value.
+
+### 2026-12-16T10:16:58Z
+Third review pass (code field only): approved, 3 Optional. Fixed: a pasted whole code replaces the old one, Enter as \r passes (Firefox before 129); handlers grouped in codeHandlers so unit tests cover the wiring (project coverage back to 100%). Left for checkpoint 2: phone keyboards that compose digits. #52 pushed at 498cc50, CI green, not merged. code-button branch: unit 1010, browser 278, check:task and build pass.
+
+### 2026-12-16T10:44:59Z
+#52 merged (1e6e74f). #53 (fields) opened; CI failed on the floor guard: 'assertion-removed' in switch.browser.test.tsx, a rename (states() to REST_AND_FOCUS) that only showed once the Switch's tests were on main. Fixed without touching the guard: the shared helper is states() again, the line is unchanged. The code-button branch had the same trap (keepDigits' tests), fixed too, checked with CONSTRAINTS_BASE=feat/dn-13-fields. Fields: unit 995, browser 270; code-button: unit 1010, browser 278; check:task and build pass on both. Fix not pushed yet.
