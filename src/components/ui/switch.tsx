@@ -1,5 +1,6 @@
 import type * as React from "react"
 import { cn } from "#/lib/utils"
+import { focusRing, invalidRing } from "./control-states"
 
 // DN-13 T6, ours (the plan's decision): the native checkbox with the
 // `switch` attribute and the switch role, not shadcn's Base UI Switch, whose
@@ -34,9 +35,9 @@ function Switch({
         "before:transition-[translate] before:duration-(--duration-move) before:ease-(--ease-drawer) motion-reduce:before:duration-0",
         "checked:before:translate-x-5 checked:before:bg-brand-foreground",
         "after:absolute after:-inset-[7px] after:content-['']",
-        "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring-offset",
+        focusRing,
         "disabled:cursor-not-allowed disabled:opacity-50",
-        "aria-invalid:border-destructive aria-invalid:not-focus-visible:ring-3 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:not-focus-visible:ring-destructive/40",
+        invalidRing,
         "contrast-more:border-2 contrast-more:border-foreground contrast-more:before:left-[2px] contrast-more:after:-inset-2 contrast-more:aria-invalid:border-destructive",
         "forced-colors:before:bg-[ButtonText] forced-colors:checked:bg-[SelectedItem] forced-colors:checked:before:bg-[SelectedItemText]",
         className

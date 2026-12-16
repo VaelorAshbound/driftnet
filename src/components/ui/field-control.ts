@@ -1,3 +1,5 @@
+import { focusRing, invalidRing } from "./control-states"
+
 // DN-13 T6: the look Input, Textarea, Native Select and the code input
 // share (tokens.md, Colour and States). The fill is --field, not nova's
 // see-through or bg-input (`--input` is an edge, not a fill); the edge is
@@ -7,8 +9,8 @@
 export const fieldControl = [
   "w-full min-w-0 rounded-lg border border-input bg-field text-body text-foreground outline-none placeholder:text-muted-foreground",
   "transition-[color,background-color,border-color] ease-[ease]",
-  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring-offset",
+  focusRing,
   "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
-  "aria-invalid:border-destructive aria-invalid:not-focus-visible:ring-3 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:not-focus-visible:ring-destructive/40",
+  invalidRing,
   "contrast-more:border-2 contrast-more:border-foreground contrast-more:aria-invalid:border-destructive",
 ].join(" ")
