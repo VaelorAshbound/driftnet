@@ -19,22 +19,13 @@ export const Route = createFileRoute("/dev/kit")({
   component: import.meta.env.DEV ? KitPage : () => null,
 })
 
-type CodeAnswer = { error?: string; accepted: boolean }
-
-const NO_ANSWER = { accepted: false, attempt: 0 }
-
-function answer(code: string): CodeAnswer {
+/** What is wrong with the code, if anything. */
+function codeProblem(code: string) {
   if (code.length < KIT_CODE.length)
-    return {
-      error: `Enter all ${KIT_CODE.length} digits.`,
-      accepted: false,
-    }
+    return `Enter all ${KIT_CODE.length} digits.`
   if (code !== KIT_CODE)
-    return {
-      error: "That code didn't work. Codes change every 30 seconds.",
-      accepted: false,
-    }
-  return { accepted: true }
+    return "That code didn't work. Codes change every 30 seconds."
+  return undefined
 }
 
 function KitPage() {
@@ -43,7 +34,8 @@ function KitPage() {
   const [solid, setSolid] = useState(
     () => document.documentElement.dataset.surfaces === "solid"
   )
-  const [code, setCode] = useState<CodeAnswer & { attempt: number }>(NO_ANSWER)
+  const [codeError, setCodeError] = useState<string>()
+  const [codeAttempt, setCodeAttempt] = useState(0)
 
   const onTheme = (event: ChangeEvent<HTMLSelectElement>) => {
     const next = THEMES.find((name) => name === event.target.value) ?? "system"
@@ -63,9 +55,10 @@ function KitPage() {
     event.preventDefault()
     const field = event.currentTarget.elements.namedItem("code")
     if (!(field instanceof HTMLInputElement)) return
-    const result = answer(field.value)
-    setCode(({ attempt }) => ({ ...result, attempt: attempt + 1 }))
-    if (!result.error) return
+    const problem = codeProblem(field.value)
+    setCodeError(problem)
+    setCodeAttempt((attempt) => attempt + 1)
+    if (!problem) return
     field.focus()
     // A full field takes no more digits: selected, the next one replaces it.
     field.select()
@@ -78,9 +71,9 @@ function KitPage() {
       themeRefused={themeRefused}
       solid={solid}
       onSolid={onSolid}
-      codeError={code.error}
-      codeAccepted={code.accepted}
-      codeAttempt={code.attempt}
+      codeError={codeError}
+      codeAccepted={codeAttempt > 0 && !codeError}
+      codeAttempt={codeAttempt}
       onCode={onCode}
     />
   )
