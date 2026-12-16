@@ -111,17 +111,21 @@ describe.each(SURFACES)("Fields on %s", (surface) => {
   )
 
   test.each(KINDS)(
-    "%s: the edge measures 3:1, by day and at night",
+    "%s: the edge measures 3:1, empty and invalid, by day and at night",
     async (kind) => {
-      const { el, control } = field(kind, {}, surface)
-      if (surface === "glass") await wallpaperReady()
-      const measured: Record<string, number> = {}
-      for (const theme of ["light", "dark"] as const) {
-        await inTheme(theme)
-        measured[theme] = await edgeContrast(control, el)
+      const low: string[] = []
+      for (const invalid of [false, true]) {
+        const { el, control } = field(kind, { invalid }, surface)
+        if (surface === "glass") await wallpaperReady()
+        for (const theme of ["light", "dark"] as const) {
+          await inTheme(theme)
+          const ratio = await edgeContrast(control, el)
+          if (ratio < 3)
+            low.push(`invalid=${invalid} ${theme}: ${ratio.toFixed(2)}`)
+        }
+        await inTheme("light")
       }
-      expect(measured.light).toBeGreaterThanOrEqual(3)
-      expect(measured.dark).toBeGreaterThanOrEqual(3)
+      expect(low).toEqual([])
     }
   )
 })
