@@ -492,6 +492,30 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
   return seen.size
 }
 
+/** The luminance of the pixel at (x, y), in CSS px from the corner. */
+function luminanceAt(
+  { data, width, scale }: Awaited<ReturnType<typeof pixels>>,
+  x: number,
+  y: number
+) {
+  const i = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4
+  return luminance(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0)
+}
+
+/**
+ * The contrast between two points of `el` as drawn, in CSS px from its
+ * corner: a part of a control against its neighbour (WCAG 1.4.11).
+ */
+export async function pointContrast(
+  el: HTMLElement,
+  a: readonly [x: number, y: number],
+  b: readonly [x: number, y: number]
+): Promise<number> {
+  await settled()
+  const shot = await pixelsWithoutText(el)
+  return contrast(luminanceAt(shot, ...a), luminanceAt(shot, ...b))
+}
+
 /** The middle of a border this wide; 0.5px in where there is none. */
 function middle(borderWidth: string) {
   return Math.max(parseFloat(borderWidth) || 0, 1) / 2
@@ -536,11 +560,8 @@ export async function edgeContrast(
     throw new Error(`edgeContrast: needs ${ROOM}px of room around the control`)
   const style = getComputedStyle(control)
   const radius = largestRadius(style, box)
-  const { data, width, scale } = await pixelsWithoutText(around)
-  const at = (x: number, y: number) => {
-    const i = (Math.floor(y * scale) * width + Math.floor(x * scale)) * 4
-    return luminance(data[i] ?? 0, data[i + 1] ?? 0, data[i + 2] ?? 0)
-  }
+  const shot = await pixelsWithoutText(around)
+  const at = (x: number, y: number) => luminanceAt(shot, x, y)
   // The control's sides relative to `around`, in CSS px.
   const left = box.left - outer.left
   const top = box.top - outer.top
@@ -548,7 +569,7 @@ export async function edgeContrast(
   const bottom = top + box.height
   // Where each side is read: the middle of its border, and 2px outside (the
   // far sides one device pixel less, as a pixel is named by its near corner).
-  const step = 1 / scale
+  const step = 1 / shot.scale
   const inLeft = left + middle(style.borderLeftWidth)
   const inRight = right - middle(style.borderRightWidth)
   const inTop = top + middle(style.borderTopWidth)

@@ -4,6 +4,7 @@ import {
   edgeContrast,
   inTheme,
   mount,
+  pointContrast,
   slot,
   worstContrast,
 } from "./harness.ts"
@@ -573,5 +574,22 @@ describe("edgeContrast", () => {
       `<div class="bg-[#fff]"><div data-edge class="h-12 w-40 border border-[#000]"></div></div>`
     )
     await expect(measure(el)).rejects.toThrow("room")
+  })
+})
+
+describe("pointContrast", () => {
+  const halves = () =>
+    mount(
+      `<div class="h-10 w-40 bg-[linear-gradient(to_right,#fff_50%,#767676_50%)]"></div>`
+    )
+
+  test("two points of a control against each other, in either order", async () => {
+    const el = halves()
+    expect(await pointContrast(el, [20, 20], [140, 20])).toBeCloseTo(4.54, 1)
+    expect(await pointContrast(el, [140, 20], [20, 20])).toBeCloseTo(4.54, 1)
+  })
+
+  test("two points on one colour measure 1", async () => {
+    expect(await pointContrast(halves(), [20, 5], [60, 30])).toBeCloseTo(1, 2)
   })
 })
