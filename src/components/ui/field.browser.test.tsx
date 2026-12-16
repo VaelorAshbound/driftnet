@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
@@ -15,9 +16,16 @@ import {
   wallpaperReady,
 } from "#test/browser/harness.ts"
 import { CodeInput } from "./code-input"
-import { Field, FieldDescription, FieldError, FieldLabel } from "./field"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "./field"
 import { Input } from "./input"
 import { NativeSelect, NativeSelectOption } from "./native-select"
+import { Switch } from "./switch"
 import { Textarea } from "./textarea"
 
 // DN-13 T6: the fields foundation's screens use (screens.md: sign-in,
@@ -239,15 +247,72 @@ describe("Fields' shape and states (tokens.md)", () => {
     expect({
       autocomplete: control.getAttribute("autocomplete"),
       inputmode: control.getAttribute("inputmode"),
-      pattern: control.getAttribute("pattern"),
-      maxlength: control.getAttribute("maxlength"),
       spellcheck: control.getAttribute("spellcheck"),
     }).toEqual({
       autocomplete: "one-time-code",
       inputmode: "numeric",
-      pattern: "[0-9]*",
-      maxlength: "6",
       spellcheck: "false",
     })
   })
+
+  test.each([
+    ["204816", "204816"],
+    ["204 816", "204816"],
+    ["204-816", "204816"],
+    ["2048169", "204816"],
+    ["Your code is 204 816.", "204816"],
+  ])("the code input takes a pasted %j as %s", (pasted, kept) => {
+    const seen: string[] = []
+    const el = render(
+      <div>
+        <CodeInput
+          aria-label="Code"
+          onChange={(event) => seen.push(event.target.value)}
+        />
+      </div>
+    )
+    const control = el.querySelector("input")
+    control?.focus()
+    document.execCommand("insertText", false, pasted)
+    expect([control?.value, seen]).toEqual([kept, [kept]])
+  })
+
+  test("a controlled code input gets and shows the clean code, up to its length", async () => {
+    function Form() {
+      const [code, setCode] = useState("")
+      return (
+        <div>
+          <CodeInput
+            aria-label="Code"
+            length={4}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
+          <output>{code}</output>
+        </div>
+      )
+    }
+    const el = render(<Form />)
+    const control = el.querySelector("input")
+    await userEvent.type(control ?? el, "1a 2-345")
+    expect([control?.value, el.querySelector("output")?.textContent]).toEqual([
+      "1234",
+      "1234",
+    ])
+  })
+
+  test.each(["vertical", "horizontal", "responsive"] as const)(
+    "a Switch in a %s Field keeps its 52px",
+    (orientation) => {
+      const el = render(
+        <FieldGroup>
+          <Field orientation={orientation}>
+            <FieldLabel htmlFor="s">Push for replies</FieldLabel>
+            <Switch id="s" />
+          </Field>
+        </FieldGroup>
+      )
+      expect(el.querySelector("#s")?.getBoundingClientRect().width).toBe(52)
+    }
+  )
 })

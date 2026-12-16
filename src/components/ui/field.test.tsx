@@ -87,10 +87,6 @@ describe("Fields render on the server", () => {
       parts.filter((part) => !html.includes(`data-slot="${part}"`))
     ).toEqual([])
   })
-
-  test("the code input takes another length", () => {
-    expect(renderToString(<CodeInput length={8} />)).toContain('maxLength="8"')
-  })
 })
 
 describe("FieldError", () => {
@@ -119,5 +115,19 @@ describe("FieldError", () => {
       />
     )
     expect(html).toContain("<li>Enter a name.</li><li>Too long.</li>")
+  })
+
+  test("one message among empty ones is a line", () => {
+    const html = renderToString(
+      <FieldError
+        errors={[undefined, { message: "Too long." }, { message: "" }]}
+      />
+    )
+    expect(html).toMatch(/role="alert"[^>]*>Too long\.<\/div>$/)
+  })
+
+  test("errors with no message show nothing", () => {
+    const errors = [undefined, { message: "" }, {}]
+    expect(renderToString(<FieldError errors={errors} />)).toBe("")
   })
 })
