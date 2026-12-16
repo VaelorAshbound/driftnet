@@ -127,6 +127,31 @@ describe("/dev/kit", () => {
     expect(document.activeElement).toBe(code)
   })
 
+  test("the same error twice is a new alert, so it is announced again", async () => {
+    const code = control("kit-code")
+    await userEvent.type(code, "123456{Enter}")
+    const first = document.getElementById("kit-code-error")
+    await userEvent.keyboard("{Enter}")
+    const second = document.getElementById("kit-code-error")
+    expect(second?.textContent).toBe(first?.textContent)
+    expect(second).not.toBe(first)
+  })
+
+  test("after a wrong code, typing replaces it", async () => {
+    await userEvent.type(control("kit-code"), "123456{Enter}")
+    await userEvent.keyboard("204816{Enter}")
+    expect(host.querySelector("output")?.textContent).toBe("Code accepted.")
+  })
+
+  test("the answer's place is there before the answer, to be announced", () => {
+    const output = host.querySelector("output")
+    expect([output?.textContent, output?.checkVisibility()]).toEqual(["", true])
+  })
+
+  test("nothing is announced as the page opens", () => {
+    expect(host.querySelectorAll("[role=alert]")).toHaveLength(0)
+  })
+
   test("a short code says how many digits it needs", async () => {
     const code = control("kit-code")
     await userEvent.type(code, "2048{Enter}")

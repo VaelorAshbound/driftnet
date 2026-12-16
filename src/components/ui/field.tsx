@@ -158,6 +158,11 @@ function errorContent(errors: FieldErrors) {
   )
 }
 
+/**
+ * An error is announced as it appears. When several appear at once (a form
+ * sent with more than one bad field), pass `role={undefined}` and move focus
+ * to the first one, or all are announced together.
+ */
 function FieldError({
   className,
   children,

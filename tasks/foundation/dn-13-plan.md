@@ -130,6 +130,12 @@ Each task: test first, `pnpm check:task` green, one or more small commits. A PR 
 
 **Checkpoint 2:** owner tries the controls on the phone (10 min). Before it, a full
 accessibility audit of the controls (keyboard, focus, screen reader, labels, errors).
+A first `/dev/kit` holds T4 to T6's controls for both (T9 completes it). Audit done
+2026-12-16: 0 critical, 2 serious, 3 moderate, 3 minor. Fixed, except that errors keep
+the alert role by default (a form with several errors turns it off itself). Not tested:
+a real screen reader, Safari, Windows High Contrast.
+For DN-17: after a refused code, focus and select the field, and give the error a new
+`key` per attempt, as `/dev/kit` does.
 
 ### PR 3: Components, part 2 (about 4.5 h)
 

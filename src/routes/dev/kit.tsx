@@ -21,6 +21,8 @@ export const Route = createFileRoute("/dev/kit")({
 
 type CodeAnswer = { error?: string; accepted: boolean }
 
+const NO_ANSWER = { accepted: false, attempt: 0 }
+
 function answer(code: string): CodeAnswer {
   if (code.length < KIT_CODE.length)
     return {
@@ -41,7 +43,7 @@ function KitPage() {
   const [solid, setSolid] = useState(
     () => document.documentElement.dataset.surfaces === "solid"
   )
-  const [code, setCode] = useState<CodeAnswer>({ accepted: false })
+  const [code, setCode] = useState<CodeAnswer & { attempt: number }>(NO_ANSWER)
 
   const onTheme = (event: ChangeEvent<HTMLSelectElement>) => {
     const next = THEMES.find((name) => name === event.target.value) ?? "system"
@@ -62,8 +64,11 @@ function KitPage() {
     const field = event.currentTarget.elements.namedItem("code")
     if (!(field instanceof HTMLInputElement)) return
     const result = answer(field.value)
-    setCode(result)
-    if (result.error) field.focus()
+    setCode(({ attempt }) => ({ ...result, attempt: attempt + 1 }))
+    if (!result.error) return
+    field.focus()
+    // A full field takes no more digits: selected, the next one replaces it.
+    field.select()
   }
 
   return (
@@ -75,6 +80,7 @@ function KitPage() {
       onSolid={onSolid}
       codeError={code.error}
       codeAccepted={code.accepted}
+      codeAttempt={code.attempt}
       onCode={onCode}
     />
   )

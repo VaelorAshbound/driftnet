@@ -49,6 +49,8 @@ type Props = {
   onSolid: ChangeEventHandler<HTMLInputElement>
   codeError: string | undefined
   codeAccepted: boolean
+  /** Counts the codes sent: the same error twice is announced twice. */
+  codeAttempt: number
   /** The form with the field named `code` was sent. */
   onCode: FormEventHandler<HTMLFormElement>
 }
@@ -143,11 +145,14 @@ function TryTheCode(props: Props) {
           <FieldDescription id="kit-code-hint">
             204 816 is right. Any other code is wrong.
           </FieldDescription>
-          <FieldError id="kit-code-error">{error}</FieldError>
+          <FieldError key={props.codeAttempt} id="kit-code-error">
+            {error}
+          </FieldError>
         </Field>
         <Button type="submit">Check the code</Button>
-        {/* There before the answer, so a screen reader announces it. */}
-        <output className="text-meta empty:hidden">
+        {/* There before the answer, so a screen reader announces it: not
+            empty:hidden, which takes it out of the accessibility tree. */}
+        <output className="text-meta empty:sr-only">
           {props.codeAccepted ? "Code accepted." : ""}
         </output>
       </form>
@@ -188,9 +193,6 @@ function Buttons() {
             <TrashIcon aria-hidden="true" />
           </Button>
           <Button disabled>Disabled</Button>
-          <Button variant="outline" aria-invalid>
-            Invalid
-          </Button>
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge>New</Badge>
@@ -210,7 +212,10 @@ type ControlProps = Pick<
 
 const STATES = ["Empty", "Filled", "Invalid", "Disabled"] as const
 
-/** One control in its four states, its error read with it. */
+/**
+ * One control in its four states, its error read with it. The errors here are
+ * examples, there from the start: no alert role, or all would be announced.
+ */
 function States(props: {
   legend: string
   id: string
@@ -239,7 +244,9 @@ function States(props: {
               "aria-describedby": invalid ? `${id}-error` : undefined,
             })}
             {invalid && (
-              <FieldError id={`${id}-error`}>{props.error}</FieldError>
+              <FieldError id={`${id}-error`} role={undefined}>
+                {props.error}
+              </FieldError>
             )}
           </Field>
         )
@@ -325,7 +332,7 @@ function Switches() {
               <FieldContent>
                 <FieldLabel htmlFor={id}>{label}</FieldLabel>
                 {invalid && (
-                  <FieldError id={`${id}-error`}>
+                  <FieldError id={`${id}-error`} role={undefined}>
                     Add a sending address first.
                   </FieldError>
                 )}

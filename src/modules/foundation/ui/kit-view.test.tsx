@@ -14,6 +14,7 @@ function html(props: Partial<Parameters<typeof KitView>[0]> = {}) {
       onSolid={() => undefined}
       codeError={undefined}
       codeAccepted={false}
+      codeAttempt={0}
       onCode={() => undefined}
       {...props}
     />
