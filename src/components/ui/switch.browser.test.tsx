@@ -156,16 +156,33 @@ describe("Switch's behaviour and look (tokens.md)", () => {
     ])
   })
 
-  test("round, 52 × 32, and a 44px tap target", () => {
+  test("round, 52 × 32", () => {
     const { control } = row()
     const box = control.getBoundingClientRect()
-    const hit = getComputedStyle(control, "::after")
     expect({
       size: [box.width, box.height],
       round: parseFloat(getComputedStyle(control).borderTopLeftRadius) >= 16,
-      hit: [parseFloat(hit.top), parseFloat(hit.bottom)],
-    }).toEqual({ size: [52, 32], round: true, hit: [-6, -6] })
+    }).toEqual({ size: [52, 32], round: true })
   })
+
+  test.each(["no-preference", "more"] as const)(
+    "contrast %s: a tap 22px above or below the middle lands on the switch",
+    async (contrast) => {
+      await commands.emulateMedia({ contrast })
+      const { control } = row()
+      const box = control.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      const middle = box.top + box.height / 2
+      const hits = [-21.5, 21.5].map(
+        (dy) => document.elementFromPoint(x, middle + dy) === control
+      )
+      const area = parseFloat(getComputedStyle(control, "::after").height)
+      expect({ hits, area: area >= 44 }).toEqual({
+        hits: [true, true],
+        area: true,
+      })
+    }
+  )
 
   test("the thumb moves on --duration-move and --ease-drawer", () => {
     const { control } = row()

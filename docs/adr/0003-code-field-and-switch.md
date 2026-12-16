@@ -23,11 +23,13 @@ plan asks every component's test to render it on the server and find no
    it re-renders, and the server test fails. It also adds a dependency and
    injects a `<style>` element at run time.
 2. **One shadcn Input set up for codes.** Chosen. `autocomplete=
-   "one-time-code"`, `inputmode="numeric"`, `pattern="[0-9]*"`,
-   `maxlength=6`, digits in the title type, spaced and centred. No
-   dependency. A pasted code, a password manager and the phone's code
-   autofill fill one field, and a screen reader reads one field with one
-   label. GOV.UK's design system asks for security codes the same way.
+   "one-time-code"`, `inputmode="numeric"`, digits in the title type,
+   spaced and centred. No dependency. A pasted code, a password manager and
+   the phone's code autofill fill one field, and a screen reader reads one
+   field with one label. The field keeps digits only and then the first 6,
+   so "204 816" pastes whole: `maxlength` would cut it to "204 81" first,
+   and `pattern` would reject the space. GOV.UK's "Confirm a phone number"
+   pattern also uses one field and says to allow spaces, hyphens and dashes.
 
 ## Options for the switch
 
