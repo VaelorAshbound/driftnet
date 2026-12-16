@@ -2,11 +2,25 @@ import type * as React from "react"
 import { cn } from "#/lib/utils"
 import { Input } from "./input"
 
+type KeyEvent = {
+  data: string
+  currentTarget: Pick<
+    HTMLInputElement,
+    "value" | "selectionStart" | "selectionEnd"
+  >
+  preventDefault: () => void
+}
+
+type PasteEvent = {
+  clipboardData: Pick<DataTransfer, "getData">
+  currentTarget: Pick<HTMLInputElement, "select">
+}
+
 /**
  * Leaves the first `length` digits in a field. A clean value isn't set
  * again: that would move the cursor to the end.
  */
-export function keepDigits(input: { value: string }, length: number) {
+function keepDigits(input: { value: string }, length: number) {
   const digits = input.value.replace(/\D/g, "").slice(0, length)
   if (input.value !== digits) input.value = digits
 }
@@ -17,23 +31,37 @@ export function keepDigits(input: { value: string }, length: number) {
  * replaces a selected digit is fine, and so is a paste, which keepDigits
  * cleans.
  */
-export function blockStrayKey(
-  event: {
-    data: string
-    currentTarget: Pick<
-      HTMLInputElement,
-      "value" | "selectionStart" | "selectionEnd"
-    >
-    preventDefault: () => void
-  },
-  length: number
-) {
+function blockStrayKey(event: KeyEvent, length: number) {
   const { data: key, currentTarget: input } = event
-  // Safari and Chrome can send Enter as a new line: it sends the form.
-  if (key.length !== 1 || key === "\n") return
+  // Enter can arrive as a new line ("\r" in older Firefox): it sends the form.
+  if (key.length !== 1 || /[\r\n]/.test(key)) return
   const full =
     input.value.length >= length && input.selectionStart === input.selectionEnd
   if (full || /\D/.test(key)) event.preventDefault()
+}
+
+/**
+ * A pasted whole code replaces what is in the field, wherever the cursor is:
+ * after a wrong code, the new one would otherwise be cut off or mixed in.
+ */
+function replaceWithPasted(event: PasteEvent, length: number) {
+  const digits = event.clipboardData.getData("text").replace(/\D/g, "")
+  if (digits.length === length) event.currentTarget.select()
+}
+
+/** What keeps a field to a code of `length` digits; `onChange` gets it clean. */
+export function codeHandlers<E extends { currentTarget: { value: string } }>(
+  length: number,
+  onChange?: (event: E) => void
+) {
+  return {
+    onBeforeInput: (event: KeyEvent) => blockStrayKey(event, length),
+    onPaste: (event: PasteEvent) => replaceWithPasted(event, length),
+    onChange: (event: E) => {
+      keepDigits(event.currentTarget, length)
+      onChange?.(event)
+    },
+  }
 }
 
 // DN-13 T6, ours: the sign-in code (screens.md, two-factor) as one field,
@@ -51,7 +79,7 @@ function CodeInput({
   ...props
 }: Omit<
   React.ComponentProps<"input">,
-  "type" | "maxLength" | "pattern" | "onBeforeInput"
+  "type" | "maxLength" | "pattern" | "onBeforeInput" | "onPaste"
 > & { length?: number }) {
   return (
     <Input
@@ -64,11 +92,7 @@ function CodeInput({
         "py-0 text-center text-title tracking-[0.3em] tabular-nums",
         className
       )}
-      onBeforeInput={(event) => blockStrayKey(event, length)}
-      onChange={(event) => {
-        keepDigits(event.currentTarget, length)
-        onChange?.(event)
-      }}
+      {...codeHandlers(length, onChange)}
       {...props}
     />
   )

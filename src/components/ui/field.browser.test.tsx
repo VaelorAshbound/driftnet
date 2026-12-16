@@ -306,6 +306,27 @@ describe("Fields' shape and states (tokens.md)", () => {
     }
   )
 
+  test.each([
+    ["a whole code, cursor at the end", "135 790", 6, "135790"],
+    ["a whole code, cursor inside", "135790", 2, "135790"],
+    ["part of a code", "13", 2, "201348"],
+  ])("pasting %s over an old code", async (_, copied, cursor, value) => {
+    const el = render(
+      <div>
+        <input aria-label="Message" defaultValue={copied} />
+        <CodeInput aria-label="Code" defaultValue="204816" />
+      </div>
+    )
+    const [message, control] = el.querySelectorAll("input")
+    message?.focus()
+    message?.select()
+    await userEvent.copy()
+    control?.focus()
+    control?.setSelectionRange(cursor, cursor)
+    await userEvent.paste()
+    expect(control?.value).toBe(value)
+  })
+
   test("Enter in a full code sends the form", async () => {
     let sent = 0
     const el = render(
