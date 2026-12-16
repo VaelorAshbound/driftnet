@@ -1,5 +1,4 @@
 import { cva, type VariantProps } from "class-variance-authority"
-import { useMemo } from "react"
 import { cn } from "#/lib/utils"
 import { Label } from "./label"
 
@@ -141,40 +140,26 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
+type FieldErrors = Array<{ message?: string } | undefined>
+
+/** Each different message once: one as a line, several as a list. */
+function errorContent(errors: FieldErrors) {
+  const messages = [...new Set(errors.map((error) => error?.message))]
+  if (messages.length <= 1) return messages[0]
+  return (
+    <ul className="ml-4 flex list-disc flex-col gap-1">
+      {messages.map((message) => message && <li key={message}>{message}</li>)}
+    </ul>
+  )
+}
+
 function FieldError({
   className,
   children,
-  errors,
+  errors = [],
   ...props
-}: React.ComponentProps<"div"> & {
-  errors?: Array<{ message?: string } | undefined>
-}) {
-  const content = useMemo(() => {
-    if (children) {
-      return children
-    }
-
-    if (!errors?.length) {
-      return null
-    }
-
-    const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
-    ]
-
-    if (uniqueErrors?.length == 1) {
-      return uniqueErrors[0]?.message
-    }
-
-    return (
-      <ul className="ml-4 flex list-disc flex-col gap-1">
-        {uniqueErrors.map(
-          (error, index) =>
-            error?.message && <li key={index}>{error.message}</li>
-        )}
-      </ul>
-    )
-  }, [children, errors])
+}: React.ComponentProps<"div"> & { errors?: FieldErrors }) {
+  const content = children || errorContent(errors)
 
   if (!content) {
     return null
