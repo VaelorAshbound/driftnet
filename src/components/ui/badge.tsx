@@ -2,6 +2,7 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "#/lib/utils"
+import { focusRing } from "./control-states"
 
 // shadcn's base-nova Badge, restyled to docs/design/tokens.md (DN-13):
 // round, 22px, the badge type, 16px icons; the soft badges follow the tint
@@ -13,7 +14,8 @@ const badgeVariants = cva(
   [
     "group/badge inline-flex h-5.5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 text-badge whitespace-nowrap underline-offset-2 [a]:hover:underline",
     "has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5",
-    "outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:ring-2 focus-visible:ring-ring-offset",
+    "outline-none",
+    focusRing,
     // Invalid shows as the red edge: a badge has no ring to colour.
     "aria-invalid:border-destructive",
     "[&>svg]:pointer-events-none [&>svg]:size-4!",
