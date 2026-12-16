@@ -21,7 +21,7 @@ function NativeSelect({
         {...props}
       />
       <CaretDownIcon
-        className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground select-none group-has-[select:disabled]/native-select:opacity-50"
+        className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground select-none forced-colors:text-[CanvasText] group-has-[select:disabled]/native-select:opacity-50"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

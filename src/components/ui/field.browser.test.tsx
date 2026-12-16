@@ -13,6 +13,7 @@ import {
   failuresInStates,
   inTheme,
   render,
+  slot,
   wallpaperReady,
 } from "#test/browser/harness.ts"
 import { CodeInput } from "./code-input"
@@ -100,7 +101,11 @@ function field(kind: Kind, shown: Shown = {}, surface: Surface = "glass") {
 }
 
 afterEach(async () => {
-  await commands.emulateMedia({ contrast: "no-preference" })
+  await commands.emulateMedia({
+    contrast: "no-preference",
+    forcedColors: "none",
+    colorScheme: null,
+  })
   await page.viewport(400, 869)
   await inTheme("light")
 })
@@ -241,6 +246,23 @@ describe("Fields' shape and states (tokens.md)", () => {
       "rgb(17, 18, 22)",
     ])
   })
+
+  test.each([
+    ["dark", "light"],
+    ["light", "dark"],
+  ] as const)(
+    "forced colours, %s system and %s theme: edges measure 3:1, the arrow is the text colour",
+    async (colorScheme, theme) => {
+      await inTheme(theme)
+      const { el, control, group } = field("select")
+      await wallpaperReady()
+      await commands.emulateMedia({ forcedColors: "active", colorScheme })
+      expect(await edgeContrast(control, el)).toBeGreaterThanOrEqual(3)
+      const arrow = slot(group, "native-select-icon")
+      const label = slot(group, "field-label")
+      expect(getComputedStyle(arrow).color).toBe(getComputedStyle(label).color)
+    }
+  )
 
   test("the code input asks for a one-time code on the number pad", () => {
     const { control } = field("code")
