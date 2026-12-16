@@ -220,6 +220,7 @@ sizes, not steps.
 | Card padding | 16 |
 | Row padding inside a grouped card | 16 top and bottom (was 14) |
 | Touch target | at least 44, normally 48 (buttons, round buttons, fields) |
+| Button next to text in a row | Its slot takes `shrink-0`: a button label wraps when it must (a long one on a narrow screen), so in a slot that can shrink even "Send draft" goes to 2 lines. Labels have spaces: an email address as a label would spill out |
 | Top row | 48 high, its top at max(12, safe area + 8) |
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4) |
 | Badge / tab count | 22 / 18 high |

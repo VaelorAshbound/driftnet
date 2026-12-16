@@ -234,7 +234,7 @@ describe("Button's shape and states (tokens.md)", () => {
     "%s: a label too long for the screen wraps inside the button",
     (size) => {
       const el = render(
-        <div className="flex w-60">
+        <div className="flex w-40">
           <Button size={size}>Send the follow-up to Larkhaven Dental</Button>
         </div>
       )
@@ -249,7 +249,7 @@ describe("Button's shape and states (tokens.md)", () => {
         true,
         true,
       ])
-      expect([text.top > box.top, text.bottom < box.bottom]).toEqual([
+      expect([text.top - box.top > 4, box.bottom - text.bottom > 4]).toEqual([
         true,
         true,
       ])

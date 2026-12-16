@@ -658,6 +658,14 @@ describe("what a screenshot draws wrong", () => {
     }
   )
 
+  test("a part drawn outside its glass is refused", async () => {
+    const el = mount(
+      `<div class="p-16"><div class="glass relative p-4">Larkhaven<p class="absolute -top-12 left-0">New</p></div></div>`
+    )
+    const part = el.querySelector("p") ?? el
+    await expect(worstContrast(part)).rejects.toThrow("outside the glass")
+  })
+
   test("an element taller than the screen is refused", async () => {
     const el = mount(`<div class="h-[2000px] bg-[#fff]">Larkhaven</div>`)
     await expect(worstContrast(el)).rejects.toThrow("taller than the screen")

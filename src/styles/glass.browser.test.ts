@@ -173,19 +173,23 @@ describe("glass under forced colours", () => {
 
   // The theme chosen here can differ from the phone's own colours: light
   // edges on see-through day glass measured 2.1:1.
-  test("is solid in the system's colour, with no wallpaper behind it", async () => {
-    await commands.emulateMedia({ forcedColors: "active" })
-    const canvas = mount(`<div class="bg-[Canvas]">Canvas</div>`)
-    const system = getComputedStyle(canvas).backgroundColor
-    const style = getComputedStyle(surface())
-    expect([style.backgroundColor, style.backdropFilter]).toEqual([
-      system,
-      "none",
-    ])
-    expect(getComputedStyle(document.body, "::before").backgroundImage).toBe(
-      "none"
-    )
-  })
+  test.each(["light", "dark"] as const)(
+    "is solid in the system's colour, with no wallpaper behind it (%s)",
+    async (theme) => {
+      await inTheme(theme)
+      await commands.emulateMedia({ forcedColors: "active" })
+      const canvas = mount(`<div class="bg-[Canvas]">Canvas</div>`)
+      const system = getComputedStyle(canvas).backgroundColor
+      const style = getComputedStyle(surface())
+      expect([style.backgroundColor, style.backdropFilter]).toEqual([
+        system,
+        "none",
+      ])
+      expect(getComputedStyle(document.body, "::before").backgroundImage).toBe(
+        "none"
+      )
+    }
+  )
 })
 
 describe("more contrast makes quiet text full strength (tokens.md, Glass)", () => {
