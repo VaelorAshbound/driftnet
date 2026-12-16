@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test"
-import { codeHandlers } from "./code-input"
+import { codeHandlers, keepDigits } from "./code-input"
 
-describe("a change keeps the digits", () => {
+describe("keepDigits", () => {
   test.each([
     ["204816", "204816"],
     ["204 816", "204816"],
@@ -12,10 +12,17 @@ describe("a change keeps the digits", () => {
     ["", ""],
   ])("%j becomes %j", (typed, kept) => {
     const input = { value: typed }
-    codeHandlers(6).onChange({ currentTarget: input })
+    keepDigits(input, 6)
     expect(input.value).toBe(kept)
   })
 
+  test("a clean value is not set again, so the cursor stays", () => {
+    const input = Object.freeze({ value: "2048" })
+    expect(() => keepDigits(input, 6)).not.toThrow()
+  })
+})
+
+describe("a change", () => {
   test("the caller's onChange gets the clean code", () => {
     const seen: string[] = []
     const { onChange } = codeHandlers(
@@ -25,13 +32,6 @@ describe("a change keeps the digits", () => {
     )
     onChange({ currentTarget: { value: "204 816" } })
     expect(seen).toEqual(["204816"])
-  })
-
-  test("a clean value is not set again, so the cursor stays", () => {
-    const input = Object.freeze({ value: "2048" })
-    expect(() =>
-      codeHandlers(6).onChange({ currentTarget: input })
-    ).not.toThrow()
   })
 })
 

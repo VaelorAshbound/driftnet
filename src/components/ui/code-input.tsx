@@ -20,7 +20,7 @@ type PasteEvent = {
  * Leaves the first `length` digits in a field. A clean value isn't set
  * again: that would move the cursor to the end.
  */
-function keepDigits(input: { value: string }, length: number) {
+export function keepDigits(input: { value: string }, length: number) {
   const digits = input.value.replace(/\D/g, "").slice(0, length)
   if (input.value !== digits) input.value = digits
 }
