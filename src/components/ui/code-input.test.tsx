@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { keepDigits } from "./code-input"
+import { blockStrayKey, keepDigits } from "./code-input"
 
 describe("keepDigits", () => {
   test.each([
@@ -19,5 +19,30 @@ describe("keepDigits", () => {
   test("a clean value is not set again, so the cursor stays", () => {
     const input = Object.freeze({ value: "2048" })
     expect(() => keepDigits(input, 6)).not.toThrow()
+  })
+})
+
+describe("blockStrayKey", () => {
+  const at = (value: string, from: number, to = from) => ({
+    value,
+    selectionStart: from,
+    selectionEnd: to,
+  })
+
+  test.each([
+    ["a digit with room", "9", at("2048", 4), false],
+    ["a letter", "a", at("2048", 4), true],
+    ["a digit in a full field", "9", at("204816", 2), true],
+    ["a digit over a selected one", "9", at("204816", 2, 3), false],
+    ["a letter over a selected digit", "a", at("204816", 2, 3), true],
+    ["a paste", "204 816", at("204816", 6), false],
+    ["Enter", "\n", at("204816", 6), false],
+  ])("%s", (_, data, currentTarget, blocked) => {
+    let prevented = false
+    const preventDefault = () => {
+      prevented = true
+    }
+    blockStrayKey({ data, currentTarget, preventDefault }, 6)
+    expect(prevented).toBe(blocked)
   })
 })

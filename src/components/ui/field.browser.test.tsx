@@ -277,6 +277,52 @@ describe("Fields' shape and states (tokens.md)", () => {
     expect([control?.value, seen]).toEqual([kept, [kept]])
   })
 
+  test.each([
+    ["a 7th digit", "9", 2, 2, "204816", 2, 0],
+    ["a letter", "a", 2, 2, "204816", 2, 0],
+    ["a digit over a selected one", "9", 2, 3, "209816", 3, 1],
+  ])(
+    "%s typed inside a full code",
+    async (_, key, from, to, value, cursor, changes) => {
+      let changed = 0
+      const el = render(
+        <div>
+          <CodeInput
+            aria-label="Code"
+            defaultValue="204816"
+            onChange={() => changed++}
+          />
+        </div>
+      )
+      const control = el.querySelector("input")
+      control?.focus()
+      control?.setSelectionRange(from, to)
+      await userEvent.keyboard(key)
+      expect([control?.value, control?.selectionStart, changed]).toEqual([
+        value,
+        cursor,
+        changes,
+      ])
+    }
+  )
+
+  test("Enter in a full code sends the form", async () => {
+    let sent = 0
+    const el = render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          sent++
+        }}
+      >
+        <CodeInput aria-label="Code" defaultValue="204816" />
+      </form>
+    )
+    el.querySelector("input")?.focus()
+    await userEvent.keyboard("{Enter}")
+    expect(sent).toBe(1)
+  })
+
   test("a controlled code input gets and shows the clean code, up to its length", async () => {
     function Form() {
       const [code, setCode] = useState("")
