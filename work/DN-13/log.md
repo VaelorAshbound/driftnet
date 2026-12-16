@@ -120,3 +120,6 @@ Second review pass: both branches approved (0 Required). Its Optional finding fi
 
 ### 2026-12-16T10:16:58Z
 Third review pass (code field only): approved, 3 Optional. Fixed: a pasted whole code replaces the old one, Enter as \r passes (Firefox before 129); handlers grouped in codeHandlers so unit tests cover the wiring (project coverage back to 100%). Left for checkpoint 2: phone keyboards that compose digits. #52 pushed at 498cc50, CI green, not merged. code-button branch: unit 1010, browser 278, check:task and build pass.
+
+### 2026-12-16T10:44:59Z
+#52 merged (1e6e74f). #53 (fields) opened; CI failed on the floor guard: 'assertion-removed' in switch.browser.test.tsx, a rename (states() to REST_AND_FOCUS) that only showed once the Switch's tests were on main. Fixed without touching the guard: the shared helper is states() again, the line is unchanged. The code-button branch had the same trap (keepDigits' tests), fixed too, checked with CONSTRAINTS_BASE=feat/dn-13-fields. Fields: unit 995, browser 270; code-button: unit 1010, browser 278; check:task and build pass on both. Fix not pushed yet.
