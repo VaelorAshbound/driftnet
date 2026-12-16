@@ -92,7 +92,8 @@ backgrounds at `/20`–`/80`). At edge strength those fills are too heavy. DN-13
 field backgrounds at `--field` *ours* (below), every other `bg-input` fill at `--muted`,
 and keeps `border-input` where nova has it. The switch has a transparent border in nova,
 so its `--muted` track would have no edge (1.16:1): DN-13 gives the switch
-`border-input`. Nova's outline button (by day) and outline badge (both themes) use
+`border-input`, and the unchecked side's thumb `--muted-foreground`, as nova's
+`--background` measured 1.1:1 on the track by day. Nova's outline button (by day) and outline badge (both themes) use
 `border-border`, the 0.1 hairline that fails 3:1: DN-13 makes them `border-input` in
 both themes.
 
@@ -233,7 +234,7 @@ them.
 | Pressed | Scale 0.97, `--duration-fast`, `--ease-out` |
 | Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13 replaces every nova focus ring, whatever its variant (`focus-visible:`, `data-focus-visible:`, `focus-within:`, `has-focus:`, `has-[:focus-visible]`): `ring-3 ring-ring/50 border-ring` becomes `outline-solid outline-2 outline-offset-2 outline-ring ring-2 ring-ring-offset`, every class with that same variant. `outline-solid` is needed because nova's base classes set `outline-none`, which stays. The band is `ring-2`: Tailwind draws the ring on top of the control's own shadow, so the glass edge stays. `--ring-offset` goes in `@theme inline` as `--color-ring-offset`; `ring-(--ring-offset)` would set the ring's width, not its colour. Nova's `aria-invalid:ring-3` stays a ring, in `--destructive` |
 | Disabled | Opacity 0.5, no pointer events (shadcn's own) |
-| Invalid (`aria-invalid`) | Edge `--destructive`, plus the error text below the field (shadcn's own). On buttons, nova's invalid ring is dropped while the control has focus (`aria-invalid:not-focus-visible:`): it came later in the CSS and turned the focus band into a 20% red haze. Badges have no ring, so their invalid look is the red edge alone |
+| Invalid (`aria-invalid`) | Edge `--destructive` at full strength in both themes (nova's half strength at night measured 1.5:1 against its own ring on the switch), plus the error text below the field (shadcn's own). On buttons, nova's invalid ring is dropped while the control has focus (`aria-invalid:not-focus-visible:`): it came later in the CSS and turned the focus band into a 20% red haze. Badges have no ring, so their invalid look is the red edge alone |
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
@@ -329,7 +330,8 @@ axe (`color-contrast`, Today, both themes): 0 violations, 0 incomplete. axe igno
 blend over `--background`; the pixel test is what proves text on glass.
 
 **Controls (non-text, 3:1):** outline button edge 6.37 day / 3.61 night; field edge on the
-sheet 3.58 / 3.17; switch's chosen side against the other side 5.89 / 8.57. The tab lens is
+sheet 3.58 / 3.17; switch's chosen side against the other side 5.89 / 8.57; its thumb
+against the track, on glass: off 9.39 / 10.87, on 7.31 / 11.13. The tab lens is
 1.22 / 1.02 against the bar, so the chosen tab is also shown by its filled icon.
 
 Tightest: a lilac badge on day glass (4.59:1). Any change to `--brand`, the tint or the

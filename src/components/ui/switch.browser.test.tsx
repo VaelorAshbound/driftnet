@@ -5,6 +5,7 @@ import {
   edgeContrast,
   failuresInStates,
   inTheme,
+  pointContrast,
   render,
   wallpaperReady,
   type State,
@@ -19,6 +20,17 @@ import { Switch } from "./switch"
 // motion.
 const SURFACES = ["glass", "bg-glass-solid", "bg-background"] as const
 type Surface = (typeof SURFACES)[number]
+
+const SHOWN: [string, React.ComponentProps<typeof Switch>][] = [
+  ["off", {}],
+  ["on", { defaultChecked: true }],
+  ["invalid, off", { "aria-invalid": true }],
+  ["invalid, on", { "aria-invalid": true, defaultChecked: true }],
+]
+
+// The middle of the thumb when off and when on, in px from the corner.
+const LEFT = [16, 16] as const
+const RIGHT = [36, 16] as const
 
 function row(
   surface: Surface = "glass",
@@ -63,32 +75,41 @@ function states(): State[] {
 afterEach(async () => {
   await commands.emulateMedia({
     contrast: "no-preference",
+    forcedColors: "none",
     reducedMotion: "no-preference",
   })
   await inTheme("light")
 })
 
 describe.each(SURFACES)("Switch on %s", (surface) => {
-  test.each([false, true])(
-    "on=%s: the label reads at 4.5:1 and axe passes, at rest and focused",
-    async (on) => {
-      const { el } = row(surface, { defaultChecked: on })
+  test.each(SHOWN)(
+    "%s: the label reads at 4.5:1 and axe passes, at rest and focused",
+    async (_, props) => {
+      const { el } = row(surface, props)
       if (surface === "glass") await wallpaperReady()
       expect(await failuresInStates(el, el, states())).toEqual([])
     }
   )
 
-  test.each([false, true])(
-    "on=%s: the track's edge measures 3:1, by day and at night",
-    async (on) => {
-      const { el, control } = row(surface, { defaultChecked: on })
+  test.each(SHOWN)(
+    "%s: the track's edge and the thumb measure 3:1, by day and at night",
+    async (_, props) => {
+      const { el, control } = row(surface, props)
       if (surface === "glass") await wallpaperReady()
-      const measured: number[] = []
+      const [thumb, track] = control.checked
+        ? ([RIGHT, LEFT] as const)
+        : ([LEFT, RIGHT] as const)
+      const low: string[] = []
       for (const theme of ["light", "dark"] as const) {
         await inTheme(theme)
-        measured.push(await edgeContrast(control, el))
+        const measured = {
+          edge: await edgeContrast(control, el),
+          thumb: await pointContrast(control, thumb, track),
+        }
+        for (const [part, ratio] of Object.entries(measured))
+          if (ratio < 3) low.push(`${theme} ${part}: ${ratio.toFixed(2)}`)
       }
-      expect(Math.min(...measured)).toBeGreaterThanOrEqual(3)
+      expect(low).toEqual([])
     }
   )
 })
@@ -192,4 +213,74 @@ describe("Switch's behaviour and look (tokens.md)", () => {
       "rgb(17, 18, 22)",
     ])
   })
+
+  test.each([false, true])(
+    "invalid, on=%s: a red edge and ring at rest, the solid band when focused",
+    async (on) => {
+      const { control } = row("glass", {
+        "aria-invalid": true,
+        defaultChecked: on,
+      })
+      const rest = getComputedStyle(control)
+      const atRest = [
+        rest.borderTopColor,
+        rest.boxShadow.includes("0px 0px 0px 3px"),
+      ]
+      await userEvent.tab()
+      const focused = getComputedStyle(control).boxShadow
+      // --destructive by day is #98201a.
+      expect({
+        atRest,
+        band: focused.includes("rgb(255, 255, 255) 0px 0px 0px 2px"),
+        ring: focused.includes("0px 0px 0px 3px"),
+      }).toEqual({
+        atRest: ["rgb(152, 32, 26)", true],
+        band: true,
+        ring: false,
+      })
+    }
+  )
+
+  test.each([false, true])(
+    "more contrast, invalid, on=%s: the 2px edge stays red",
+    async (on) => {
+      await commands.emulateMedia({ contrast: "more" })
+      const { control } = row("glass", {
+        "aria-invalid": true,
+        defaultChecked: on,
+      })
+      const edges: string[] = []
+      for (const theme of ["light", "dark"] as const) {
+        await inTheme(theme)
+        const style = getComputedStyle(control)
+        edges.push(`${style.borderTopWidth} ${style.borderTopColor}`)
+      }
+      // --destructive: #98201a by day, #ffb4ab at night.
+      expect(edges).toEqual(["2px rgb(152, 32, 26)", "2px rgb(255, 180, 171)"])
+    }
+  )
+
+  test.each(["no-preference", "more"] as const)(
+    "contrast %s: the thumb sits as far from either end",
+    async (contrast) => {
+      await commands.emulateMedia({ contrast })
+      const gaps = [false, true].map((on) => {
+        const { control } = row("glass", { defaultChecked: on })
+        const thumb = getComputedStyle(control, "::before")
+        const left = parseFloat(thumb.left) + (parseFloat(thumb.translate) || 0)
+        return on ? control.clientWidth - left - parseFloat(thumb.width) : left
+      })
+      expect(gaps[0]).toBe(gaps[1])
+    }
+  )
+
+  test.each([false, true])(
+    "forced colours, on=%s: the thumb still shows which side is chosen",
+    async (on) => {
+      await commands.emulateMedia({ forcedColors: "active" })
+      const { control } = row("bg-background", { defaultChecked: on })
+      const ratio = await pointContrast(control, LEFT, RIGHT)
+      expect(ratio).toBeGreaterThanOrEqual(3)
+    }
+  )
 })
