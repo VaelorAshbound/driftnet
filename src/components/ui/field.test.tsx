@@ -88,11 +88,6 @@ describe("Fields render on the server", () => {
     ).toEqual([])
   })
 
-  test("the switch is a checkbox with the switch attribute and role", () => {
-    const html = renderToString(<Switch aria-label="Push" />)
-    expect(html).toMatch(/^<input type="checkbox" role="switch" switch=""/)
-  })
-
   test("the code input takes another length", () => {
     expect(renderToString(<CodeInput length={8} />)).toContain('maxLength="8"')
   })

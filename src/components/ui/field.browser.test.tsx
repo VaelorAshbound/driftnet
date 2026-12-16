@@ -1,6 +1,11 @@
-import type { ReactNode } from "react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, page, userEvent } from "vite-plus/test/browser"
+import {
+  onSurface,
+  REST_AND_FOCUS,
+  SURFACES,
+  type Surface,
+} from "#test/browser/controls.tsx"
 import {
   axeBoth,
   edgeContrast,
@@ -8,7 +13,6 @@ import {
   inTheme,
   render,
   wallpaperReady,
-  type State,
 } from "#test/browser/harness.ts"
 import { CodeInput } from "./code-input"
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field"
@@ -22,8 +26,6 @@ import { Textarea } from "./textarea"
 // passes axe, field edges measure 3:1, and field text is 16px at every
 // width. Fields sit on glass over the wallpaper, on solid glass and on the
 // page.
-const SURFACES = ["glass", "bg-glass-solid", "bg-background"] as const
-type Surface = (typeof SURFACES)[number]
 
 type Shown = { filled?: boolean; invalid?: boolean; disabled?: boolean }
 
@@ -70,20 +72,9 @@ const CONTROLS = {
 type Kind = keyof typeof CONTROLS
 const KINDS = Object.keys(CONTROLS) as Kind[]
 
-/** The surface a field sits on; glass is a card over the wallpaper. */
-function on(surface: Surface, child: ReactNode) {
-  return surface === "glass" ? (
-    <div className="p-4">
-      <div className="glass rounded-xl p-4">{child}</div>
-    </div>
-  ) : (
-    <div className={`p-4 ${surface}`}>{child}</div>
-  )
-}
-
 function field(kind: Kind, shown: Shown = {}, surface: Surface = "glass") {
   const el = render(
-    on(
+    onSurface(
       surface,
       <Field data-invalid={shown.invalid || undefined}>
         <FieldLabel htmlFor="f">Company</FieldLabel>
@@ -100,20 +91,6 @@ function field(kind: Kind, shown: Shown = {}, surface: Surface = "glass") {
   return { el, control, group }
 }
 
-function states(): State[] {
-  return [
-    { name: "rest" },
-    {
-      name: "focus",
-      enter: async () => {
-        ;(document.activeElement as HTMLElement | null)?.blur()
-        await userEvent.tab()
-      },
-      leave: () => (document.activeElement as HTMLElement | null)?.blur(),
-    },
-  ]
-}
-
 afterEach(async () => {
   await commands.emulateMedia({ contrast: "no-preference" })
   await page.viewport(400, 869)
@@ -127,7 +104,7 @@ describe.each(SURFACES)("Fields on %s", (surface) => {
       for (const shown of [{}, { filled: true }, { invalid: true }]) {
         const { el, group } = field(kind, shown, surface)
         if (surface === "glass") await wallpaperReady()
-        const failures = await failuresInStates(el, group, states())
+        const failures = await failuresInStates(el, group, REST_AND_FOCUS)
         expect({ shown, failures }).toEqual({ shown, failures: [] })
       }
     }
