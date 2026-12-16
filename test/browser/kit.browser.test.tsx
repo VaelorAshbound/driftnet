@@ -1,6 +1,13 @@
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vite-plus/test"
 import { page, userEvent } from "vite-plus/test/browser"
 import { Route } from "#/routes/dev/kit"
 import { THEME_KEY } from "#/lib/theme"
@@ -119,9 +126,27 @@ describe("/dev/kit", () => {
     expect(blur()).toContain("blur")
   })
 
+  test("a refused theme says so, and the choice stays as it was", async () => {
+    const refuse = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("denied", "SecurityError")
+      })
+    try {
+      await userEvent.selectOptions(control("kit-theme"), "dark")
+    } finally {
+      refuse.mockRestore()
+    }
+    expect(description(control("kit-theme"))).toContain("doesn't let the page")
+    expect(control("kit-theme").value).toBe("system")
+    expect(document.documentElement.classList.contains("dark")).toBe(false)
+  })
+
   test("a wrong code: the error is read with the field, which takes focus", async () => {
     const code = control("kit-code")
-    await userEvent.type(code, "123456{Enter}")
+    await userEvent.type(code, "123456")
+    // The button, not Enter: Enter would leave focus in the field anyway.
+    await userEvent.click(page.getByRole("button", { name: "Check the code" }))
     expect(code.getAttribute("aria-invalid")).toBe("true")
     expect(description(code)).toContain("That code didn't work")
     expect(document.activeElement).toBe(code)

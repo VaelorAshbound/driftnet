@@ -94,6 +94,18 @@ export function readTheme(storage: ThemeHost["localStorage"]): Theme {
   }
 }
 
+/**
+ * The window's stored choice. With storage blocked altogether, reading
+ * `localStorage` itself throws, before readTheme can catch it.
+ */
+export function chosenTheme(host: Pick<ThemeHost, "localStorage">): Theme {
+  try {
+    return readTheme(host.localStorage)
+  } catch {
+    return "system"
+  }
+}
+
 type WritableHost = ThemeHost &
   EventTarget & {
     localStorage: { setItem(key: string, value: string): void }

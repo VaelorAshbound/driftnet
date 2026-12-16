@@ -1,7 +1,7 @@
 import { createFileRoute, notFound, rootRouteId } from "@tanstack/react-router"
 import { type ChangeEvent, type FormEvent, useState } from "react"
 import { THEME_COLOR } from "#/lib/brand"
-import { readTheme, setTheme, THEMES } from "#/lib/theme"
+import { chosenTheme, setTheme, THEMES } from "#/lib/theme"
 import { wallpaperDecoded } from "#/lib/wallpaper"
 import { KIT_CODE, KitView } from "#/modules/foundation/ui/kit-view"
 
@@ -29,7 +29,7 @@ function codeProblem(code: string) {
 }
 
 function KitPage() {
-  const [theme, setChosen] = useState(() => readTheme(window.localStorage))
+  const [theme, setChosen] = useState(() => chosenTheme(window))
   const [themeRefused, setThemeRefused] = useState(false)
   const [solid, setSolid] = useState(
     () => document.documentElement.dataset.surfaces === "solid"
@@ -59,6 +59,7 @@ function KitPage() {
     setCodeError(problem)
     setCodeAttempt((attempt) => attempt + 1)
     if (!problem) return
+    // select() focuses too in Chrome, but browsers don't have to.
     field.focus()
     // A full field takes no more digits: selected, the next one replaces it.
     field.select()

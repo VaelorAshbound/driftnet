@@ -4,6 +4,7 @@ import {
   THEME_EVENT,
   THEME_KEY,
   applyTheme,
+  chosenTheme,
   readTheme,
   setTheme,
   themeScript,
@@ -198,6 +199,21 @@ describe("readTheme", () => {
       },
     }
     expect(readTheme(refused)).toBe("system")
+  })
+})
+
+describe("chosenTheme", () => {
+  test("reads the window's stored choice", () => {
+    expect(chosenTheme(fakeWindow("dark", false).host)).toBe("dark")
+  })
+
+  test("a window that refuses its storage altogether reads as system", () => {
+    const blocked = {
+      get localStorage(): Storage {
+        throw new DOMException("denied", "SecurityError")
+      },
+    }
+    expect(chosenTheme(blocked)).toBe("system")
   })
 })
 
