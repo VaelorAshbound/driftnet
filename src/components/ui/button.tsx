@@ -6,7 +6,6 @@ import { focusRing, invalidRing } from "./control-states"
 // A label too long for its row wraps instead of running off the card. h-fit,
 // as an auto height would stretch to a taller neighbour.
 const wraps = "h-fit max-w-full py-1.5 text-center leading-5"
-const contrastEdge = "contrast-more:border-2 contrast-more:border-foreground"
 
 // shadcn's base-nova Button, restyled to docs/design/tokens.md (DN-13):
 // round, the label type, 48px (44px small: the touch target), the 0.97
@@ -22,22 +21,29 @@ const buttonVariants = cva(
     focusRing,
     "disabled:pointer-events-none disabled:opacity-50",
     invalidRing,
+    // Every variant shows its edge under more contrast, but a link (States).
+    "contrast-more:border-2 contrast-more:border-foreground",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ],
   {
     variants: {
       variant: {
         // The one main action: lilac with the day sheen (Colour).
-        default: `bg-primary text-primary-foreground shadow-(--primary-sheen) hover:bg-primary/90 ${contrastEdge}`,
-        outline: `border-input bg-background hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground dark:bg-muted ${contrastEdge}`,
-        secondary: `bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklab,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground ${contrastEdge}`,
-        ghost: `hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground ${contrastEdge}`,
+        default:
+          "bg-primary text-primary-foreground shadow-(--primary-sheen) hover:bg-primary/90",
+        outline:
+          "border-input bg-background hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground dark:bg-muted",
+        secondary:
+          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklab,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+        ghost:
+          "hover:bg-accent hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground",
         // The tint rule, the colour at 16% with text in that colour, mixed
         // into solid glass rather than see-through, so the label holds 4.5:1
         // on any surface: the see-through 24% hover tint on the lilac page
         // measured 4.37:1.
-        destructive: `bg-[color-mix(in_oklab,var(--destructive)_16%,var(--glass-solid))] text-destructive hover:bg-[color-mix(in_oklab,var(--destructive)_24%,var(--glass-solid))] ${contrastEdge}`,
-        link: "text-brand underline-offset-4 hover:underline contrast-more:underline",
+        destructive:
+          "bg-[color-mix(in_oklab,var(--destructive)_16%,var(--glass-solid))] text-destructive hover:bg-[color-mix(in_oklab,var(--destructive)_24%,var(--glass-solid))]",
+        link: "text-brand underline-offset-4 hover:underline contrast-more:border contrast-more:border-transparent contrast-more:underline",
       },
       size: {
         default: `min-h-12 gap-1.5 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 ${wraps}`,

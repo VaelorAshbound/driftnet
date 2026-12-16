@@ -296,6 +296,12 @@
       --wallpaper-night: url("../assets/wallpaper/night-landscape.webp");
     }
   }
+  @media (forced-colors: active) {
+    :root {
+      --wallpaper-day: none;
+      --wallpaper-night: none;
+    }
+  }
   body::before {
     content: "";
     position: fixed;
@@ -311,13 +317,6 @@
   }
   :root.dark body::before {
     background-image: var(--wallpaper-night);
-  }
-  @media (forced-colors: active) {
-    :root body::before,
-    :root:not(.light) body::before,
-    :root.dark body::before {
-      background-image: none;
-    }
   }
 
   ::selection {
