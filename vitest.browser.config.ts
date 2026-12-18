@@ -34,6 +34,7 @@ export default defineConfig({
       "@base-ui/react/merge-props",
       "@base-ui/react/use-render",
       "@phosphor-icons/react",
+      "@tanstack/react-router",
       "class-variance-authority",
       "cn/config",
     ],
