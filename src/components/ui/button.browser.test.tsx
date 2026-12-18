@@ -207,6 +207,56 @@ describe("Button's shape and states (tokens.md)", () => {
     ])
   })
 
+  test.each(["default", "secondary", "ghost", "destructive"] as const)(
+    "more contrast: the %s variant's edge is 2px foreground too",
+    async (variant) => {
+      await commands.emulateMedia({ contrast: "more" })
+      const button = the(render(<Button variant={variant}>Edit</Button>))
+      const style = getComputedStyle(button)
+      expect([style.borderTopWidth, style.borderTopColor]).toEqual([
+        "2px",
+        "rgb(17, 18, 22)",
+      ])
+    }
+  )
+
+  test("more contrast: a link button is underlined, not boxed", async () => {
+    await commands.emulateMedia({ contrast: "more" })
+    const button = the(render(<Button variant="link">See the audit</Button>))
+    const style = getComputedStyle(button)
+    expect([style.textDecorationLine, style.borderTopColor]).toEqual([
+      "underline",
+      "rgba(0, 0, 0, 0)",
+    ])
+  })
+
+  test.each(["default", "sm"] as const)(
+    "%s: a label too long for the screen wraps inside the button",
+    (size) => {
+      const el = render(
+        <div className="flex w-40">
+          <Button size={size}>Send the follow-up to Larkhaven Dental</Button>
+        </div>
+      )
+      const button = the(el)
+      const row = el.getBoundingClientRect()
+      const box = button.getBoundingClientRect()
+      const label = document.createRange()
+      label.selectNodeContents(button)
+      const text = label.getBoundingClientRect()
+      expect(box.right).toBeLessThanOrEqual(row.right)
+      expect([text.left >= box.left, text.right <= box.right]).toEqual([
+        true,
+        true,
+      ])
+      expect([text.top - box.top > 4, box.bottom - text.bottom > 4]).toEqual([
+        true,
+        true,
+      ])
+      expect(label.getClientRects().length).toBeGreaterThan(1)
+    }
+  )
+
   test("invalid and focused: the band stays solid, by day and at night", async () => {
     // Review of PR #46: nova's invalid ring came later in the CSS and
     // turned the band into a 20% red haze around the focus outline.

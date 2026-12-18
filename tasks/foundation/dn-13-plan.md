@@ -135,7 +135,8 @@ accessibility audit of the controls (keyboard, focus, screen reader, labels, err
 
 - [ ] **T7 Rows and feedback (1.5 h).** Item, Separator, Skeleton, Empty, Spinner,
   Progress, Alert. *Done when:* each passes axe and the pixel test; loading announces
-  its arrival (A9).
+  its arrival (A9); a short button label in Item's and Alert's action slot stays on one
+  line beside long text at 320px (the slot takes `shrink-0`, tokens.md).
 - [ ] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
   *Done when:* an e2e Tab cycle never leaves the open sheet (A1); Escape and the scrim
   close it and focus returns to the opener; under reduced motion nothing moves.

@@ -13,6 +13,7 @@ afterEach(async () => {
   await commands.emulateMedia({
     contrast: null,
     forcedColors: null,
+    colorScheme: null,
   })
   await commands.reduceTransparency(false)
   delete document.documentElement.dataset.surfaces
@@ -169,6 +170,26 @@ describe("glass under forced colours", () => {
     expect(style.outlineWidth).toBe("1px")
     expect(style.outlineOffset).toBe("-1px")
   })
+
+  // The theme chosen here can differ from the phone's own colours: light
+  // edges on see-through day glass measured 2.1:1.
+  test.each(["light", "dark"] as const)(
+    "is solid in the system's colour, with no wallpaper behind it (%s)",
+    async (theme) => {
+      await inTheme(theme)
+      await commands.emulateMedia({ forcedColors: "active" })
+      const canvas = mount(`<div class="bg-[Canvas]">Canvas</div>`)
+      const system = getComputedStyle(canvas).backgroundColor
+      const style = getComputedStyle(surface())
+      expect([style.backgroundColor, style.backdropFilter]).toEqual([
+        system,
+        "none",
+      ])
+      expect(getComputedStyle(document.body, "::before").backgroundImage).toBe(
+        "none"
+      )
+    }
+  )
 })
 
 describe("more contrast makes quiet text full strength (tokens.md, Glass)", () => {

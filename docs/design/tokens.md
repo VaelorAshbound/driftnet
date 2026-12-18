@@ -159,7 +159,9 @@ and `shadow-md` / `shadow-lg` replace only the depth (cards keep `--shadow-lift`
 overlays take `shadow-lg`). Under more contrast the sheen and edge become the 2px
 `--foreground` line, whatever the depth. Don't put `inset-shadow-*` on glass: it would
 replace the sheen and edge. Under
-forced colours shadows are dropped, so glass keeps a 1px `CanvasText` outline, inset.
+forced colours glass is solid `Canvas`, blur and wallpaper off (a chosen theme can differ
+from the system's colours: its see-through glass left the system's edges at 2.1:1), and
+shadows are dropped, so it keeps a 1px `CanvasText` outline, inset.
 Tests: `src/styles/glass.browser.test.ts`.
 
 ## Type
@@ -218,6 +220,7 @@ sizes, not steps.
 | Card padding | 16 |
 | Row padding inside a grouped card | 16 top and bottom (was 14) |
 | Touch target | at least 44, normally 48 (buttons, round buttons, fields) |
+| Button next to text in a row | Its slot takes `shrink-0`: a button label wraps when it must (a long one on a narrow screen), so in a slot that can shrink even "Send draft" goes to 2 lines. Labels have spaces: an email address as a label would spill out |
 | Top row | 48 high, its top at max(12, safe area + 8) |
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4) |
 | Badge / tab count | 22 / 18 high |
@@ -239,7 +242,8 @@ them.
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
 selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
-2px in `--foreground`, and the chosen tab's pill turns solid `--foreground` with the
+2px in `--foreground` (every button too, except the link button, which is underlined
+instead), and the chosen tab's pill turns solid `--foreground` with the
 glass-solid colour on it. 2px, not 1.5px: Chrome draws a border at whole CSS pixels, even
 at pixel density 2, so 1.5px came out as the usual 1px (measured in DN-13 T4). Badges get
 no edge, even as links: their text already holds 4.5:1, and the edge is for things you

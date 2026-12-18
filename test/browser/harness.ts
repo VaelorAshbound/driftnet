@@ -314,11 +314,12 @@ function fieldRun(field: Element): Run | null {
     if (!field.value && !label) style = getComputedStyle(field, "::placeholder")
   }
   if (!text.trim()) return null
-  // From the border box and computed widths: Chrome's clientLeft and
+  // From the border box as painted, so its edge stays out between pixels
+  // too, and computed widths: Chrome's clientLeft and
   // clientWidth on an input already leave its padding out.
   const box = getComputedStyle(field)
   const px = (value: string) => parseFloat(value) || 0
-  const outer = field.getBoundingClientRect()
+  const outer = painted(field)
   const left = outer.left + px(box.borderLeftWidth) + px(box.paddingLeft)
   const top = outer.top + px(box.borderTopWidth) + px(box.paddingTop)
   const right = outer.right - px(box.borderRightWidth) - px(box.paddingRight)
@@ -451,29 +452,48 @@ export async function wallpaperReady(): Promise<void> {
 }
 
 /**
- * A screenshot of `el` as RGBA pixels, `scale` device pixels per CSS px. Its
- * corner is at (`left`, `top`) in the viewport: Playwright rounds the box out
- * to whole CSS px. The screenshot can scroll the page, so the corner, and
- * every position compared with it, is read before.
+ * What to capture to see `el` as the page draws it: the outermost glass
+ * around it, if any. Captured alone, a part of a glass surface blurs in the
+ * white outside the capture.
+ */
+function captured(el: HTMLElement): HTMLElement {
+  let whole = el
+  for (let at = el.parentElement; at; at = at.parentElement)
+    if (getComputedStyle(at).backdropFilter !== "none") whole = at
+  // The rest would come back blank, and dark text on that white would pass.
+  if (whole.getBoundingClientRect().height > innerHeight)
+    throw new Error("taller than the screen: set a taller page.viewport")
+  return whole
+}
+
+/**
+ * `el` as RGBA pixels from a screenshot, `scale` device pixels per CSS px.
+ * Its corner is at (`left`, `top`) in the viewport: the box rounded out to
+ * whole CSS px, as Playwright captures it. The screenshot can scroll the
+ * page, so the corner, and every position compared with it, is read before.
  */
 async function pixels(el: HTMLElement) {
+  const whole = captured(el)
+  const { left: wholeLeft, top: wholeTop } = whole.getBoundingClientRect()
   const box = el.getBoundingClientRect()
-  const shot = await page.screenshot({ element: el, save: false })
+  const left = Math.floor(box.left)
+  const top = Math.floor(box.top)
+  const scale = devicePixelRatio
+  const shot = await page.screenshot({ element: whole, save: false })
   const png = await (await fetch(`data:image/png;base64,${shot}`)).blob()
   const bitmap = await createImageBitmap(png)
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-  const ctx = canvas.getContext("2d")
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
-  const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height)
-  return {
-    data,
-    width: bitmap.width,
-    height: bitmap.height,
-    scale: devicePixelRatio,
-    left: Math.floor(box.left),
-    top: Math.floor(box.top),
-  }
+  const x = (left - Math.floor(wholeLeft)) * scale
+  const y = (top - Math.floor(wholeTop)) * scale
+  const width = (Math.ceil(box.right) - left) * scale
+  const height = (Math.ceil(box.bottom) - top) * scale
+  if (x < 0 || y < 0 || x + width > bitmap.width || y + height > bitmap.height)
+    throw new Error("drawn outside the glass it sits on: not measured")
+  const { data } = ctx.getImageData(x, y, width, height)
+  return { data, width, height, scale, left, top }
 }
 
 /** The same, with all text and icons hidden: only what is drawn under them. */
@@ -508,7 +528,7 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
  * An element's box on the whole CSS px Chrome paints it at: read half a
  * pixel off, a 1px edge is missed.
  */
-function painted(el: HTMLElement) {
+function painted(el: Element) {
   const box = el.getBoundingClientRect()
   return {
     left: Math.round(box.left),

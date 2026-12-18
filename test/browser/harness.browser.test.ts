@@ -6,6 +6,7 @@ import {
   mount,
   pointContrast,
   slot,
+  wallpaperReady,
   worstContrast,
 } from "./harness.ts"
 
@@ -627,6 +628,47 @@ describe("pointContrast", () => {
     await expect(pointContrast(halves(), [x, y], [20, 20])).rejects.toThrow(
       "outside"
     )
+  })
+})
+
+// No padding above or below its text, so the content box touches the edge.
+test.each([0.25, 0.5, 0.75])(
+  "worstContrast leaves out a field's own edge, %spx off the pixel grid",
+  async (off) => {
+    const el = mount(
+      `<div class="bg-[#fff] p-4"><select aria-label="Stage" class="relative h-12 w-40 appearance-none border border-[#111216] bg-[#fff] px-2 text-[#767676]"><option>Won</option></select></div>`
+    )
+    const field = el.querySelector("select")
+    if (field) field.style.top = `${off}px`
+    expect(await worstContrast(el)).toBeCloseTo(4.54, 1)
+  }
+)
+
+describe("what a screenshot draws wrong", () => {
+  test.each(["light", "dark"] as const)(
+    "a part of a glass surface measures as it does in the whole (%s)",
+    async (theme) => {
+      const el = mount(
+        `<div class="p-4"><div class="glass rounded-xl p-16"><p>Larkhaven</p></div></div>`
+      )
+      await inTheme(theme)
+      await wallpaperReady()
+      const part = el.querySelector("p") ?? el
+      expect(await worstContrast(part)).toBe(await worstContrast(el))
+    }
+  )
+
+  test("a part drawn outside its glass is refused", async () => {
+    const el = mount(
+      `<div class="p-16"><div class="glass relative p-4">Larkhaven<p class="absolute -top-12 left-0">New</p></div></div>`
+    )
+    const part = el.querySelector("p") ?? el
+    await expect(worstContrast(part)).rejects.toThrow("outside the glass")
+  })
+
+  test("an element taller than the screen is refused", async () => {
+    const el = mount(`<div class="h-[2000px] bg-[#fff]">Larkhaven</div>`)
+    await expect(worstContrast(el)).rejects.toThrow("taller than the screen")
   })
 })
 
