@@ -20,7 +20,7 @@ catalog:
   "@fontsource-variable/hanken-grotesk": 5.3.1
   "@orpc/client": 1.17.3
   "@lhci/cli": 0.17.0
-  "@playwright/test": 1.65.2
+  "@playwright/test": 1.66.0
   "@orpc/contract": 1.17.3
   "@orpc/server": 1.17.3
   "@size-limit/file": 14.3.0
@@ -37,8 +37,8 @@ catalog:
   "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
   dependency-cruiser: 18.9.1
-  hono: 4.13.24
-  oxc-transform-react: 0.158.0
+  hono: 4.13.26
+  oxc-transform-react: 0.162.0
   pg: 8.23.1
   react: 19.3.1
   react-dom: 19.3.1
