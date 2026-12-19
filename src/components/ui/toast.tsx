@@ -51,9 +51,10 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
       className={cn(
         "glass group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--duration-slow)_var(--ease-out),opacity_var(--duration-slow)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
-        "data-ending-style:[transition:transform_var(--duration-base)_var(--ease-out),opacity_var(--duration-base)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
-        "motion-reduce:[transition:opacity_var(--duration-slow)_var(--ease-out)]! motion-reduce:data-ending-style:[transition:opacity_var(--duration-base)_var(--ease-out)]! motion-reduce:data-starting-style:transform-none! motion-reduce:data-starting-style:opacity-0 motion-reduce:[&[data-ending-style]:not([data-swipe-direction])]:transform-none! motion-reduce:data-ending-style:opacity-0",
+        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
+        // Arriving takes --duration-slow, leaving --duration-base.
+        "[--toast-move:var(--duration-slow)] data-ending-style:[--toast-move:var(--duration-base)]",
+        "motion-reduce:[transition:opacity_var(--toast-move)_var(--ease-out)] motion-reduce:data-starting-style:transform-none! motion-reduce:data-starting-style:opacity-0 motion-reduce:[&[data-ending-style]:not([data-swipe-direction])]:transform-none! motion-reduce:data-ending-style:opacity-0",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",

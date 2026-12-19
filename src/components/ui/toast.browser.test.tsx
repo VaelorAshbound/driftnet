@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { commands, userEvent } from "vite-plus/test/browser"
+import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  finished,
+  frames,
   inTheme,
   render,
   slot,
+  transitions,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -43,12 +46,8 @@ function Offers({
   )
 }
 
-function frames(n = 2) {
-  return new Promise<void>((resolve) => {
-    const step = (left: number) =>
-      left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1))
-    step(n)
-  })
+function removeOffer() {
+  return userEvent.click(page.getByRole("button", { name: "Remove offer" }))
 }
 
 async function shown(): Promise<HTMLElement> {
@@ -61,19 +60,8 @@ async function shown(): Promise<HTMLElement> {
 
 async function arrived(): Promise<HTMLElement> {
   const toast = await shown()
-  await Promise.all(toast.getAnimations().map((a) => a.finished))
+  await finished(toast)
   return toast
-}
-
-function transitions(el: HTMLElement) {
-  return el
-    .getAnimations()
-    .filter((a): a is CSSTransition => a instanceof CSSTransition)
-    .map((a) => ({
-      property: a.transitionProperty,
-      duration: a.effect?.getTiming().duration,
-      easing: a.effect?.getTiming().easing,
-    }))
 }
 
 afterEach(async () => {
@@ -95,7 +83,7 @@ describe("Toast", () => {
   test("Offer removed. Undo: the action does what it says", async () => {
     let undone = 0
     render(<Offers manager={createToastManager()} onUndo={() => undone++} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     const toast = await arrived()
     expect(slot(toast, "toast-title").textContent).toBe("Offer removed.")
     await userEvent.click(slot(toast, "toast-action"))
@@ -104,7 +92,7 @@ describe("Toast", () => {
 
   test("glass with shadow-lg, radius xl, above everything (z 60)", async () => {
     render(<Offers manager={createToastManager()} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     const toast = await arrived()
     const style = getComputedStyle(toast)
     expect({
@@ -122,7 +110,7 @@ describe("Toast", () => {
 
   test("it arrives in 450ms on --ease-out", async () => {
     render(<Offers manager={createToastManager()} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     const toast = await shown()
     expect(transitions(toast)).toContainEqual({
       property: "transform",
@@ -133,7 +121,7 @@ describe("Toast", () => {
 
   test("Close takes it away faster, in 200ms", async () => {
     render(<Offers manager={createToastManager()} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     const toast = await arrived()
     await userEvent.click(slot(toast, "toast-close"))
     await frames()
@@ -147,7 +135,7 @@ describe("Toast", () => {
   test("under reduced motion it only fades", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Offers manager={createToastManager()} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     const toast = await shown()
     expect(transitions(toast).map((t) => t.property)).toEqual(["opacity"])
   })
@@ -158,7 +146,7 @@ describe("Toast", () => {
       await inTheme(theme)
       await wallpaperReady()
       render(<Offers manager={createToastManager()} />)
-      await userEvent.click(document.querySelector("button") as HTMLElement)
+      await removeOffer()
       const toast = await arrived()
       expect(await worstContrast(toast)).toBeGreaterThanOrEqual(4.5)
     }
@@ -166,7 +154,7 @@ describe("Toast", () => {
 
   test("axe passes on a toast in both themes", async () => {
     render(<Offers manager={createToastManager()} />)
-    await userEvent.click(document.querySelector("button") as HTMLElement)
+    await removeOffer()
     await arrived()
     expect(await axeBoth(slot(document.body, "toast-viewport"))).toEqual({
       light: [],
