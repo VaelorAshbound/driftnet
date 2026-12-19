@@ -85,6 +85,9 @@ shadcn's own soft badge, in our colours. One exception, the destructive button: 
 is mixed into `--glass-solid` (`color-mix(in oklab, var(--destructive) 16%,
 var(--glass-solid))`, 24% on hover), so it is opaque and its label holds 4.5:1 on any
 surface. A see-through 24% hover tint on the lilac page measured 4.37:1 (DN-13 T4).
+Another, an icon tile in a dialog over the scrim: the glass behind it is greyer there, and
+a `--brand` icon on its tint measured 2.7:1 by day, so the icon takes `--foreground`
+(6.9:1 day, 11.8:1 night; DN-13 T8).
 
 **`--input` is an edge, not a fill.** shadcn's nova style also uses `--input` as a fill
 (the switch's unchecked track, disabled fields, night field and outline-button

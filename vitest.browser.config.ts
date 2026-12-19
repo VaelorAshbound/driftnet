@@ -30,6 +30,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "axe-core",
+      "@base-ui/react/alert-dialog",
       "@base-ui/react/button",
       "@base-ui/react/drawer",
       "@base-ui/react/input",
