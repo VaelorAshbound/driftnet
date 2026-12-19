@@ -50,6 +50,8 @@ export const reduceTransparency: BrowserCommand<[reduce: boolean]> = async (
   })
 }
 
+const pressedAt = new WeakMap<Page, { x: number; y: number }>()
+
 /** Moves the mouse onto the element and presses, without letting go. */
 export const pressDown: BrowserCommand<[selector: string]> = async (
   context,
@@ -58,8 +60,23 @@ export const pressDown: BrowserCommand<[selector: string]> = async (
   const { iframe, page } = playwrightOf(context)
   const box = await iframe.locator(selector).boundingBox()
   if (!box) throw new Error(`pressDown: ${selector} is not drawn`)
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  pressedAt.set(page, at)
+  await page.mouse.move(at.x, at.y)
   await page.mouse.down()
+}
+
+/**
+ * Moves the pressed mouse by (dx, dy) from where pressDown pressed, in
+ * `steps` moves, as a finger drags.
+ */
+export const moveMouse: BrowserCommand<
+  [dx: number, dy: number, steps?: number]
+> = async (context, dx, dy, steps = 10) => {
+  const { page } = playwrightOf(context)
+  const from = pressedAt.get(page)
+  if (!from) throw new Error("moveMouse: call pressDown first")
+  await page.mouse.move(from.x + dx, from.y + dy, { steps })
 }
 
 /** Lets go of the mouse button. */
@@ -72,6 +89,7 @@ declare module "vitest/browser" {
     emulateMedia: (media: Media) => Promise<void>
     reduceTransparency: (reduce: boolean) => Promise<void>
     pressDown: (selector: string) => Promise<void>
+    moveMouse: (dx: number, dy: number, steps?: number) => Promise<void>
     release: () => Promise<void>
   }
 }

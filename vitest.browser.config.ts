@@ -4,6 +4,7 @@ import { defineConfig } from "vite-plus"
 import { playwright } from "vite-plus/test/browser-playwright"
 import {
   emulateMedia,
+  moveMouse,
   pressDown,
   reduceTransparency,
   release,
@@ -30,8 +31,10 @@ export default defineConfig({
     include: [
       "axe-core",
       "@base-ui/react/button",
+      "@base-ui/react/drawer",
       "@base-ui/react/input",
       "@base-ui/react/merge-props",
+      "@base-ui/react/separator",
       "@base-ui/react/use-render",
       "@phosphor-icons/react",
       "@tanstack/react-router",
@@ -51,7 +54,13 @@ export default defineConfig({
       provider: playwright({ contextOptions: { deviceScaleFactor: 2 } }),
       viewport: { width: 400, height: 869 },
       instances: [{ browser: "chromium" }],
-      commands: { emulateMedia, pressDown, reduceTransparency, release },
+      commands: {
+        emulateMedia,
+        moveMouse,
+        pressDown,
+        reduceTransparency,
+        release,
+      },
     },
   },
 })

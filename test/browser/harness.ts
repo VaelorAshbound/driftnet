@@ -2,7 +2,7 @@ import axe from "axe-core"
 import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import { page } from "vite-plus/test/browser"
+import { page, userEvent } from "vite-plus/test/browser"
 import { wallpaperUrl } from "#/lib/wallpaper"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
@@ -92,6 +92,76 @@ export function lineCount(el: Element): number {
     for (const rect of range.getClientRects()) tops.add(Math.round(rect.top))
   }
   return tops.size
+}
+
+/** Resolves after `n` animation frames. */
+export function frames(n = 2): Promise<void> {
+  return new Promise((resolve) => {
+    const step = (left: number) =>
+      left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1))
+    step(n)
+  })
+}
+
+/**
+ * Resolves when every animation and transition on `el` has finished or
+ * been cancelled (a cancelled one rejects `finished`).
+ */
+export async function finished(el: Element): Promise<void> {
+  await Promise.all(
+    el.getAnimations().map((a) => a.finished.catch(() => undefined))
+  )
+}
+
+/** The CSS transitions running on `el`: property, duration and easing. */
+export function transitions(el: Element) {
+  return el
+    .getAnimations()
+    .filter((a): a is CSSTransition => a instanceof CSSTransition)
+    .map((a) => ({
+      property: a.transitionProperty,
+      duration: a.effect?.getTiming().duration,
+      easing: a.effect?.getTiming().easing,
+    }))
+}
+
+/**
+ * Where focus is, by name: a control in `trap` by its label or text;
+ * anything else in full (tag, attributes, text), marked outside.
+ */
+function focusName(trap: Element): string {
+  const el = document.activeElement
+  if (!el) return "outside: nothing"
+  if (trap.contains(el)) {
+    const labelled = el instanceof HTMLInputElement ? el.labels?.[0] : null
+    return (
+      el.getAttribute("aria-label") ??
+      labelled?.textContent ??
+      el.textContent?.trim() ??
+      el.tagName.toLowerCase()
+    )
+  }
+  const attrs = [...el.attributes].map((a) => `${a.name}="${a.value}"`)
+  return `outside: <${el.tagName.toLowerCase()} ${attrs.join(" ")}> ${el.textContent}`
+}
+
+/**
+ * Presses Tab `presses` times, then Shift+Tab as often, and names where
+ * focus settled after each press (audit finding A1: it must cycle through
+ * the controls in `trap` and never leave). A Tab past the last control
+ * lands for a frame on a Base UI modal's focus guard (a hidden span) before
+ * it hands focus back in, so each press waits a frame before reading.
+ */
+export async function tabStops(trap: Element, presses: number) {
+  const stops = { forward: [] as string[], backward: [] as string[] }
+  for (const shift of [false, true]) {
+    for (let i = 0; i < presses; i++) {
+      await userEvent.tab({ shift })
+      await frames()
+      stops[shift ? "backward" : "forward"].push(focusName(trap))
+    }
+  }
+  return stops
 }
 
 /**
