@@ -2,10 +2,14 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  finished,
+  focusOutside,
+  frames,
   inTheme,
   render,
   slot,
   tokenColour,
+  transitions,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -62,14 +66,6 @@ function Settings() {
   )
 }
 
-function frames(n = 2) {
-  return new Promise<void>((resolve) => {
-    const step = (left: number) =>
-      left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1))
-    step(n)
-  })
-}
-
 /** The open sheet, once it has arrived (its transitions finished). */
 async function opened(): Promise<HTMLElement> {
   await expect
@@ -79,7 +75,7 @@ async function opened(): Promise<HTMLElement> {
     '[data-slot="drawer-popup"]'
   ) as HTMLElement
   await frames()
-  await Promise.all(popup.getAnimations().map((a) => a.finished))
+  await finished(popup)
   return popup
 }
 
@@ -95,18 +91,6 @@ function trigger() {
   ) as HTMLElement
 }
 
-/** The transitions running on `el`: property and duration. */
-function transitions(el: HTMLElement) {
-  return el
-    .getAnimations()
-    .filter((a): a is CSSTransition => a instanceof CSSTransition)
-    .map((a) => ({
-      property: a.transitionProperty,
-      duration: a.effect?.getTiming().duration,
-      easing: a.effect?.getTiming().easing,
-    }))
-}
-
 afterEach(async () => {
   await commands.emulateMedia({ reducedMotion: "no-preference" })
   await inTheme("light")
@@ -117,18 +101,7 @@ describe("Drawer, the edit sheet", () => {
     render(<Settings />)
     await userEvent.click(trigger())
     const popup = await opened()
-    const left: string[] = []
-    for (let i = 0; i < 8; i++) {
-      await userEvent.tab()
-      if (!popup.contains(document.activeElement))
-        left.push(`Tab ${i + 1}: ${document.activeElement?.textContent}`)
-    }
-    for (let i = 0; i < 8; i++) {
-      await userEvent.tab({ shift: true })
-      if (!popup.contains(document.activeElement))
-        left.push(`Shift+Tab ${i + 1}: ${document.activeElement?.textContent}`)
-    }
-    expect(left).toEqual([])
+    expect(await focusOutside(popup, 8)).toEqual([])
   })
 
   test("Escape closes it and focus goes back to Edit offer", async () => {
@@ -202,7 +175,7 @@ describe("Drawer, the edit sheet", () => {
       duration: 450,
       easing: "cubic-bezier(0.32, 0.72, 0, 1)",
     })
-    await Promise.all(popup.getAnimations().map((a) => a.finished))
+    await finished(popup)
     await userEvent.keyboard("{Escape}")
     await frames()
     expect(
@@ -220,7 +193,7 @@ describe("Drawer, the edit sheet", () => {
     const popup = slot(document.body, "drawer-popup")
     await frames()
     const arriving = transitions(popup).map((t) => t.property)
-    await Promise.all(popup.getAnimations().map((a) => a.finished))
+    await finished(popup)
     await userEvent.keyboard("{Escape}")
     await frames()
     const leaving = transitions(popup).map((t) => t.property)

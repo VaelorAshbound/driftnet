@@ -2,7 +2,7 @@ import axe from "axe-core"
 import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
-import { page } from "vite-plus/test/browser"
+import { page, userEvent } from "vite-plus/test/browser"
 import { wallpaperUrl } from "#/lib/wallpaper"
 
 // DN-13 T3: the checks every kit component goes through (tokens.md,
@@ -92,6 +92,63 @@ export function lineCount(el: Element): number {
     for (const rect of range.getClientRects()) tops.add(Math.round(rect.top))
   }
   return tops.size
+}
+
+/** Resolves after `n` animation frames. */
+export function frames(n = 2): Promise<void> {
+  return new Promise((resolve) => {
+    const step = (left: number) =>
+      left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1))
+    step(n)
+  })
+}
+
+/** Resolves when every animation and transition on `el` has finished. */
+export async function finished(el: Element): Promise<void> {
+  await Promise.all(el.getAnimations().map((a) => a.finished))
+}
+
+/** The CSS transitions running on `el`: property, duration and easing. */
+export function transitions(el: Element) {
+  return el
+    .getAnimations()
+    .filter((a): a is CSSTransition => a instanceof CSSTransition)
+    .map((a) => ({
+      property: a.transitionProperty,
+      duration: a.effect?.getTiming().duration,
+      easing: a.effect?.getTiming().easing,
+    }))
+}
+
+/** The focused element, named for a failure message. */
+function focused(): string {
+  const el = document.activeElement
+  if (!el) return "nothing"
+  const attrs = [...el.attributes].map((a) => `${a.name}="${a.value}"`)
+  return `<${el.tagName.toLowerCase()} ${attrs.join(" ")}> ${el.textContent}`
+}
+
+/**
+ * Presses Tab, then Shift+Tab, `presses` times each, and lists every
+ * place outside `trap` where focus came to rest (audit finding A1). A Tab
+ * past the last control lands for a frame on a Base UI modal's focus guard
+ * (a hidden span) before it hands focus back in, so each check waits a
+ * frame and reads where focus settled.
+ */
+export async function focusOutside(
+  trap: Element,
+  presses: number
+): Promise<string[]> {
+  const outside: string[] = []
+  for (const shift of [false, true]) {
+    for (let i = 1; i <= presses; i++) {
+      await userEvent.tab({ shift })
+      await frames()
+      if (!trap.contains(document.activeElement))
+        outside.push(`${shift ? "Shift+Tab" : "Tab"} ${i}: ${focused()}`)
+    }
+  }
+  return outside
 }
 
 /**
