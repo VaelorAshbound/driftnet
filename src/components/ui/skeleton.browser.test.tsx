@@ -1,7 +1,13 @@
 import { useState } from "react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { page, userEvent } from "vite-plus/test/browser"
-import { axeBoth, inTheme, render, slot } from "#test/browser/harness.ts"
+import {
+  axeBoth,
+  inTheme,
+  render,
+  slot,
+  tokenColour,
+} from "#test/browser/harness.ts"
 import { Separator } from "./separator"
 import { LoadingStatus, Skeleton } from "./skeleton"
 
@@ -85,10 +91,8 @@ describe("Skeleton (tokens.md: Shape, Motion)", () => {
       .getPropertyValue("--muted")
       .trim()
     expect(muted).not.toBe("")
-    const probe = document.createElement("div")
-    probe.className = "bg-muted"
-    document.body.appendChild(probe)
-    expect(style.backgroundColor).toBe(getComputedStyle(probe).backgroundColor)
-    probe.remove()
+    expect(style.backgroundColor).toBe(
+      tokenColour("bg-muted", "backgroundColor")
+    )
   })
 })

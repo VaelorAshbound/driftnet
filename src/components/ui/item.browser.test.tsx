@@ -5,8 +5,10 @@ import { states } from "#test/browser/controls.tsx"
 import {
   failuresInStates,
   inTheme,
+  lineCount,
   render,
   slot,
+  tokenColour,
   wallpaperReady,
 } from "#test/browser/harness.ts"
 import { Button } from "./button"
@@ -71,13 +73,6 @@ afterEach(async () => {
   await inTheme("light")
 })
 
-/** How many lines of text an element's own text takes. */
-function lines(el: Element) {
-  const range = document.createRange()
-  range.selectNodeContents(el)
-  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
-}
-
 describe("Item", () => {
   test("16px from its top and bottom, 24px icons, the tokens' type", () => {
     const el = render(<More />)
@@ -95,7 +90,7 @@ describe("Item", () => {
     const el = render(<More />)
     const button = el.querySelector("button")
     if (!button) throw new Error("no button")
-    expect(lines(button)).toBe(1)
+    expect(lineCount(button)).toBe(1)
     const text = el.querySelectorAll('[data-slot="item-content"]')[1]
     expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       text?.getBoundingClientRect().right ?? Infinity
@@ -142,12 +137,8 @@ describe("Item", () => {
     const row = slot(el, "item")
     await userEvent.hover(row)
     await Promise.all(row.getAnimations().map((a) => a.finished))
-    const probe = document.createElement("div")
-    probe.className = "bg-accent"
-    document.body.appendChild(probe)
     expect(getComputedStyle(row).backgroundColor).toBe(
-      getComputedStyle(probe).backgroundColor
+      tokenColour("bg-accent", "backgroundColor")
     )
-    probe.remove()
   })
 })
