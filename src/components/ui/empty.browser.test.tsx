@@ -19,7 +19,8 @@ import {
 
 // DN-13 T7: an empty tab (screens.md: what will appear and when, one
 // sentence, the tab's icon, no button). tokens.md: the title in the title
-// role (28 / 1.1, 650), the icon in --brand on a 12.8px tile (radius-md),
+// role (28 / 1.1, 650), the icon in --brand on its own 16% tint (the tint
+// rule) on a 12.8px tile (radius-md),
 // the description in --muted-foreground. Contrast on a card: title 3:1
 // (large text), description 4.5:1, icon 3:1.
 function Leads() {
@@ -45,12 +46,15 @@ afterEach(async () => {
 })
 
 describe("Empty", () => {
-  test("the title role, a --brand icon on a radius-md tile", () => {
+  test("the title role, a --brand icon on its 16% tint, a radius-md tile", () => {
     const el = render(<Leads />)
     const title = getComputedStyle(slot(el, "empty-title"))
     expect([title.fontSize, title.fontWeight]).toEqual(["28px", "650"])
     const tile = slot(el, "empty-icon")
     expect(getComputedStyle(tile).borderRadius).toBe("12.8px")
+    expect(getComputedStyle(tile).backgroundColor).toBe(
+      tokenColour("bg-brand/16", "backgroundColor")
+    )
     expect(getComputedStyle(tile).color).toBe(
       tokenColour("text-brand", "color")
     )

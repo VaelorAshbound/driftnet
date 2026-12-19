@@ -6,8 +6,8 @@ import { cn } from "#/lib/utils"
 // an empty tab says what will appear and when, in one sentence, with the
 // tab's icon (screens.md). The title takes the title role (Type: one role
 // for the empty-state title and scores), the icon --brand (Colour) at 24px
-// on a radius-md tile (Shape), the description body in
-// --muted-foreground. Measured on a card: title 3:1, description 4.5:1,
+// on its own 16% tint (the tint rule) on a radius-md tile (Shape), the
+// description body in --muted-foreground. Measured on a card: title 3:1, description 4.5:1,
 // icon 3:1 (Contrast).
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
@@ -39,7 +39,7 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-brand [&_svg:not([class*='size-'])]:size-6",
+        icon: "flex size-12 shrink-0 items-center justify-center rounded-md bg-brand/16 text-brand [&_svg:not([class*='size-'])]:size-6",
       },
     },
     defaultVariants: {

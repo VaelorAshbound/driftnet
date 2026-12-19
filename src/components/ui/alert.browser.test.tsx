@@ -107,6 +107,27 @@ describe("Alert", () => {
     }
   )
 
+  test("with only a title, nothing is added under it", () => {
+    const alert = slot(
+      render(
+        <div className="w-80">
+          <Alert>
+            <WifiSlashIcon />
+            <AlertTitle>Back online.</AlertTitle>
+          </Alert>
+        </div>
+      ),
+      "alert"
+    )
+    const icon = alert.querySelector("svg")
+    if (!icon) throw new Error("no icon")
+    // The tallest part (the 24px icon), 16px padding and a 1px border.
+    expect(alert.getBoundingClientRect().height).toBeCloseTo(
+      icon.getBoundingClientRect().height + 2 * 16 + 2,
+      0
+    )
+  })
+
   test("axe passes in both themes", async () => {
     expect(await axeBoth(render(<Banners />))).toEqual({ light: [], dark: [] })
   })

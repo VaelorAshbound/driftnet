@@ -158,7 +158,12 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   its own grid column (shadcn's corner action ran under long text); `polite`
   makes it a status for the offline bar. Item's focus outline is drawn at once:
   `transition-colors` faded its colour in. Two PRs: rows (Skeleton, Separator,
-  Progress, Spinner, Item) and feedback (Empty, Alert), stacked.
+  Progress, Spinner, Item) and feedback (Empty, Alert), stacked. Left for T9, from
+  the review: rows in a grouped card sit about 81px apart (group gap, separator
+  margin, row padding), where screens.md's More panel reads as rows split by
+  hairlines; and a row's radius (`lg`, the field radius, inside an `xl` card) and
+  Item's image media (`sm`, the skeleton number radius) need a line in tokens.md.
+  Settle both on `/dev/kit` beside the DN-11 prototype.
 - [ ] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
   *Done when:* an e2e Tab cycle never leaves the open sheet (A1); Escape and the scrim
   close it and focus returns to the opener; under reduced motion nothing moves.
@@ -177,7 +182,8 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   axe violation, and passes on main.
 
 **Checkpoint 3 (DN-13 done):** owner compares `/dev/kit` to the DN-11 prototype on the
-phone, then merge.
+phone, then merge. Also on the laptop in Firefox: the progress bar (its
+`::-moz-progress-bar` fill is only tested in Chromium).
 
 Total: about 19.5 hours of work, 4 PRs, 3 short owner checks.
 
