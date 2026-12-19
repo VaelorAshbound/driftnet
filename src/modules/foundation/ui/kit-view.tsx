@@ -27,6 +27,10 @@ import {
 } from "#/components/ui/field"
 import { Input } from "#/components/ui/input"
 import { NativeSelect, NativeSelectOption } from "#/components/ui/native-select"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "#/components/ui/segmented-control"
 import { Switch } from "#/components/ui/switch"
 import { Textarea } from "#/components/ui/textarea"
 import { THEMES, type Theme } from "#/lib/theme"
@@ -42,7 +46,7 @@ export const KIT_CODE = "204816"
 
 type Props = {
   theme: Theme
-  onTheme: ChangeEventHandler<HTMLSelectElement>
+  onTheme: ChangeEventHandler<HTMLInputElement>
   /** The browser refused to store the theme, so it didn't change. */
   themeRefused: boolean
   solid: boolean
@@ -55,8 +59,9 @@ type Props = {
   onCode: FormEventHandler<HTMLFormElement>
 }
 
+// Checkpoint 2: "Same as the phone" read wrong on a laptop.
 const THEME_NAMES: Record<Theme, string> = {
-  system: "Same as the phone",
+  system: "Auto",
   light: "Day",
   dark: "Night",
 }
@@ -83,28 +88,29 @@ function Appearance(props: Props) {
   return (
     <Section title="Appearance" description="Changes this whole page.">
       <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="kit-theme">Theme</FieldLabel>
-          <NativeSelect
-            id="kit-theme"
-            className="w-full"
-            value={props.theme}
-            aria-describedby={
-              props.themeRefused ? "kit-theme-error" : undefined
-            }
-            onChange={props.onTheme}
-          >
+        <FieldSet
+          id="kit-theme"
+          aria-describedby={props.themeRefused ? "kit-theme-error" : undefined}
+        >
+          <FieldLegend variant="label">Theme</FieldLegend>
+          <SegmentedControl>
             {THEMES.map((theme) => (
-              <NativeSelectOption key={theme} value={theme}>
+              <SegmentedControlItem
+                key={theme}
+                name="kit-theme"
+                value={theme}
+                checked={props.theme === theme}
+                onChange={props.onTheme}
+              >
                 {THEME_NAMES[theme]}
-              </NativeSelectOption>
+              </SegmentedControlItem>
             ))}
-          </NativeSelect>
+          </SegmentedControl>
           <FieldError id="kit-theme-error">
             {props.themeRefused &&
               "This browser doesn't let the page save a theme."}
           </FieldError>
-        </Field>
+        </FieldSet>
         <Field orientation="horizontal">
           <FieldContent>
             <FieldLabel htmlFor="kit-solid">Solid surfaces</FieldLabel>

@@ -43,6 +43,22 @@ function control(id: string) {
   return found
 }
 
+/** The theme radio for `value`. */
+function themeChoice(value: string) {
+  const found = host.querySelector<HTMLInputElement>(
+    `input[name="kit-theme"][value="${value}"]`
+  )
+  if (!found) throw new Error(`no ${value} theme on the page`)
+  return found
+}
+
+/** What a finger taps to choose the theme `value`: its segment. */
+function themeLabel(value: string) {
+  const label = themeChoice(value).labels?.[0]
+  if (!label) throw new Error(`no label for the ${value} theme`)
+  return label
+}
+
 /** What a screen reader reads after the control's name. */
 function description(el: HTMLElement) {
   return (el.getAttribute("aria-describedby") ?? "")
@@ -107,13 +123,31 @@ describe("/dev/kit", () => {
     expect(unexplained.map((f) => f.id)).toEqual([])
   })
 
+  test("the theme is Auto · Day · Night, in a group named Theme", () => {
+    const group = host.querySelector("#kit-theme")
+    expect({
+      group: group?.querySelector("legend")?.textContent,
+      choices: [...(group?.querySelectorAll("input") ?? [])].map((radio) => [
+        radio.labels?.[0]?.textContent,
+        radio.checked,
+      ]),
+    }).toEqual({
+      group: "Theme",
+      choices: [
+        ["Auto", true],
+        ["Day", false],
+        ["Night", false],
+      ],
+    })
+  })
+
   test("the theme choice goes on the page and is kept", async () => {
-    await userEvent.selectOptions(control("kit-theme"), "dark")
+    await userEvent.click(themeLabel("dark"))
     await expect
       .poll(() => document.documentElement.classList.contains("dark"))
       .toBe(true)
     expect(localStorage.getItem(THEME_KEY)).toBe("dark")
-    expect(control("kit-theme").value).toBe("dark")
+    expect(themeChoice("dark").checked).toBe(true)
   })
 
   test("Solid surfaces turns every glass solid, and back", async () => {
@@ -133,12 +167,16 @@ describe("/dev/kit", () => {
         throw new DOMException("denied", "SecurityError")
       })
     try {
-      await userEvent.selectOptions(control("kit-theme"), "dark")
+      await userEvent.click(themeLabel("dark"))
     } finally {
       refuse.mockRestore()
     }
-    expect(description(control("kit-theme"))).toContain("doesn't let the page")
-    expect(control("kit-theme").value).toBe("system")
+    const group = host.querySelector<HTMLElement>("#kit-theme")
+    expect(group && description(group)).toContain("doesn't let the page")
+    expect([
+      themeChoice("system").checked,
+      themeChoice("dark").checked,
+    ]).toEqual([true, false])
     expect(document.documentElement.classList.contains("dark")).toBe(false)
   })
 
