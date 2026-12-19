@@ -55,3 +55,17 @@ plan asks every component's test to render it on the server and find no
   native checkbox. The owner chose (2026-12-15) to turn that one rule off
   for `src/components/ui/switch.tsx` only (`vite.config.ts`, lint
   overrides); every other file keeps it.
+
+## Addendum: Progress (DN-13 T7, 2026-12-19)
+
+shadcn's Progress is Base UI's. Rendered on the server it writes two
+`style` attributes: the indicator's width and a visually hidden helper
+span (its text would show if the style were blocked). Under the CSP the
+bar would stay empty until its value changed. Base UI has no other
+progress part to build on, so Progress is ours: the native `<progress>`,
+whose `value` attribute draws the fill (no style, no script, read as a
+progress bar), styled with `appearance: none` and its `-webkit-` and
+`-moz-` pseudo-elements, and drawn by the browser again under forced
+colours. Chrome does not name it from `<label for>`: name it with
+`aria-labelledby` or `aria-label`. Only Chromium is tested here; Firefox's
+`::-moz-progress-bar` is not.
