@@ -3,10 +3,14 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  finished,
+  frames,
   inTheme,
   render,
   slot,
+  tabStops,
   tokenColour,
+  transitions,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -31,7 +35,11 @@ import { Button } from "./button"
 // glass with shadow-lg, radius xl, over the --scrim; it arrives in 200ms
 // (opacity and a 0.95 scale, --ease-out) and closes in 150ms; under
 // reduced motion it only fades.
-function Passkeys() {
+function Passkeys({
+  consequence = "The laptop it lives on can't sign in with it any more.",
+}: {
+  consequence?: string
+}) {
   return (
     <div className="flex flex-col items-start gap-3 p-4">
       <Button variant="outline">Add passkey</Button>
@@ -45,9 +53,7 @@ function Passkeys() {
               <KeyIcon />
             </AlertDialogMedia>
             <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
-            <AlertDialogDescription>
-              The laptop it lives on can't sign in with it any more.
-            </AlertDialogDescription>
+            <AlertDialogDescription>{consequence}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -60,14 +66,6 @@ function Passkeys() {
   )
 }
 
-function frames(n = 2) {
-  return new Promise<void>((resolve) => {
-    const step = (left: number) =>
-      left === 0 ? resolve() : requestAnimationFrame(() => step(left - 1))
-    step(n)
-  })
-}
-
 const POPUP = '[data-slot="alert-dialog-content"]'
 
 async function shown(): Promise<HTMLElement> {
@@ -78,7 +76,7 @@ async function shown(): Promise<HTMLElement> {
 
 async function opened(): Promise<HTMLElement> {
   const popup = await shown()
-  await Promise.all(popup.getAnimations().map((a) => a.finished))
+  await finished(popup)
   return popup
 }
 
@@ -86,19 +84,12 @@ function trigger() {
   return slot(document.body, "alert-dialog-trigger")
 }
 
-function transitions(el: HTMLElement) {
-  return el
-    .getAnimations()
-    .filter((a): a is CSSTransition => a instanceof CSSTransition)
-    .map((a) => ({
-      property: a.transitionProperty,
-      duration: a.effect?.getTiming().duration,
-      easing: a.effect?.getTiming().easing,
-    }))
-}
-
 afterEach(async () => {
-  await commands.emulateMedia({ reducedMotion: "no-preference" })
+  await commands.emulateMedia({
+    reducedMotion: "no-preference",
+    forcedColors: "none",
+  })
+  await page.viewport(400, 869)
   await inTheme("light")
 })
 
@@ -115,23 +106,15 @@ describe("AlertDialog, a confirmation", () => {
     )
   })
 
-  test("focus starts on Cancel and Tab never leaves it", async () => {
+  test("focus starts on Cancel and Tab cycles its two answers (A1)", async () => {
     render(<Passkeys />)
     await userEvent.click(trigger())
     const popup = await opened()
     expect(document.activeElement?.textContent).toBe("Cancel")
-    const left: string[] = []
-    for (let i = 0; i < 6; i++) {
-      await userEvent.tab()
-      if (!popup.contains(document.activeElement))
-        left.push(`Tab ${i + 1}: ${document.activeElement?.textContent}`)
-    }
-    for (let i = 0; i < 6; i++) {
-      await userEvent.tab({ shift: true })
-      if (!popup.contains(document.activeElement))
-        left.push(`Shift+Tab ${i + 1}: ${document.activeElement?.textContent}`)
-    }
-    expect(left).toEqual([])
+    expect(await tabStops(popup, 3)).toEqual({
+      forward: ["Remove", "Cancel", "Remove"],
+      backward: ["Cancel", "Remove", "Cancel"],
+    })
   })
 
   test("Escape cancels and focus goes back to Remove passkey", async () => {
@@ -147,15 +130,14 @@ describe("AlertDialog, a confirmation", () => {
   test("a tap outside does nothing: it waits for an answer", async () => {
     render(<Passkeys />)
     await userEvent.click(trigger())
-    await opened()
+    const popup = await opened()
     await userEvent.click(slot(document.body, "alert-dialog-overlay"), {
       position: { x: 20, y: 20 },
       force: true,
     })
     // Long enough for a close to finish (150ms) had it started.
     await frames()
-    const popup = document.querySelector<HTMLElement>(POPUP)
-    await Promise.all(popup?.getAnimations().map((a) => a.finished) ?? [])
+    await finished(popup)
     await frames()
     expect(document.querySelector(POPUP)?.hasAttribute("data-open")).toBe(true)
   })
@@ -184,7 +166,7 @@ describe("AlertDialog, a confirmation", () => {
     await userEvent.click(trigger())
     const popup = await shown()
     const arriving = transitions(popup)
-    await Promise.all(popup.getAnimations().map((a) => a.finished))
+    await finished(popup)
     await userEvent.keyboard("{Escape}")
     await frames()
     const leaving = transitions(popup)
@@ -216,12 +198,55 @@ describe("AlertDialog, a confirmation", () => {
     })
   })
 
-  test("under reduced motion it only fades", async () => {
+  test("under reduced motion it only fades: no scale either way", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Passkeys />)
     await userEvent.click(trigger())
     const popup = await shown()
-    expect(transitions(popup).map((t) => t.property)).toEqual(["opacity"])
+    const arriving = transitions(popup).map((t) => t.property)
+    const scaleArriving = getComputedStyle(popup).scale
+    await finished(popup)
+    await userEvent.keyboard("{Escape}")
+    await frames()
+    const leaving = transitions(popup).map((t) => t.property)
+    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
+      ?.effect as KeyframeEffect | undefined
+    expect({
+      arriving,
+      leaving,
+      scaleArriving,
+      scaleLeaving: getComputedStyle(popup).scale,
+      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+    }).toEqual({
+      arriving: ["opacity"],
+      leaving: ["opacity"],
+      scaleArriving: "1",
+      scaleLeaving: "1",
+      fadesTo: "0",
+    })
+  })
+
+  test("under forced colours it keeps an edge (shadows are dropped)", async () => {
+    await commands.emulateMedia({ forcedColors: "active" })
+    render(<Passkeys />)
+    await userEvent.click(trigger())
+    const popup = await opened()
+    expect(getComputedStyle(popup).outlineStyle).toBe("solid")
+  })
+
+  test("a long consequence on a phone held sideways scrolls inside the screen", async () => {
+    await page.viewport(800, 360)
+    render(
+      <Passkeys consequence={"Every session it started ends. ".repeat(30)} />
+    )
+    await userEvent.click(trigger())
+    const popup = await opened()
+    const box = popup.getBoundingClientRect()
+    expect({
+      top: box.top >= 0,
+      bottom: box.bottom <= window.innerHeight,
+      scrolls: popup.scrollHeight > popup.clientHeight,
+    }).toEqual({ top: true, bottom: true, scrolls: true })
   })
 
   test.each(["light", "dark"] as const)(
