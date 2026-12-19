@@ -5,6 +5,7 @@ import {
   inTheme,
   render,
   slot,
+  tokenColour,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -50,11 +51,9 @@ describe("Empty", () => {
     expect([title.fontSize, title.fontWeight]).toEqual(["28px", "650"])
     const tile = slot(el, "empty-icon")
     expect(getComputedStyle(tile).borderRadius).toBe("12.8px")
-    const probe = document.createElement("div")
-    probe.className = "text-brand"
-    document.body.appendChild(probe)
-    expect(getComputedStyle(tile).color).toBe(getComputedStyle(probe).color)
-    probe.remove()
+    expect(getComputedStyle(tile).color).toBe(
+      tokenColour("text-brand", "color")
+    )
     expect(tile.querySelector("svg")?.getBoundingClientRect().width).toBe(24)
   })
 

@@ -3,8 +3,10 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   axeBoth,
   inTheme,
+  lineCount,
   render,
   slot,
+  tokenColour,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -46,15 +48,6 @@ afterEach(async () => {
   await inTheme("light")
 })
 
-function colourOf(className: string, property: "color" | "backgroundColor") {
-  const probe = document.createElement("div")
-  probe.className = className
-  document.body.appendChild(probe)
-  const value = getComputedStyle(probe)[property]
-  probe.remove()
-  return value
-}
-
 describe("Alert", () => {
   test("a solid card: --glass-solid, radius xl, 16px padding, the tokens' type", () => {
     const alert = slot(render(<Banners />), "alert")
@@ -65,7 +58,7 @@ describe("Alert", () => {
       padding: style.padding,
       blur: style.backdropFilter,
     }).toEqual({
-      fill: colourOf("bg-glass-solid", "backgroundColor"),
+      fill: tokenColour("bg-glass-solid", "backgroundColor"),
       radius: "22.4px",
       padding: "16px",
       blur: "none",
@@ -81,12 +74,9 @@ describe("Alert", () => {
     const alert = slot(render(<Banners />), "alert")
     const button = alert.querySelector("button")
     if (!button) throw new Error("no button")
-    const range = document.createRange()
-    range.selectNodeContents(button)
-    const lines = new Set([...range.getClientRects()].map((r) => r.top)).size
     const text = slot(alert, "alert-description").getBoundingClientRect()
     expect({
-      lines,
+      lines: lineCount(button),
       beside: button.getBoundingClientRect().left >= text.right,
     }).toEqual({ lines: 1, beside: true })
   })
@@ -97,7 +87,7 @@ describe("Alert", () => {
     )
     const error = alerts[1]
     if (!error) throw new Error("no error card")
-    const red = colourOf("text-destructive", "color")
+    const red = tokenColour("text-destructive", "color")
     expect([
       getComputedStyle(slot(error, "alert-title")).color,
       getComputedStyle(error.querySelector("svg") as SVGElement).color,
