@@ -146,10 +146,19 @@ For DN-17: after a refused code, focus and select the field, and give the error 
 
 ### PR 3: Components, part 2 (about 4.5 h)
 
-- [ ] **T7 Rows and feedback (1.5 h).** Item, Separator, Skeleton, Empty, Spinner,
+- [x] **T7 Rows and feedback (1.5 h).** Item, Separator, Skeleton, Empty, Spinner,
   Progress, Alert. *Done when:* each passes axe and the pixel test; loading announces
   its arrival (A9); a short button label in Item's and Alert's action slot stays on one
   line beside long text at 320px (the slot takes `shrink-0`, tokens.md).
+  *Result (2026-12-19):* all seven built, each with server tests (no `style`
+  attribute) and browser tests (axe and contrast in both themes); every rule was
+  broken once to see its test fail. A9: `LoadingStatus`, an `<output>` that stays
+  mounted and changes its words. Progress is ours on the native `<progress>`
+  (Base UI's writes `style` attributes; ADR 0003, addendum). Alert's action takes
+  its own grid column (shadcn's corner action ran under long text); `polite`
+  makes it a status for the offline bar. Item's focus outline is drawn at once:
+  `transition-colors` faded its colour in. Two PRs: rows (Skeleton, Separator,
+  Progress, Spinner, Item) and feedback (Empty, Alert), stacked.
 - [ ] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
   *Done when:* an e2e Tab cycle never leaves the open sheet (A1); Escape and the scrim
   close it and focus returns to the opener; under reduced motion nothing moves.
