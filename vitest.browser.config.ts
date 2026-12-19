@@ -36,6 +36,7 @@ export default defineConfig({
       "@base-ui/react/input",
       "@base-ui/react/merge-props",
       "@base-ui/react/separator",
+      "@base-ui/react/toast",
       "@base-ui/react/use-render",
       "@phosphor-icons/react",
       "@tanstack/react-router",
