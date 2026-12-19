@@ -1,0 +1,39 @@
+import type * as React from "react"
+import { cn } from "#/lib/utils"
+
+// shadcn's base-nova Skeleton, restyled to docs/design/tokens.md (DN-13 T7):
+// a --muted shape, round by default (lines; number blocks pass rounded-sm),
+// pulsing as shadcn's animate-pulse (2s, the tokens' curve). Opacity only,
+// so it stays under reduced motion: nothing moves. Decoration: hidden from
+// screen readers, who hear LoadingStatus instead.
+function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="skeleton"
+      aria-hidden="true"
+      className={cn("animate-pulse rounded-full bg-muted", className)}
+      {...props}
+    />
+  )
+}
+
+// Ours (audit finding A9): an aria-busy region never says that its content
+// arrived. Render this from the first paint, keep it mounted, and change
+// its words when the content is in ("Loading leads" → "Leads loaded."): a
+// screen reader reads the change, politely. Unmounting it, or mounting it
+// with the final words, says nothing.
+// An <output> is a status (polite) without a role attribute.
+function LoadingStatus({
+  className,
+  ...props
+}: React.ComponentProps<"output">) {
+  return (
+    <output
+      data-slot="loading-status"
+      className={cn("sr-only", className)}
+      {...props}
+    />
+  )
+}
+
+export { LoadingStatus, Skeleton }
