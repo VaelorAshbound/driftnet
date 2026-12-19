@@ -152,6 +152,18 @@ describe("SegmentedControl's behaviour and look (tokens.md)", () => {
     }).toEqual({ round: true, oneRow: 1, tall: true, inside: true })
   })
 
+  test("the chosen fill changes at once: only the press is animated", () => {
+    // A fill fading in as the theme's view transition starts closed the
+    // tab in Chromium (DN-13 T9): radio change, a colour transition, a
+    // view transition and a React render together.
+    const { items } = theme()
+    const style = items[0] && getComputedStyle(items[0])
+    expect([
+      style?.transitionProperty,
+      style?.transitionTimingFunction,
+    ]).toEqual(["scale", "cubic-bezier(0.23, 1, 0.32, 1)"])
+  })
+
   test("focus: a 2px outline in --ring over a 2px --ring-offset band", async () => {
     const { items } = theme()
     await userEvent.tab()
