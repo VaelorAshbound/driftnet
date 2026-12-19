@@ -1,0 +1,249 @@
+import { afterEach, describe, expect, test } from "vite-plus/test"
+import { commands, page, userEvent } from "vite-plus/test/browser"
+import {
+  axeBoth,
+  finished,
+  frames,
+  inTheme,
+  render,
+  slot,
+  transitions,
+  wallpaperReady,
+  worstContrast,
+} from "#test/browser/harness.ts"
+import { Button } from "./button"
+import { createToastManager, Toaster } from "./toast"
+
+// DN-13 T8: toasts (screens.md: "Offer removed. Undo", "… dismissed.
+// Undo"). tokens.md: glass with shadow-lg, radius xl, above everything
+// (z 60); it arrives in 450ms on --ease-out and, under reduced motion,
+// only fades (the prototype still moved its height; DN-13 does not).
+// Base UI's viewport is a polite live region from the first paint, so each
+// toast is read out as it arrives (the lesson of A9).
+function Offers({
+  manager,
+  onUndo = () => {},
+}: {
+  manager: ReturnType<typeof createToastManager>
+  onUndo?: () => void
+}) {
+  return (
+    <Toaster toastManager={manager}>
+      <div className="p-4">
+        <Button
+          onClick={() =>
+            manager.add({
+              title: "Offer removed.",
+              timeout: 0,
+              actionProps: { children: "Undo", onClick: onUndo },
+            })
+          }
+        >
+          Remove offer
+        </Button>
+      </div>
+    </Toaster>
+  )
+}
+
+function removeOffer() {
+  return userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+}
+
+async function shown(): Promise<HTMLElement> {
+  await expect
+    .poll(() => document.querySelector('[data-slot="toast"]'))
+    .toBeTruthy()
+  await frames()
+  return slot(document.body, "toast")
+}
+
+async function arrived(): Promise<HTMLElement> {
+  const toast = await shown()
+  await finished(toast)
+  return toast
+}
+
+/** The toast at `index` in the stack (0 is the front one). */
+function toastAt(index: number): HTMLElement {
+  const all = [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
+  const found = all.find(
+    (el) =>
+      getComputedStyle(el).getPropertyValue("--toast-index") === `${index}`
+  )
+  if (!found) throw new Error(`no toast at index ${index}`)
+  return found
+}
+
+afterEach(async () => {
+  await commands.release()
+  await commands.emulateMedia({
+    reducedMotion: "no-preference",
+    forcedColors: "none",
+  })
+  await inTheme("light")
+})
+
+describe("Toast", () => {
+  test("a polite live region named Notifications waits before any toast", () => {
+    render(<Offers manager={createToastManager()} />)
+    const viewport = slot(document.body, "toast-viewport")
+    expect({
+      role: viewport.getAttribute("role"),
+      live: viewport.getAttribute("aria-live"),
+      name: viewport.getAttribute("aria-label"),
+    }).toEqual({ role: "region", live: "polite", name: "Notifications" })
+  })
+
+  test("Offer removed. Undo: the action does what it says", async () => {
+    let undone = 0
+    render(<Offers manager={createToastManager()} onUndo={() => undone++} />)
+    await removeOffer()
+    const toast = await arrived()
+    expect(slot(toast, "toast-title").textContent).toBe("Offer removed.")
+    await userEvent.click(slot(toast, "toast-action"))
+    expect(undone).toBe(1)
+  })
+
+  test("glass with shadow-lg, radius xl, above everything (z 60)", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    const style = getComputedStyle(toast)
+    expect({
+      blur: style.backdropFilter,
+      depth: style.boxShadow.includes("0px 24px 60px -24px"),
+      radius: style.borderRadius,
+      layer: getComputedStyle(slot(document.body, "toast-viewport")).zIndex,
+    }).toEqual({
+      blur: "blur(44px) saturate(1.7)",
+      depth: true,
+      radius: "22.4px",
+      layer: "60",
+    })
+  })
+
+  test("it arrives in 450ms on --ease-out", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await shown()
+    expect(transitions(toast)).toContainEqual({
+      property: "transform",
+      duration: 450,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+    })
+  })
+
+  test("Close takes it away faster, in 200ms", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    await userEvent.click(slot(toast, "toast-close"))
+    await frames()
+    expect(transitions(toast)).toContainEqual({
+      property: "transform",
+      duration: 200,
+      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+    })
+  })
+
+  test("under reduced motion it arrives with a fade, in its place", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await shown()
+    const arriving = transitions(toast).map((t) => t.property)
+    const first = toast.getBoundingClientRect()
+    await finished(toast)
+    const settled = toast.getBoundingClientRect()
+    expect({
+      arriving,
+      moved: Math.round(first.y - settled.y),
+    }).toEqual({ arriving: ["opacity"], moved: 0 })
+  })
+
+  test("under reduced motion a toast behind leaves where it is", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    await arrived()
+    await removeOffer()
+    await frames()
+    await finished(toastAt(0))
+    // Hovering the stack spreads it out: each toast in its own place.
+    await userEvent.hover(toastAt(0))
+    await frames()
+    const behind = toastAt(1)
+    await finished(behind)
+    const before = behind.getBoundingClientRect()
+    await userEvent.click(slot(behind, "toast-close"))
+    await frames()
+    const after = behind.getBoundingClientRect()
+    expect({
+      leaving: transitions(behind).map((t) => t.property),
+      moved: Math.round(after.y - before.y),
+    }).toEqual({ leaving: ["opacity"], moved: 0 })
+  })
+
+  test("under reduced motion a swipe follows the finger, then it fades there", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    const start = toast.getBoundingClientRect()
+    await commands.pressDown('[data-slot="toast-title"]')
+    await commands.moveMouse(0, 60)
+    await frames()
+    const dragged = toast.getBoundingClientRect()
+    await commands.release()
+    await frames()
+    const released = toast.getBoundingClientRect()
+    expect({
+      followed: dragged.y - start.y > 30,
+      leaving: transitions(toast).map((t) => t.property),
+      stayed: Math.round(released.y - dragged.y),
+    }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
+  })
+
+  test("under forced colours it keeps an edge (shadows are dropped)", async () => {
+    await commands.emulateMedia({ forcedColors: "active" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    expect(getComputedStyle(toast).outlineStyle).toBe("solid")
+  })
+
+  test("Tab reaches the toast and shows our focus outline", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    await userEvent.tab()
+    const style = getComputedStyle(toast)
+    expect({
+      focused: document.activeElement === toast,
+      outline: [style.outlineStyle, style.outlineWidth, style.outlineOffset],
+    }).toEqual({ focused: true, outline: ["solid", "2px", "2px"] })
+  })
+
+  test.each(["light", "dark"] as const)(
+    "%s: every word and icon holds 4.5:1 over the wallpaper",
+    async (theme) => {
+      await inTheme(theme)
+      await wallpaperReady()
+      render(<Offers manager={createToastManager()} />)
+      await removeOffer()
+      const toast = await arrived()
+      expect(await worstContrast(toast)).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+
+  test("axe passes on a toast in both themes", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    await arrived()
+    expect(await axeBoth(slot(document.body, "toast-viewport"))).toEqual({
+      light: [],
+      dark: [],
+    })
+  })
+})
