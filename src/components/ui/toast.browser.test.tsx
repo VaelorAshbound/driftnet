@@ -64,8 +64,23 @@ async function arrived(): Promise<HTMLElement> {
   return toast
 }
 
+/** The toast at `index` in the stack (0 is the front one). */
+function toastAt(index: number): HTMLElement {
+  const all = [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
+  const found = all.find(
+    (el) =>
+      getComputedStyle(el).getPropertyValue("--toast-index") === `${index}`
+  )
+  if (!found) throw new Error(`no toast at index ${index}`)
+  return found
+}
+
 afterEach(async () => {
-  await commands.emulateMedia({ reducedMotion: "no-preference" })
+  await commands.release()
+  await commands.emulateMedia({
+    reducedMotion: "no-preference",
+    forcedColors: "none",
+  })
   await inTheme("light")
 })
 
@@ -132,12 +147,82 @@ describe("Toast", () => {
     })
   })
 
-  test("under reduced motion it only fades", async () => {
+  test("under reduced motion it arrives with a fade, in its place", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Offers manager={createToastManager()} />)
     await removeOffer()
     const toast = await shown()
-    expect(transitions(toast).map((t) => t.property)).toEqual(["opacity"])
+    const arriving = transitions(toast).map((t) => t.property)
+    const first = toast.getBoundingClientRect()
+    await finished(toast)
+    const settled = toast.getBoundingClientRect()
+    expect({
+      arriving,
+      moved: Math.round(first.y - settled.y),
+    }).toEqual({ arriving: ["opacity"], moved: 0 })
+  })
+
+  test("under reduced motion a toast behind leaves where it is", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    await arrived()
+    await removeOffer()
+    await frames()
+    await finished(toastAt(0))
+    // Hovering the stack spreads it out: each toast in its own place.
+    await userEvent.hover(toastAt(0))
+    await frames()
+    const behind = toastAt(1)
+    await finished(behind)
+    const before = behind.getBoundingClientRect()
+    await userEvent.click(slot(behind, "toast-close"))
+    await frames()
+    const after = behind.getBoundingClientRect()
+    expect({
+      leaving: transitions(behind).map((t) => t.property),
+      moved: Math.round(after.y - before.y),
+    }).toEqual({ leaving: ["opacity"], moved: 0 })
+  })
+
+  test("under reduced motion a swipe follows the finger, then it fades there", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    const start = toast.getBoundingClientRect()
+    await commands.pressDown('[data-slot="toast-title"]')
+    await commands.moveMouse(0, 60)
+    await frames()
+    const dragged = toast.getBoundingClientRect()
+    await commands.release()
+    await frames()
+    const released = toast.getBoundingClientRect()
+    expect({
+      followed: dragged.y - start.y > 30,
+      leaving: transitions(toast).map((t) => t.property),
+      stayed: Math.round(released.y - dragged.y),
+    }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
+  })
+
+  test("under forced colours it keeps an edge (shadows are dropped)", async () => {
+    await commands.emulateMedia({ forcedColors: "active" })
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    expect(getComputedStyle(toast).outlineStyle).toBe("solid")
+  })
+
+  test("Tab reaches the toast and shows our focus outline", async () => {
+    render(<Offers manager={createToastManager()} />)
+    await removeOffer()
+    const toast = await arrived()
+    await userEvent.tab()
+    const style = getComputedStyle(toast)
+    expect({
+      focused: document.activeElement === toast,
+      outline: [style.outlineStyle, style.outlineWidth, style.outlineOffset],
+    }).toEqual({ focused: true, outline: ["solid", "2px", "2px"] })
   })
 
   test.each(["light", "dark"] as const)(

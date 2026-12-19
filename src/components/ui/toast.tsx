@@ -1,23 +1,24 @@
-import * as React from "react"
 import { Toast as ToastPrimitive } from "@base-ui/react/toast"
-import { cn } from "#/lib/utils"
-
-import { Button } from "./button"
 import {
-  XIcon,
   CheckCircleIcon,
   InfoIcon,
+  SpinnerIcon,
   WarningIcon,
   XCircleIcon,
-  SpinnerIcon,
+  XIcon,
 } from "@phosphor-icons/react"
+import type * as React from "react"
+import { cn } from "#/lib/utils"
+import { Button } from "./button"
+import { focusRing } from "./control-states"
 
 // shadcn's base-nova Toast, restyled to docs/design/tokens.md (DN-13 T8):
 // "Offer removed. Undo" and the like. Glass with shadow-lg, radius xl,
 // above everything (z 60). It arrives from below in --duration-slow on
 // --ease-out and leaves in --duration-base; under reduced motion it only
-// fades: no slide, no height animation (the prototype kept one; we don't),
-// and a swipe still follows the finger. Base UI's viewport is a polite
+// fades where it is: no slide, no height animation (the prototype kept
+// one; we don't), and a swipe still follows the finger. It keeps clear of
+// the phone's gesture bar and notch (safe areas). Base UI's viewport is a polite
 // live region named Notifications, there before any toast. Base UI hides
 // the close button from screen readers until the stack expands; ours is
 // always visible, so it is always in the accessibility tree too.
@@ -36,7 +37,7 @@ function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        "pointer-events-none fixed inset-x-4 bottom-4 z-60 mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}
@@ -49,24 +50,31 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "glass group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "glass group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
+        focusRing,
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
         // Arriving takes --duration-slow, leaving --duration-base.
         "[--toast-move:var(--duration-slow)] data-ending-style:[--toast-move:var(--duration-base)]",
-        "motion-reduce:[transition:opacity_var(--toast-move)_var(--ease-out)] motion-reduce:data-starting-style:transform-none! motion-reduce:data-starting-style:opacity-0 motion-reduce:[&[data-ending-style]:not([data-swipe-direction])]:transform-none! motion-reduce:data-ending-style:opacity-0",
+        // Reduced motion: only opacity changes; the slides below are
+        // motion-safe, so each toast fades where it is (or where the finger
+        // left it).
+        "motion-reduce:[transition:opacity_var(--toast-move)_var(--ease-out)] motion-reduce:data-starting-style:opacity-0 motion-reduce:data-ending-style:opacity-0",
+        // A swiped toast leaves from where the finger let go (as the
+        // motion-safe swipe rules below, without the slide away).
+        "motion-reduce:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-swipe-movement-y))] motion-reduce:data-expanded:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-        "data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]",
-        "[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
-        "data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-        "data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-        "data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
-        "data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        "data-limited:opacity-0 motion-safe:data-starting-style:[transform:translateY(150%)]",
+        "motion-safe:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
+        "motion-safe:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
+        "motion-safe:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
+        "motion-safe:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
+        "motion-safe:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
+        "motion-safe:data-expanded:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
+        "motion-safe:data-expanded:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
+        "motion-safe:data-expanded:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
+        "motion-safe:data-expanded:data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]",
         className
       )}
       {...props}
