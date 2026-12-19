@@ -103,9 +103,14 @@ export function frames(n = 2): Promise<void> {
   })
 }
 
-/** Resolves when every animation and transition on `el` has finished. */
+/**
+ * Resolves when every animation and transition on `el` has finished or
+ * been cancelled (a cancelled one rejects `finished`).
+ */
 export async function finished(el: Element): Promise<void> {
-  await Promise.all(el.getAnimations().map((a) => a.finished))
+  await Promise.all(
+    el.getAnimations().map((a) => a.finished.catch(() => undefined))
+  )
 }
 
 /** The CSS transitions running on `el`: property, duration and easing. */
@@ -120,35 +125,43 @@ export function transitions(el: Element) {
     }))
 }
 
-/** The focused element, named for a failure message. */
-function focused(): string {
+/**
+ * Where focus is, by name: a control in `trap` by its label or text;
+ * anything else in full (tag, attributes, text), marked outside.
+ */
+function focusName(trap: Element): string {
   const el = document.activeElement
-  if (!el) return "nothing"
+  if (!el) return "outside: nothing"
+  if (trap.contains(el)) {
+    const labelled = el instanceof HTMLInputElement ? el.labels?.[0] : null
+    return (
+      el.getAttribute("aria-label") ??
+      labelled?.textContent ??
+      el.textContent?.trim() ??
+      el.tagName.toLowerCase()
+    )
+  }
   const attrs = [...el.attributes].map((a) => `${a.name}="${a.value}"`)
-  return `<${el.tagName.toLowerCase()} ${attrs.join(" ")}> ${el.textContent}`
+  return `outside: <${el.tagName.toLowerCase()} ${attrs.join(" ")}> ${el.textContent}`
 }
 
 /**
- * Presses Tab, then Shift+Tab, `presses` times each, and lists every
- * place outside `trap` where focus came to rest (audit finding A1). A Tab
- * past the last control lands for a frame on a Base UI modal's focus guard
- * (a hidden span) before it hands focus back in, so each check waits a
- * frame and reads where focus settled.
+ * Presses Tab `presses` times, then Shift+Tab as often, and names where
+ * focus settled after each press (audit finding A1: it must cycle through
+ * the controls in `trap` and never leave). A Tab past the last control
+ * lands for a frame on a Base UI modal's focus guard (a hidden span) before
+ * it hands focus back in, so each press waits a frame before reading.
  */
-export async function focusOutside(
-  trap: Element,
-  presses: number
-): Promise<string[]> {
-  const outside: string[] = []
+export async function tabStops(trap: Element, presses: number) {
+  const stops = { forward: [] as string[], backward: [] as string[] }
   for (const shift of [false, true]) {
-    for (let i = 1; i <= presses; i++) {
+    for (let i = 0; i < presses; i++) {
       await userEvent.tab({ shift })
       await frames()
-      if (!trap.contains(document.activeElement))
-        outside.push(`${shift ? "Shift+Tab" : "Tab"} ${i}: ${focused()}`)
+      stops[shift ? "backward" : "forward"].push(focusName(trap))
     }
   }
-  return outside
+  return stops
 }
 
 /**

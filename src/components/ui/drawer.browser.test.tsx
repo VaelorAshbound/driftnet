@@ -3,7 +3,7 @@ import { commands, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
   finished,
-  focusOutside,
+  tabStops,
   frames,
   inTheme,
   render,
@@ -34,11 +34,11 @@ import { Input } from "./input"
 // nothing moves. Audit finding A1 (DN-11): focus left the open sheet for
 // the page behind it; here Tab never leaves it, and Escape and the scrim
 // close it and hand focus back to the button that opened it.
-function Settings() {
+function Settings({ handle = false }: { handle?: boolean }) {
   return (
     <div className="flex flex-col items-start gap-3 p-4">
       <Button variant="outline">Today</Button>
-      <Drawer>
+      <Drawer showSwipeHandle={handle}>
         <DrawerTrigger render={<Button />}>Edit offer</DrawerTrigger>
         <DrawerContent>
           <DrawerHeader>
@@ -92,16 +92,22 @@ function trigger() {
 }
 
 afterEach(async () => {
-  await commands.emulateMedia({ reducedMotion: "no-preference" })
+  await commands.emulateMedia({
+    reducedMotion: "no-preference",
+    forcedColors: "none",
+  })
   await inTheme("light")
 })
 
 describe("Drawer, the edit sheet", () => {
-  test("Tab and Shift+Tab never leave the open sheet (A1)", async () => {
+  test("Tab and Shift+Tab cycle through the sheet and never leave it (A1)", async () => {
     render(<Settings />)
     await userEvent.click(trigger())
     const popup = await opened()
-    expect(await focusOutside(popup, 8)).toEqual([])
+    expect(await tabStops(popup, 4)).toEqual({
+      forward: ["Name", "Save", "Cancel", "Name"],
+      backward: ["Cancel", "Save", "Name", "Cancel"],
+    })
   })
 
   test("Escape closes it and focus goes back to Edit offer", async () => {
@@ -193,14 +199,63 @@ describe("Drawer, the edit sheet", () => {
     const popup = slot(document.body, "drawer-popup")
     await frames()
     const arriving = transitions(popup).map((t) => t.property)
+    const first = popup.getBoundingClientRect()
     await finished(popup)
+    const open = popup.getBoundingClientRect()
     await userEvent.keyboard("{Escape}")
     await frames()
     const leaving = transitions(popup).map((t) => t.property)
-    expect({ arriving, leaving }).toEqual({
+    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
+      ?.effect as KeyframeEffect | undefined
+    const last = popup.getBoundingClientRect()
+    // Whole pixels: a slide would move it by its height.
+    const moved = (a: DOMRect) => [
+      Math.round(a.x - open.x),
+      Math.round(a.y - open.y),
+    ]
+    expect({
+      arriving,
+      leaving,
+      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+      movedArriving: moved(first),
+      movedLeaving: moved(last),
+    }).toEqual({
       arriving: ["opacity"],
       leaving: ["opacity"],
+      fadesTo: "0",
+      movedArriving: [0, 0],
+      movedLeaving: [0, 0],
     })
+  })
+
+  test("under reduced motion a swipe still follows the finger, then it fades there", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    render(<Settings handle />)
+    await userEvent.click(trigger())
+    const popup = await opened()
+    const open = popup.getBoundingClientRect()
+    await commands.pressDown('[data-slot="drawer-swipe-handle"]')
+    await commands.moveMouse(0, 160)
+    await frames()
+    const dragged = popup.getBoundingClientRect()
+    await commands.release()
+    await frames()
+    const leaving = transitions(popup).map((t) => t.property)
+    const released = popup.getBoundingClientRect()
+    expect({
+      followed: dragged.y - open.y > 100,
+      leaving,
+      stayed: Math.round(released.y - dragged.y),
+    }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
+    await closed()
+  })
+
+  test("under forced colours it keeps an edge (shadows are dropped)", async () => {
+    await commands.emulateMedia({ forcedColors: "active" })
+    render(<Settings />)
+    await userEvent.click(trigger())
+    const popup = await opened()
+    expect(getComputedStyle(popup).outlineStyle).toBe("solid")
   })
 
   test.each(["light", "dark"] as const)(
