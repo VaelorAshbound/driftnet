@@ -66,6 +66,35 @@ export function slot(el: HTMLElement, name: string): HTMLElement {
 }
 
 /**
+ * What a colour class resolves to in the current theme, read from a
+ * throwaway element: compare a component's computed colour with a token.
+ */
+export function tokenColour(
+  className: string,
+  property: "color" | "backgroundColor"
+): string {
+  const probe = document.createElement("div")
+  probe.className = className
+  document.body.appendChild(probe)
+  const value = getComputedStyle(probe)[property]
+  probe.remove()
+  return value
+}
+
+/** How many lines the text inside `el` takes (icons beside it don't count). */
+export function lineCount(el: Element): number {
+  const tops = new Set<number>()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    for (const rect of range.getClientRects()) tops.add(Math.round(rect.top))
+  }
+  return tops.size
+}
+
+/**
  * Fonts loaded and finite animations finished: axe and screenshots
  * measure the settled state (gotchas: scan only after animations end).
  * Endless ones (a skeleton's pulse) are measured as they are.

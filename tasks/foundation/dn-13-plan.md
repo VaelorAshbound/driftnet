@@ -134,6 +134,13 @@ A first `/dev/kit` holds T4 to T6's controls for both (T9 completes it). Audit d
 2026-12-16: 0 critical, 2 serious, 3 moderate, 3 minor. Fixed, except that errors keep
 the alert role by default (a form with several errors turns it off itself). Not tested:
 a real screen reader, Safari, Windows High Contrast.
+*Passed 2026-12-19* (owner, Brave on Android and Firefox on a laptop): Switch, typing,
+typing over a digit, pasting, the keyboard's code suggestion and a wrong then right code
+all work. Only remark: a select's open list is the browser's own (Firefox: a plain
+system list; Android: its own sheet, dark when the phone is, whatever the page theme).
+Accepted: the owner keeps the theme on Auto. The styleable select
+(`appearance: base-select`) is left out: Firefox doesn't support it, and in the
+owner's browsers it changes nothing they see.
 For DN-17: after a refused code, focus and select the field, and give the error a new
 `key` per attempt, as `/dev/kit` does.
 
@@ -150,8 +157,10 @@ For DN-17: after a refused code, focus and select the field, and give the error 
 ### PR 4: The kit and the gates (about 3.5 h)
 
 - [ ] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
-  a theme switch (it calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
-  ends on the new wallpaper) and the Solid surfaces switch (`data-surfaces="solid"`). Dev only. *Done when:* the route is a 404 in the build and an e2e finds
+  a theme switch as a segmented control, **Auto · Day · Night** (checkpoint 2: a select's
+  open list is the browser's, and "Same as the phone" reads wrong on a laptop; three
+  choices fit one row), which calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
+  ends on the new wallpaper, and the Solid surfaces switch (`data-surfaces="solid"`). Dev only. *Done when:* the route is a 404 in the build and an e2e finds
   no kit code in the built files.
 - [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
