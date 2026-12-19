@@ -37,7 +37,7 @@ function KitPage() {
   const [codeError, setCodeError] = useState<string>()
   const [codeAttempt, setCodeAttempt] = useState(0)
 
-  const onTheme = (event: ChangeEvent<HTMLSelectElement>) => {
+  const onTheme = (event: ChangeEvent<HTMLInputElement>) => {
     const next = THEMES.find((name) => name === event.target.value) ?? "system"
     const kept = setTheme(window, next, THEME_COLOR, () =>
       wallpaperDecoded(window)
