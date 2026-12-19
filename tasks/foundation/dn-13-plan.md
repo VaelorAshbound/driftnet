@@ -164,9 +164,28 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   hairlines; and a row's radius (`lg`, the field radius, inside an `xl` card) and
   Item's image media (`sm`, the skeleton number radius) need a line in tokens.md.
   Settle both on `/dev/kit` beside the DN-11 prototype.
-- [ ] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
+- [x] **T8 Overlays (3 h).** Drawer, Alert Dialog, Toast, on glass with `shadow-lg`.
   *Done when:* an e2e Tab cycle never leaves the open sheet (A1); Escape and the scrim
   close it and focus returns to the opener; under reduced motion nothing moves.
+  *Result (2026-12-19):* all three restyled from shadcn, each with server tests and
+  browser tests (axe and contrast in both themes); every rule was broken once to see
+  its test fail. The Tab cycle runs as a browser test (Playwright's Chromium, real key
+  events), not in `e2e/`: no page shows an overlay before T9, and the kit's e2e
+  covers it there. Sheet: floats 8px in, 450ms on the drawer curve, closes in 200ms,
+  only fades under reduced motion. Alert Dialog: a tap outside does nothing; focus
+  starts on Cancel; shadcn's `animate-in` classes did nothing (no tw-animate-css), so
+  Base UI's starting and ending styles drive it; its icon is `--foreground` on the
+  tint (a `--brand` icon measured 2.7:1 over the scrim; tokens.md). Toast: z 60,
+  Base UI's polite region, close button exposed to screen readers (Base UI hid it).
+  On the server an open overlay renders nothing; Base UI's backdrop and toast alone
+  write `style` attributes, so they stay inside their portals. Review fixes: each
+  overlay keeps an edge in forced colours (`outline-none` had removed the glass's
+  outline); the reduced-motion tests check position, not just which properties
+  transition (a jump has no transition); a swipe under reduced motion fades where
+  the finger let go; the Toast takes the kit's focus ring and keeps clear of the
+  phone's safe areas; the Alert Dialog scrolls inside a short screen. Three stacked
+  PRs: Drawer (about 710 lines with the shared test helpers), Alert Dialog (about
+  560), Toast (about 620).
 
 ### PR 4: The kit and the gates (about 3.5 h)
 
@@ -175,7 +194,10 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   open list is the browser's, and "Same as the phone" reads wrong on a laptop; three
   choices fit one row), which calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
   ends on the new wallpaper, and the Solid surfaces switch (`data-surfaces="solid"`). Dev only. *Done when:* the route is a 404 in the build and an e2e finds
-  no kit code in the built files.
+  no kit code in the built files; an e2e Tab cycle on the kit's sheet never leaves it
+  (A1, from T8); a toast clears the tab bar on a phone (the toast sits 1rem above the
+  safe area, the tab bar is not drawn yet). Decide there: the dialog icon's colour
+  (`--foreground` on the tint now, or a `--brand` icon on a tint mixed into solid glass).
 - [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
   re-measured as drawn. *Done when:* CI fails on a planted low-contrast token and on an
