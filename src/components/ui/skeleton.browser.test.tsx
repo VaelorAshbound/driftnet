@@ -14,19 +14,20 @@ import { LoadingStatus, Skeleton } from "./skeleton"
 // DN-13 T7: loading is drawn with skeletons and heard through one status
 // line. Audit finding A9 (DN-11): an aria-busy region alone never says
 // that its content arrived, so the status line stays mounted and changes
-// its words, and a screen reader reads the change.
+// its words, and a screen reader reads the change. It sits beside the busy
+// region: some screen readers hold back changes inside one.
 function Leads() {
   const [loaded, setLoaded] = useState(false)
   return (
     <div className="p-4">
+      <LoadingStatus>
+        {loaded ? "Leads loaded." : "Loading leads"}
+      </LoadingStatus>
       <section
         aria-busy={!loaded}
         className="glass flex flex-col gap-3 rounded-xl p-4"
       >
         <h2 className="text-heading">Leads</h2>
-        <LoadingStatus>
-          {loaded ? "Leads loaded." : "Loading leads"}
-        </LoadingStatus>
         {loaded ? (
           <p className="text-body">Example Studio Ltd, Larkhaven</p>
         ) : (

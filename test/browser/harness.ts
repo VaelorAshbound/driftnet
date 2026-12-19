@@ -81,11 +81,17 @@ export function tokenColour(
   return value
 }
 
-/** How many lines the text inside `el` takes. */
+/** How many lines the text inside `el` takes (icons beside it don't count). */
 export function lineCount(el: Element): number {
-  const range = document.createRange()
-  range.selectNodeContents(el)
-  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+  const tops = new Set<number>()
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    for (const rect of range.getClientRects()) tops.add(Math.round(rect.top))
+  }
+  return tops.size
 }
 
 /**

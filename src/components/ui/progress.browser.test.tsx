@@ -7,7 +7,9 @@ import {
   render,
   slot,
   wallpaperReady,
+  worstContrast,
 } from "#test/browser/harness.ts"
+import { Button } from "./button"
 import { Progress } from "./progress"
 import { Spinner } from "./spinner"
 
@@ -97,5 +99,33 @@ describe("Spinner", () => {
       "svg"
     ) as SVGElement
     expect(getComputedStyle(spinner).animationName).toBe("pulse")
+  })
+
+  test.each(["light", "dark"] as const)(
+    "%s: it holds 3:1 on glass (WCAG 1.4.11: it is the only sign of work)",
+    async (theme) => {
+      await inTheme(theme)
+      await wallpaperReady()
+      const spinner = slot(render(<CostCap />), "spinner")
+      // Stopped at its first frame, so the pixels under it hold still.
+      for (const animation of spinner.getAnimations({ subtree: true })) {
+        animation.currentTime = 0
+        animation.pause()
+      }
+      expect(await worstContrast(spinner)).toBeGreaterThanOrEqual(3)
+    }
+  )
+
+  test("in a button with a label it is 20px, as the button's icons", () => {
+    const el = render(
+      <div>
+        <Button disabled>
+          <Spinner data-icon="inline-start" />
+          Sending
+        </Button>
+      </div>
+    )
+    const icon = slot(el, "spinner").querySelector("svg")
+    expect(icon?.getBoundingClientRect().width).toBe(20)
   })
 })
