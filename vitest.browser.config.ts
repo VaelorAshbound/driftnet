@@ -29,9 +29,13 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "axe-core",
+      "@base-ui/react/alert-dialog",
       "@base-ui/react/button",
+      "@base-ui/react/drawer",
       "@base-ui/react/input",
       "@base-ui/react/merge-props",
+      "@base-ui/react/separator",
+      "@base-ui/react/toast",
       "@base-ui/react/use-render",
       "@phosphor-icons/react",
       "@tanstack/react-router",
