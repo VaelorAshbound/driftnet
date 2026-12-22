@@ -12,6 +12,7 @@ import {
   wallpaperReady,
 } from "#test/browser/harness.ts"
 import { Button } from "./button"
+import { Card, CardContent } from "./card"
 import {
   Item,
   ItemActions,
@@ -126,6 +127,56 @@ describe("Item", () => {
       leave: () => userEvent.unhover(row),
     }
     expect(await failuresInStates(el, row, [...states(), hovered])).toEqual([])
+  })
+
+  test("flush rows reach the card's edges and draw focus inside them", async () => {
+    // The card clips what overflows it (its rounded corners), so a ring
+    // drawn outside a row at the card's edge would lose its sides.
+    const card = slot(
+      render(
+        <div className="w-80">
+          <Card>
+            <CardContent>
+              <ItemGroup flush>
+                <Item
+                  render={({ children, ...props }) => (
+                    <a href="#settings" {...props}>
+                      {children}
+                    </a>
+                  )}
+                >
+                  <ItemContent>
+                    <ItemTitle>Settings</ItemTitle>
+                  </ItemContent>
+                </Item>
+              </ItemGroup>
+            </CardContent>
+          </Card>
+        </div>
+      ),
+      "card"
+    )
+    const row = slot(card, "item")
+    await userEvent.tab()
+    expect(document.activeElement).toBe(row)
+    const style = getComputedStyle(row)
+    const reach =
+      parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+    const edges = card.getBoundingClientRect()
+    const box = row.getBoundingClientRect()
+    expect({
+      left: box.left - edges.left,
+      right: edges.right - box.right,
+      outlineOutside: reach > 0,
+      bandInside: style.boxShadow.includes("inset"),
+      radius: style.borderRadius,
+    }).toEqual({
+      left: 0,
+      right: 0,
+      outlineOutside: false,
+      bandInside: true,
+      radius: "0px",
+    })
   })
 
   test("focus: a 2px outline in --ring over a 2px --ring-offset band", async () => {

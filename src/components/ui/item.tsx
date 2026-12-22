@@ -9,8 +9,8 @@ import { Separator } from "./separator"
 // shadcn's base-nova Item, restyled to docs/design/tokens.md (DN-13 T7):
 // rows inside a grouped glass card (screens.md, More). 16px around the
 // row (Space: row padding in a grouped card); rows split by a hairline
-// touch it, no group gap or margin (the rows' 16px is the space), the lead line in body-strong
-// and its summary in meta (Type), 24px icons in rows (Space: Icons). A
+// touch it, no group gap or margin (the rows' 16px is the space), the lead
+// line in body-strong and its summary in meta (Type), 24px icons in rows (Space: Icons). A
 // link row takes --accent when hovered or pressed (Colour), focus is the
 // outline over a solid band, as on every control, at once (only the
 // background fades: focus comes from the keyboard). The actions slot never
@@ -18,12 +18,25 @@ import { Separator } from "./separator"
 // group is not role="list": its rows are not list items (axe:
 // aria-required-children); for a list, put the rows in <ul> and <li>.
 
-function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
+/**
+ * `flush`: the rows reach the card's edges and carry its padding themselves
+ * (a grouped panel, screens.md More), so their text lines up with the
+ * card's. They are square (the card's corners round the first and last,
+ * tokens.md Shape), and focus is drawn inside them: the card clips what
+ * overflows its corners, so a ring outside would lose its sides.
+ */
+function ItemGroup({
+  className,
+  flush = false,
+  ...props
+}: React.ComponentProps<"div"> & { flush?: boolean }) {
   return (
     <div
       data-slot="item-group"
       className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-3 has-data-[size=xs]:gap-2 has-data-[slot=item-separator]:gap-0",
+        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-3 has-data-[size=xs]:gap-2 has-[>[data-slot=item-separator]]:gap-0",
+        flush &&
+          "-mx-(--card-spacing) w-auto *:data-[slot=item]:rounded-none *:data-[slot=item]:focus-visible:-outline-offset-4 *:data-[slot=item]:focus-visible:ring-inset",
         className
       )}
       {...props}
