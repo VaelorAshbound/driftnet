@@ -71,7 +71,7 @@ pages under More (T1b), the tab bar (T2).
   *Done when:* e2e on both devices opens every route with its title, landmarks and no CSP
   report; focus lands as decided above, forward and back; axe is clean on every route in
   both themes; no sideways scroll at 360 px with a 60-letter unbroken word in the title.
-- [ ] **T2 Tab bar (20 min).** Glass capsule, 58 × 52 tabs, the sliding lens with the
+- [x] **T2 Tab bar (20 min).** Glass capsule, 58 × 52 tabs, the sliding lens with the
   filled icon, `aria-current="page"`; tapping the tab you're on scrolls to the top; toasts
   and focused controls stay clear of it. *Done when:* measured sizes and places equal
   `tokens.md` at 400 and 360 px, with and without safe areas; the lens doesn't move under
