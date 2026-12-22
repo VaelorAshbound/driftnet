@@ -113,11 +113,14 @@ both themes.
 | `--glass-sheen` | `inset 14px 18px 40px -26px rgb(255 255 255 / 0.55)` (light from the top left) | same, `0.12` |
 | `--glass-edge` | inset rims: top `0.9`, left `0.45`, all round `0.5` white | `0.3`, `0.12`, `0.12` white |
 | `--shadow-lift` | `0 12px 30px -16px rgb(20 22 30 / 0.14)` | `… rgb(0 0 0 / 0.4)` |
-| `--scrim` | `rgb(8 8 14 / 0.34)` | `rgb(0 0 0 / 0.6)` (owner, DN-13 T9: 0.34 barely dimmed the dark page; by day 0.45 greyed the sheet's glass and its text fell to 4.48:1) |
+| `--scrim` | `rgb(8 8 14 / 0.34)` | `rgb(0 0 0 / 0.6)` |
 | `--field` | `rgb(255 255 255 / 0.66)` | `rgb(255 255 255 / 0.07)` |
 
 A glass surface is `--glass` + blur and saturate + `--glass-sheen`, `--glass-edge` and
 `--shadow-lift` as one box-shadow.
+
+The scrim is darker at night (owner, DN-13 T9): 0.34 barely dimmed the dark page. By day
+it stays 0.34: 0.45 greyed the sheet's glass and its text fell to 4.48:1.
 
 **The wallpaper** (owner 2026-12-15: still, no WebGL) is the prototype's shaders drawn
 once into WebP by `scripts/wallpaper/render.ts`: Pearl by day, the black pearl by night,
