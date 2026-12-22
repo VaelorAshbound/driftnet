@@ -6,17 +6,17 @@ import { cn } from "#/lib/utils"
 import { focusRing } from "./control-states"
 import { Separator } from "./separator"
 
-// shadcn's base-nova Item, restyled to docs/design/tokens.md (DN-13 T7):
-// rows inside a grouped glass card (screens.md, More). 16px around the
-// row (Space: row padding in a grouped card); rows split by a hairline
-// touch it, no group gap or margin (the rows' 16px is the space), the lead
-// line in body-strong and its summary in meta (Type), 24px icons in rows (Space: Icons). A
-// link row takes --accent when hovered or pressed (Colour), focus is the
-// outline over a solid band, as on every control, at once (only the
-// background fades: focus comes from the keyboard). The actions slot never
-// shrinks (Space: a button label wraps when its slot can shrink). The
-// group is not role="list": its rows are not list items (axe:
-// aria-required-children); for a list, put the rows in <ul> and <li>.
+// shadcn's base-nova Item, restyled to docs/design/tokens.md (DN-13 T7): rows
+// inside a grouped glass card (screens.md, More). 16px around the row (Space:
+// row padding in a grouped card); rows split by a hairline touch it, no group
+// gap or margin (the rows' 16px is the space), the lead line in body-strong and
+// its summary in meta (Type), 24px icons in rows (Space: Icons). A link row
+// takes --accent when hovered or pressed (Colour), focus is the outline over a
+// solid band, as on every control, at once (only the background fades: focus
+// comes from the keyboard). The actions slot never shrinks (Space: a button
+// label wraps when its slot can shrink). The group is not role="list": its rows
+// are not list items (axe: aria-required-children); for a list, put the rows in
+// <ul> and <li>.
 
 /**
  * `flush`: the rows reach the card's edges and carry its padding themselves

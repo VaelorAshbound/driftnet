@@ -610,7 +610,7 @@ function RemovePasskey() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogMedia>
-            <KeyIcon />
+            <KeyIcon aria-hidden="true" />
           </AlertDialogMedia>
           <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -653,7 +653,7 @@ function Feedback() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <UsersThreeIcon />
+              <UsersThreeIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>No leads yet</EmptyTitle>
             <EmptyDescription>
@@ -662,7 +662,7 @@ function Feedback() {
           </EmptyHeader>
         </Empty>
         <Alert polite>
-          <WifiSlashIcon />
+          <WifiSlashIcon aria-hidden="true" />
           <AlertTitle>Offline.</AlertTitle>
           <AlertDescription>
             Showing what was loaded at 14:05. Changes wait until you're back.
@@ -674,7 +674,7 @@ function Feedback() {
           </AlertAction>
         </Alert>
         <Alert polite variant="destructive">
-          <WarningCircleIcon />
+          <WarningCircleIcon aria-hidden="true" />
           <AlertTitle>Leads didn't load</AlertTitle>
           <AlertDescription>The search service didn't answer.</AlertDescription>
         </Alert>

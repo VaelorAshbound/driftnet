@@ -3,19 +3,19 @@ import type * as React from "react"
 import { cn } from "#/lib/utils"
 import { Button } from "./button"
 
-// shadcn's base-nova Alert Dialog, restyled to docs/design/tokens.md
-// (DN-13 T8): confirmations (screens.md). Glass with shadow-lg, radius xl,
-// over the --scrim. It arrives in --duration-base on --ease-out (opacity
-// and a 0.95 scale, from the centre: a modal has no trigger to grow from)
-// and closes in --duration-fast; under reduced motion it only fades.
-// shadcn's animate-in classes need tw-animate-css, which we don't load:
-// Base UI's starting and ending styles drive transitions instead. The
-// footer is a hairline, not a tint (as the Card's). The media is a
-// --brand icon on its tint mixed into --glass-solid (owner, T9): opaque,
-// so the icon holds its contrast over the scrim, where a see-through tint
-// measured 2.7:1 by day (tokens.md, the tint rule's exceptions). Base UI makes it an alertdialog:
-// focus starts on the first button (put Cancel first), stays inside,
-// Escape cancels and hands focus back; a tap outside does nothing.
+// shadcn's base-nova Alert Dialog, restyled to docs/design/tokens.md (DN-13
+// T8): confirmations (screens.md). Glass with shadow-lg, radius xl, over the
+// --scrim. It arrives in --duration-base on --ease-out (opacity and a 0.95
+// scale, from the centre: a modal has no trigger to grow from) and closes in
+// --duration-fast; under reduced motion it only fades. shadcn's animate-in
+// classes need tw-animate-css, which we don't load: Base UI's starting and
+// ending styles drive transitions instead. The footer is a hairline, not a tint
+// (as the Card's). The media is a --brand icon on its tint mixed into
+// --glass-solid (owner, T9): opaque, so the icon holds its contrast over the
+// scrim, where a see-through tint measured 2.7:1 by day (tokens.md, the tint
+// rule's exceptions). Base UI makes it an alertdialog: focus starts on the
+// first button (put Cancel first), stays inside, Escape cancels and hands focus
+// back; a tap outside does nothing.
 
 function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
