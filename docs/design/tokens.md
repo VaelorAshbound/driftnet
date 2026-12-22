@@ -86,8 +86,10 @@ is mixed into `--glass-solid` (`color-mix(in oklab, var(--destructive) 16%,
 var(--glass-solid))`, 24% on hover), so it is opaque and its label holds 4.5:1 on any
 surface. A see-through 24% hover tint on the lilac page measured 4.37:1 (DN-13 T4).
 Another, an icon tile in a dialog over the scrim: the glass behind it is greyer there, and
-a `--brand` icon on its tint measured 2.7:1 by day, so the icon takes `--foreground`
-(6.9:1 day, 11.8:1 night; DN-13 T8).
+a `--brand` icon on a see-through tint measured 2.7:1 by day (DN-13 T8). So its tint is
+mixed into `--glass-solid` like the destructive button's, and the icon stays `--brand`,
+as on every other icon tile (owner, DN-13 T9; the dialog test holds it at 4.5:1 in both
+themes).
 
 **`--input` is an edge, not a fill.** shadcn's nova style also uses `--input` as a fill
 (the switch's unchecked track, disabled fields, night field and outline-button
@@ -111,11 +113,14 @@ both themes.
 | `--glass-sheen` | `inset 14px 18px 40px -26px rgb(255 255 255 / 0.55)` (light from the top left) | same, `0.12` |
 | `--glass-edge` | inset rims: top `0.9`, left `0.45`, all round `0.5` white | `0.3`, `0.12`, `0.12` white |
 | `--shadow-lift` | `0 12px 30px -16px rgb(20 22 30 / 0.14)` | `… rgb(0 0 0 / 0.4)` |
-| `--scrim` | `rgb(8 8 14 / 0.34)` | same |
+| `--scrim` | `rgb(8 8 14 / 0.34)` | `rgb(0 0 0 / 0.6)` |
 | `--field` | `rgb(255 255 255 / 0.66)` | `rgb(255 255 255 / 0.07)` |
 
 A glass surface is `--glass` + blur and saturate + `--glass-sheen`, `--glass-edge` and
 `--shadow-lift` as one box-shadow.
+
+The scrim is darker at night (owner, DN-13 T9): 0.34 barely dimmed the dark page. By day
+it stays 0.34: 0.45 greyed the sheet's glass and its text fell to 4.48:1.
 
 **The wallpaper** (owner 2026-12-15: still, no WebGL) is the prototype's shaders drawn
 once into WebP by `scripts/wallpaper/render.ts`: Pearl by day, the black pearl by night,
@@ -196,13 +201,16 @@ shadcn's scale from `--radius: 1rem` (16px):
 
 | Token | Value | Used for |
 |---|---|---|
-| `--radius-sm` | 9.6px | Skeleton number blocks |
-| `--radius-md` | 12.8px | Icon tiles (empty state) |
-| `--radius-lg` | 16px | Fields |
+| `--radius-sm` | 9.6px | Skeleton number blocks, a row's image (Item media) |
+| `--radius-md` | 12.8px | Icon tiles (empty state, dialog) |
+| `--radius-lg` | 16px | Fields, a row standing alone (its hover and press fill) |
 | `--radius-xl` | 22.4px | Cards, toasts |
 | `--radius-2xl` | 28.8px | The sheet (floats 8px in from the edges) |
 | `--radius-3xl`, `-4xl` | 35.2, 41.6px | Not used |
 | full (`9999px`, round) | | Buttons, badges, the switch, the tab bar and tabs, round icon buttons, skeleton lines |
+
+Rows in a grouped panel reach its edges (gap 0), so they are square and the panel's `xl`
+clips the first and last (DN-13 T9, on `/dev/kit`).
 
 Nested corners stay concentric where a shape sits close inside another (gap 8px or less,
 like the tab inside the tab bar): inner radius = outer radius − the gap. Shapes further in
@@ -238,8 +246,8 @@ them.
 |---|---|
 | Hover (`@media (hover: hover)` only) | Surfaces, ghost and outline buttons: `--accent` (nova uses `bg-muted`, and `bg-input/50` for the outline button at night). Filled buttons: the fill at 90% (nova uses `/80`). The secondary button's fill is already see-through (7% / 10%), so 90% of it would not show: it keeps nova's darker mix, 5% `--foreground`, in oklab like our other mixes. Destructive button: its tint at 24% (Colour, tint rule). Link badges: underlined, not darker (a 24% lilac tint measured 4.29:1 by day) |
 | Pressed | Scale 0.97, `--duration-fast`, `--ease-out` |
-| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13 replaces every nova focus ring, whatever its variant (`focus-visible:`, `data-focus-visible:`, `focus-within:`, `has-focus:`, `has-[:focus-visible]`): `ring-3 ring-ring/50 border-ring` becomes `outline-solid outline-2 outline-offset-2 outline-ring ring-2 ring-ring-offset`, every class with that same variant. `outline-solid` is needed because nova's base classes set `outline-none`, which stays. The band is `ring-2`: Tailwind draws the ring on top of the control's own shadow, so the glass edge stays. `--ring-offset` goes in `@theme inline` as `--color-ring-offset`; `ring-(--ring-offset)` would set the ring's width, not its colour. Nova's `aria-invalid:ring-3` stays a ring, in `--destructive` |
-| Disabled | Opacity 0.5, no pointer events (shadcn's own) |
+| Focus | 2px `outline` in `--ring`, offset 2px, over a 2px `--ring-offset` band. An outline, not shadcn's `ring` box-shadow, so it survives forced colors. DN-13 replaces every nova focus ring, whatever its variant (`focus-visible:`, `data-focus-visible:`, `focus-within:`, `has-focus:`, `has-[:focus-visible]`): `ring-3 ring-ring/50 border-ring` becomes `outline-solid outline-2 outline-offset-2 outline-ring ring-2 ring-ring-offset`, every class with that same variant. `outline-solid` is needed because nova's base classes set `outline-none`, which stays. The band is `ring-2`: Tailwind draws the ring on top of the control's own shadow, so the glass edge stays. `--ring-offset` goes in `@theme inline` as `--color-ring-offset`; `ring-(--ring-offset)` would set the ring's width, not its colour. Nova's `aria-invalid:ring-3` stays a ring, in `--destructive`. Rows that reach a grouped card's edges (`ItemGroup flush`) draw it inside instead, outline offset −4px over an inset band: the card clips what overflows its corners |
+| Disabled | Opacity 0.5, no pointer events (shadcn's own), however it is disabled: natively, by its fieldset, or through Base UI (`data-disabled`). A button that loads keeps focus (`focusableWhenDisabled`, so `aria-disabled`) and is drawn whole while it holds the keyboard's focus, so its focus outline stays full strength |
 | Invalid (`aria-invalid`) | Edge `--destructive` at full strength in both themes (nova's half strength at night measured 1.5:1 against its own ring on the switch), plus the error text below the field (shadcn's own). On buttons, nova's invalid ring is dropped while the control has focus (`aria-invalid:not-focus-visible:`): it came later in the CSS and turned the focus band into a 20% red haze. Badges have no ring, so their invalid look is the red edge alone |
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 

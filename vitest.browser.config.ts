@@ -8,6 +8,7 @@ import {
   pressDown,
   reduceTransparency,
   release,
+  safeAreaInsets,
 } from "./test/browser/commands.ts"
 import base from "./vite.config.ts"
 
@@ -62,6 +63,7 @@ export default defineConfig({
         pressDown,
         reduceTransparency,
         release,
+        safeAreaInsets,
       },
     },
   },

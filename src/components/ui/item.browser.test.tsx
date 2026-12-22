@@ -12,6 +12,7 @@ import {
   wallpaperReady,
 } from "#test/browser/harness.ts"
 import { Button } from "./button"
+import { Card, CardContent } from "./card"
 import {
   Item,
   ItemActions,
@@ -74,6 +75,19 @@ afterEach(async () => {
 })
 
 describe("Item", () => {
+  test("rows split by a hairline touch it: 16px padding, the line, 16px", () => {
+    const rows = [
+      ...render(<More />).querySelectorAll<HTMLElement>("[data-slot=item]"),
+    ].map((row) => row.getBoundingClientRect())
+    const line = document
+      .querySelector("[data-slot=item-separator]")
+      ?.getBoundingClientRect()
+    expect({
+      above: Math.round((line?.top ?? 0) - (rows[0]?.bottom ?? 0)),
+      line: line?.height,
+      below: Math.round((rows[1]?.top ?? 0) - (line?.bottom ?? 0)),
+    }).toEqual({ above: 0, line: 1, below: 0 })
+  })
   test("16px from its top and bottom, 24px icons, the tokens' type", () => {
     const el = render(<More />)
     const row = slot(el, "item")
@@ -113,6 +127,56 @@ describe("Item", () => {
       leave: () => userEvent.unhover(row),
     }
     expect(await failuresInStates(el, row, [...states(), hovered])).toEqual([])
+  })
+
+  test("flush rows reach the card's edges and draw focus inside them", async () => {
+    // The card clips what overflows it (its rounded corners), so a ring
+    // drawn outside a row at the card's edge would lose its sides.
+    const card = slot(
+      render(
+        <div className="w-80">
+          <Card>
+            <CardContent>
+              <ItemGroup flush>
+                <Item
+                  render={({ children, ...props }) => (
+                    <a href="#settings" {...props}>
+                      {children}
+                    </a>
+                  )}
+                >
+                  <ItemContent>
+                    <ItemTitle>Settings</ItemTitle>
+                  </ItemContent>
+                </Item>
+              </ItemGroup>
+            </CardContent>
+          </Card>
+        </div>
+      ),
+      "card"
+    )
+    const row = slot(card, "item")
+    await userEvent.tab()
+    expect(document.activeElement).toBe(row)
+    const style = getComputedStyle(row)
+    const reach =
+      parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+    const edges = card.getBoundingClientRect()
+    const box = row.getBoundingClientRect()
+    expect({
+      left: box.left - edges.left,
+      right: edges.right - box.right,
+      outlineOutside: reach > 0,
+      bandInside: style.boxShadow.includes("inset"),
+      radius: style.borderRadius,
+    }).toEqual({
+      left: 0,
+      right: 0,
+      outlineOutside: false,
+      bandInside: true,
+      radius: "0px",
+    })
   })
 
   test("focus: a 2px outline in --ring over a 2px --ring-offset band", async () => {

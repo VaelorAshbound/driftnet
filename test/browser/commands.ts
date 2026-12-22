@@ -31,6 +31,27 @@ export const emulateMedia: BrowserCommand<[media: Media]> = async (
 
 const sessions = new WeakMap<Page, CDPSession>()
 
+async function cdpOf(page: Page) {
+  // One session per page: another session's empty list would not clear it.
+  const cdp = sessions.get(page) ?? (await page.context().newCDPSession(page))
+  sessions.set(page, cdp)
+  return cdp
+}
+
+type Insets = { top: number; right: number; bottom: number; left: number }
+
+/**
+ * The phone's safe areas (notch, camera, gesture bar) as env(safe-area-
+ * inset-*), through Chrome's DevTools protocol. Zeros put none back.
+ */
+export const safeAreaInsets: BrowserCommand<[insets: Insets]> = async (
+  context,
+  insets
+) => {
+  const cdp = await cdpOf(playwrightOf(context).page)
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets })
+}
+
 /**
  * prefers-reduced-transparency, which Playwright's emulateMedia lacks: set
  * through Chrome's DevTools protocol. false puts the browser's own back.
@@ -39,10 +60,7 @@ export const reduceTransparency: BrowserCommand<[reduce: boolean]> = async (
   context,
   reduce
 ) => {
-  const { page } = playwrightOf(context)
-  // One session per page: another session's empty list would not clear it.
-  const cdp = sessions.get(page) ?? (await page.context().newCDPSession(page))
-  sessions.set(page, cdp)
+  const cdp = await cdpOf(playwrightOf(context).page)
   await cdp.send("Emulation.setEmulatedMedia", {
     features: reduce
       ? [{ name: "prefers-reduced-transparency", value: "reduce" }]
@@ -91,5 +109,6 @@ declare module "vitest/browser" {
     pressDown: (selector: string) => Promise<void>
     moveMouse: (dx: number, dy: number, steps?: number) => Promise<void>
     release: () => Promise<void>
+    safeAreaInsets: (insets: Insets) => Promise<void>
   }
 }
