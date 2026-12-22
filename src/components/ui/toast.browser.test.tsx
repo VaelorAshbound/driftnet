@@ -76,6 +76,7 @@ function toastAt(index: number): HTMLElement {
 }
 
 afterEach(async () => {
+  await commands.safeAreaInsets({ top: 0, right: 0, bottom: 0, left: 0 })
   await commands.release()
   await commands.emulateMedia({
     reducedMotion: "no-preference",
@@ -85,6 +86,19 @@ afterEach(async () => {
 })
 
 describe("Toast", () => {
+  test("sits 16px inside the phone's safe areas: gesture bar and sides", async () => {
+    // The Xiaomi's gesture bar (docs/device-xiaomi-17-ultra.md), and side
+    // insets as when it is turned.
+    await commands.safeAreaInsets({ top: 0, right: 48, bottom: 20, left: 48 })
+    render(<Offers manager={createToastManager()} />)
+    const box = slot(document.body, "toast-viewport").getBoundingClientRect()
+    expect({
+      bottom: Math.round(innerHeight - box.bottom),
+      left: Math.round(box.left),
+      right: Math.round(innerWidth - box.right),
+    }).toEqual({ bottom: 36, left: 64, right: 64 })
+  })
+
   test("a polite live region named Notifications waits before any toast", () => {
     render(<Offers manager={createToastManager()} />)
     const viewport = slot(document.body, "toast-viewport")
