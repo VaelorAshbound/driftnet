@@ -1,5 +1,6 @@
 import { createFileRoute, notFound, rootRouteId } from "@tanstack/react-router"
-import { type ChangeEvent, type FormEvent, useState } from "react"
+import { type ChangeEvent, type FormEvent, useEffect, useState } from "react"
+import { toast } from "#/components/ui/toast"
 import { THEME_COLOR } from "#/lib/brand"
 import { chosenTheme, setTheme, THEMES } from "#/lib/theme"
 import { wallpaperDecoded } from "#/lib/wallpaper"
@@ -28,6 +29,20 @@ function codeProblem(code: string) {
   return undefined
 }
 
+/** One id: a second tap refreshes the toast, and Undo closes it. */
+const OFFER_REMOVED = "kit-offer-removed"
+
+function removeOffer() {
+  toast.add({
+    id: OFFER_REMOVED,
+    title: "Offer removed.",
+    actionProps: {
+      children: "Undo",
+      onClick: () => toast.close(OFFER_REMOVED),
+    },
+  })
+}
+
 function KitPage() {
   const [theme, setChosen] = useState(() => chosenTheme(window))
   const [themeRefused, setThemeRefused] = useState(false)
@@ -36,6 +51,18 @@ function KitPage() {
   )
   const [codeError, setCodeError] = useState<string>()
   const [codeAttempt, setCodeAttempt] = useState(0)
+  const [leadsLoading, setLeadsLoading] = useState(false)
+  const [leadsStatus, setLeadsStatus] = useState("")
+
+  // The leads "load" for 800ms; the timer goes if the page does.
+  useEffect(() => {
+    if (!leadsLoading) return
+    const done = setTimeout(() => {
+      setLeadsLoading(false)
+      setLeadsStatus("Leads loaded.")
+    }, 800)
+    return () => clearTimeout(done)
+  }, [leadsLoading])
 
   const onTheme = (event: ChangeEvent<HTMLInputElement>) => {
     const next = THEMES.find((name) => name === event.target.value) ?? "system"
@@ -76,6 +103,13 @@ function KitPage() {
       codeAccepted={codeAttempt > 0 && !codeError}
       codeAttempt={codeAttempt}
       onCode={onCode}
+      leadsLoading={leadsLoading}
+      leadsStatus={leadsStatus}
+      onLoadLeads={() => {
+        setLeadsLoading(true)
+        setLeadsStatus("Loading leads")
+      }}
+      onRemoveOffer={removeOffer}
     />
   )
 }

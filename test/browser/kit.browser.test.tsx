@@ -11,7 +11,16 @@ import {
 import { page, userEvent } from "vite-plus/test/browser"
 import { Route } from "#/routes/dev/kit"
 import { THEME_KEY } from "#/lib/theme"
-import { axeBoth, inTheme, wallpaperReady, worstContrast } from "./harness.ts"
+import {
+  axeBoth,
+  finished,
+  frames,
+  inTheme,
+  slot,
+  tabStops,
+  wallpaperReady,
+  worstContrast,
+} from "./harness.ts"
 
 // DN-13: /dev/kit, drawn as the route draws it (its own <main>, so not the
 // harness's render). Dev only: e2e/built-worker.spec.ts checks the build.
@@ -158,6 +167,105 @@ describe("/dev/kit", () => {
       .toBe(true)
     expect(localStorage.getItem(THEME_KEY)).toBe("dark")
     expect(themeChoice("dark").checked).toBe(true)
+  })
+
+  test("shows the rows: Item, Separator, Skeleton, Progress, Spinner", () => {
+    const slots = ["item", "item-separator", "progress", "spinner"].map(
+      (slot) => host.querySelectorAll(`[data-slot=${slot}]`).length > 0
+    )
+    expect(slots).toEqual([true, true, true, true])
+    const settings = page.getByRole("link", { name: /Settings/ }).element()
+    expect(settings.closest(".glass")?.querySelector("h2")?.textContent).toBe(
+      "Rows and switches"
+    )
+    expect(
+      page.getByRole("progressbar", { name: "Daily AI budget" }).element()
+    ).toHaveAttribute("aria-valuetext", "$23.40 of $60")
+  })
+
+  test("loading again: skeletons, then rows, and the status says each", async () => {
+    const status = host.querySelector("[data-slot=loading-status]")
+    const leads = host.querySelector<HTMLElement>("#kit-leads")
+    expect([status?.textContent, leads?.getAttribute("aria-busy")]).toEqual([
+      "",
+      "false",
+    ])
+    await userEvent.click(page.getByRole("button", { name: "Load again" }))
+    expect([
+      status?.textContent,
+      leads?.getAttribute("aria-busy"),
+      leads?.querySelectorAll("[data-slot=skeleton]").length,
+    ]).toEqual(["Loading leads", "true", 4])
+    // The leads take 800ms; poll's own 1s would leave a busy runner 200ms.
+    await expect
+      .poll(() => status?.textContent, { timeout: 3000 })
+      .toBe("Leads loaded.")
+    expect([
+      leads?.getAttribute("aria-busy"),
+      leads?.querySelectorAll("[data-slot=skeleton]").length,
+    ]).toEqual(["false", 0])
+  })
+
+  test("Load again keeps the keyboard's focus while it loads (A9)", async () => {
+    const button = page.getByRole("button", { name: "Load again" }).element()
+    ;(button as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    const status = host.querySelector("[data-slot=loading-status]")
+    expect([status?.textContent, document.activeElement]).toEqual([
+      "Loading leads",
+      button,
+    ])
+    // The leads take 800ms; poll's own 1s would leave a busy runner 200ms.
+    await expect
+      .poll(() => status?.textContent, { timeout: 3000 })
+      .toBe("Leads loaded.")
+    expect(document.activeElement).toBe(button)
+  })
+
+  test("the toast's Undo closes it", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+    await userEvent.click(page.getByRole("button", { name: "Undo" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"))
+      .toBeNull()
+  })
+
+  test("shows feedback: an empty state and two polite alerts", () => {
+    const empty = host.querySelector("[data-slot=empty]")
+    expect(empty?.closest(".glass")?.querySelector("h2")?.textContent).toBe(
+      "Feedback and overlays"
+    )
+    const alerts = [...host.querySelectorAll("[data-slot=alert]")]
+    expect(alerts.map((a) => a.getAttribute("role"))).toEqual([
+      "status",
+      "status",
+    ])
+  })
+
+  test("Tab and Shift+Tab never leave the kit's sheet (A1)", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Edit offer" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=drawer-popup]"))
+      .toBeTruthy()
+    const sheet = slot(document.body, "drawer-popup")
+    await frames()
+    await finished(sheet)
+    expect(await tabStops(sheet, 4)).toEqual({
+      forward: ["Name", "Save", "Cancel", "Name"],
+      backward: ["Cancel", "Save", "Name", "Cancel"],
+    })
+  })
+
+  test("the dialog and the toast open from the kit", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Remove passkey" }))
+    await expect
+      .element(page.getByRole("alertdialog", { name: "Remove this passkey?" }))
+      .toBeVisible()
+    await userEvent.click(page.getByRole("button", { name: "Cancel" }))
+    await userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]")?.textContent)
+      .toContain("Offer removed.")
   })
 
   test("Solid surfaces turns every glass solid, and back", async () => {
