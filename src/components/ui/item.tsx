@@ -8,7 +8,8 @@ import { Separator } from "./separator"
 
 // shadcn's base-nova Item, restyled to docs/design/tokens.md (DN-13 T7):
 // rows inside a grouped glass card (screens.md, More). 16px around the
-// row (Space: row padding in a grouped card), the lead line in body-strong
+// row (Space: row padding in a grouped card); rows split by a hairline
+// touch it, no group gap or margin (the rows' 16px is the space), the lead line in body-strong
 // and its summary in meta (Type), 24px icons in rows (Space: Icons). A
 // link row takes --accent when hovered or pressed (Colour), focus is the
 // outline over a solid band, as on every control, at once (only the
@@ -22,7 +23,7 @@ function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-group"
       className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-3 has-data-[size=xs]:gap-2",
+        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-3 has-data-[size=xs]:gap-2 has-data-[slot=item-separator]:gap-0",
         className
       )}
       {...props}
@@ -38,7 +39,7 @@ function ItemSeparator({
     <Separator
       data-slot="item-separator"
       orientation="horizontal"
-      className={cn("my-2", className)}
+      className={cn("my-0", className)}
       {...props}
     />
   )

@@ -74,6 +74,19 @@ afterEach(async () => {
 })
 
 describe("Item", () => {
+  test("rows split by a hairline touch it: 16px padding, the line, 16px", () => {
+    const rows = [
+      ...render(<More />).querySelectorAll<HTMLElement>("[data-slot=item]"),
+    ].map((row) => row.getBoundingClientRect())
+    const line = document
+      .querySelector("[data-slot=item-separator]")
+      ?.getBoundingClientRect()
+    expect({
+      above: Math.round((line?.top ?? 0) - (rows[0]?.bottom ?? 0)),
+      line: line?.height,
+      below: Math.round((rows[1]?.top ?? 0) - (line?.bottom ?? 0)),
+    }).toEqual({ above: 0, line: 1, below: 0 })
+  })
   test("16px from its top and bottom, 24px icons, the tokens' type", () => {
     const el = render(<More />)
     const row = slot(el, "item")
