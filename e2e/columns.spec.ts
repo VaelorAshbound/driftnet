@@ -29,14 +29,17 @@ for (const { width, x } of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const { path, name } of FRAMED) {
+    for (const { path } of FRAMED) {
       await open(page, path)
       const box = await page.getByRole("main").boundingBox()
       expect([box?.x, box?.width], path).toEqual([x, 600])
       // The card fills it, and sits in the middle of the window.
-      const card = await page.locator('main [data-slot="card"]').boundingBox()
+      const card = await page
+        .locator('main [data-slot="card"]')
+        .first()
+        .boundingBox()
       expect([card?.x, card?.width], path).toEqual([x, 600])
-      if (!path.startsWith("/more") || name === "Page not found") {
+      if (path !== "/more") {
         const { y = 0, height = 0 } = card ?? {}
         expect(Math.abs(y + height / 2 - 400), path).toBeLessThanOrEqual(1)
       }

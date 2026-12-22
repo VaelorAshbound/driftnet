@@ -8,6 +8,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty"
+import { MORE } from "./places"
+import { TopBar, type Up } from "./top-bar"
 
 type ScreenProps = { name: string; children: ReactNode }
 
@@ -31,17 +33,23 @@ function Main({ children }: { children: ReactNode }) {
       id="main"
       tabIndex={-1}
       aria-labelledby="screen-name"
-      className="mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:ml-(--main-x) lg:max-w-150 lg:px-0"
+      className="relative mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:ml-(--main-x) lg:max-w-150 lg:px-0"
     >
       {children}
     </main>
   )
 }
 
-/** A screen whose h1 is hidden: a tab (the tab bar names it) or the 404. */
-export function TabScreen({ name, children }: ScreenProps) {
+/** A screen whose h1 is hidden: a tab (the tab bar names it) or the 404.
+ *  `top` is its top row, when it has one (top-bar.tsx). */
+export function TabScreen({
+  name,
+  top,
+  children,
+}: ScreenProps & { top?: ReactNode }) {
   return (
     <Main>
+      {top}
       <h1 id="screen-name" className="sr-only">
         {name}
       </h1>
@@ -50,19 +58,16 @@ export function TabScreen({ name, children }: ScreenProps) {
   )
 }
 
-/** More, and the pages under it: they show their own name, and moving to
- *  one puts focus on it (focus.ts). */
-export function PageScreen({ name, children }: ScreenProps) {
+/** More, and the pages under it: the top bar shows their name and leads one
+ *  level up, to More unless the page says otherwise. */
+export function PageScreen({
+  name,
+  up = MORE,
+  children,
+}: ScreenProps & { up?: Up }) {
   return (
     <Main>
-      <h1
-        id="screen-name"
-        data-screen-name
-        tabIndex={-1}
-        className="text-title wrap-anywhere"
-      >
-        {name}
-      </h1>
+      <TopBar name={name} up={up} />
       {children}
     </Main>
   )
