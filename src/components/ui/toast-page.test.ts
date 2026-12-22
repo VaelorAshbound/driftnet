@@ -1,0 +1,199 @@
+import { describe, expect, test } from "vite-plus/test"
+import {
+  type Focusable,
+  giveBackFocus,
+  makeRoom,
+  watchFocus,
+} from "./toast-page.ts"
+
+// DN-13 T9: each rule of toast-page.ts on a stand-in page. The same rules
+// with real keys and a real Base UI toast: toast.browser.test.tsx.
+
+class FakePage extends EventTarget {
+  innerHeight = 869
+  styles = new Map<string, string>()
+  main = this.control()
+  document = {
+    activeElement: null as Element | null,
+    documentElement: {
+      style: {
+        setProperty: (name: string, value: string) =>
+          this.styles.set(name, value),
+        removeProperty: (name: string) => this.styles.delete(name),
+      },
+    },
+    querySelector: (): Element | null => this.main.el,
+  }
+
+  /** A control: notes what is asked of it, and takes focus unless `gone`. */
+  control({
+    keyboard = true,
+    closing = false,
+    gone = false,
+    top = 0,
+    bottom = 48,
+  } = {}) {
+    const asked: unknown[] = []
+    const el = {
+      matches: () => keyboard,
+      closest: () => (closing ? {} : null),
+      focus: (options?: FocusOptions) => {
+        asked.push(["focus", options])
+        if (!gone) this.document.activeElement = el
+      },
+      getBoundingClientRect: () => ({ top, bottom }),
+      scrollIntoView: (options: unknown) => asked.push(["scroll", options]),
+    } as unknown as Focusable
+    return { el, asked }
+  }
+
+  get window() {
+    return this as unknown as Window
+  }
+}
+
+/** The toasts' viewport, holding `inside` and a front toast. */
+function toastsHolding(page: FakePage, ...inside: Element[]) {
+  const front = page.control()
+  const el = Object.assign(new EventTarget(), {
+    contains: (node: Node | null) => inside.some((held) => held === node),
+    querySelector: () => front.el,
+  }) as unknown as HTMLElement
+  return { ref: { current: el }, el, front }
+}
+
+/** A key press: notes whether it was kept from everyone else. */
+function key(name: string, held = {}) {
+  const event = new Event("keydown", { cancelable: true })
+  const press = { key: name, stopped: false, ...held }
+  return Object.assign(event, press, {
+    stopPropagation(this: typeof press) {
+      this.stopped = true
+    },
+  })
+}
+
+describe("watchFocus, while there are toasts", () => {
+  const page = new FakePage()
+  const outside = page.control().el
+  const undo = page.control().el
+
+  test.each([
+    ["from the page: kept", outside, outside],
+    ["from another toast: not a place to go back to", undo, null],
+    ["from nowhere", null, null],
+    ["from something that can't take focus", {}, null],
+  ])("focus enters %s", (_, relatedTarget, kept) => {
+    const { ref, el } = toastsHolding(page, undo)
+    const cameFrom: { current: Focusable | null } = { current: null }
+    const enter = () =>
+      el.dispatchEvent(Object.assign(new Event("focusin"), { relatedTarget }))
+    const stop = watchFocus(true, page.window, ref, cameFrom)
+    enter()
+    expect(cameFrom.current).toBe(kept)
+    stop?.()
+    expect(cameFrom.current).toBeNull()
+    enter()
+    expect(cameFrom.current).toBeNull()
+  })
+
+  test("F6 goes to the front toast and to nobody else; other keys pass", () => {
+    const { ref, front } = toastsHolding(page)
+    const stop = watchFocus(true, page.window, ref, { current: null })
+    const [f6, tab, ctrlF6] = [
+      key("F6"),
+      key("Tab"),
+      key("F6", { ctrlKey: true }),
+    ]
+    for (const press of [f6, tab, ctrlF6]) page.dispatchEvent(press)
+    stop?.()
+    page.dispatchEvent(key("F6"))
+    expect({
+      asked: front.asked,
+      f6: [f6.defaultPrevented, f6.stopped],
+      tab: [tab.defaultPrevented, tab.stopped],
+      // The browser's own, kept from Base UI.
+      ctrlF6: [ctrlF6.defaultPrevented, ctrlF6.stopped],
+    }).toEqual({
+      asked: [["focus", undefined]],
+      f6: [true, true],
+      tab: [false, false],
+      ctrlF6: [false, true],
+    })
+  })
+
+  test("no toasts, or no viewport yet (the portal waits): nothing", () => {
+    const { ref } = toastsHolding(page)
+    const cameFrom = { current: null }
+    expect([
+      watchFocus(false, page.window, ref, cameFrom),
+      watchFocus(true, page.window, { current: null }, cameFrom),
+    ]).toEqual([undefined, undefined])
+  })
+})
+
+describe("giveBackFocus, as a toast closes", () => {
+  test.each([
+    ["keyboard: back, scrolled into view", { keyboard: true }, false],
+    ["a tap: back, and the page stays put", { keyboard: false }, true],
+  ])("%s", (_, how, preventScroll) => {
+    const page = new FakePage()
+    const back = page.control()
+    page.document.activeElement = page.control({ closing: true, ...how }).el
+    giveBackFocus(page.window, { current: back.el })
+    expect(back.asked).toEqual([["focus", { preventScroll }]])
+    expect(page.main.asked).toEqual([])
+  })
+
+  test("focus is elsewhere already, or came from nowhere: left alone", () => {
+    const page = new FakePage()
+    const back = page.control()
+    page.document.activeElement = page.control().el
+    giveBackFocus(page.window, { current: back.el })
+    page.document.activeElement = page.control({ closing: true }).el
+    giveBackFocus(page.window, { current: null })
+    expect([back.asked, page.main.asked]).toEqual([[], []])
+  })
+
+  test("that place is gone: the page's main, if it has one", () => {
+    const page = new FakePage()
+    const back = page.control({ gone: true })
+    const undo = page.control({ closing: true }).el
+    page.document.activeElement = undo
+    page.document.querySelector = () => null
+    giveBackFocus(page.window, { current: back.el })
+    expect(page.document.activeElement).toBe(undo)
+    page.document.querySelector = () => page.main.el
+    giveBackFocus(page.window, { current: back.el })
+    expect([page.document.activeElement, page.main.el.tabIndex]).toEqual([
+      page.main.el,
+      -1,
+    ])
+  })
+})
+
+describe("makeRoom, as toasts arrive", () => {
+  const nearest = ["scroll", { block: "nearest" }]
+  test.each([
+    ["the keyboard's control scrolls clear", {}, [nearest]],
+    ["a tapped control stays", { keyboard: false }, []],
+    ["above the screen: stays there", { top: -90, bottom: -42 }, []],
+    ["below the screen: stays there", { top: 900, bottom: 948 }, []],
+  ])("%s", (_, at, asked) => {
+    const page = new FakePage()
+    const button = page.control(at)
+    page.document.activeElement = button.el
+    const stop = makeRoom("76px", page.window)
+    const room = page.styles.get("--toast-stack")
+    stop?.()
+    expect([button.asked, room, page.styles.size]).toEqual([asked, "76px", 0])
+  })
+
+  test("no toasts: the page keeps its own room", () => {
+    const page = new FakePage()
+    expect([makeRoom(undefined, page.window), page.styles.size]).toEqual([
+      undefined,
+      0,
+    ])
+  })
+})

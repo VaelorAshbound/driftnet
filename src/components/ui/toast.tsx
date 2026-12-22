@@ -1,4 +1,8 @@
-import { Toast as ToastPrimitive } from "@base-ui/react/toast"
+import {
+  Toast as ToastPrimitive,
+  type ToastManager,
+  type ToastManagerUpdateOptions,
+} from "@base-ui/react/toast"
 import {
   CheckCircleIcon,
   InfoIcon,
@@ -11,7 +15,12 @@ import * as React from "react"
 import { cn } from "#/lib/utils"
 import { Button } from "./button"
 import { focusRing } from "./control-states"
-import { type Focusable, keepInView, tendFocus } from "./toast-focus"
+import {
+  type Focusable,
+  giveBackFocus,
+  makeRoom,
+  watchFocus,
+} from "./toast-page"
 
 // shadcn's base-nova Toast, restyled to docs/design/tokens.md (DN-13 T8):
 // "Offer removed. Undo" and the like. Glass with shadow-lg, radius xl,
@@ -26,22 +35,52 @@ import { type Focusable, keepInView, tendFocus } from "./toast-focus"
 //
 // The accessibility audit of /dev/kit (T9) added three rules. A toast with
 // an action stays until it is closed: 5 seconds is too short to find Undo
-// with a screen reader. When the last toast closes with focus inside, focus
-// goes back to where it came from (Base UI 1.9 does that only after F6).
-// And a toast never covers the control that has focus: pages leave
-// --toast-room at their end (app.css).
+// with a screen reader. When a toast closes with focus inside, focus goes
+// back to where it came from (Base UI 1.9 does that only after F6). And a
+// toast never covers the control that has focus: pages leave --toast-room
+// at their end (app.css).
 
-/** Base UI's manager, but a toast with an action has no timer. */
-function createToastManager<Data extends object = object>() {
+type Timed = Pick<ToastManagerUpdateOptions<object>, "actionProps" | "timeout">
+
+/** An action given (or taken away) sets the timer: none, or the usual one. */
+function timed<Options extends Timed>(options: Options): Options {
+  if (!("actionProps" in options)) return options
+  const usual = options.actionProps ? 0 : undefined
+  return { ...options, timeout: options.timeout ?? usual }
+}
+
+/** `timed` for what a promise's toast says once it settles. */
+function timedResult<Value, Options extends Timed>(
+  result: string | Options | ((value: Value) => string | Options)
+) {
+  const apply = (said: string | Options) =>
+    typeof said === "string" ? said : timed(said)
+  return typeof result === "function"
+    ? (value: Value) => apply(result(value))
+    : apply(result)
+}
+
+/** Base UI's manager, but a toast with an action (`actionProps`) stays. */
+function createToastManager<
+  Data extends object = object,
+>(): ToastManager<Data> {
   const manager = ToastPrimitive.createToastManager<Data>()
   return {
     ...manager,
-    add: <T extends Data = Data>(
-      options: Parameters<typeof manager.add<T>>[0]
-    ) =>
-      manager.add<T>(
-        options.actionProps ? { timeout: 0, ...options } : options
+    add: (options) => manager.add(timed(options)),
+    update: (id, updates) =>
+      manager.update(
+        id,
+        typeof updates === "function"
+          ? (before) => timed(updates(before))
+          : timed(updates)
       ),
+    promise: (promise, { loading, success, error }) =>
+      manager.promise(promise, {
+        loading,
+        success: timedResult(success),
+        error: timedResult(error),
+      }),
   }
 }
 
@@ -62,11 +101,22 @@ function ToastViewport({
   const { toasts } = ToastPrimitive.useToastManager()
   const viewport = React.useRef<HTMLDivElement>(null)
   const cameFrom = React.useRef<Focusable>(null)
-  const open = toasts.some((item) => item.transitionStatus !== "ending")
-  const front = toasts[0]?.id
+  const some = toasts.length > 0
+  const isClosing = (item: { transitionStatus?: string | undefined }) =>
+    item.transitionStatus === "ending"
+  const closing = toasts
+    .filter(isClosing)
+    .map((item) => item.id)
+    .join()
+  const resting = toasts.filter((item) => !isClosing(item) && !item.limited)
+  // Those behind show 0.75rem each (--peek, below).
+  const stack = resting[0]?.height
+    ? `calc(${resting[0].height}px + ${resting.length - 1} * 0.75rem)`
+    : undefined
 
-  React.useEffect(() => tendFocus(open, window, viewport, cameFrom), [open])
-  React.useEffect(() => keepInView(front, window), [front])
+  React.useEffect(() => watchFocus(some, window, viewport, cameFrom), [some])
+  React.useEffect(() => giveBackFocus(window, cameFrom), [closing])
+  React.useEffect(() => makeRoom(stack, window), [stack])
 
   return (
     <ToastPrimitive.Viewport

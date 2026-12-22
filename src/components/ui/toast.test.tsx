@@ -1,3 +1,4 @@
+import type { ToastManagerEvent } from "@base-ui/react/toast"
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import {
@@ -66,21 +67,71 @@ describe("Toaster renders on the server", () => {
 })
 
 describe("how long a toast stays (WCAG 2.2.1)", () => {
-  /** The timeout Base UI is given: undefined is its own 5 seconds. */
-  function timeoutOf(options: { actionProps?: object; timeout?: number }) {
+  const undo = { title: "Removed.", actionProps: { children: "Undo" } }
+  const plain = { title: "Saved." }
+
+  /** What Base UI is told to show. */
+  function told(use: (manager: ReturnType<typeof createToastManager>) => void) {
     const manager = createToastManager()
-    const timeouts: unknown[] = []
-    manager[" subscribe"](({ options }) => timeouts.push(options.timeout))
-    manager.add({ title: "Offer removed.", ...options })
-    return timeouts
+    const events: ToastManagerEvent["options"][] = []
+    manager[" subscribe"](({ options }) => events.push(options))
+    use(manager)
+    return events[0]
   }
 
-  test("with an action, until it is closed; without, 5 seconds", () => {
+  // undefined is Base UI's own 5 seconds.
+  test.each([
+    ["with an action, until it is closed", undo, 0],
+    ["also when its timeout is undefined", { ...undo, timeout: undefined }, 0],
+    ["a timeout asked for wins", { ...undo, timeout: 900 }, 900],
+    ["without an action, 5 seconds", plain, undefined],
+    ["its action taken away: 5 seconds", { actionProps: undefined }, undefined],
+  ])("%s", async (_, options, timeout) => {
+    const saved = Promise.resolve("offer")
+    const added = told((manager) => manager.add(options))
+    const updated = told((manager) => manager.update("t1", options))
+    const later = told((manager) => manager.update("t1", () => options))
+    const promised = told((manager) =>
+      manager.promise(saved, {
+        loading: "Removing",
+        success: options,
+        error: () => options,
+      })
+    )
     expect([
-      timeoutOf({ actionProps: { children: "Undo" } }),
-      timeoutOf({}),
-      timeoutOf({ timeout: 900 }),
-    ]).toEqual([[0], [undefined], [900]])
+      added.timeout,
+      updated.updates.timeout,
+      later.updates({}).timeout,
+      promised.success.timeout,
+      promised.error(new Error("offline")).timeout,
+    ]).toEqual([timeout, timeout, timeout, timeout, timeout])
+  })
+
+  test("an update that doesn't speak of the action leaves the timer", () => {
+    const given = (options: object) =>
+      Object.hasOwn(
+        told((manager) => manager.update("t1", options)).updates,
+        "timeout"
+      )
+    expect([given({ actionProps: undefined }), given(plain)]).toEqual([
+      true,
+      false,
+    ])
+  })
+
+  test("a promise's plain words stay as they are", () => {
+    const promised = told((manager) =>
+      manager.promise(Promise.resolve(), {
+        loading: "Saving",
+        success: "Saved.",
+        error: () => "Not saved.",
+      })
+    )
+    expect([promised.loading, promised.success, promised.error()]).toEqual([
+      "Saving",
+      "Saved.",
+      "Not saved.",
+    ])
   })
 })
 
