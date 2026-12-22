@@ -29,7 +29,8 @@ updates:
       prefix: "chore(deps)"
 
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers the workflows only, not our own action.
+    directories: ["/", "/.github/actions/setup"]
     schedule:
       interval: weekly
       day: saturday

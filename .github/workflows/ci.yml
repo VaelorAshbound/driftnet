@@ -21,9 +21,15 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# `pnpm check:full` in parts, side by side (DN-38): one job took 9 of its 10
+# minutes. `constraints` at the end is the check a merge needs; a test
+# (scripts/ci-jobs.test.ts) keeps the parts and check:full the same.
+# No token in any of them: they run Lighthouse, Chrome and their dependencies
+# (DN-6 security review). zizmor runs offline in `checks`; the zizmor job
+# below runs it online.
 jobs:
-  constraints:
-    name: constraints
+  checks:
+    name: checks
     runs-on: ubuntu-24.04
     # The owner's limit for a CI run (CONSTRAINTS.md, "Where each check runs").
     timeout-minutes: 10
@@ -63,24 +69,6 @@ jobs:
 
       - name: Install Semgrep
         run: uv tool install semgrep==1.189.0
-
-      # The e2e tests (DN-20) and the browser tests (DN-13) drive Chromium.
-      # The build comes from the pinned @playwright/test in the lockfile.
-      # Without --with-deps: this image ships Chrome, so the libraries are
-      # there, and apt added only fonts for other scripts, from a mirror that
-      # once took 9 minutes and used up the job's time. A download takes about
-      # 10 s; one that hangs is stopped and tried again.
-      - name: Install Playwright Chromium
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          for try in 1 2 3; do
-            if timeout --kill-after=5 90 pnpm exec playwright install chromium; then
-              exit 0
-            fi
-            echo "::warning::Chromium didn't install within 90 s (try $try of 3)"
-          done
-          exit 1
 
       - name: Choose the base to compare against
         env:
@@ -125,11 +113,74 @@ jobs:
             echo "::notice::CONSTRAINTS.md change approved by the owner ($id)"
           fi
 
-      # No token here: check:full runs Lighthouse, Chrome and their
-      # dependencies (DN-6 security review). zizmor runs offline in it; the
-      # zizmor job below runs it online.
-      - name: Constraints (pnpm check:full)
-        run: pnpm check:full
+      - name: Types, lint, unit tests, sizes, security (pnpm check:base)
+        run: pnpm check:base
+
+  browser:
+    name: browser ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Component tests in Chromium (pnpm test:browser)
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test:browser --shard="$SHARD"
+
+  e2e:
+    name: e2e ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: End-to-end tests on the built Worker (pnpm test:e2e)
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm test:e2e --shard="$SHARD"
+
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm build
+      - name: Lighthouse, mobile (pnpm lighthouse)
+        run: pnpm lighthouse
+
+  # The one check the ruleset on main asks for. It always runs: a skipped job
+  # counts as passed for GitHub, so without `always()` a failed part would
+  # let the merge through.
+  constraints:
+    name: constraints
+    if: always()
+    needs: [checks, browser, e2e, lighthouse]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every part of check:full passed
+        env:
+          PARTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$PARTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$PARTS"
 
   # zizmor's online audits (impostor commits, known-vulnerable actions) need
   # the read-only token. A job of its own with no project dependencies

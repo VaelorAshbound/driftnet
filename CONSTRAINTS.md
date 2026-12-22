@@ -19,6 +19,10 @@ added on: after any later push the owner reviews again, then removes and re-adds
 | Task end | `pnpm check:task` | before any task is handed back | under 90 s |
 | CI | `pnpm check:full` | every PR and every push to main | under 10 min |
 
+CI runs the parts of `check:full` as jobs side by side; the `constraints` check, which
+a merge needs, passes only when every one of them did (`scripts/ci-jobs.test.ts` keeps
+the two the same).
+
 Measured times live in "Measured only": a measured value inside a rule row reads to
 the floor guard as a changed threshold.
 
