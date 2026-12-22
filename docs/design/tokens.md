@@ -242,7 +242,7 @@ sizes, not steps.
 | Row padding inside a grouped card | 16 top and bottom (was 14) |
 | Touch target | at least 44, normally 48 (buttons, round buttons, fields) |
 | Button next to text in a row | Its slot takes `shrink-0`: a button label wraps when it must (a long one on a narrow screen), so in a slot that can shrink even "Send draft" goes to 2 lines. Labels have spaces: an email address as a label would spill out |
-| Top row | 48 high, its top at max(12, safe area + 8) |
+| Top row | 48 high, its top at max(12, safe area + 8); from 1024px at 16 + safe area, level with the menu. It leaves and comes back with the scroll |
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4). With large text or zoom the tabs get narrower, so all five stay on the screen |
 | Zoom | Off for fingers inside the app (`touch-action`, the owner's wish); pages outside the frame keep it. So every screen must work at 200% text |
 | Badge / tab count | 22 / 18 high |
@@ -294,8 +294,9 @@ Phone first. Below 1024px: one column (max 560px wide, centred), the top row and
 bar. From 1024px (`lg`): Columns (screens.md §1). A menu replaces the tab bar, 72px of
 icons and from 1280px (`xl`) 248px with names; the main column is 600px and starts at the
 same x on every screen. The breakpoints are in rem, so large text keeps the phone's layout
-longer. Fixed bars reserve their space with `scroll-padding-block`, so a
-focused control is never under a bar.
+longer. Bars reserve their space, so a focused control is never under one: toasts and
+the tab bar with `scroll-padding-bottom`, the top row with a `scroll-margin-top` on
+what has focus, except its own controls.
 
 Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
 taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the

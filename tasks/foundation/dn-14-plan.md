@@ -46,7 +46,8 @@ Not in DN-14, and where it goes instead:
 - **The top bar hides with the scroll without writing a style on every scroll event**
   (17–26 ms of paint in the DN-11 audit): its place is written only when the direction
   changes, and the browser scrolls it natively in between. If a trace shows that isn't
-  smooth, it becomes a class that slides it in and out.
+  smooth, it becomes a class that slides it in and out. (It is: at 4x CPU slowdown 516
+  scroll events made 6 writes, longest task 7.6 ms.)
 - **Gestures are primitives, in `/dev/kit` until a screen needs them.** No screen has
   anything to refresh or a card to approve yet. Each comes with its visible button.
 
@@ -89,7 +90,7 @@ pages under More (T1b), the tab bar (T2).
   menu is 72px of icons that keep their names; tab bar and menu are never both in the
   accessibility tree; every row works by keyboard; toasts go back to 16px from the edge
   where the tab bar is hidden (`--toast-bottom` in `app.css` only asks if it exists).
-- [ ] **T4 More and the top bar (25 min).** The hub (Account, Engine, Coming later), the
+- [x] **T4 More and the top bar (25 min).** The hub (Account, Engine, Coming later), the
   "← Jobs" bar, the back rule, hiding with the scroll. *Done when:* the arrow is named
   "Back to More"; going in and out leaves no doubled history entry; focus in the bar
   always brings it back into view; a trace shows no scroll frame over 16 ms at 4x CPU

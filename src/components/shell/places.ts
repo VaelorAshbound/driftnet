@@ -9,12 +9,13 @@ import {
   GlobeIcon,
   HandshakeIcon,
   HouseIcon,
+  ListIcon,
   PaperPlaneTiltIcon,
   StackIcon,
 } from "@phosphor-icons/react"
 
-// Where you can go (docs/design/screens.md §1), in order: the tab bar and
-// the menu both read it, so they can't list different places.
+// Where you can go (docs/design/screens.md §1), in order: the tab bar, the
+// menu and the More page all read it, so they can't list different places.
 
 /** The five tabs. */
 export const TABS = [
@@ -25,14 +26,28 @@ export const TABS = [
   { to: "/deals", name: "Deals", Icon: HandshakeIcon },
 ] as const
 
-/** The pages under More. */
-export const MORE_PAGES = [
-  { to: "/more/settings", name: "Settings", Icon: GearIcon },
-  { to: "/more/devices", name: "Sign-in and devices", Icon: DevicesIcon },
-  { to: "/more/notifications", name: "Notifications", Icon: BellIcon },
-  { to: "/more/jobs", name: "Jobs", Icon: StackIcon },
-  { to: "/more/costs", name: "Costs", Icon: CoinsIcon },
+/** The page that lists the rest. */
+export const MORE = { to: "/more", name: "More", Icon: ListIcon } as const
+
+/** The pages under More, in its groups. */
+export const MORE_GROUPS = [
+  {
+    name: "Account",
+    pages: [
+      { to: "/more/settings", name: "Settings", Icon: GearIcon },
+      { to: "/more/devices", name: "Sign-in and devices", Icon: DevicesIcon },
+      { to: "/more/notifications", name: "Notifications", Icon: BellIcon },
+    ],
+  },
+  {
+    name: "Engine",
+    pages: [
+      { to: "/more/jobs", name: "Jobs", Icon: StackIcon },
+      { to: "/more/costs", name: "Costs", Icon: CoinsIcon },
+    ],
+  },
 ] as const
+export const MORE_PAGES = MORE_GROUPS.flatMap((group) => [...group.pages])
 
 /** Listed with a "Coming" badge: no page yet, so no link. */
 export const COMING = [

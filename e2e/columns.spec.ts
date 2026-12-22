@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { SCREENS } from "./screens"
+import { SCREENS, open } from "./screens"
 
 // DN-14 T3: the Columns layout from 1024px (docs/design/screens.md §1), on
 // the built Worker: the menu, the main column and room for a side column,
@@ -14,11 +14,6 @@ const ROWS = FRAMED.filter(
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
 
-async function open(page: Page, path: string) {
-  await page.goto(path)
-  await page.waitForLoadState("networkidle")
-}
-
 for (const { width, x } of [
   { width: 1024, x: 108 },
   { width: 1279, x: 235.5 },
@@ -29,14 +24,17 @@ for (const { width, x } of [
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    for (const { path, name } of FRAMED) {
+    for (const { path } of FRAMED) {
       await open(page, path)
       const box = await page.getByRole("main").boundingBox()
       expect([box?.x, box?.width], path).toEqual([x, 600])
       // The card fills it, and sits in the middle of the window.
-      const card = await page.locator('main [data-slot="card"]').boundingBox()
+      const card = await page
+        .locator('main [data-slot="card"]')
+        .first()
+        .boundingBox()
       expect([card?.x, card?.width], path).toEqual([x, 600])
-      if (!path.startsWith("/more") || name === "Page not found") {
+      if (path !== "/more") {
         const { y = 0, height = 0 } = card ?? {}
         expect(Math.abs(y + height / 2 - 400), path).toBeLessThanOrEqual(1)
       }

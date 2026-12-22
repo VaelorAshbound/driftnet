@@ -174,6 +174,8 @@
         2
     );
     --main-x: calc(var(--menu-x) + var(--menu-width) + var(--gutter));
+    /* Level with the menu beside it. */
+    --top-row: calc(1rem + env(safe-area-inset-top));
     /* No tab bar: as much free below as above. */
     --screen-bottom: var(--screen-top);
   }
@@ -368,6 +370,12 @@
     caret-color: var(--brand);
     accent-color: var(--brand);
     scrollbar-color: var(--input) transparent;
+  }
+
+  /* Nor under the top row. The row's own controls are always clear of it:
+     with this margin, the browser would scroll the page to show them. */
+  main :focus:not([data-slot="top-row"] *) {
+    scroll-margin-top: var(--screen-top);
   }
 
   /* Focus comes here when the control it was on is gone (toast-focus.ts),

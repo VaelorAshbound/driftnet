@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { SCREENS, TABS } from "./screens"
+import { SCREENS, TABS, open } from "./screens"
 
 // DN-14: the app's frame (docs/design/screens.md §1), on the built Worker.
 const FRAMED = Object.entries(SCREENS).flatMap(([path, screen]) =>
@@ -7,12 +7,6 @@ const FRAMED = Object.entries(SCREENS).flatMap(([path, screen]) =>
 )
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
-
-/** Loaded and hydrated: before that, a link is a full page load. */
-async function open(page: Page, path: string) {
-  await page.goto(path)
-  await page.waitForLoadState("networkidle")
-}
 
 /** What has focus: its tag, and the name a screen reader says. */
 const focused = (page: Page) =>

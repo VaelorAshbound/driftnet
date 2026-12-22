@@ -7,7 +7,10 @@ import {
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { Frame } from "./frame.tsx"
+import { MoreHub } from "./more-hub.tsx"
+import { TABS } from "./places.ts"
 import { EmptyScreen, PageScreen, TabScreen, screenTitle } from "./screen.tsx"
+import { MoreButton } from "./top-bar.tsx"
 
 /** The server's HTML of a screen in the frame, at an address. */
 async function at(path: string, screen: React.ReactNode) {
@@ -76,8 +79,9 @@ describe("screens", () => {
     expect(html).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
   })
 
-  test("a page under More shows its name, and focus can go there", () => {
-    const html = renderToString(<PageScreen name="Jobs">{empty}</PageScreen>)
+  test("a page under More shows its name, and focus can go there", async () => {
+    const page = await at("/", <PageScreen name="Jobs">{empty}</PageScreen>)
+    const html = page.slice(page.indexOf("<main"), page.indexOf("</main>"))
     expect(html).toMatch(
       /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
     )
@@ -85,6 +89,42 @@ describe("screens", () => {
       /<h1 id="screen-name" data-screen-name="true" tabindex="-1" class="[^"]+">Jobs<\/h1>/
     )
     expect(html).not.toContain("sr-only")
+    // The way back is a real link, before any script runs.
+    expect(html).toMatch(/<a aria-label="Back to More"[^>]*href="\/more"/)
+  })
+
+  test("the More page leads back to Today, and links every page in its group", async () => {
+    const hub = (
+      <PageScreen name="More" up={TABS[0]}>
+        <MoreHub />
+      </PageScreen>
+    )
+    const page = await at("/more", hub)
+    const main = page.slice(page.indexOf("<main"), page.indexOf("</main>"))
+    const groups = main.split("<section").map((group) => ({
+      name: /<h2[^>]*>([^<]+)</.exec(group)?.[1],
+      links: [...group.matchAll(/href="([^"]+)"/g)].map((link) => link[1]),
+    }))
+    expect(groups).toEqual([
+      { name: undefined, links: ["/"] },
+      {
+        name: "Account",
+        links: ["/more/settings", "/more/devices", "/more/notifications"],
+      },
+      { name: "Engine", links: ["/more/jobs", "/more/costs"] },
+      { name: "Coming later", links: [] },
+    ])
+    expect(main).toContain('aria-label="Back to Today"')
+  })
+
+  test("Today has a way to More", async () => {
+    const page = await at(
+      "/",
+      <TabScreen name="Today" top={<MoreButton />}>
+        {empty}
+      </TabScreen>
+    )
+    expect(page).toMatch(/<main.*<a aria-label="More"[^>]*href="\/more"/)
   })
 
   test("an empty screen has no button unless it's given one", () => {
