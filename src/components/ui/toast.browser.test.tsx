@@ -328,43 +328,59 @@ describe("Toast", () => {
   })
 
   // WCAG 2.4.11: the button just pressed at the page's end stays in view.
+  test("a toast never covers the control that has focus", async () => {
+    await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
+    render(
+      <div className="flex flex-col pb-(--toast-room)">
+        <div className="h-[1200px]" />
+        <Offers manager={createToastManager()} />
+      </div>
+    )
+    const button = slot(document.body, "button")
+    // At the bottom edge, where Tab would leave it without the room.
+    button.scrollIntoView({ block: "end" })
+    window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight)
+    button.focus({ preventScroll: true })
+    await userEvent.keyboard("{Enter}")
+    const toast = await arrived()
+    expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      toast.getBoundingClientRect().top
+    )
+  })
+
   test.each([
-    ["one line", 1, "Offer removed."],
     [
       "a title that wraps",
       1,
       "Offer for Example Studio Ltd in Larkhaven removed from today's list.",
     ],
     ["three at once", 3, "Offer removed."],
-  ])(
-    "a toast never covers the control that has focus: %s",
-    async (_, count, title) => {
-      await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
-      const manager = createToastManager()
-      render(
-        <Toaster toastManager={manager}>
-          <div className="flex flex-col items-start pb-(--toast-room)">
-            <div className="h-[1200px]" />
-            <Button>Remove offer</Button>
-          </div>
-        </Toaster>
-      )
-      const button = slot(document.body, "button")
-      // At the bottom edge, where Tab would leave it without the room.
-      window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight)
-      button.focus({ preventScroll: true })
-      await userEvent.keyboard("{Shift}")
-      for (let n = 0; n < count; n++) {
-        manager.add({ title, actionProps: { children: "Undo" } })
-      }
-      await arrived()
-      await Promise.all(allToasts().map(finished))
-      const top = Math.min(
-        ...allToasts().map((toast) => toast.getBoundingClientRect().top)
-      )
-      expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
+  ])("nor do taller ones: %s", async (_, count, title) => {
+    await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <div className="flex flex-col items-start pb-(--toast-room)">
+          <div className="h-[1200px]" />
+          <Button>Remove offer</Button>
+        </div>
+      </Toaster>
+    )
+    const button = slot(document.body, "button")
+    // At the bottom edge, where Tab would leave it without the room.
+    window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight)
+    button.focus({ preventScroll: true })
+    await userEvent.keyboard("{Shift}")
+    for (let n = 0; n < count; n++) {
+      manager.add({ title, actionProps: { children: "Undo" } })
     }
-  )
+    await arrived()
+    await Promise.all(allToasts().map(finished))
+    const top = Math.min(
+      ...allToasts().map((toast) => toast.getBoundingClientRect().top)
+    )
+    expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
+  })
 
   // A waiting toast would cover the sheet's last buttons (T9 review).
   describe("over a sheet or a dialog it moves to the top", () => {

@@ -87,6 +87,7 @@ export function giveBackFocus(
   const focused = document.activeElement
   const back = cameFrom.current
   if (!back || !focused?.closest(CLOSING_TOAST)) return
+  cameFrom.current = null
   // Only the keyboard's user is scrolled there; a tap stays where it is.
   back.focus({ preventScroll: !focused.matches(":focus-visible") })
   if (document.activeElement !== focused) return

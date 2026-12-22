@@ -22,7 +22,7 @@ import {
   onNearEdge,
   onScreen,
   watchFocus,
-} from "./toast-page"
+} from "./toast-focus"
 
 // shadcn's base-nova Toast, restyled to docs/design/tokens.md (DN-13 T8):
 // "Offer removed. Undo" and the like. Glass with shadow-lg, radius xl,

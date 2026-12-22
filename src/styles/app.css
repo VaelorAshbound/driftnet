@@ -111,7 +111,7 @@
   --scrim: light-dark(rgb(8 8 14 / 0.34), rgb(0 0 0 / 0.6));
   --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
 
-  /* The toasts' height (one line, or what toast-page.ts measured), their
+  /* The toasts' height (one line, or what toast-focus.ts measured), their
      16px from the edge and a gap (tokens.md, Layout): free space at the end
      of every page, so the last control can clear them. */
   --toast-room: calc(
@@ -309,7 +309,7 @@
     scrollbar-color: var(--input) transparent;
   }
 
-  /* Focus comes here when the control it was on is gone (toast-page.ts):
+  /* Focus comes here when the control it was on is gone (toast-focus.ts):
      a ring around the whole page would point at nothing. */
   main:focus {
     outline: none;

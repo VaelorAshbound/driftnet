@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test, vi } from "vite-plus/test"
+import { describe, expect, test } from "vite-plus/test"
+import { afterEach, vi } from "vite-plus/test"
 import {
   type Focusable,
   giveBackFocus,
@@ -6,9 +7,9 @@ import {
   onNearEdge,
   onScreen,
   watchFocus,
-} from "./toast-page.ts"
+} from "./toast-focus.ts"
 
-// DN-13 T9: each rule of toast-page.ts on a stand-in page. The same rules
+// DN-13 T9: each rule of toast-focus.ts on a stand-in page. The same rules
 // with real keys and a real Base UI toast: toast.browser.test.tsx.
 
 class FakePage extends EventTarget {
@@ -123,6 +124,64 @@ describe("watchFocus, while there are toasts", () => {
     expect(cameFrom.current).toBeNull()
   })
 
+  test("no toasts, or no viewport yet (the portal waits): nothing to do", () => {
+    const back = page.control()
+    const cameFrom = { current: back.el }
+    const { ref } = toastsHolding(page)
+    expect([
+      watchFocus(false, page.window, ref, cameFrom),
+      watchFocus(true, page.window, { current: null }, cameFrom),
+    ]).toEqual([undefined, undefined])
+    expect(back.asked).toEqual([])
+  })
+})
+
+describe("giveBackFocus, as a toast closes", () => {
+  test.each([
+    ["keyboard: back, scrolled into view", { keyboard: true }, false],
+    ["a tap: back, and the page stays put", { keyboard: false }, true],
+  ])("%s", (_, how, preventScroll) => {
+    const page = new FakePage()
+    const back = page.control()
+    page.document.activeElement = page.control({ closing: true, ...how }).el
+    const cameFrom = { current: back.el as Focusable | null }
+    giveBackFocus(page.window, cameFrom)
+    expect(back.asked).toEqual([["focus", { preventScroll }]])
+    expect(cameFrom.current).toBeNull()
+    expect(page.main.asked).toEqual([])
+  })
+
+  test("focus is elsewhere already, or came from nowhere: left alone", () => {
+    const page = new FakePage()
+    const back = page.control()
+    page.document.activeElement = page.control().el
+    giveBackFocus(page.window, { current: back.el })
+    page.document.activeElement = page.control({ closing: true }).el
+    giveBackFocus(page.window, { current: null })
+    expect(back.asked).toEqual([])
+    expect(page.main.asked).toEqual([])
+  })
+
+  test("that place is gone: the page's main, if it has one", () => {
+    const page = new FakePage()
+    const back = page.control({ gone: true })
+    const undo = page.control({ closing: true }).el
+    page.document.activeElement = undo
+    page.document.querySelector = () => null
+    giveBackFocus(page.window, { current: back.el })
+    expect(page.document.activeElement).toBe(undo)
+    page.document.querySelector = () => page.main.el
+    giveBackFocus(page.window, { current: back.el })
+    expect([page.document.activeElement, page.main.el.tabIndex]).toEqual([
+      page.main.el,
+      -1,
+    ])
+  })
+})
+
+describe("watchFocus, F6", () => {
+  const page = new FakePage()
+
   test("F6 goes to the front toast and to nobody else; other keys pass", () => {
     const { ref, front } = toastsHolding(page)
     const stop = watchFocus(true, page.window, ref, { current: null })
@@ -147,55 +206,6 @@ describe("watchFocus, while there are toasts", () => {
       ctrlF6: [false, true],
     })
   })
-
-  test("no toasts, or no viewport yet (the portal waits): nothing", () => {
-    const { ref } = toastsHolding(page)
-    const cameFrom = { current: null }
-    expect([
-      watchFocus(false, page.window, ref, cameFrom),
-      watchFocus(true, page.window, { current: null }, cameFrom),
-    ]).toEqual([undefined, undefined])
-  })
-})
-
-describe("giveBackFocus, as a toast closes", () => {
-  test.each([
-    ["keyboard: back, scrolled into view", { keyboard: true }, false],
-    ["a tap: back, and the page stays put", { keyboard: false }, true],
-  ])("%s", (_, how, preventScroll) => {
-    const page = new FakePage()
-    const back = page.control()
-    page.document.activeElement = page.control({ closing: true, ...how }).el
-    giveBackFocus(page.window, { current: back.el })
-    expect(back.asked).toEqual([["focus", { preventScroll }]])
-    expect(page.main.asked).toEqual([])
-  })
-
-  test("focus is elsewhere already, or came from nowhere: left alone", () => {
-    const page = new FakePage()
-    const back = page.control()
-    page.document.activeElement = page.control().el
-    giveBackFocus(page.window, { current: back.el })
-    page.document.activeElement = page.control({ closing: true }).el
-    giveBackFocus(page.window, { current: null })
-    expect([back.asked, page.main.asked]).toEqual([[], []])
-  })
-
-  test("that place is gone: the page's main, if it has one", () => {
-    const page = new FakePage()
-    const back = page.control({ gone: true })
-    const undo = page.control({ closing: true }).el
-    page.document.activeElement = undo
-    page.document.querySelector = () => null
-    giveBackFocus(page.window, { current: back.el })
-    expect(page.document.activeElement).toBe(undo)
-    page.document.querySelector = () => page.main.el
-    giveBackFocus(page.window, { current: back.el })
-    expect([page.document.activeElement, page.main.el.tabIndex]).toEqual([
-      page.main.el,
-      -1,
-    ])
-  })
 })
 
 describe("makeRoom, as toasts arrive", () => {
@@ -212,7 +222,8 @@ describe("makeRoom, as toasts arrive", () => {
     const stop = makeRoom("76px", page.window)
     const room = page.styles.get("--toast-stack")
     stop?.()
-    expect([button.asked, room, page.styles.size]).toEqual([asked, "76px", 0])
+    expect(button.asked).toEqual(asked)
+    expect([room, page.styles.size]).toEqual(["76px", 0])
   })
 
   test("no toasts: the page keeps its own room", () => {
