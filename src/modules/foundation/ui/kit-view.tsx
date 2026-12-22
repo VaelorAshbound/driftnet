@@ -432,6 +432,12 @@ function Switches() {
   )
 }
 
+/**
+ * Rows reach the card's edges and carry its 16px themselves, as in a
+ * grouped panel (screens.md, More): their text lines up with the card's.
+ */
+const FLUSH = "-mx-(--card-spacing) w-auto"
+
 /** A lead row's two lines while it loads: four skeletons for two rows. */
 function LoadingRow() {
   return (
@@ -465,7 +471,7 @@ function Leads() {
   }
   return (
     <div className="flex flex-col gap-3">
-      <ItemGroup id="kit-leads" aria-busy={loading}>
+      <ItemGroup id="kit-leads" aria-busy={loading} className={FLUSH}>
         {loading ? (
           <>
             <LoadingRow />
@@ -515,7 +521,7 @@ function Rows() {
       <div className="flex flex-col gap-6">
         <Switches />
         <Separator />
-        <ItemGroup>
+        <ItemGroup className={FLUSH}>
           <Item
             render={({ children, ...props }) => (
               <a href="#kit-leads" {...props}>
