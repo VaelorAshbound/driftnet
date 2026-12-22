@@ -57,12 +57,15 @@ test runs included. PRs are stacked and stay under 1000 lines.
 
 ### PR 1: Plan and the approved exception (10 min)
 
-- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (below).
+- [x] **T0.** This plan, DN-13's closing notes, and exception W4 (below).
   First and on its own, so no later branch carries a change to `CONSTRAINTS.md`.
 
 ### PR 2: The frame on the phone (50 min)
 
-- [ ] **T1 Routes and frame (30 min).** The `_app` layout and all eleven routes; skip
+Three stacked PRs, as one would be over 1000 lines: the frame, tabs and 404 (T1a), the
+pages under More (T1b), the tab bar (T2).
+
+- [x] **T1 Routes and frame (30 min).** The `_app` layout and all eleven routes; skip
   link, one `nav`, one `main`, one `h1`; a title per screen; focus on navigation; page
   edges and safe areas; the empty screens; today's placeholder home page goes.
   *Done when:* e2e on both devices opens every route with its title, landmarks and no CSP

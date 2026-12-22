@@ -7,7 +7,7 @@ import {
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { Frame } from "./frame.tsx"
-import { EmptyScreen, TabScreen, screenTitle } from "./screen.tsx"
+import { EmptyScreen, PageScreen, TabScreen, screenTitle } from "./screen.tsx"
 
 /** The server's HTML of a screen in the frame, at an address. */
 async function at(path: string, screen: React.ReactNode) {
@@ -55,12 +55,18 @@ describe("Frame", () => {
 })
 
 describe("screens", () => {
-  test("a tab's name labels its main, and is hidden", () => {
-    const html = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
-    expect(html).toMatch(
-      /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
+  test("a screen's name labels its main; a page shows it, a tab hides it", () => {
+    const tab = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
+    const page = renderToString(<PageScreen name="Jobs">{empty}</PageScreen>)
+    for (const html of [tab, page])
+      expect(html).toMatch(
+        /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
+      )
+    expect(tab).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
+    expect(page).toMatch(
+      /<h1 id="screen-name" data-screen-name="true" tabindex="-1" class="[^"]+">Jobs<\/h1>/
     )
-    expect(html).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
+    expect(page).not.toContain("sr-only")
   })
 
   test("an empty screen has no button unless it's given one", () => {

@@ -18,6 +18,12 @@ import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
 import { Route as DevKitRouteImport } from './routes/dev/kit'
 import { Route as SpikePushRouteImport } from './routes/spike/push'
+import { Route as AppMoreIndexRouteImport } from './routes/_app/more/index'
+import { Route as AppMoreCostsRouteImport } from './routes/_app/more/costs'
+import { Route as AppMoreDevicesRouteImport } from './routes/_app/more/devices'
+import { Route as AppMoreJobsRouteImport } from './routes/_app/more/jobs'
+import { Route as AppMoreNotificationsRouteImport } from './routes/_app/more/notifications'
+import { Route as AppMoreSettingsRouteImport } from './routes/_app/more/settings'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -63,6 +69,36 @@ const SpikePushRoute = SpikePushRouteImport.update({
   path: '/spike/push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppMoreIndexRoute = AppMoreIndexRouteImport.update({
+  id: '/more/',
+  path: '/more/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreCostsRoute = AppMoreCostsRouteImport.update({
+  id: '/more/costs',
+  path: '/more/costs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreDevicesRoute = AppMoreDevicesRouteImport.update({
+  id: '/more/devices',
+  path: '/more/devices',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreJobsRoute = AppMoreJobsRouteImport.update({
+  id: '/more/jobs',
+  path: '/more/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreNotificationsRoute = AppMoreNotificationsRouteImport.update({
+  id: '/more/notifications',
+  path: '/more/notifications',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMoreSettingsRoute = AppMoreSettingsRouteImport.update({
+  id: '/more/settings',
+  path: '/more/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -73,6 +109,12 @@ export interface FileRoutesByFullPath {
   '/dev/device': typeof DevDeviceRoute
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
+  '/more/costs': typeof AppMoreCostsRoute
+  '/more/devices': typeof AppMoreDevicesRoute
+  '/more/jobs': typeof AppMoreJobsRoute
+  '/more/notifications': typeof AppMoreNotificationsRoute
+  '/more/settings': typeof AppMoreSettingsRoute
+  '/more/': typeof AppMoreIndexRoute
 }
 export interface FileRoutesByTo {
   '/approve': typeof AppApproveRoute
@@ -83,6 +125,12 @@ export interface FileRoutesByTo {
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
   '/': typeof AppIndexRoute
+  '/more/costs': typeof AppMoreCostsRoute
+  '/more/devices': typeof AppMoreDevicesRoute
+  '/more/jobs': typeof AppMoreJobsRoute
+  '/more/notifications': typeof AppMoreNotificationsRoute
+  '/more/settings': typeof AppMoreSettingsRoute
+  '/more': typeof AppMoreIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +143,12 @@ export interface FileRoutesById {
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/more/costs': typeof AppMoreCostsRoute
+  '/_app/more/devices': typeof AppMoreDevicesRoute
+  '/_app/more/jobs': typeof AppMoreJobsRoute
+  '/_app/more/notifications': typeof AppMoreNotificationsRoute
+  '/_app/more/settings': typeof AppMoreSettingsRoute
+  '/_app/more/': typeof AppMoreIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +161,12 @@ export interface FileRouteTypes {
     | '/dev/device'
     | '/dev/kit'
     | '/spike/push'
+    | '/more/costs'
+    | '/more/devices'
+    | '/more/jobs'
+    | '/more/notifications'
+    | '/more/settings'
+    | '/more/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/approve'
@@ -117,6 +177,12 @@ export interface FileRouteTypes {
     | '/dev/kit'
     | '/spike/push'
     | '/'
+    | '/more/costs'
+    | '/more/devices'
+    | '/more/jobs'
+    | '/more/notifications'
+    | '/more/settings'
+    | '/more'
   id:
     | '__root__'
     | '/_app'
@@ -128,6 +194,12 @@ export interface FileRouteTypes {
     | '/dev/kit'
     | '/spike/push'
     | '/_app/'
+    | '/_app/more/costs'
+    | '/_app/more/devices'
+    | '/_app/more/jobs'
+    | '/_app/more/notifications'
+    | '/_app/more/settings'
+    | '/_app/more/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -202,6 +274,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpikePushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/more/': {
+      id: '/_app/more/'
+      path: '/more'
+      fullPath: '/more/'
+      preLoaderRoute: typeof AppMoreIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more/costs': {
+      id: '/_app/more/costs'
+      path: '/more/costs'
+      fullPath: '/more/costs'
+      preLoaderRoute: typeof AppMoreCostsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more/devices': {
+      id: '/_app/more/devices'
+      path: '/more/devices'
+      fullPath: '/more/devices'
+      preLoaderRoute: typeof AppMoreDevicesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more/jobs': {
+      id: '/_app/more/jobs'
+      path: '/more/jobs'
+      fullPath: '/more/jobs'
+      preLoaderRoute: typeof AppMoreJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more/notifications': {
+      id: '/_app/more/notifications'
+      path: '/more/notifications'
+      fullPath: '/more/notifications'
+      preLoaderRoute: typeof AppMoreNotificationsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/more/settings': {
+      id: '/_app/more/settings'
+      path: '/more/settings'
+      fullPath: '/more/settings'
+      preLoaderRoute: typeof AppMoreSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -211,6 +325,12 @@ interface AppRouteChildren {
   AppInboxRoute: typeof AppInboxRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppMoreCostsRoute: typeof AppMoreCostsRoute
+  AppMoreDevicesRoute: typeof AppMoreDevicesRoute
+  AppMoreJobsRoute: typeof AppMoreJobsRoute
+  AppMoreNotificationsRoute: typeof AppMoreNotificationsRoute
+  AppMoreSettingsRoute: typeof AppMoreSettingsRoute
+  AppMoreIndexRoute: typeof AppMoreIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -219,6 +339,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppInboxRoute: AppInboxRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppMoreCostsRoute: AppMoreCostsRoute,
+  AppMoreDevicesRoute: AppMoreDevicesRoute,
+  AppMoreJobsRoute: AppMoreJobsRoute,
+  AppMoreNotificationsRoute: AppMoreNotificationsRoute,
+  AppMoreSettingsRoute: AppMoreSettingsRoute,
+  AppMoreIndexRoute: AppMoreIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

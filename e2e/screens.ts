@@ -13,6 +13,11 @@ const tab = (name: string): Screen => ({
   title: `${name} · Driftnet`,
   frame: { name, tab: true },
 })
+const page = (name: string): Screen => ({
+  status: 200,
+  title: `${name} · Driftnet`,
+  frame: { name },
+})
 const missing: Screen = {
   status: 404,
   title: "Page not found · Driftnet",
@@ -25,9 +30,16 @@ export const SCREENS: Record<string, Screen> = {
   "/approve": tab("Approve"),
   "/inbox": tab("Inbox"),
   "/deals": tab("Deals"),
-  // No such page: at the top, and under a tab.
+  "/more": page("More"),
+  "/more/settings": page("Settings"),
+  "/more/devices": page("Sign-in and devices"),
+  "/more/notifications": page("Notifications"),
+  "/more/jobs": page("Jobs"),
+  "/more/costs": page("Costs"),
+  // No such page: at the top, under a tab, and under More.
   "/no-such-page": missing,
   "/leads/no-such-page": missing,
+  "/more/no-such-page": missing,
   // DN-7, in production since DN-32 (shows this device's readings only).
   "/dev/device": { status: 200, title: "Device · Driftnet" },
   // DN-13: the component kit is dev only, so the build answers 404.
