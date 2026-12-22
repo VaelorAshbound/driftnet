@@ -89,7 +89,7 @@
   --ring: light-dark(#64459c, #cdbfff);
   --ring-offset: light-dark(#ffffff, #111216);
   --lens-sheen: inset 0 -18px 22px -12px rgb(236 228 250 / 0.9);
-  --brand: light-dark(#64459c, #cdbfff);
+  --brand: light-dark(#8a6cc4, #cdbfff);
   --brand-foreground: light-dark(#ffffff, #111216);
 
   /* Glass (tokens.md, Glass). A glass surface is --glass, blurred and

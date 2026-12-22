@@ -278,7 +278,7 @@ function Buttons() {
             <PaperPlaneTiltIcon data-icon="inline-start" aria-hidden="true" />
             With an icon
           </Button>
-          <Button size="icon" aria-label="Add a lead">
+          <Button size="icon">
             <PlusIcon aria-hidden="true" />
           </Button>
           <Button size="icon-sm" variant="outline" aria-label="Delete the note">

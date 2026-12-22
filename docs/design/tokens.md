@@ -62,7 +62,7 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 | `--ring` | `#64459c` | `#cdbfff` | Focus ring (2px, offset 2px) |
 | `--ring-offset` *ours* | `#ffffff` | `#111216` | The solid band under the ring, so it never depends on the wallpaper |
 | `--lens-sheen` *ours* | `inset 0 -18px 22px -12px rgb(236 228 250 / 0.9)` | `inset 0 18px 22px -12px rgb(255 255 255 / 0.16)` | The tab lens only, over `--accent`; icons on it, never text |
-| `--brand` *ours* | `#64459c` | `#cdbfff` | Scores, chosen tab icon, empty-state icon, lilac text; and every state fill: switch's chosen side, progress, checkbox, slider, selected day |
+| `--brand` *ours* | `#8a6cc4` | `#cdbfff` | Scores, chosen tab icon, empty-state icon, lilac text; and every state fill: switch's chosen side, progress, checkbox, slider, selected day |
 | `--brand-foreground` *ours* | `#ffffff` | `#111216` | Text and icons on a `--brand` fill |
 | `--chart-1…5` | not set yet | not set yet | Set when the first chart is designed |
 | `--sidebar…` | not set yet | not set yet | Set when the desktop rail is designed (DN-12) |
