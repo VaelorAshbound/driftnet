@@ -1,6 +1,7 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import {
+  createToastManager,
   ToastItem,
   ToastList,
   ToastProvider,
@@ -61,6 +62,25 @@ describe("Toaster renders on the server", () => {
     // which the CSP blocks in server HTML; the Toaster's portal renders
     // toasts in the browser only (above).
     expect(item()).toMatch(/<div [^>]*style="[^"]*--toast-index/)
+  })
+})
+
+describe("how long a toast stays (WCAG 2.2.1)", () => {
+  /** The timeout Base UI is given: undefined is its own 5 seconds. */
+  function timeoutOf(options: { actionProps?: object; timeout?: number }) {
+    const manager = createToastManager()
+    const timeouts: unknown[] = []
+    manager[" subscribe"](({ options }) => timeouts.push(options.timeout))
+    manager.add({ title: "Offer removed.", ...options })
+    return timeouts
+  }
+
+  test("with an action, until it is closed; without, 5 seconds", () => {
+    expect([
+      timeoutOf({ actionProps: { children: "Undo" } }),
+      timeoutOf({}),
+      timeoutOf({ timeout: 900 }),
+    ]).toEqual([[0], [undefined], [900]])
   })
 })
 

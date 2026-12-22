@@ -13,6 +13,8 @@ import { cn } from "#/lib/utils"
 // sheet has no edge to bleed past. Base UI (modal) keeps focus inside the
 // open sheet, makes the page behind it inert, and closes on Escape and on
 // a tap outside, handing focus back to the trigger (audit finding A1).
+// Taller than the screen lets it be (a phone on its side, a page zoomed to
+// 400%), the content scrolls; from its top a finger still swipes it closed.
 // Use DrawerOverlay only through DrawerContent: alone, Base UI gives it a
 // style attribute that the CSP blocks in server HTML (drawer.test.tsx).
 
@@ -165,7 +167,7 @@ function DrawerContent({
           <DrawerPrimitive.Content
             data-slot="drawer-content"
             className={cn(
-              "flex min-h-0 flex-1 flex-col overflow-hidden overscroll-contain rounded-[inherit] transition-opacity duration-(--duration-move) ease-[ease] select-text group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-swiping/drawer-popup:select-none"
+              "flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain rounded-[inherit] transition-opacity duration-(--duration-move) ease-[ease] select-text group-data-nested-drawer-open/drawer-popup:opacity-0 group-data-nested-drawer-swiping/drawer-popup:opacity-100 group-data-swiping/drawer-popup:select-none"
             )}
           >
             {children}

@@ -230,6 +230,47 @@ describe("/dev/kit", () => {
       .toBeNull()
   })
 
+  test("from the page's end, Undo by keyboard: in view, and focus returns", async () => {
+    const remove = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === "Remove offer"
+    )
+    remove?.focus()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await userEvent.keyboard("{Enter}")
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"))
+      .toBeTruthy()
+    const toast = slot(document.body, "toast")
+    await frames()
+    await finished(toast)
+    expect(remove?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      toast.getBoundingClientRect().top
+    )
+    await userEvent.tab()
+    await userEvent.tab()
+    expect(document.activeElement?.textContent).toBe("Undo")
+    await userEvent.keyboard("{Enter}")
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"))
+      .toBeNull()
+    expect(document.activeElement).toBe(remove)
+  })
+
+  test("removing twice says so twice: each has its own toast", async () => {
+    const remove = page.getByRole("button", { name: "Remove offer" })
+    await userEvent.click(remove)
+    await userEvent.click(remove)
+    await expect
+      .poll(() => document.querySelectorAll("[data-slot=toast]").length)
+      .toBe(2)
+  })
+
+  test("a row's button says which lead it is for", async () => {
+    await expect
+      .element(page.getByRole("button", { name: "Snooze Example Studio Ltd" }))
+      .toBeInTheDocument()
+  })
+
   test("shows feedback: an empty state and two polite alerts", () => {
     const empty = host.querySelector("[data-slot=empty]")
     expect(empty?.closest(".glass")?.querySelector("h2")?.textContent).toBe(
@@ -322,6 +363,15 @@ describe("/dev/kit", () => {
     await userEvent.type(control("kit-code"), "123456{Enter}")
     await userEvent.keyboard("204816{Enter}")
     expect(host.querySelector("output")?.textContent).toBe("Code accepted.")
+  })
+
+  test("the right code twice is said twice: the words are new each time", async () => {
+    const output = host.querySelector("output")
+    await userEvent.type(control("kit-code"), "204816{Enter}")
+    const once = output?.firstChild
+    await userEvent.click(page.getByRole("button", { name: "Check the code" }))
+    expect(output?.textContent).toBe("Code accepted.")
+    expect(output?.firstChild).not.toBe(once)
   })
 
   test("the answer's place is there before the answer, to be announced", () => {

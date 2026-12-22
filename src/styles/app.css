@@ -91,6 +91,8 @@
      box-shadow; the utility comes with the components (DN-13 T5). */
   --glass: light-dark(rgb(255 255 255 / 0.2), rgb(70 70 80 / 0.26));
   --glass-solid: light-dark(#ffffff, #1c1d22);
+  /* A toast lands on anything, a bright button too: mostly solid. */
+  --glass-toast: light-dark(rgb(255 255 255 / 0.6), rgb(28 29 34 / 0.6));
   --glass-blur: 44px;
   --glass-saturate: 1.7;
   --glass-sheen: inset 14px 18px 40px -26px
@@ -103,6 +105,10 @@
   --shadow-lift: 0 12px 30px -16px var(--shadow-color);
   --scrim: light-dark(rgb(8 8 14 / 0.34), rgb(0 0 0 / 0.6));
   --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
+
+  /* A toast's height, its 16px from the edge and a gap (tokens.md, Layout):
+     free space at the end of every page, so the last control can clear it. */
+  --toast-room: calc(6.5rem + env(safe-area-inset-bottom));
 
   /* Motion (tokens.md, Motion): Tailwind has no duration scale, so these
      are used as duration-(--duration-fast). The curves are in @theme. */
@@ -242,6 +248,7 @@
   --color-brand-foreground: var(--brand-foreground);
   --color-glass: var(--glass);
   --color-glass-solid: var(--glass-solid);
+  --color-glass-toast: var(--glass-toast);
   --color-scrim: var(--scrim);
   --color-field: var(--field);
 
@@ -266,6 +273,8 @@
   }
 
   html {
+    /* What has focus never ends up under a toast (WCAG 2.4.11). */
+    scroll-padding-bottom: var(--toast-room);
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);

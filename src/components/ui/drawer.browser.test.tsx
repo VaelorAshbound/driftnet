@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "vite-plus/test"
-import { commands, userEvent } from "vite-plus/test/browser"
+import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
   finished,
@@ -96,6 +96,7 @@ afterEach(async () => {
     reducedMotion: "no-preference",
     forcedColors: "none",
   })
+  await page.viewport(400, 869)
   await inTheme("light")
 })
 
@@ -235,7 +236,8 @@ describe("Drawer, the edit sheet", () => {
     const popup = await opened()
     const open = popup.getBoundingClientRect()
     await commands.pressDown('[data-slot="drawer-swipe-handle"]')
-    await commands.moveMouse(0, 160)
+    // Past half the sheet: a shorter drag closes it only when it is quick.
+    await commands.moveMouse(0, open.height * 0.6)
     await frames()
     const dragged = popup.getBoundingClientRect()
     await commands.release()
@@ -248,6 +250,38 @@ describe("Drawer, the edit sheet", () => {
       stayed: Math.round(released.y - dragged.y),
     }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
     await closed()
+  })
+
+  // WCAG 1.4.10: 1280 x 1024 zoomed to 400%.
+  test("on a very short screen a finger scrolls to its last button", async () => {
+    await page.viewport(320, 256)
+    render(<Settings />)
+    await userEvent.click(trigger())
+    const popup = await opened()
+    await commands.touchDrag('[data-slot="drawer-title"]', -200)
+    const cancel = slot(popup, "drawer-close")
+    await expect
+      .poll(
+        () =>
+          cancel.getBoundingClientRect().bottom <=
+          popup.getBoundingClientRect().bottom
+      )
+      .toBe(true)
+    expect(popup.isConnected).toBe(true)
+  })
+
+  test("a finger still swipes the sheet closed from its content", async () => {
+    render(<Settings />)
+    await userEvent.click(trigger())
+    const popup = await opened()
+    // Past half the sheet: a shorter drag closes it only when it is quick.
+    await commands.touchDrag(
+      '[data-slot="drawer-title"]',
+      popup.offsetHeight * 0.6
+    )
+    await expect
+      .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
+      .toBeNull()
   })
 
   test("under forced colours it keeps an edge (shadows are dropped)", async () => {

@@ -9,6 +9,7 @@ import {
   reduceTransparency,
   release,
   safeAreaInsets,
+  touchDrag,
 } from "./test/browser/commands.ts"
 import base from "./vite.config.ts"
 
@@ -64,6 +65,7 @@ export default defineConfig({
         reduceTransparency,
         release,
         safeAreaInsets,
+        touchDrag,
       },
     },
   },

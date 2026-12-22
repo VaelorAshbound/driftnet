@@ -111,6 +111,28 @@ describe("Item", () => {
     )
   })
 
+  // WCAG 1.4.10 and 1.4.12: a row has nowhere else to show the rest.
+  test("long names and descriptions show whole at 320px", () => {
+    const el = render(
+      <Item className="w-80">
+        <ItemContent>
+          <ItemTitle>{"Example Studio Ltd, ".repeat(5)}</ItemTitle>
+          <ItemDescription>
+            {"The contact form drops the message. ".repeat(6)}
+          </ItemDescription>
+        </ItemContent>
+      </Item>
+    )
+    const cut = ["item-title", "item-description"].filter((name) => {
+      const { scrollHeight, clientHeight, scrollWidth, clientWidth } = slot(
+        el,
+        name
+      )
+      return scrollHeight > clientHeight || scrollWidth > clientWidth
+    })
+    expect(cut).toEqual([])
+  })
+
   test("its actions slot never shrinks (tokens.md, Space)", () => {
     expect(
       getComputedStyle(slot(render(<More />), "item-actions")).flexShrink

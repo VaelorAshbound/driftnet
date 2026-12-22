@@ -102,6 +102,37 @@ export const release: BrowserCommand<[]> = async (context) => {
   await playwrightOf(context).page.mouse.up()
 }
 
+/**
+ * One finger from the middle of the element, `dy` px down (up when under 0),
+ * as real touches: the page scrolls or a sheet follows, as on the phone.
+ */
+export const touchDrag: BrowserCommand<[selector: string, dy: number]> = async (
+  context,
+  selector,
+  dy
+) => {
+  const { iframe, page } = playwrightOf(context)
+  const box = await iframe.locator(selector).boundingBox()
+  if (!box) throw new Error(`touchDrag: ${selector} is not drawn`)
+  const cdp = await cdpOf(page)
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const touch = (type: "touchStart" | "touchMove", moved: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: [{ x, y: y + moved }],
+    })
+  await touch("touchStart", 0)
+  for (let step = 1; step <= 10; step++) {
+    await touch("touchMove", (dy * step) / 10)
+    await page.waitForTimeout(16)
+  }
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  })
+}
+
 declare module "vitest/browser" {
   interface BrowserCommands {
     emulateMedia: (media: Media) => Promise<void>
@@ -109,6 +140,7 @@ declare module "vitest/browser" {
     pressDown: (selector: string) => Promise<void>
     moveMouse: (dx: number, dy: number, steps?: number) => Promise<void>
     release: () => Promise<void>
+    touchDrag: (selector: string, dy: number) => Promise<void>
     safeAreaInsets: (insets: Insets) => Promise<void>
   }
 }

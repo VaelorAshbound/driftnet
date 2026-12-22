@@ -45,7 +45,7 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 | `--foreground` | `#111216` | `#f6f6f8` | Headings, numbers, main text |
 | `--card` | glass: `rgb(255 255 255 / 0.2)` | glass: `rgb(70 70 80 / 0.26)` | Content cards |
 | `--card-foreground` | = foreground | = foreground | |
-| `--popover` | = card glass | = card glass | Sheet, toast, menus |
+| `--popover` | = card glass | = card glass | Sheet, menus (a toast: `--glass-toast`) |
 | `--popover-foreground` | = foreground | = foreground | |
 | `--primary` | `#dccfff` + sheen (below) | `#cdbfff` | The one main action on a screen (Send). Not for states: see `--brand` |
 | `--primary-foreground` | `#221846` | `#111216` | Its label |
@@ -108,6 +108,7 @@ both themes.
 |---|---|---|
 | `--glass` | `rgb(255 255 255 / 0.2)` | `rgb(70 70 80 / 0.26)` |
 | `--glass-solid` | `#ffffff` | `#1c1d22` |
+| `--glass-toast` | `rgb(255 255 255 / 0.6)` | `rgb(28 29 34 / 0.6)` |
 | `--glass-blur` | `44px` | `44px` |
 | `--glass-saturate` | `1.7` | `1.7` |
 | `--glass-sheen` | `inset 14px 18px 40px -26px rgb(255 255 255 / 0.55)` (light from the top left) | same, `0.12` |
@@ -121,6 +122,10 @@ A glass surface is `--glass` + blur and saturate + `--glass-sheen`, `--glass-edg
 
 The scrim is darker at night (owner, DN-13 T9): 0.34 barely dimmed the dark page. By day
 it stays 0.34: 0.45 greyed the sheet's glass and its text fell to 4.48:1.
+
+A toast is mostly solid (accessibility audit, DN-13 T9): it lands on whatever is at the
+bottom of the page. On `--glass`, its text at night over a primary button measured 1.94:1
+at worst; on `--glass-toast` 4.53:1, over a slab of `--primary` taller than any button.
 
 **The wallpaper** (owner 2026-12-15: still, no WebGL) is the prototype's shaders drawn
 once into WebP by `scripts/wallpaper/render.ts`: Pearl by day, the black pearl by night,
@@ -194,6 +199,8 @@ shadcn's input and textarea drop to 14px on wide screens (`md:text-sm`), and its
 trigger, native select and combobox are `text-sm` at every width: DN-13 sets all of
 them to 16px.
 Running text stops at 65 characters a line (`max-width: 65ch`).
+A row's description shows whole (shadcn cuts it at two lines): cut it only in a row that
+opens a page with the full text.
 
 ## Shape
 
@@ -252,7 +259,9 @@ them.
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
-selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
+selected states use `SelectedItem`; words on that fill take
+`forced-color-adjust-none`, or Chrome paints a box in the page's colour behind them (the
+chosen theme's name measured 1:1). Under `prefers-contrast: more`, control edges become
 2px in `--foreground` (every button too, except the link button, which is underlined
 instead), and the chosen tab's pill turns solid `--foreground` with the
 glass-solid colour on it. 2px, not 1.5px: Chrome draws a border at whole CSS pixels, even
@@ -281,6 +290,12 @@ Phone first. Below 1024px: one column (max 560px wide, centred), the top row and
 bar. From 1024px (`lg`): the side rail replaces the tab bar (DN-12 designs it, and with it
 the `--sidebar…` tokens). Fixed bars reserve their space with `scroll-padding-block`, so a
 focused control is never under a bar.
+
+Toasts reserve theirs with `--toast-room` (104px + safe area): the page's
+`scroll-padding-bottom`, and padding at the end of every page that shows toasts, so the
+last control can scroll clear of one. A toast with an action has no timer: it stays until
+it is closed (WCAG 2.2.1). When the last toast closes with focus inside, focus returns to
+where it was; an action whose row comes back should focus that row itself.
 
 ## Small things
 

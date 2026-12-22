@@ -624,6 +624,29 @@ export async function coloursIn(el: HTMLElement): Promise<number> {
 }
 
 /**
+ * The highest contrast between any two pixels in `el`'s box, text drawn: 1
+ * when text can't be told from what is under it. For forced colours, where
+ * Chrome paints its own backplate behind text, which worstContrast hides
+ * with the text. Read 2px inside the box, clear of what is around it.
+ */
+export async function drawnContrast(el: HTMLElement): Promise<number> {
+  await settled()
+  const { left, top, right, bottom } = painted(el)
+  const shot = await pixels(el)
+  let low = Infinity
+  let high = 0
+  for (let y = top + 2; y < bottom - 2; y += 1 / shot.scale) {
+    for (let x = left + 2; x < right - 2; x += 1 / shot.scale) {
+      const at = luminanceAt(shot, x, y)
+      low = Math.min(low, at)
+      high = Math.max(high, at)
+    }
+  }
+  if (low === Infinity) throw new Error("drawnContrast: nothing measured")
+  return contrast(low, high)
+}
+
+/**
  * An element's box on the whole CSS px Chrome paints it at: read half a
  * pixel off, a 1px edge is missed.
  */
