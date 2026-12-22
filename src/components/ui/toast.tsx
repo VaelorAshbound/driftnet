@@ -11,6 +11,7 @@ import * as React from "react"
 import { cn } from "#/lib/utils"
 import { Button } from "./button"
 import { focusRing } from "./control-states"
+import { type Focusable, keepInView, tendFocus } from "./toast-focus"
 
 // shadcn's base-nova Toast, restyled to docs/design/tokens.md (DN-13 T8):
 // "Offer removed. Undo" and the like. Glass with shadow-lg, radius xl,
@@ -54,81 +55,23 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-const FRONT_TOAST = "[data-slot=toast]:not([data-ending-style],[data-limited])"
-
-/**
- * Where focus was before it entered the toasts, and back there when the last
- * one closes. An action that moves focus itself (to a restored row) wins.
- */
-function useFocusReturn(viewport: React.RefObject<HTMLDivElement | null>) {
-  const { toasts } = ToastPrimitive.useToastManager()
-  const cameFrom = React.useRef<Element | null>(null)
-  const open = toasts.some((item) => item.transitionStatus !== "ending")
-
-  React.useEffect(() => {
-    if (open) return
-    const focused = document.activeElement
-    const back = cameFrom.current
-    cameFrom.current = null
-    if (!viewport.current?.contains(focused)) return
-    if (!(back instanceof HTMLElement)) return
-    // Only the keyboard's user is scrolled there; a tap stays where it is.
-    back.focus({ preventScroll: !focused?.matches(":focus-visible") })
-  }, [open, viewport])
-
-  // F6 goes to the front toast. Base UI's own F6 keeps the place it came
-  // from for good, and Tab jumps back there from every later toast, so this
-  // runs first (capture) and stops it.
-  React.useEffect(() => {
-    if (!open) return
-    const onF6 = (event: KeyboardEvent) => {
-      if (event.key !== "F6") return
-      event.preventDefault()
-      event.stopPropagation()
-      viewport.current?.querySelector<HTMLElement>(FRONT_TOAST)?.focus()
-    }
-    window.addEventListener("keydown", onF6, true)
-    return () => window.removeEventListener("keydown", onF6, true)
-  }, [open, viewport])
-
-  return (event: React.FocusEvent<HTMLDivElement>) => {
-    const from = event.relatedTarget
-    if (from && !event.currentTarget.contains(from)) cameFrom.current = from
-  }
-}
-
-/** As a toast arrives, scrolls the focused control clear of it. */
-function useFocusInView() {
-  const { toasts } = ToastPrimitive.useToastManager()
-  const front = toasts[0]?.id
-
-  React.useEffect(() => {
-    const focused = document.activeElement
-    if (!front || !focused?.matches(":focus-visible")) return
-    const { top, bottom } = focused.getBoundingClientRect()
-    // Scrolled away already: a toast doesn't pull the page back to it.
-    if (bottom < 0 || top > window.innerHeight) return
-    focused.scrollIntoView({ block: "nearest" })
-  }, [front])
-}
-
 function ToastViewport({
   className,
-  onFocus,
   ...props
 }: Omit<ToastPrimitive.Viewport.Props, "ref">) {
+  const { toasts } = ToastPrimitive.useToastManager()
   const viewport = React.useRef<HTMLDivElement>(null)
-  const rememberFocus = useFocusReturn(viewport)
-  useFocusInView()
+  const cameFrom = React.useRef<Focusable>(null)
+  const open = toasts.some((item) => item.transitionStatus !== "ending")
+  const front = toasts[0]?.id
+
+  React.useEffect(() => tendFocus(open, window, viewport, cameFrom), [open])
+  React.useEffect(() => keepInView(front, window), [front])
 
   return (
     <ToastPrimitive.Viewport
       ref={viewport}
       data-slot="toast-viewport"
-      onFocus={(event) => {
-        rememberFocus(event)
-        onFocus?.(event)
-      }}
       className={cn(
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
