@@ -83,7 +83,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-13, or the da
 | check:task | 6 s | local |
 | Tests | 1102 in 71 files, 12 s; 452 browser, 2 min 20 s; 131 e2e, 51 s | 2026-12-22, in CI: `vp test run`; `pnpm test:browser`; `playwright test` |
 | Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
-| CI run | about 6 min | 2026-12-22, PR #70: the browser tests take the most (2 min 20 s), then Lighthouse (1 min 20 s) and e2e (50 s) |
+| CI run | 2 min 41 s | 2026-12-22, PR #80 (DN-38), its parts side by side; 7.5 to 9 min in one job that day. The longest: browser 2 (2 min 32 s), e2e 2 (2 min 20 s), lighthouse (1 min 54 s). When one grows past 5 min, add a shard to its matrix |
 | Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
 | Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
