@@ -74,6 +74,8 @@ test("the dev-only component kit isn't in the build", () => {
     "Code accepted.",
     "Rows and switches",
     "kit-leads",
+    // From the route itself, not the view: its toast.
+    "kit-offer-removed",
     "Feedback and overlays",
   ]
   const files = readdirSync("dist", { recursive: true, encoding: "utf8" })

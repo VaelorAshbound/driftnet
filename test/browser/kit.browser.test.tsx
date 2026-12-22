@@ -196,7 +196,10 @@ describe("/dev/kit", () => {
       leads?.getAttribute("aria-busy"),
       leads?.querySelectorAll("[data-slot=skeleton]").length,
     ]).toEqual(["Loading leads", "true", 4])
-    await expect.poll(() => status?.textContent).toBe("Leads loaded.")
+    // The leads take 800ms; poll's own 1s would leave a busy runner 200ms.
+    await expect
+      .poll(() => status?.textContent, { timeout: 3000 })
+      .toBe("Leads loaded.")
     expect([
       leads?.getAttribute("aria-busy"),
       leads?.querySelectorAll("[data-slot=skeleton]").length,
@@ -212,7 +215,10 @@ describe("/dev/kit", () => {
       "Loading leads",
       button,
     ])
-    await expect.poll(() => status?.textContent).toBe("Leads loaded.")
+    // The leads take 800ms; poll's own 1s would leave a busy runner 200ms.
+    await expect
+      .poll(() => status?.textContent, { timeout: 3000 })
+      .toBe("Leads loaded.")
     expect(document.activeElement).toBe(button)
   })
 
