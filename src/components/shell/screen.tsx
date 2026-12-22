@@ -21,7 +21,9 @@ export const screenTitle = (name: string) => ({
  * top row (tokens.md, Space and Layout) and of the phone's safe areas. It
  * ends with room for the tab bar and a toast above it, so the last control
  * can scroll clear of both. It is as tall as the window, so a lone card can
- * sit in the middle (EmptyScreen). The h1 inside names it.
+ * sit in the middle (EmptyScreen). From 1024px it is the main column of the
+ * Columns layout: 600px, right of the menu (app.css, --main-x). The h1
+ * inside names it.
  */
 function Main({ children }: { children: ReactNode }) {
   return (
@@ -29,7 +31,7 @@ function Main({ children }: { children: ReactNode }) {
       id="main"
       tabIndex={-1}
       aria-labelledby="screen-name"
-      className="mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))]"
+      className="mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:ml-(--main-x) lg:max-w-150 lg:px-0"
     >
       {children}
     </main>
@@ -83,7 +85,8 @@ export function EmptyScreen({
   action?: ReactNode
 }) {
   return (
-    // In the middle between the top row and the tab bar: a toast's room
+    // In the middle between the top row and the tab bar (from 1024px, of
+    // the window): a toast's room
     // isn't part of that (app.css, --screen-bottom).
     <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
       <Card>

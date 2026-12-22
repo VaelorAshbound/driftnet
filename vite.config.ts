@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
+import { iconWeights } from "./scripts/lib/icon-weights"
 import { serviceWorker } from "./scripts/lib/service-worker"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
@@ -57,6 +58,7 @@ export default defineConfig({
         voidPlugin(),
         // The design tokens and utilities (src/styles/app.css, DN-13).
         tailwindcss(),
+        iconWeights(),
         tanstackStart(),
         // After Start. The Rust port of React Compiler (oxc-transform-react),
         // not Babel. `all_errors` turns a component the compiler would skip

@@ -28,6 +28,8 @@ for (const { path, status, name, tab } of FRAMED) {
     page,
     baseURL,
   }) => {
+    // A phone; the menu that replaces the tabs when wide: columns.spec.ts.
+    await page.setViewportSize({ width: 400, height: 869 })
     const ownUrl = new URL(path, baseURL).href
     const problems: string[] = []
     page.on("console", (m) => {

@@ -91,6 +91,9 @@
   --lens-sheen: inset 0 -18px 22px -12px rgb(236 228 250 / 0.9);
   --brand: light-dark(#64459c, #cdbfff);
   --brand-foreground: light-dark(#ffffff, #111216);
+  --sidebar: var(--glass-solid);
+  --sidebar-accent: color-mix(in oklab, var(--brand) 16%, transparent);
+  --sidebar-accent-foreground: var(--brand);
 
   /* Glass (tokens.md, Glass). A glass surface is --glass, blurred and
      saturated, with --glass-sheen, --glass-edge and --shadow-lift as one
@@ -145,9 +148,40 @@
   touch-action: pan-x pan-y;
 }
 
-/* A page with the tab bar: toasts rest above it. */
+/* A page with the tab bar: toasts rest above it. From 1024px the menu
+   replaces it (below). */
 :root:has([data-slot="tab-bar"]) {
-  --toast-bottom: calc(var(--tab-bar) + 3.75rem + 0.75rem);
+  @variant max-lg {
+    --toast-bottom: calc(var(--tab-bar) + 3.75rem + 0.75rem);
+  }
+}
+
+/* The Columns layout, from 1024px (docs/design/screens.md §1): the menu, the
+   600px main column and a side column, centred together as one block, 16px
+   from the edges at least. By 100vw, which a scroll bar doesn't change: the
+   main column starts at the same x on a short screen and a long one. */
+:root {
+  @variant lg {
+    --menu-width: 4.5rem;
+    --side-width: 17.5rem;
+    --gutter: 1.25rem;
+    --menu-x: max(
+      1rem + env(safe-area-inset-left),
+      (
+          100vw - var(--menu-width) - 37.5rem - var(--side-width) - 2 *
+            var(--gutter)
+        ) /
+        2
+    );
+    --main-x: calc(var(--menu-x) + var(--menu-width) + var(--gutter));
+    /* No tab bar: as much free below as above. */
+    --screen-bottom: var(--screen-top);
+  }
+  @variant xl {
+    --menu-width: 15.5rem;
+    --side-width: 20rem;
+    --gutter: 1.5rem;
+  }
 }
 
 .dark {
@@ -292,6 +326,9 @@
   --color-ring-offset: var(--ring-offset);
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-glass: var(--glass);
   --color-glass-solid: var(--glass-solid);
   --color-glass-toast: var(--glass-toast);
