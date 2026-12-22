@@ -242,6 +242,19 @@ describe("the page around it", () => {
   )
   const last = () => page.getByRole("button", { name: "Last" }).element()
 
+  test("the skip link shows whole, with our outline, once it has focus", async () => {
+    await commands.safeAreaInsets({ ...NO_INSETS, top: 48 })
+    await at("/leads", long)
+    const skip = page.getByRole("link", { name: "Skip to content" }).element()
+    expect(skip.getBoundingClientRect().bottom).toBeLessThanOrEqual(0)
+    await userEvent.tab()
+    expect(document.activeElement).toBe(skip)
+    await finished(skip)
+    expect(skip.getBoundingClientRect().top).toBe(60)
+    const { outlineStyle, outlineWidth } = getComputedStyle(skip)
+    expect([outlineStyle, outlineWidth]).toEqual(["solid", "2px"])
+  })
+
   test("the last control of a long page scrolls clear of the bar", async () => {
     await commands.safeAreaInsets({ ...NO_INSETS, bottom: 20 })
     const { bar } = await at("/leads", long)

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react"
+import { focusRing } from "#/components/ui/control-states"
+import { cn } from "#/lib/utils"
 import { TabBar } from "./tab-bar"
 
 /**
@@ -12,7 +14,10 @@ export function Frame({ children }: { children: ReactNode }) {
     <div data-slot="frame">
       <a
         href="#main"
-        className="fixed top-[calc(--spacing(3)+env(safe-area-inset-top))] left-[calc(--spacing(3)+env(safe-area-inset-left))] z-70 flex min-h-11 items-center rounded-full bg-glass-solid px-4 text-label text-foreground shadow-md outline-none not-focus-visible:-translate-y-[calc(100%+--spacing(16))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className={cn(
+          focusRing,
+          "fixed top-[calc(--spacing(3)+env(safe-area-inset-top))] left-[calc(--spacing(3)+env(safe-area-inset-left))] z-70 flex min-h-11 items-center rounded-full bg-glass-solid px-4 text-label text-foreground shadow-md not-focus-visible:-translate-y-[calc(100%+--spacing(16)+env(safe-area-inset-top))]"
+        )}
       >
         Skip to content
       </a>
