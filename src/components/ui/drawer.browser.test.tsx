@@ -236,7 +236,8 @@ describe("Drawer, the edit sheet", () => {
     const popup = await opened()
     const open = popup.getBoundingClientRect()
     await commands.pressDown('[data-slot="drawer-swipe-handle"]')
-    await commands.moveMouse(0, 160)
+    // Past half the sheet: a shorter drag closes it only when it is quick.
+    await commands.moveMouse(0, open.height * 0.6)
     await frames()
     const dragged = popup.getBoundingClientRect()
     await commands.release()
@@ -272,8 +273,12 @@ describe("Drawer, the edit sheet", () => {
   test("a finger still swipes the sheet closed from its content", async () => {
     render(<Settings />)
     await userEvent.click(trigger())
-    await opened()
-    await commands.touchDrag('[data-slot="drawer-title"]', 200)
+    const popup = await opened()
+    // Past half the sheet: a shorter drag closes it only when it is quick.
+    await commands.touchDrag(
+      '[data-slot="drawer-title"]',
+      popup.offsetHeight * 0.6
+    )
     await expect
       .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
       .toBeNull()
