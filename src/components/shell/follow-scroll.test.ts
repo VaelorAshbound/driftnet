@@ -2,17 +2,21 @@ import { describe, expect, test } from "vite-plus/test"
 import { followScroll } from "./follow-scroll.ts"
 
 const BAR = 68
+const NAME = { is: "the page's name" }
+const ARROW = { is: "the arrow" }
 
 /** A page scrolled to `y`, with a 68px bar: how it moves, and every height
  *  written to the track, whose end is where the bar stops following. */
 function page(y = 0, reduced = false) {
   const writes: string[] = []
   const slides: unknown[] = []
-  const heard = new Map<string, () => void>()
-  const on = (type: string, listener: () => void) => heard.set(type, listener)
+  type Listener = (event: { target: unknown }) => void
+  const heard = new Map<string, Listener>()
+  const on = (type: string, listener: Listener) => heard.set(type, listener)
   const off = (type: string) => heard.delete(type)
   const bar = {
     offsetHeight: BAR,
+    querySelector: () => NAME,
     animate: (frames: unknown) => slides.push(frames),
     addEventListener: on,
     removeEventListener: off,
@@ -27,6 +31,15 @@ function page(y = 0, reduced = false) {
     },
     addEventListener: on,
     removeEventListener: off,
+    ResizeObserver: class {
+      constructor(private readonly changed: () => void) {}
+      observe() {
+        heard.set("resize", this.changed)
+      }
+      disconnect() {
+        heard.delete("resize")
+      }
+    },
   }
   const stop = followScroll(
     {
@@ -40,6 +53,7 @@ function page(y = 0, reduced = false) {
     view
   )
   return {
+    bar,
     view,
     writes,
     slides,
@@ -48,11 +62,16 @@ function page(y = 0, reduced = false) {
     scroll: (...places: number[]) => {
       for (const place of places) {
         view.scrollY = place
-        heard.get("scroll")?.()
+        heard.get("scroll")?.({ target: null })
       }
     },
-    end: () => heard.get("scrollend")?.(),
-    focus: () => heard.get("focusin")?.(),
+    end: () => heard.get("scrollend")?.({ target: null }),
+    focus: (target = ARROW) => heard.get("focusin")?.({ target }),
+    /** The bar takes this height: 0 is hidden (the wide layout). */
+    resize: (height: number) => {
+      bar.offsetHeight = height
+      heard.get("resize")?.({ target: null })
+    },
   }
 }
 
@@ -153,6 +172,38 @@ describe("followScroll", () => {
     expect(writes).toEqual([`${300 + BAR}px`])
   })
 
+  test("the next page of the same kind opens where the router put it", () => {
+    const { writes, view, scroll, focus } = page()
+    scroll(1000)
+    // From one job to another the bar stays; the router goes to the top,
+    // then focuses the name.
+    view.scrollY = 0
+    focus(NAME)
+    expect(view.scrollY).toBe(0)
+    scroll(0, 30)
+    expect(writes).toEqual([])
+  })
+
+  test("hidden, it writes nothing; shown again, it is in view", () => {
+    const { writes, scroll, end, resize } = page()
+    scroll(1000)
+    resize(0)
+    scroll(990, 980, 970)
+    end()
+    expect(writes).toEqual([])
+    resize(BAR)
+    expect(writes).toEqual([`${970 + BAR}px`])
+  })
+
+  test("larger text makes it taller: all of it leaves", () => {
+    const { bar, writes, scroll, end } = page()
+    bar.offsetHeight = 100
+    // 80 of its 100px are gone, not all of it.
+    scroll(80)
+    end()
+    expect(writes).toEqual(["180px"])
+  })
+
   test("under reduced motion it settles at once", () => {
     const { writes, slides, scroll, end } = page(0, true)
     scroll(1000, 950)
@@ -165,6 +216,7 @@ describe("followScroll", () => {
     const { heard, stop } = page()
     expect([...heard.keys()].toSorted()).toEqual([
       "focusin",
+      "resize",
       "scroll",
       "scrollend",
     ])

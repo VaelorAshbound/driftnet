@@ -1,6 +1,10 @@
-type Listen = (type: string, listener: () => void) => void
+type Listen = (
+  type: string,
+  listener: (event: { target: unknown }) => void
+) => void
 type Bar = {
   offsetHeight: number
+  querySelector(selector: string): unknown
   animate(frames: PropertyIndexedKeyframes, options: object): unknown
   addEventListener: Listen
   removeEventListener: Listen
@@ -13,6 +17,10 @@ type Page = {
   scrollY: number
   matchMedia(query: string): { matches: boolean }
   scrollTo(options: ScrollToOptions): void
+  ResizeObserver: new (changed: () => void) => {
+    observe(bar: object, options: { box: "border-box" }): void
+    disconnect(): void
+  }
   addEventListener: Listen
   removeEventListener: Listen
 }
@@ -49,7 +57,9 @@ export function followScroll(track: Track | null, page: Page = window) {
 
   const onScroll = () => {
     const y = now()
-    if (y < last && above() === bar.offsetHeight) stopAt(last - above())
+    const gone = above()
+    // Hidden (Today's, in the wide layout) it has no height: nothing to do.
+    if (y < last && gone && gone === bar.offsetHeight) stopAt(last - gone)
     if (y > last && stop > last) stopAt(last)
     last = y
   }
@@ -64,20 +74,30 @@ export function followScroll(track: Track | null, page: Page = window) {
   }
   // Reached by keyboard while out of view, the browser has just scrolled to
   // where the bar was: the page goes back, and the bar comes to it, at once.
-  // In view until now, it was the router that moved the page: stay there.
-  const onFocus = () => {
-    if (above()) page.scrollTo({ top: last, behavior: "instant" })
+  // In view until now, or on the page's name, which only the router focuses,
+  // it was the router that moved the page: stay there.
+  const onFocus = ({ target }: { target: unknown }) => {
+    const byRouter = target === bar.querySelector("[data-screen-name]")
+    if (above() && !byRouter) page.scrollTo({ top: last, behavior: "instant" })
     else last = now()
     if (stop < last) stopAt(last)
   }
 
-  // Opened part of the way down (a reload): the bar shows.
-  last = now()
-  if (last) stopAt(last)
+  // Opened part of the way down (a reload), or with a new height (larger
+  // text, or back from the wide layout): the bar shows.
+  const show = () => {
+    last = now()
+    if (last && bar.offsetHeight) stopAt(last)
+  }
+
+  show()
+  const height = new page.ResizeObserver(show)
+  height.observe(bar, { box: "border-box" })
   page.addEventListener("scroll", onScroll)
   page.addEventListener("scrollend", onScrollEnd)
   bar.addEventListener("focusin", onFocus)
   return () => {
+    height.disconnect()
     page.removeEventListener("scroll", onScroll)
     page.removeEventListener("scrollend", onScrollEnd)
     bar.removeEventListener("focusin", onFocus)

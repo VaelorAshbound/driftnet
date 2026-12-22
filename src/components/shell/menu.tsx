@@ -24,8 +24,9 @@ export function Menu() {
         "glass bg-sidebar backdrop-filter-none",
         "fixed top-[calc(--spacing(4)+env(safe-area-inset-top))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-(--menu-x) z-10 hidden w-(--menu-width) rounded-xl p-2 select-none lg:block xl:p-3",
         // It scrolls by itself only in a window too short for all its rows:
-        // axe can't judge text inside a scroll box.
-        "scroll-py-2 [@media(max-height:42rem)]:overflow-y-auto"
+        // axe can't judge text inside a scroll box. The rows take 40rem with
+        // the margins, the phone's safe areas up to 6rem more.
+        "scroll-py-2 [@media(max-height:46rem)]:overflow-y-auto"
       )}
     >
       <ul className="grid gap-0.5">
