@@ -38,7 +38,7 @@ function SegmentedControlItem({
     <label
       data-slot="segmented-control-item"
       className={cn(
-        "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-full px-3 text-center text-label text-foreground select-none",
+        "relative flex min-h-11 min-w-0 cursor-pointer items-center justify-center rounded-full px-3 py-1.5 text-center text-label leading-5 text-foreground select-none",
         "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] has-enabled:motion-safe:active:scale-97",
         "has-checked:bg-brand has-checked:text-brand-foreground",
         "has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:ring-2 has-focus-visible:ring-ring-offset",
