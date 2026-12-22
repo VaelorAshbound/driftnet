@@ -219,3 +219,53 @@ for (const [phone, insets] of Object.entries(INSETS)) {
     )
   })
 }
+
+test("on a touch screen the app doesn't zoom, and still scrolls", async ({
+  browser,
+  baseURL,
+}) => {
+  const phone = await browser.newContext({
+    baseURL: baseURL ?? "",
+    viewport: { width: 400, height: 869 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await phone.newPage()
+  const cdp = await phone.newCDPSession(page)
+  /** Fingers at these heights, moved in ten steps to the second ones. */
+  const drag = async (from: number[], to: number[]) => {
+    const at = (part: number) =>
+      from.map((y, id) => ({
+        x: 200,
+        y: y + ((to[id] ?? y) - y) * part,
+        id,
+      }))
+    const send = (type: "touchStart" | "touchMove", part: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at(part) })
+    await send("touchStart", 0)
+    for (let step = 1; step <= 10; step++) await send("touchMove", step / 10)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    })
+  }
+  const spread = () => drag([380, 480], [230, 630])
+  const scale = () => page.evaluate(() => visualViewport?.scale ?? 0)
+
+  // Pages outside the frame are for anyone: they keep the browser's zoom.
+  await open(page, "/dev/device")
+  await spread()
+  await expect.poll(scale).toBeGreaterThan(1.2)
+
+  await open(page, "/leads")
+  await page.evaluate(() => {
+    document.body.style.minHeight = "3000px"
+  })
+  await spread()
+  await drag([600], [200])
+  await expect
+    .poll(() => page.evaluate(() => scrollY))
+    .toBeGreaterThanOrEqual(200)
+  expect(await scale()).toBe(1)
+  await phone.close()
+})

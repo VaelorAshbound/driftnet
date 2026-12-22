@@ -241,6 +241,7 @@ sizes, not steps.
 | Button next to text in a row | Its slot takes `shrink-0`: a button label wraps when it must (a long one on a narrow screen), so in a slot that can shrink even "Send draft" goes to 2 lines. Labels have spaces: an email address as a label would spill out |
 | Top row | 48 high, its top at max(12, safe area + 8) |
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4). With large text or zoom the tabs get narrower, so all five stay on the screen |
+| Zoom | Off for fingers inside the app (`touch-action`, the owner's wish); pages outside the frame keep it. So every screen must work at 200% text |
 | Badge / tab count | 22 / 18 high |
 | Icons | Phosphor, regular (filled for a chosen tab). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
 

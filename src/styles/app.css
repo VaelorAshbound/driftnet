@@ -137,6 +137,14 @@
   --duration-slow: 450ms;
 }
 
+/* Inside the app, fingers scroll and never zoom (the owner's wish, DN-14).
+   Not in the viewport meta: axe and Lighthouse fail that, and it would
+   reach every page. Larger text still works from the phone's settings, and
+   a keyboard or trackpad can still zoom. */
+:root:has([data-slot="frame"]) {
+  touch-action: pan-x pan-y;
+}
+
 /* A page with the tab bar: toasts rest above it. */
 :root:has([data-slot="tab-bar"]) {
   --toast-bottom: calc(var(--tab-bar) + 3.75rem + 0.75rem);
