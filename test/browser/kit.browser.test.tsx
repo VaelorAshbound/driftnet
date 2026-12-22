@@ -19,6 +19,15 @@ let root: Root
 let host: HTMLElement
 
 beforeEach(() => {
+  // Chrome 159 closes the tab when a view transition starts inside an
+  // iframe while anything animates (the spinner, a fill fading in). Vitest
+  // runs each test in an iframe; the app never runs in one, and Chrome 153,
+  // 154 and 159 at the top level don't crash. So here the theme changes
+  // without its crossfade (gotchas.md, "View transition in an iframe").
+  Object.defineProperty(document, "startViewTransition", {
+    value: undefined,
+    configurable: true,
+  })
   document.querySelector("main[data-harness]")?.remove()
   localStorage.removeItem(THEME_KEY)
   host = document.body.appendChild(document.createElement("div"))
@@ -29,6 +38,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  Reflect.deleteProperty(document, "startViewTransition")
   root.unmount()
   host.remove()
   localStorage.removeItem(THEME_KEY)
@@ -148,6 +158,40 @@ describe("/dev/kit", () => {
       .toBe(true)
     expect(localStorage.getItem(THEME_KEY)).toBe("dark")
     expect(themeChoice("dark").checked).toBe(true)
+  })
+
+  test("shows the rows: Item, Separator, Skeleton, Progress, Spinner", () => {
+    const slots = ["item", "item-separator", "progress", "spinner"].map(
+      (slot) => host.querySelectorAll(`[data-slot=${slot}]`).length > 0
+    )
+    expect(slots).toEqual([true, true, true, true])
+    const settings = page.getByRole("link", { name: /Settings/ }).element()
+    expect(settings.closest(".glass")?.querySelector("h2")?.textContent).toBe(
+      "Rows and switches"
+    )
+    expect(
+      page.getByRole("progressbar", { name: "Daily AI budget" }).element()
+    ).toHaveAttribute("aria-valuetext", "$23.40 of $60")
+  })
+
+  test("loading again: skeletons, then rows, and the status says each", async () => {
+    const status = host.querySelector("[data-slot=loading-status]")
+    const leads = host.querySelector<HTMLElement>("#kit-leads")
+    expect([status?.textContent, leads?.getAttribute("aria-busy")]).toEqual([
+      "",
+      "false",
+    ])
+    await userEvent.click(page.getByRole("button", { name: "Load again" }))
+    expect([
+      status?.textContent,
+      leads?.getAttribute("aria-busy"),
+      leads?.querySelectorAll("[data-slot=skeleton]").length,
+    ]).toEqual(["Loading leads", "true", 4])
+    await expect.poll(() => status?.textContent).toBe("Leads loaded.")
+    expect([
+      leads?.getAttribute("aria-busy"),
+      leads?.querySelectorAll("[data-slot=skeleton]").length,
+    ]).toEqual(["false", 0])
   })
 
   test("Solid surfaces turns every glass solid, and back", async () => {
