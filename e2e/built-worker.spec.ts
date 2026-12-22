@@ -68,7 +68,14 @@ test("no built script or stylesheet inlines an asset as a data: URL", () => {
 // (e2e/a11y.spec.ts), and nothing the page draws ships, to the browser or
 // in the Worker.
 test("the dev-only component kit isn't in the build", () => {
-  const markers = ["Component kit", "kit-solid", "Code accepted."]
+  const markers = [
+    "Component kit",
+    "kit-solid",
+    "Code accepted.",
+    "Rows and switches",
+    "kit-leads",
+    "Feedback and overlays",
+  ]
   const files = readdirSync("dist", { recursive: true, encoding: "utf8" })
     .filter((name) => /\.(css|js|json|html)$/.test(name))
     .map((name) => join("dist", name))
