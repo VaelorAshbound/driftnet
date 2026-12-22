@@ -19,7 +19,10 @@ const buttonVariants = cva(
     "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] motion-safe:active:not-aria-[haspopup]:scale-97",
     "outline-none",
     focusRing,
-    "disabled:pointer-events-none disabled:opacity-50",
+    // data-disabled, not :disabled: Base UI sets it in both modes, and a
+    // button that loads keeps focus (focusableWhenDisabled) through
+    // aria-disabled, without the native attribute.
+    "data-disabled:pointer-events-none data-disabled:opacity-50",
     invalidRing,
     // Every variant shows its edge under more contrast, but a link (States).
     "contrast-more:border-2 contrast-more:border-foreground",

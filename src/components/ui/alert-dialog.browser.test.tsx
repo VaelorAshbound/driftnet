@@ -161,6 +161,22 @@ describe("AlertDialog, a confirmation", () => {
     })
   })
 
+  test("its icon is --brand on a tint mixed into solid glass (owner, T9)", async () => {
+    render(<Passkeys />)
+    await userEvent.click(trigger())
+    const tile = slot(await opened(), "alert-dialog-media")
+    expect({
+      icon: getComputedStyle(tile.querySelector("svg") as SVGElement).color,
+      tile: getComputedStyle(tile).backgroundColor,
+    }).toEqual({
+      icon: tokenColour("text-brand", "color"),
+      tile: tokenColour(
+        "bg-[color-mix(in_oklab,var(--brand)_16%,var(--glass-solid))]",
+        "backgroundColor"
+      ),
+    })
+  })
+
   test("it arrives in 200ms on --ease-out and closes in 150ms", async () => {
     render(<Passkeys />)
     await userEvent.click(trigger())

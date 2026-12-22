@@ -345,4 +345,22 @@ describe("Button's shape and states (tokens.md)", () => {
     expect([style.opacity, style.pointerEvents]).toEqual(["0.5", "none"])
     expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
   })
+
+  test("loading (focusable while disabled): keeps focus, looks disabled", async () => {
+    const el = render(
+      <div className="p-4">
+        <Button disabled focusableWhenDisabled>
+          Load again
+        </Button>
+      </div>
+    )
+    const button = the(el)
+    await userEvent.tab()
+    const style = getComputedStyle(button)
+    expect({
+      focused: document.activeElement === button,
+      announced: button.getAttribute("aria-disabled"),
+      look: [style.opacity, style.pointerEvents],
+    }).toEqual({ focused: true, announced: "true", look: ["0.5", "none"] })
+  })
 })
