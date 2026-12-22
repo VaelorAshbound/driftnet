@@ -57,7 +57,7 @@ test runs included. PRs are stacked and stay under 1000 lines.
 
 ### PR 1: Plan and the approved exception (10 min)
 
-- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (question 2 below).
+- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (question below).
   First and on its own, so no later branch carries a change to `CONSTRAINTS.md`.
 
 ### PR 2: The frame on the phone (50 min)
@@ -115,7 +115,7 @@ test runs included. PRs are stacked and stay under 1000 lines.
 ### PR 6: Audits (45 min)
 
 - [ ] **T8.** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
-  accessibility audit by a separate agent, plus the screen-reader pass (question 1).
+  accessibility audit by a separate agent. No screen-reader pass (decided below).
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
   100/100/100, JS per route is recorded against the 160 kB limit, and the shell has been
   compared with the prototype at 360, 400, 1024 and 1280 px.
@@ -133,7 +133,7 @@ Total: about 4 hours of agent time, plus about 6 minutes of CI for each PR. Owne
 - `e2e/safe-area.spec.ts` checks the plain page's 8px edges on `/` and `/dev/device`. `/`
   leaves that list, as the shell has its own edges; T1 and T2 check those against the same
   phone insets, so no side goes unchecked.
-- `not-found.test.tsx` and `route-error.test.tsx`: question 2.
+- `not-found.test.tsx` and `route-error.test.tsx`: exception W4, below.
 
 ## Risks
 
@@ -145,15 +145,16 @@ Total: about 4 hours of agent time, plus about 6 minutes of CI for each PR. Owne
 | Toast, icons and menu add JavaScript to every page | 160 kB limit, Lighthouse | Measured at each PR (111 kB before DN-14) |
 | The update prompt reloads in a loop, or loses typed text | Unusable app | Reload once, only after the owner taps Update; tested with two builds |
 
-## Questions for the owner
+## Decided by the owner (2026-12-22)
 
-1. **Screen-reader check.** The criterion says "on the phone (TalkBack or VoiceOver)", and
-   you won't use TalkBack. Proposal: I do it on the laptop with Orca, the Linux screen
-   reader, and read what it says from its log. It needs one install by you:
-   `sudo pacman -S orca`. Not tried on this desktop yet; if it doesn't run, I come back
-   to you instead of ticking the box.
-2. **Exception W4.** Three or four assertions in `not-found.test.tsx` and
-   `route-error.test.tsx` pin the placeholder pages' bare tags (`<main>`,
-   `<h1>Page not found</h1>`, `<a href="…">Reload the page</a>`). The designed screens need
-   classes and new words, so those lines must change. Each gets an equal check of the new
-   screen. Like W3: these two files only, until 2027-01-31.
+- **No screen-reader pass,** on the phone or the laptop. What stays: axe on every screen,
+  and tests for names, landmarks, headings, focus and keyboard use. What no test shows:
+  how a real screen reader reads it aloud.
+
+## Question for the owner
+
+- **Exception W4.** Three or four assertions in `not-found.test.tsx` and
+  `route-error.test.tsx` pin the placeholder pages' bare tags (`<main>`,
+  `<h1>Page not found</h1>`, `<a href="…">Reload the page</a>`). The designed screens need
+  classes and new words, so those lines must change. Each gets an equal check of the new
+  screen. Like W3: these two files only, until 2027-01-31.

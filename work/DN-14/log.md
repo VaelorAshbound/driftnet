@@ -15,3 +15,6 @@ phase: backlog -> define
 
 ### 2026-12-22T13:04:28Z
 Plan written: tasks/foundation/dn-14-plan.md (9 tasks, 6 PRs). Waiting for the owner's approval, and two answers: Orca on the laptop instead of TalkBack, and exception W4 (assertions on the placeholder 404 and error pages).
+
+### 2026-12-22T13:06:04Z
+Owner, 2026-12-22: leave the screen-reader pass out. Criterion dropped from the item and the plan (T8); axe and the Playwright checks of names, landmarks, focus and keyboard stay. Still open: approval of the plan and exception W4.

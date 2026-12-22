@@ -18,7 +18,7 @@ Root layout with the phone tab bar and desktop rail, safe areas, edge-to-edge, f
 - [ ] Keyboard and screen-reader navigation work across tabs (Playwright + axe)
 - [ ] No horizontal overflow at 360 px with long text (scrollWidth check)
 - [ ] Before the first deploy of the shell: a web-perf audit (/cloudflare:web-perf) of the built app and an accessibility audit (/agent-skills:a11y), findings fixed or logged (owner, 2026-12-15)
-- [ ] One manual screen-reader pass on the phone (TalkBack or VoiceOver): the top bar title, back arrows and focus moves when a page opens and closes (DN-12 prototype: feat/dn-12-screen-prototypes)
+- Dropped by the owner, 2026-12-22: the manual screen-reader pass (TalkBack or VoiceOver). Names, landmarks, headings, focus and keyboard use stay covered by axe and Playwright
 - [ ] Instrumentation: route error boundaries report through the client-error path with the route id (browser test) (asserted with `expectLogged`)
 
 ## Verification
