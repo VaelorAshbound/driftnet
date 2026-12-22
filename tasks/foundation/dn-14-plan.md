@@ -4,7 +4,7 @@ Source spec: `SPEC-foundation.md` §2 (App shell). Design: `docs/design/screens.
 `docs/design/tokens.md` (Layout, Motion, Depth). Work item: `wi show DN-14`. Prototype to
 match: `/prototypes/frame` on the unmerged branch `feat/dn-12-screen-prototypes`.
 
-Status: proposed 2026-12-22, waiting for the owner's approval.
+Status: approved by the owner 2026-12-22 ("Go"), exception W4 included.
 
 ## What DN-14 delivers
 
@@ -57,7 +57,7 @@ test runs included. PRs are stacked and stay under 1000 lines.
 
 ### PR 1: Plan and the approved exception (10 min)
 
-- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (question below).
+- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (below).
   First and on its own, so no later branch carries a change to `CONSTRAINTS.md`.
 
 ### PR 2: The frame on the phone (50 min)
@@ -112,10 +112,19 @@ test runs included. PRs are stacked and stay under 1000 lines.
   unit tested, browser tests drive real touch input, vertical scrolling starting on a card
   is never blocked, and both are on `/dev/kit`.
 
-### PR 6: Audits (45 min)
+### PR 6: Screen readers and audits (1 h 30 min)
 
-- [ ] **T8.** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
-  accessibility audit by a separate agent. No screen-reader pass (decided below).
+- [ ] **T8 Screen readers (45 min).** The agent runs them, the owner tests nothing.
+  TalkBack with Chrome in an Android emulator on the laptop, its speech read from the
+  verbose log; Orca in an Ubuntu 26.04 container, driven by Guidepup. The same walk on
+  both: every tab, More and back, a page under More and back, the 404 page, the error card
+  and the update prompt. *Done when:* the log shows each screen announced by its name once,
+  the chosen tab said as current, "Back to More" on the arrow, focus where the plan puts
+  it, and nothing decorative read out; findings fixed; the transcripts are summarised in
+  `docs/verification/`. A first short run right after T1, before the structure sets. If
+  one of the two can't be made to run, the box stays open and the owner hears it.
+- [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
+  accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
   100/100/100, JS per route is recorded against the 160 kB limit, and the shell has been
   compared with the prototype at 360, 400, 1024 and 1280 px.
@@ -123,7 +132,7 @@ test runs included. PRs are stacked and stay under 1000 lines.
 **Checkpoint 2 (DN-14 done):** owner compares the shell with the prototype on the phone and
 the laptop (10 min).
 
-Total: about 4 hours of agent time, plus about 6 minutes of CI for each PR. Owner: about
+Total: about 4 h 45 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
 20 minutes.
 
 ## Tests that change
@@ -141,20 +150,22 @@ Total: about 4 hours of agent time, plus about 6 minutes of CI for each PR. Owne
 |---|---|---|
 | A 404 or an error renders the frame twice, or without it | Broken landmarks | T1 tests both depths before any styling |
 | A layout route's title overrides "Page not found" | Wrong title for screen readers | Titles only on the screens themselves, never on a layout; tested at both depths |
-| Glass bar and lens over a scrolling page are heavy on the phone | Dropped frames | The bar is one glass surface; traced in T8, seen on the phone at checkpoint 1 |
+| Glass bar and lens over a scrolling page are heavy on the phone | Dropped frames | The bar is one glass surface; traced in T9, seen on the phone at checkpoint 1 |
 | Toast, icons and menu add JavaScript to every page | 160 kB limit, Lighthouse | Measured at each PR (111 kB before DN-14) |
+| TalkBack doesn't run in the emulator, or its log holds no speech | The phone's own screen reader stays unproven | Tried right after T1, not at the end. There is no tool for it as there is for Orca |
 | The update prompt reloads in a loop, or loses typed text | Unusable app | Reload once, only after the owner taps Update; tested with two builds |
 
 ## Decided by the owner (2026-12-22)
 
-- **No screen-reader pass,** on the phone or the laptop. What stays: axe on every screen,
-  and tests for names, landmarks, headings, focus and keyboard use. What no test shows:
-  how a real screen reader reads it aloud.
+- **The app must work well with a screen reader, TalkBack included.** Only the owner's own
+  testing is left out: the agent runs the screen readers (T8). An emulator is not the
+  owner's phone, so gestures on the real device stay unchecked.
+- **Exception W4: approved.**
 
-## Question for the owner
+## Exception W4
 
-- **Exception W4.** Three or four assertions in `not-found.test.tsx` and
-  `route-error.test.tsx` pin the placeholder pages' bare tags (`<main>`,
-  `<h1>Page not found</h1>`, `<a href="…">Reload the page</a>`). The designed screens need
-  classes and new words, so those lines must change. Each gets an equal check of the new
-  screen. Like W3: these two files only, until 2027-01-31.
+Three or four assertions in `not-found.test.tsx` and
+`route-error.test.tsx` pin the placeholder pages' bare tags (`<main>`,
+`<h1>Page not found</h1>`, `<a href="…">Reload the page</a>`). The designed screens need
+classes and new words, so those lines must change. Each gets an equal check of the new
+screen. Like W3: these two files only, until 2027-01-31.

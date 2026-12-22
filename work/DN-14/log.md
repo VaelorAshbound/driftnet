@@ -18,3 +18,9 @@ Plan written: tasks/foundation/dn-14-plan.md (9 tasks, 6 PRs). Waiting for the o
 
 ### 2026-12-22T13:06:04Z
 Owner, 2026-12-22: leave the screen-reader pass out. Criterion dropped from the item and the plan (T8); axe and the Playwright checks of names, landmarks, focus and keyboard stay. Still open: approval of the plan and exception W4.
+
+### 2026-12-22T13:09:27Z
+Owner, 2026-12-22: 'Go' (plan and exception W4 approved). Corrects the entry above: the screen-reader criterion is NOT dropped. The app must be screen-reader and TalkBack ready; only the owner's own testing is left out. New T8: the agent runs TalkBack in an Android emulator and Orca in a container (Guidepup) and reads their speech logs. Not tried yet; a short run follows T1.
+
+### 2026-12-22T13:09:27Z
+phase: define -> build

@@ -1,11 +1,11 @@
 ---
 id: DN-14
 title: "F11: App shell: tab bar, side rail, routes, designed states"
-phase: define
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-22T13:00:20Z
+updated: 2026-12-22T13:09:27Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
@@ -18,7 +18,7 @@ Root layout with the phone tab bar and desktop rail, safe areas, edge-to-edge, f
 - [ ] Keyboard and screen-reader navigation work across tabs (Playwright + axe)
 - [ ] No horizontal overflow at 360 px with long text (scrollWidth check)
 - [ ] Before the first deploy of the shell: a web-perf audit (/cloudflare:web-perf) of the built app and an accessibility audit (/agent-skills:a11y), findings fixed or logged (owner, 2026-12-15)
-- Dropped by the owner, 2026-12-22: the manual screen-reader pass (TalkBack or VoiceOver). Names, landmarks, headings, focus and keyboard use stay covered by axe and Playwright
+- [ ] Screen-reader pass with TalkBack (Android emulator) and Orca, run by the agent from their speech logs: the top bar title, back arrows and focus moves when a page opens and closes (owner, 2026-12-22: the app must be screen-reader and TalkBack ready; only the owner's own testing is left out)
 - [ ] Instrumentation: route error boundaries report through the client-error path with the route id (browser test) (asserted with `expectLogged`)
 
 ## Verification
