@@ -11,7 +11,9 @@ import { cn } from "#/lib/utils"
 // --input edge (3:1), the chosen segment --brand with --brand-foreground
 // (States), 44px to tap, the label type, press 0.97 (not under reduced
 // motion), focus as the outline (on the label, as the radio is hidden).
-// Forced colours drop fills, so the chosen segment names system colours.
+// Forced colours drop fills, so the chosen segment names system colours; its
+// words opt out of the box Chrome paints behind text there, which has the
+// page's colour and hid them (accessibility audit, T9).
 function SegmentedControl({
   className,
   ...props
@@ -47,8 +49,10 @@ function SegmentedControlItem({
         className
       )}
     >
-      <input type="radio" className="sr-only" {...props} />
-      {children}
+      <input type="radio" className="peer sr-only" {...props} />
+      <span className="forced-colors:peer-checked:forced-color-adjust-none">
+        {children}
+      </span>
     </label>
   )
 }

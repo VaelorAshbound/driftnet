@@ -199,6 +199,8 @@ shadcn's input and textarea drop to 14px on wide screens (`md:text-sm`), and its
 trigger, native select and combobox are `text-sm` at every width: DN-13 sets all of
 them to 16px.
 Running text stops at 65 characters a line (`max-width: 65ch`).
+A row's description shows whole (shadcn cuts it at two lines): cut it only in a row that
+opens a page with the full text.
 
 ## Shape
 
@@ -257,7 +259,9 @@ them.
 | Selected | Needs 3:1 against its neighbour, or a second cue: the tab's lens is 1.2:1, so its icon also turns filled; the switch's chosen side is `--brand` (5.9:1 by day) |
 
 Under `forced-colors`, controls get a transparent border so they keep an edge, and
-selected states use `SelectedItem`. Under `prefers-contrast: more`, control edges become
+selected states use `SelectedItem`; words on that fill take
+`forced-color-adjust-none`, or Chrome paints a box in the page's colour behind them (the
+chosen theme's name measured 1:1). Under `prefers-contrast: more`, control edges become
 2px in `--foreground` (every button too, except the link button, which is underlined
 instead), and the chosen tab's pill turns solid `--foreground` with the
 glass-solid colour on it. 2px, not 1.5px: Chrome draws a border at whole CSS pixels, even

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, userEvent } from "vite-plus/test/browser"
 import { onSurface, SURFACES, states } from "#test/browser/controls.tsx"
 import {
+  drawnContrast,
   edgeContrast,
   failuresInStates,
   finished,
@@ -71,6 +72,7 @@ afterEach(async () => {
   await commands.release()
   await commands.emulateMedia({
     forcedColors: "none",
+    colorScheme: null,
     reducedMotion: "no-preference",
   })
   await inTheme("light")
@@ -241,4 +243,24 @@ describe("SegmentedControl's behaviour and look (tokens.md)", () => {
     const { track, items } = theme("bg-background")
     expect(await chosenAgainstTheRest(track, items)).toBeGreaterThanOrEqual(3)
   })
+
+  test.each(["light", "dark"] as const)(
+    "under forced colours every label reads at 4.5:1, the chosen one too (%s)",
+    async (scheme) => {
+      await commands.emulateMedia({
+        forcedColors: "active",
+        colorScheme: scheme,
+      })
+      await inTheme(scheme)
+      const { items } = theme("bg-background")
+      const low: string[] = []
+      for (const item of items) {
+        const words = item.querySelector("span")
+        if (!words) throw new Error("no label drawn")
+        const measured = await drawnContrast(words)
+        if (measured < 4.5) low.push(`${words.textContent}: ${measured}`)
+      }
+      expect(low).toEqual([])
+    }
+  )
 })
