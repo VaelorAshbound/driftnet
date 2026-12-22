@@ -95,6 +95,7 @@ The floor guard ignores a row whose date has passed.
 |---|---|---|---|---|---|
 | W2 | assertion-removed | e2e/built-worker.spec.ts | DN-32: `/dev/device` now runs in production (owner's choice, to measure the installed app), so DN-7's test that the page isn't in the build goes; `e2e/device-page.spec.ts` checks the page sends nothing. Owner approved 2026-12-14. | owner | 2026-12-31 |
 | W3 | assertion-removed | test/browser/kit.browser.test.tsx | DN-13 T9: the kit's theme picker went from a select to a SegmentedControl (radios), so three assertions on the select's value now check which radio is chosen; nothing is checked less. Owner approved 2026-12-19. | owner | 2026-12-31 |
+| W4 | assertion-removed | src/modules/foundation/ui/{not-found,route-error}.test.tsx | DN-14: the shell's designed 404 and error screens replace the placeholders, whose tests pin bare tags (`<main>`, `<h1>Page not found</h1>`, the reload link), so three or four assertions change; each gets an equal check of the new screen. Owner approved 2026-12-22. | owner | 2027-01-31 |
 
 ## Tools and versions
 
