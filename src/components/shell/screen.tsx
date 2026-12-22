@@ -21,25 +21,30 @@ export const screenTitle = (name: string) => ({
  * top row (tokens.md, Space and Layout) and of the phone's safe areas. It
  * ends with room for the tab bar and a toast above it, so the last control
  * can scroll clear of both. It is as tall as the window, so a lone card can
- * sit in the middle (EmptyScreen).
+ * sit in the middle (EmptyScreen). The h1 inside names it.
  */
-const column =
-  "mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))]"
-
-/** A screen whose h1 is hidden: a tab (the tab bar names it) or the 404. */
-export function TabScreen({ name, children }: ScreenProps) {
+function Main({ children }: { children: ReactNode }) {
   return (
     <main
       id="main"
       tabIndex={-1}
       aria-labelledby="screen-name"
-      className={column}
+      className="mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))]"
     >
+      {children}
+    </main>
+  )
+}
+
+/** A screen whose h1 is hidden: a tab (the tab bar names it) or the 404. */
+export function TabScreen({ name, children }: ScreenProps) {
+  return (
+    <Main>
       <h1 id="screen-name" className="sr-only">
         {name}
       </h1>
       {children}
-    </main>
+    </Main>
   )
 }
 
@@ -47,12 +52,7 @@ export function TabScreen({ name, children }: ScreenProps) {
  *  one puts focus on it (focus.ts). */
 export function PageScreen({ name, children }: ScreenProps) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      aria-labelledby="screen-name"
-      className={column}
-    >
+    <Main>
       <h1
         id="screen-name"
         data-screen-name
@@ -62,7 +62,7 @@ export function PageScreen({ name, children }: ScreenProps) {
         {name}
       </h1>
       {children}
-    </main>
+    </Main>
   )
 }
 

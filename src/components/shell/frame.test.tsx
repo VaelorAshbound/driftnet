@@ -43,11 +43,9 @@ describe("Frame", () => {
 
   test("the tab you're at is current, and only on its own address", async () => {
     const current = (html: string) =>
-      [...html.matchAll(/<a [^>]*aria-current="page"[^>]*href="([^"]+)"/g)]
-        .concat([
-          ...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*aria-current="page"/g),
-        ])
-        .map((m) => m[1])
+      (html.match(/<a [^>]*>/g) ?? [])
+        .filter((tag) => tag.includes('aria-current="page"'))
+        .map((tag) => /href="([^"]+)"/.exec(tag)?.[1])
     expect(current(await at("/", empty))).toEqual(["/"])
     expect(current(await at("/inbox", empty))).toEqual(["/inbox"])
     expect(current(await at("/more", empty))).toEqual([])
