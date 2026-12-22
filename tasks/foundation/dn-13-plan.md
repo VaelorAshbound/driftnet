@@ -205,11 +205,12 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   closes a tab when a view transition starts inside an iframe while anything animates
   (gotchas). Owner's phone check by touch: good. Escape in a toast also closing the sheet
   behind it is DN-36.
-- [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
+- [x] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
   re-measured as drawn. *Done when:* CI fails on a planted low-contrast token and on an
   axe violation, and passes on main.
-  *Built 2026-12-22:* the kit's text check covers solid cards too. CI installs Chromium
+  *Done 2026-12-22* (PR #70): CI passes in about 6 minutes. A throwaway PR (#71) with a
+  pale lilac and a button without a name failed on both. The kit's text check covers solid cards too. CI installs Chromium
   without apt's extra fonts (a slow mirror once used up the job's 10 minutes), with a
   90 s limit and three tries. Measured again, every pair holds its floor; the lilac badge
   on day glass is the tightest (4.51:1 on a laptop). Chromium without a graphics card
