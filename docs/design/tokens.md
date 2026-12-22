@@ -240,7 +240,8 @@ sizes, not steps.
 | Touch target | at least 44, normally 48 (buttons, round buttons, fields) |
 | Button next to text in a row | Its slot takes `shrink-0`: a button label wraps when it must (a long one on a narrow screen), so in a slot that can shrink even "Send draft" goes to 2 lines. Labels have spaces: an email address as a label would spill out |
 | Top row | 48 high, its top at max(12, safe area + 8) |
-| Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4) |
+| Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4). With large text or zoom the tabs get narrower, so all five stay on the screen |
+| Zoom | Off for fingers inside the app (`touch-action`, the owner's wish); pages outside the frame keep it. So every screen must work at 200% text |
 | Badge / tab count | 22 / 18 high |
 | Icons | Phosphor, regular (filled for a chosen tab). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
 
@@ -293,7 +294,9 @@ focused control is never under a bar.
 
 Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
 taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the
-end of every page that shows toasts, so the last control can scroll clear of them. While
+end of every page that shows toasts, so the last control can scroll clear of them. On a
+page with the tab bar they rest 12px above it (`--toast-bottom`), not 16px from the
+edge, and the reserved space grows with that. While
 a sheet or dialog is open, toasts rest at the top of the screen, clear of its buttons, and
 are swiped up. That follows the scrim: a new modal names its own
 `data-slot="<component>-overlay"`, as shadcn does. A sheet as tall as the screen still

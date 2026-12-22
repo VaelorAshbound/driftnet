@@ -29,3 +29,16 @@ export function focusOnNavigation(router: Router, page: Page): () => void {
     screen?.focus?.({ preventScroll: true })
   })
 }
+
+/**
+ * The skip link, without its #main in the address: the browser's own hash
+ * entry is one more step back, and the router knows no scroll for it, so
+ * coming back would lose your place. The href works before hydration.
+ */
+export function skipToContent(
+  click: { preventDefault(): void },
+  page: Page = document
+) {
+  click.preventDefault()
+  page.querySelector("main")?.focus?.()
+}

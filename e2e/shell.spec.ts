@@ -71,6 +71,21 @@ test("a tab opens in place, with its title, and focus on the screen", async ({
   expect(await page.evaluate(() => "__samePage" in window)).toBe(true)
 })
 
+test("tapping the tab you're on goes back to its top, in place", async ({
+  page,
+}) => {
+  await open(page, "/leads")
+  await page.getByRole("main").evaluate((main) => {
+    main.style.minHeight = "3000px"
+  })
+  await page.evaluate(() => scrollTo(0, 1500))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500)
+  const pages = await page.evaluate(() => history.length)
+  await nav(page).getByRole("link", { name: "Leads" }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  expect(await page.evaluate(() => history.length)).toBe(pages)
+})
+
 test("back to a page under More: focus on its name", async ({ page }) => {
   await open(page, "/more/jobs")
   await nav(page).getByRole("link", { name: "Leads" }).click()
@@ -109,7 +124,66 @@ test("nothing scrolls sideways at 360px, not even an unbroken name", async ({
     })
     // Not innerWidth: a phone zooms out to fit what sticks out.
     expect(width, path).toBeLessThanOrEqual(360)
+    // And no card cuts it off: every line ends 16px or more from the edge.
+    const end = await page.evaluate(() =>
+      Math.max(
+        ...[...document.querySelectorAll("main :is(h2, p)")].map((el) => {
+          const text = document.createRange()
+          text.selectNodeContents(el)
+          return text.getBoundingClientRect().right
+        })
+      )
+    )
+    expect(end, path).toBeLessThanOrEqual(360 - 16)
   }
+})
+
+test("on a wider screen the column stays 560px, in the middle", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 740 })
+  await open(page, "/leads")
+  const { x, width } = (await page.getByRole("main").boundingBox()) ?? {}
+  expect([x, width]).toEqual([170, 560])
+})
+
+test("the skip link leaves the history and the scroll alone", async ({
+  page,
+}) => {
+  await open(page, "/leads")
+  // On the body: it stays when the screen inside it changes.
+  await page.evaluate(() => {
+    document.body.style.minHeight = "3000px"
+  })
+  const pages = await page.evaluate(() => history.length)
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("main")).toBeFocused()
+  await expect(page).toHaveURL("/leads")
+  expect(await page.evaluate(() => history.length)).toBe(pages)
+  await page.evaluate(() => scrollTo(0, 900))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
+  await nav(page).getByRole("link", { name: "Inbox" }).click()
+  await expect(page).toHaveURL("/inbox")
+  await page.goBack()
+  await expect(page).toHaveURL("/leads")
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(900)
+})
+
+test("a page's name gets focus with no box around it, like main", async ({
+  page,
+}) => {
+  await open(page, "/more/jobs")
+  // From the keyboard, or the browser draws no box anyway.
+  await nav(page).getByRole("link", { name: "Leads" }).focus()
+  await page.keyboard.press("Enter")
+  await expect.poll(() => focused(page)).toBe("main: Leads")
+  await page.goBack()
+  await expect.poll(() => focused(page)).toBe("h1: Jobs")
+  const outline = await page.evaluate(
+    () => getComputedStyle(document.activeElement ?? document.body).outlineStyle
+  )
+  expect(outline).toBe("none")
 })
 
 // The phone's insets, on every side (docs/device-xiaomi-17-ultra.md); the
@@ -145,3 +219,53 @@ for (const [phone, insets] of Object.entries(INSETS)) {
     )
   })
 }
+
+test("on a touch screen the app doesn't zoom, and still scrolls", async ({
+  browser,
+  baseURL,
+}) => {
+  const phone = await browser.newContext({
+    baseURL: baseURL ?? "",
+    viewport: { width: 400, height: 869 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await phone.newPage()
+  const cdp = await phone.newCDPSession(page)
+  /** Fingers at these heights, moved in ten steps to the second ones. */
+  const drag = async (from: number[], to: number[]) => {
+    const at = (part: number) =>
+      from.map((y, id) => ({
+        x: 200,
+        y: y + ((to[id] ?? y) - y) * part,
+        id,
+      }))
+    const send = (type: "touchStart" | "touchMove", part: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at(part) })
+    await send("touchStart", 0)
+    for (let step = 1; step <= 10; step++) await send("touchMove", step / 10)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    })
+  }
+  const spread = () => drag([380, 480], [230, 630])
+  const scale = () => page.evaluate(() => visualViewport?.scale ?? 0)
+
+  // Pages outside the frame are for anyone: they keep the browser's zoom.
+  await open(page, "/dev/device")
+  await spread()
+  await expect.poll(scale).toBeGreaterThan(1.2)
+
+  await open(page, "/leads")
+  await page.evaluate(() => {
+    document.body.style.minHeight = "3000px"
+  })
+  await spread()
+  await drag([600], [200])
+  await expect
+    .poll(() => page.evaluate(() => scrollY))
+    .toBeGreaterThanOrEqual(200)
+  expect(await scale()).toBe(1)
+  await phone.close()
+})
