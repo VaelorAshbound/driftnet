@@ -55,18 +55,23 @@ describe("Frame", () => {
 })
 
 describe("screens", () => {
-  test("a screen's name labels its main; a page shows it, a tab hides it", () => {
-    const tab = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
-    const page = renderToString(<PageScreen name="Jobs">{empty}</PageScreen>)
-    for (const html of [tab, page])
-      expect(html).toMatch(
-        /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
-      )
-    expect(tab).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
-    expect(page).toMatch(
+  test("a tab's name labels its main, and is hidden", () => {
+    const html = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
+    expect(html).toMatch(
+      /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
+    )
+    expect(html).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
+  })
+
+  test("a page under More shows its name, and focus can go there", () => {
+    const html = renderToString(<PageScreen name="Jobs">{empty}</PageScreen>)
+    expect(html).toMatch(
+      /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
+    )
+    expect(html).toMatch(
       /<h1 id="screen-name" data-screen-name="true" tabindex="-1" class="[^"]+">Jobs<\/h1>/
     )
-    expect(page).not.toContain("sr-only")
+    expect(html).not.toContain("sr-only")
   })
 
   test("an empty screen has no button unless it's given one", () => {
