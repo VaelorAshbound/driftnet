@@ -2,11 +2,13 @@ import type { ReactNode } from "react"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
 import { skipToContent } from "./focus"
+import { Menu } from "./menu"
 import { TabBar } from "./tab-bar"
 
 /**
  * The frame every screen of the app sits in (docs/design/screens.md §1):
- * the way past the navigation first, then the screen, then the tab bar. A
+ * the way past the navigation first, then the wide menu, the screen and the
+ * tab bar; the window's width shows one of the two (from 1024px, the menu). A
  * screen brings its own `<main id="main">` (screen.tsx). The wallpaper runs
  * to every edge, so the page has no margin here (app.css, body).
  */
@@ -23,6 +25,7 @@ export function Frame({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
+      <Menu />
       {children}
       <TabBar />
     </div>

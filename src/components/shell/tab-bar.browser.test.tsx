@@ -22,8 +22,9 @@ import {
   worstContrast,
 } from "#test/browser/harness.ts"
 import { Frame } from "./frame.tsx"
+import { TABS } from "./places.ts"
 import { TabScreen } from "./screen.tsx"
-import { TabBar, TABS } from "./tab-bar.tsx"
+import { TabBar } from "./tab-bar.tsx"
 
 // DN-14 T2: the floating tab bar (docs/design/tokens.md, Space and size: 60
 // high, tabs 58 x 52 in a 4px rim, 26px icons, its bottom at max(16, safe

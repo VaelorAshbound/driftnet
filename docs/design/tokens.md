@@ -65,7 +65,10 @@ lilac is `--primary` (fills) and `--brand` (lilac text and icons).
 | `--brand` *ours* | `#64459c` | `#cdbfff` | Scores, chosen tab icon, empty-state icon, lilac text; and every state fill: switch's chosen side, progress, checkbox, slider, selected day |
 | `--brand-foreground` *ours* | `#ffffff` | `#111216` | Text and icons on a `--brand` fill |
 | `--chart-1…5` | not set yet | not set yet | Set when the first chart is designed |
-| `--sidebar…` | not set yet | not set yet | Set when the desktop rail is designed (DN-12) |
+| `--sidebar` | = glass-solid | = glass-solid | The wide menu's panel. Solid: it keeps the glass budget for the content |
+| `--sidebar-accent` | `color-mix(in oklab, var(--brand) 16%, transparent)` | `color-mix(in oklab, var(--brand) 16%, transparent)` | The menu's row for the place you're at |
+| `--sidebar-accent-foreground` | = brand | = brand | Its icon (its name stays `--foreground`) |
+| other `--sidebar-…` | not set | not set | Nothing uses them |
 
 **Primary sheen, day only** *ours*: the wallpaper's own pink, lilac and blue as inset light
 over the `--primary` fill, not a gradient behind the label (rule 4):
@@ -243,7 +246,7 @@ sizes, not steps.
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4). With large text or zoom the tabs get narrower, so all five stay on the screen |
 | Zoom | Off for fingers inside the app (`touch-action`, the owner's wish); pages outside the frame keep it. So every screen must work at 200% text |
 | Badge / tab count | 22 / 18 high |
-| Icons | Phosphor, regular (filled for a chosen tab). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
+| Icons | Phosphor, regular (filled for the tab or menu row you're at). Only these two weights are in the build (`scripts/lib/icon-weights.ts`). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
 
 ## States
 
@@ -288,15 +291,17 @@ Layers (z-index): content 0, top row and tab bar 10, overlay and sheet 50 (shadc
 ## Layout
 
 Phone first. Below 1024px: one column (max 560px wide, centred), the top row and the tab
-bar. From 1024px (`lg`): the side rail replaces the tab bar (DN-12 designs it, and with it
-the `--sidebar…` tokens). Fixed bars reserve their space with `scroll-padding-block`, so a
+bar. From 1024px (`lg`): Columns (screens.md §1). A menu replaces the tab bar, 72px of
+icons and from 1280px (`xl`) 248px with names; the main column is 600px and starts at the
+same x on every screen. The breakpoints are in rem, so large text keeps the phone's layout
+longer. Fixed bars reserve their space with `scroll-padding-block`, so a
 focused control is never under a bar.
 
 Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
 taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the
 end of every page that shows toasts, so the last control can scroll clear of them. On a
 page with the tab bar they rest 12px above it (`--toast-bottom`), not 16px from the
-edge, and the reserved space grows with that. While
+edge, and the reserved space grows with that; from 1024px it's 16px again. While
 a sheet or dialog is open, toasts rest at the top of the screen, clear of its buttons, and
 are swiped up. That follows the scrim: a new modal names its own
 `data-slot="<component>-overlay"`, as shadcn does. A sheet as tall as the screen still

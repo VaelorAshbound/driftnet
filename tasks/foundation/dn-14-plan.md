@@ -83,7 +83,7 @@ pages under More (T1b), the tab bar (T2).
 
 ### PR 3: Desktop and More (50 min)
 
-- [ ] **T3 Columns menu (25 min).** From 1024px: the solid menu panel, 600px main column,
+- [x] **T3 Columns menu (25 min).** From 1024px: the solid menu panel, 600px main column,
   the side column's space. Sets the `--sidebar…` tokens. *Done when:* the main column
   starts at the same x on every route at 1024, 1279, 1280 and 1920 px; at 1024–1279 the
   menu is 72px of icons that keep their names; tab bar and menu are never both in the

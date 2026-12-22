@@ -1,36 +1,22 @@
 import { Link } from "@tanstack/react-router"
-import {
-  ChatCircleIcon,
-  CrosshairIcon,
-  HandshakeIcon,
-  HouseIcon,
-  PaperPlaneTiltIcon,
-} from "@phosphor-icons/react"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
+import { TABS } from "./places"
 import { toTop } from "./to-top"
-
-/** The five tabs, in order (docs/design/screens.md §1). */
-export const TABS = [
-  { to: "/", name: "Today", Icon: HouseIcon },
-  { to: "/leads", name: "Leads", Icon: CrosshairIcon },
-  { to: "/approve", name: "Approve", Icon: PaperPlaneTiltIcon },
-  { to: "/inbox", name: "Inbox", Icon: ChatCircleIcon },
-  { to: "/deals", name: "Deals", Icon: HandshakeIcon },
-] as const
 
 /** A tab's place in the bar: 58 x 52 (tokens.md, Space and size), or as wide
  *  as five can be on this screen (--tab, below). */
 const place = "grid h-13 w-(--tab) place-items-center rounded-full"
 
-/** The floating tab bar: glass, with the lens on the tab you're at. */
+/** The floating tab bar: glass, with the lens on the tab you're at. From
+ *  1024px the menu stands in for it (menu.tsx). */
 export function TabBar() {
   return (
     <nav
       aria-label="Main"
       data-slot="tab-bar"
       className={cn(
-        "glass group/tabs fixed right-[env(safe-area-inset-right)] bottom-(--tab-bar) left-[env(safe-area-inset-left)] z-10 mx-auto w-fit rounded-full p-1 select-none",
+        "glass group/tabs fixed right-[env(safe-area-inset-right)] bottom-(--tab-bar) left-[env(safe-area-inset-left)] z-10 mx-auto w-fit rounded-full p-1 select-none lg:hidden",
         // Large text or zoom: narrower tabs, not tabs off the screen, which
         // nobody could scroll to. The 16px: the rim, and as much outside it.
         "[--tab:min(--spacing(14.5),calc((100vw-env(safe-area-inset-left)-env(safe-area-inset-right)-(--spacing(4)))/5))]"
