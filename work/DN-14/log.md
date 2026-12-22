@@ -9,3 +9,9 @@ Added from DN-12 (owner, 2026-12-15): web-perf and a11y audits before the shell'
 
 ### 2026-12-22T12:59:25Z
 From DN-13 (2026-12-22): (1) the toast must clear the tab bar: checked here, as DN-13 has no tab bar. (2) The owner tried TalkBack and won't use it, so the 'one manual screen-reader pass on the phone' criterion needs their decision when this item is planned: another way to run it, or drop it knowingly. (3) Run the web-perf and a11y audits here, on the real shell.
+
+### 2026-12-22T13:00:20Z
+phase: backlog -> define
+
+### 2026-12-22T13:04:28Z
+Plan written: tasks/foundation/dn-14-plan.md (9 tasks, 6 PRs). Waiting for the owner's approval, and two answers: Orca on the laptop instead of TalkBack, and exception W4 (assertions on the placeholder 404 and error pages).
