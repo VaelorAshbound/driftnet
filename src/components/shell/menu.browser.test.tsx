@@ -65,6 +65,7 @@ const label = (row: Element) => {
 }
 
 afterEach(async () => {
+  await commands.safeAreaInsets({ top: 0, right: 0, bottom: 0, left: 0 })
   manager.close()
   await commands.emulateMedia({
     forcedColors: "none",
@@ -210,6 +211,26 @@ describe("Menu", () => {
       }
       await userEvent.tab()
       expect(document.activeElement?.textContent).toBe("In the screen")
+    }
+  )
+
+  test.each([600, 700, 730])(
+    "%d px high, beside a camera and above a gesture bar: no row is cut",
+    async (height) => {
+      const insets = { top: 40, right: 0, bottom: 30, left: 48 }
+      await commands.safeAreaInsets(insets)
+      const { menu, rows } = await at("/leads", 1280, height)
+      const panel = menu.getBoundingClientRect()
+      expect([panel.left, panel.top, height - panel.bottom]).toEqual([
+        64, 56, 46,
+      ])
+      const last = [...menu.querySelectorAll("li")].at(-1)
+      last?.scrollIntoView({ block: "nearest" })
+      await frames()
+      expect(last?.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        panel.bottom
+      )
+      expect(rows).toHaveLength(10)
     }
   )
 

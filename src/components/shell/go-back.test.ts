@@ -7,7 +7,10 @@ const SITE = "https://app.example.com"
 /** A tap on the arrow to /more, after these pages of the app. */
 function tap(before: (string | null)[] | undefined, keys = {}) {
   const steps: string[] = []
-  const entries = before?.map((path) => ({ url: path && SITE + path }))
+  const entries = [...(before ?? []), "/more/jobs"].map((path, i) => ({
+    url: path && SITE + path,
+    key: `entry ${i}`,
+  }))
   goBack(
     {
       ...PLAIN,
@@ -16,11 +19,18 @@ function tap(before: (string | null)[] | undefined, keys = {}) {
       preventDefault: () => steps.push("kept from the router"),
     },
     {
-      navigation: entries && {
-        entries: () => [...entries, { url: `${SITE}/more/jobs` }],
-        currentEntry: { index: entries.length },
+      navigation: before && {
+        entries: () => entries,
+        currentEntry: { index: before.length },
+        traverseTo: (key) => {
+          steps.push(key === `entry ${before.length - 1}` ? "back" : key)
+          // Pressed twice, the browser gives up one of the two.
+          return {
+            committed: Promise.reject(new Error("aborted")),
+            finished: Promise.reject(new Error("aborted")),
+          }
+        },
       },
-      history: { back: () => steps.push("back") },
     }
   )
   return steps
@@ -39,6 +49,7 @@ describe("goBack", () => {
 
   test.each([
     ["another page came before", ["/more", "/leads"]],
+    ["a page further up came before", ["/more", "/"]],
     ["it opened here", []],
     ["the browser hides that page's address", [null]],
     ["the browser can't tell (no Navigation API)", undefined],
@@ -56,10 +67,13 @@ describe("goBack", () => {
       },
       {
         navigation: {
-          entries: () => [{ url: `${SITE}/more` }],
+          entries: () => [{ url: `${SITE}/more`, key: "entry 0" }],
           currentEntry: null,
+          traverseTo: (key) => {
+            steps.push(key)
+            return {}
+          },
         },
-        history: { back: () => steps.push("back") },
       }
     )
     expect(steps).toEqual([])

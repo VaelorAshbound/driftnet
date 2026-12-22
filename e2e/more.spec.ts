@@ -34,6 +34,42 @@ test("in and out again by the arrow leaves no doubled history entry", async ({
   expect(await place(page)).toBe(start)
 })
 
+test("pressed twice at once, the arrow goes back one page", async ({
+  page,
+}) => {
+  await open(page, "/")
+  await link(page, "More").click()
+  await link(page, "Jobs").click()
+  await expect(page).toHaveURL("/more/jobs")
+  const errors: Error[] = []
+  page.on("pageerror", (error) => errors.push(error))
+  await link(page, "Back to More").evaluate((arrow: HTMLElement) => {
+    arrow.click()
+    arrow.click()
+  })
+  await expect(page).toHaveURL("/more")
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL("/more")
+  expect(errors).toEqual([])
+})
+
+for (const { motion, scale } of [
+  { motion: "no-preference", scale: "0.94" },
+  { motion: "reduce", scale: "none" },
+] as const)
+  test(`a press on the arrow, motion ${motion}: scale ${scale}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion })
+    await open(page, "/more/jobs")
+    await link(page, "Back to More").hover()
+    await page.mouse.down()
+    await expect(link(page, "Back to More")).toHaveCSS("scale", scale)
+    await page.mouse.move(200, 600)
+    await page.mouse.up()
+  })
+
 test("opened directly, the arrow is a link to the page above", async ({
   page,
 }) => {

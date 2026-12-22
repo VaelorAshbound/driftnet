@@ -19,6 +19,7 @@ import {
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
+import { focusOnNavigation } from "./focus.ts"
 import { Frame } from "./frame.tsx"
 import { MoreHub } from "./more-hub.tsx"
 import { TABS } from "./places.ts"
@@ -234,6 +235,50 @@ describe("with the scroll", () => {
     await frames(4)
     expect(document.documentElement.scrollHeight).toBe(main.offsetHeight)
     await expect.poll(() => top(row)).toBe(0)
+  })
+
+  test("from one page to the next of its kind: the top, with its name", async () => {
+    const component = () => <Frame>{jobs}</Frame>
+    const router = createRouter({
+      routeTree: createRootRoute({ component, notFoundComponent: component }),
+      history: createMemoryHistory({ initialEntries: ["/more/jobs/1"] }),
+      scrollRestoration: true,
+    })
+    const stop = focusOnNavigation(router, document)
+    await router.load()
+    render(<RouterProvider router={router} />)
+    await expect.poll(() => document.querySelector("#main")).toBeTruthy()
+    await scrollBy(1000)
+    router.history.push("/more/jobs/2")
+    await expect
+      .poll(() => document.activeElement?.hasAttribute("data-screen-name"))
+      .toBe(true)
+    await frames(4)
+    expect(scrollY).toBe(0)
+    expect(top(slot(document.body, "top-row"))).toBe(0)
+    stop()
+  })
+
+  test("hidden by the wide layout, it is whole when it comes back", async () => {
+    await page.viewport(1280, 800)
+    const { row } = await show(today, "/")
+    await scrollBy(1000)
+    await scrollBy(-30)
+    await page.viewport(700, 800)
+    await expect.poll(() => row.offsetHeight).toBe(68)
+    await frames(4)
+    expect(top(row)).toBe(0)
+  })
+
+  test("in view, reaching its arrow doesn't move the page", async () => {
+    const { row, control } = await show(jobs)
+    await scrollBy(1000)
+    await scrollBy(-200)
+    await expect.poll(() => top(row)).toBe(0)
+    const before = scrollY
+    control.focus()
+    await frames(4)
+    expect([scrollY, top(row)]).toEqual([before, 0])
   })
 
   test("what the keyboard reaches is never under the bar", async () => {
