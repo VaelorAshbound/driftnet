@@ -198,13 +198,16 @@ shadcn's scale from `--radius: 1rem` (16px):
 
 | Token | Value | Used for |
 |---|---|---|
-| `--radius-sm` | 9.6px | Skeleton number blocks |
-| `--radius-md` | 12.8px | Icon tiles (empty state) |
-| `--radius-lg` | 16px | Fields |
+| `--radius-sm` | 9.6px | Skeleton number blocks, a row's image (Item media) |
+| `--radius-md` | 12.8px | Icon tiles (empty state, dialog) |
+| `--radius-lg` | 16px | Fields, a row standing alone (its hover and press fill) |
 | `--radius-xl` | 22.4px | Cards, toasts |
 | `--radius-2xl` | 28.8px | The sheet (floats 8px in from the edges) |
 | `--radius-3xl`, `-4xl` | 35.2, 41.6px | Not used |
 | full (`9999px`, round) | | Buttons, badges, the switch, the tab bar and tabs, round icon buttons, skeleton lines |
+
+Rows in a grouped panel reach its edges (gap 0), so they are square and the panel's `xl`
+clips the first and last (DN-13 T9, on `/dev/kit`).
 
 Nested corners stay concentric where a shape sits close inside another (gap 8px or less,
 like the tab inside the tab bar): inner radius = outer radius − the gap. Shapes further in

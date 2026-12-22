@@ -435,8 +435,9 @@ function Switches() {
 /**
  * Rows reach the card's edges and carry its 16px themselves, as in a
  * grouped panel (screens.md, More): their text lines up with the card's.
+ * Square: the card's corners round the first and last (tokens.md, Shape).
  */
-const FLUSH = "-mx-(--card-spacing) w-auto"
+const FLUSH = "-mx-(--card-spacing) w-auto *:data-[slot=item]:rounded-none"
 
 /** A lead row's two lines while it loads: four skeletons for two rows. */
 function LoadingRow() {
