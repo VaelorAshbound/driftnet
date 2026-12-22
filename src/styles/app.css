@@ -27,10 +27,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* While a sheet or dialog is open, and while it leaves: shadcn names every
-   scrim `<component>-overlay`, and Base UI says whether it is open. */
+/* While a sheet or dialog is open, and while the last one leaves: shadcn
+   names every scrim `<component>-overlay`, and Base UI says whether it is
+   open. */
 @custom-variant under-scrim (body:has([data-slot$="-overlay"][data-open]) &);
-@custom-variant after-scrim (body:has([data-slot$="-overlay"][data-closed]) &);
+@custom-variant after-scrim (body:has([data-slot$="-overlay"][data-closed]):not(:has([data-slot$="-overlay"][data-open])) &);
 
 /* Size-matched fallbacks, so the text doesn't move when Hanken Grotesk
    arrives. Measured with fontTools from Hanken's Latin file at weight 400
