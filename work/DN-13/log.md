@@ -162,3 +162,6 @@ PR #63 (W3 exception) pushed; label floor-change-approved/DN-13 added by Claude 
 
 ### 2026-12-19T14:34:10Z
 PR #63 merged (squash d259bfc) after CI green with the owner's label; main merged into feat/dn-13-t9-kit.
+
+### 2026-12-22T04:56:04Z
+T9 slice 1 committed: e686ef7 (kit: title joins Appearance; 'Rows and switches' card with a settings link row, two lead rows, Load again with skeletons and LoadingStatus, Progress for the AI budget, Spinner; still 6 glass). 1f6a760 reverts f0e70e0: the tab crash is Chrome for Testing 159's, a view transition inside an iframe while anything animates (bare repro: top level survives in 153/154/159, iframe crashes only in 159; real Chrome 154 survives on /dev/kit). Kit tests now set document.startViewTransition to undefined. Verification: kit browser tests 19/19, segmented-control 13/13 (one file at a time: laptop runs hot, owner closed a game). Added to gotchas. Next: Feedback and overlays card (Empty, Alert, Drawer, Alert Dialog, Toast) and the A1 Tab cycle on the kit's sheet.

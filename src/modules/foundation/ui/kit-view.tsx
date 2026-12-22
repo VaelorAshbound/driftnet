@@ -1,9 +1,13 @@
 import {
   CaretRightIcon,
   GearSixIcon,
+  KeyIcon,
   PaperPlaneTiltIcon,
   PlusIcon,
   TrashIcon,
+  UsersThreeIcon,
+  WarningCircleIcon,
+  WifiSlashIcon,
 } from "@phosphor-icons/react"
 import { useState } from "react"
 import type {
@@ -12,6 +16,24 @@ import type {
   FormEventHandler,
   ReactNode,
 } from "react"
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "#/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog"
 import { Badge } from "#/components/ui/badge"
 import { Button } from "#/components/ui/button"
 import {
@@ -32,6 +54,23 @@ import {
   FieldLegend,
   FieldSet,
 } from "#/components/ui/field"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "#/components/ui/drawer"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "#/components/ui/empty"
 import { Input } from "#/components/ui/input"
 import {
   Item,
@@ -54,6 +93,7 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { Switch } from "#/components/ui/switch"
 import { Textarea } from "#/components/ui/textarea"
+import { Toaster, toast } from "#/components/ui/toast"
 import { THEMES, type Theme } from "#/lib/theme"
 
 // DN-13: the view of the dev-only /dev/kit page (src/routes/dev/kit.tsx
@@ -519,14 +559,130 @@ function Rows() {
   )
 }
 
+/** The edit sheet of screens.md, Settings: the A1 Tab check runs on it. */
+function EditOffer() {
+  return (
+    <Drawer>
+      <DrawerTrigger render={<Button variant="outline" />}>
+        Edit offer
+      </DrawerTrigger>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>Edit offer</DrawerTitle>
+          <DrawerDescription>
+            The name and the price range drafts may quote.
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="px-4 py-3">
+          <Field>
+            <FieldLabel htmlFor="kit-offer-name">Name</FieldLabel>
+            <Input id="kit-offer-name" defaultValue="Site speed audit" />
+          </Field>
+        </div>
+        <DrawerFooter>
+          <DrawerClose render={<Button />}>Save</DrawerClose>
+          <DrawerClose render={<Button variant="outline" />}>
+            Cancel
+          </DrawerClose>
+        </DrawerFooter>
+      </DrawerContent>
+    </Drawer>
+  )
+}
+
+function RemovePasskey() {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="destructive" />}>
+        Remove passkey
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogMedia>
+            <KeyIcon />
+          </AlertDialogMedia>
+          <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This phone can't sign in with it any more.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive">Remove</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+const removeOffer = () =>
+  toast.add({
+    title: "Offer removed.",
+    actionProps: { children: "Undo" },
+  })
+
+/**
+ * The alerts here are examples, there from the start: polite, or the page
+ * would interrupt a screen reader as it opens.
+ */
+function Feedback() {
+  return (
+    <Section
+      title="Feedback and overlays"
+      description="Empty, offline, an error, and what opens over the page."
+    >
+      <div className="flex flex-col gap-4">
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UsersThreeIcon />
+            </EmptyMedia>
+            <EmptyTitle>No leads yet</EmptyTitle>
+            <EmptyDescription>
+              Leads appear here after the first search, each morning at 06:00.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+        <Alert polite>
+          <WifiSlashIcon />
+          <AlertTitle>Offline.</AlertTitle>
+          <AlertDescription>
+            Showing what was loaded at 14:05. Changes wait until you're back.
+          </AlertDescription>
+          <AlertAction>
+            <Button size="sm" variant="outline">
+              Try now
+            </Button>
+          </AlertAction>
+        </Alert>
+        <Alert polite variant="destructive">
+          <WarningCircleIcon />
+          <AlertTitle>Leads didn't load</AlertTitle>
+          <AlertDescription>The search service didn't answer.</AlertDescription>
+        </Alert>
+        <div className="flex flex-wrap gap-2">
+          <EditOffer />
+          <RemovePasskey />
+          <Button variant="secondary" onClick={removeOffer}>
+            Remove offer
+          </Button>
+        </div>
+      </div>
+    </Section>
+  )
+}
+
 export function KitView(props: Props) {
   return (
-    <main className="mx-auto flex max-w-[600px] flex-col gap-4">
-      <Appearance {...props} />
-      <TryTheCode {...props} />
-      <Buttons />
-      <Fields />
-      <Rows />
-    </main>
+    <Toaster>
+      <main className="mx-auto flex max-w-[600px] flex-col gap-4">
+        <Appearance {...props} />
+        <TryTheCode {...props} />
+        <Buttons />
+        <Fields />
+        <Rows />
+        <Feedback />
+      </main>
+    </Toaster>
   )
 }

@@ -11,7 +11,15 @@ import {
 import { page, userEvent } from "vite-plus/test/browser"
 import { Route } from "#/routes/dev/kit"
 import { THEME_KEY } from "#/lib/theme"
-import { axeBoth, inTheme, wallpaperReady, worstContrast } from "./harness.ts"
+import {
+  axeBoth,
+  finished,
+  frames,
+  inTheme,
+  tabStops,
+  wallpaperReady,
+  worstContrast,
+} from "./harness.ts"
 
 // DN-13: /dev/kit, drawn as the route draws it (its own <main>, so not the
 // harness's render). Dev only: e2e/built-worker.spec.ts checks the build.
@@ -192,6 +200,46 @@ describe("/dev/kit", () => {
       leads?.getAttribute("aria-busy"),
       leads?.querySelectorAll("[data-slot=skeleton]").length,
     ]).toEqual(["false", 0])
+  })
+
+  test("shows feedback: an empty state and two polite alerts", () => {
+    const empty = host.querySelector("[data-slot=empty]")
+    expect(empty?.closest(".glass")?.querySelector("h2")?.textContent).toBe(
+      "Feedback and overlays"
+    )
+    const alerts = [...host.querySelectorAll("[data-slot=alert]")]
+    expect(alerts.map((a) => a.getAttribute("role"))).toEqual([
+      "status",
+      "status",
+    ])
+  })
+
+  test("Tab and Shift+Tab never leave the kit's sheet (A1)", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Edit offer" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=drawer-popup]"))
+      .toBeTruthy()
+    const sheet = document.querySelector<HTMLElement>(
+      "[data-slot=drawer-popup]"
+    ) as HTMLElement
+    await frames()
+    await finished(sheet)
+    expect(await tabStops(sheet, 4)).toEqual({
+      forward: ["Name", "Save", "Cancel", "Name"],
+      backward: ["Cancel", "Save", "Name", "Cancel"],
+    })
+  })
+
+  test("the dialog and the toast open from the kit", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Remove passkey" }))
+    await expect
+      .element(page.getByRole("alertdialog", { name: "Remove this passkey?" }))
+      .toBeVisible()
+    await userEvent.click(page.getByRole("button", { name: "Cancel" }))
+    await userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]")?.textContent)
+      .toContain("Offer removed.")
   })
 
   test("Solid surfaces turns every glass solid, and back", async () => {
