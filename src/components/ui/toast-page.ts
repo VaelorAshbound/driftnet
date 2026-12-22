@@ -3,6 +3,8 @@
 // its viewport. Base UI 1.9 gives focus back only to someone who came with
 // F6, and keeps that place for good.
 
+import type { ToastObject } from "@base-ui/react/toast"
+
 export type Focusable = Element & HTMLOrSVGElement
 
 type Ref<T> = { current: T | null }
@@ -12,6 +14,25 @@ type Toasts = Listens & Pick<ParentNode & Node, "contains" | "querySelector">
 
 const FRONT_TOAST = "[data-slot=toast]:not([data-ending-style])"
 const CLOSING_TOAST = "[data-slot=toast][data-ending-style]"
+
+/** What the rules below need to know of Base UI's list, newest first. */
+export function onScreen(toasts: readonly ToastObject<object>[]) {
+  const isClosing = (item: { transitionStatus?: string | undefined }) =>
+    item.transitionStatus === "ending"
+  const resting = toasts.filter((item) => !isClosing(item) && !item.limited)
+  const height = resting[0]?.height
+  return {
+    some: toasts.length > 0,
+    closing: toasts
+      .filter(isClosing)
+      .map((item) => item.id)
+      .join(),
+    // The front one, and 0.75rem of each behind it (--peek, toast.tsx).
+    stack: height
+      ? `calc(${height}px + ${resting.length - 1} * 0.75rem)`
+      : undefined,
+  }
+}
 
 function canFocus(target: Element): target is Focusable {
   return "focus" in target
@@ -91,4 +112,16 @@ export function makeRoom(stack: string | undefined, page: Page) {
     }
   }
   return () => void root.style.removeProperty("--toast-stack")
+}
+
+/**
+ * As a finger lands on a toast: which way it may be swiped off the screen,
+ * by --side (toast.tsx). Not both ways: scrolling the page from a toast
+ * would close it.
+ */
+export function onNearEdge(swipeTo: (edge: "up" | "down") => void) {
+  return ({ currentTarget: toast }: { currentTarget: Element }) => {
+    const side = getComputedStyle(toast).getPropertyValue("--side")
+    swipeTo(side.trim() === "-1" ? "up" : "down")
+  }
 }

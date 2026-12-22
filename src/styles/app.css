@@ -27,6 +27,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* While a sheet or dialog is open, and while it leaves: shadcn names every
+   scrim `<component>-overlay`, and Base UI says whether it is open. */
+@custom-variant under-scrim (body:has([data-slot$="-overlay"][data-open]) &);
+@custom-variant after-scrim (body:has([data-slot$="-overlay"][data-closed]) &);
+
 /* Size-matched fallbacks, so the text doesn't move when Hanken Grotesk
    arrives. Measured with fontTools from Hanken's Latin file at weight 400
    against Liberation Sans (metric-compatible with Arial) and Roboto: the
@@ -221,6 +226,20 @@
   --text-badge--letter-spacing: 0.01em;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* A toast changing sides (toast.tsx) fades in at its new place. Two names,
+     so that going back plays it again. */
+  --animate-toast-top: toast-top var(--duration-base) var(--ease-out);
+  --animate-toast-bottom: toast-bottom var(--duration-base) var(--ease-out);
+  @keyframes toast-top {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-bottom {
+    from {
+      opacity: 0;
+    }
+  }
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 

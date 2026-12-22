@@ -11,7 +11,21 @@ import {
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog"
 import { Button } from "./button"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "./drawer"
 import { createToastManager, Toaster } from "./toast"
 
 // DN-13 T8: toasts (screens.md: "Offer removed. Undo", "… dismissed.
@@ -281,6 +295,23 @@ describe("Toast", () => {
     expect(document.activeElement).toBe(later)
   })
 
+  test("F6 passes over a toast that is leaving", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <Button>First</Button>
+      </Toaster>
+    )
+    manager.add({ title: "Saved.", timeout: 0 })
+    const id = manager.add({ title: "Saved again.", timeout: 0 })
+    await arrived()
+    const staying = toastAt(1)
+    manager.close(id)
+    await frames()
+    await userEvent.keyboard("{F6}")
+    expect(document.activeElement).toBe(staying)
+  })
+
   test("the control it came from is gone: focus goes to the page", async () => {
     const manager = createToastManager()
     render(<Offers manager={manager} />)
@@ -334,6 +365,111 @@ describe("Toast", () => {
       expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
     }
   )
+
+  // A waiting toast would cover the sheet's last buttons (T9 review).
+  describe("over a sheet or a dialog it moves to the top", () => {
+    const manager = createToastManager()
+    const undo = { children: "Undo" }
+    const remove = () =>
+      void manager.add({ title: "Offer removed.", actionProps: undo })
+
+    afterEach(() => manager.close())
+
+    function Edit({ onSave }: { onSave?: () => void }) {
+      return (
+        <Toaster toastManager={manager}>
+          <Drawer>
+            <DrawerTrigger>Edit offer</DrawerTrigger>
+            <DrawerContent>
+              <DrawerTitle>Edit offer</DrawerTitle>
+              <DrawerClose onClick={onSave}>Save</DrawerClose>
+            </DrawerContent>
+          </Drawer>
+          <AlertDialog>
+            <AlertDialogTrigger>Remove passkey</AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+            </AlertDialogContent>
+          </AlertDialog>
+        </Toaster>
+      )
+    }
+
+    const press = (name: string) =>
+      userEvent.click(page.getByRole("button", { name }))
+
+    /** Where the front toast rests: px from the top and from the bottom. */
+    async function rests() {
+      await frames()
+      const toast = toastAt(0)
+      await finished(toast)
+      const { top, bottom } = toast.getBoundingClientRect()
+      return [Math.round(top), Math.round(innerHeight - bottom)]
+    }
+
+    test.each([
+      ["sheet", "Edit offer", "Save"],
+      ["dialog", "Remove passkey", "Cancel"],
+    ])("while the %s is open, and back after", async (_, open, close) => {
+      await commands.safeAreaInsets({ top: 40, right: 0, bottom: 20, left: 0 })
+      render(<Edit />)
+      remove()
+      await arrived()
+      const before = await rests()
+      await press(open)
+      const during = await rests()
+      await press(close)
+      const after = await rests()
+      expect([before[1], during[0], after[1]]).toEqual([36, 56, 36])
+    })
+
+    test("closing it leaves the sheet open", async () => {
+      render(<Edit />)
+      remove()
+      await arrived()
+      await press("Edit offer")
+      const toast = toastAt(0)
+      await userEvent.click(slot(toast, "toast-close"))
+      await expect.poll(() => toast.isConnected).toBe(false)
+      await frames()
+      expect(slot(document.body, "drawer-popup").dataset["open"]).toBe("")
+    })
+
+    test("saved as the sheet closes: it arrives below and stays there", async () => {
+      render(<Edit onSave={() => void manager.add({ title: "Saved." })} />)
+      await press("Edit offer")
+      await press("Save")
+      const viewport = slot(document.body, "toast-viewport")
+      await shown()
+      expect(viewport.getBoundingClientRect().top).toBeGreaterThan(400)
+    })
+
+    test("those behind show below it, and a swipe up closes it", async () => {
+      render(<Edit />)
+      remove()
+      remove()
+      await arrived()
+      await press("Edit offer")
+      // Off the toasts: under the mouse the stack spreads out.
+      await userEvent.hover(page.getByRole("button", { name: "Save" }))
+      const [top = 0] = await rests()
+      const front = toastAt(0)
+      const behind = toastAt(1)
+      await finished(behind)
+      expect([
+        Math.round(behind.getBoundingClientRect().bottom),
+        front.getBoundingClientRect().height,
+      ]).toEqual([top + 76 + 12, 76])
+      await commands.pressDown(
+        '[data-slot="toast-content"]:not([data-behind]) [data-slot="toast-title"]'
+      )
+      await commands.moveMouse(0, -60)
+      await commands.release()
+      await expect.poll(() => front.isConnected).toBe(false)
+      expect(behind.isConnected).toBe(true)
+    })
+  })
 
   test("glass with shadow-lg, radius xl, above everything (z 60)", async () => {
     render(<Offers manager={createToastManager()} />)

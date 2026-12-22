@@ -1,8 +1,10 @@
-import { describe, expect, test } from "vite-plus/test"
+import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 import {
   type Focusable,
   giveBackFocus,
   makeRoom,
+  onNearEdge,
+  onScreen,
   watchFocus,
 } from "./toast-page.ts"
 
@@ -72,6 +74,30 @@ function key(name: string, held = {}) {
     },
   })
 }
+
+describe("onScreen", () => {
+  test("which are closing, and how high the resting ones are", () => {
+    const toasts = [
+      { id: "5", height: 0, transitionStatus: "ending" as const },
+      { id: "4", height: 104 },
+      { id: "3", height: 76 },
+      { id: "2", height: 0, transitionStatus: "ending" as const },
+      { id: "1", height: 76, limited: true },
+    ]
+    expect(onScreen(toasts)).toEqual({
+      some: true,
+      closing: "5,2",
+      stack: "calc(104px + 1 * 0.75rem)",
+    })
+  })
+
+  test("nothing, or a toast not measured yet: no height", () => {
+    expect([onScreen([]), onScreen([{ id: "1" }])]).toEqual([
+      { some: false, closing: "", stack: undefined },
+      { some: true, closing: "", stack: undefined },
+    ])
+  })
+})
 
 describe("watchFocus, while there are toasts", () => {
   const page = new FakePage()
@@ -195,5 +221,22 @@ describe("makeRoom, as toasts arrive", () => {
       undefined,
       0,
     ])
+  })
+})
+
+describe("onNearEdge, as a finger lands", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  test.each([
+    ["1", "down"],
+    [" -1", "up"],
+  ])("--side %s: swiped %s", (side, edge) => {
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => side }))
+    const edges: string[] = []
+    const toast = new FakePage().control().el
+    onNearEdge((to) => edges.push(to))({ currentTarget: toast })
+    expect(edges).toEqual([edge])
   })
 })

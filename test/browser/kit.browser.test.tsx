@@ -256,6 +256,20 @@ describe("/dev/kit", () => {
     expect(document.activeElement).toBe(remove)
   })
 
+  test("a waiting toast leaves the edit sheet's buttons free", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+    await userEvent.click(page.getByRole("button", { name: "Edit offer" }))
+    const popup = slot(document.body, "drawer-popup")
+    await frames()
+    await finished(popup)
+    const covered = [...popup.querySelectorAll("button")].filter((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect()
+      const drawn = document.elementFromPoint(x + width / 2, y + height / 2)
+      return !button.contains(drawn)
+    })
+    expect(covered.map((button) => button.textContent)).toEqual([])
+  })
+
   test("removing twice says so twice: each has its own toast", async () => {
     const remove = page.getByRole("button", { name: "Remove offer" })
     await userEvent.click(remove)

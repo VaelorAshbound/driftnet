@@ -19,6 +19,8 @@ import {
   type Focusable,
   giveBackFocus,
   makeRoom,
+  onNearEdge,
+  onScreen,
   watchFocus,
 } from "./toast-page"
 
@@ -38,7 +40,9 @@ import {
 // with a screen reader. When a toast closes with focus inside, focus goes
 // back to where it came from (Base UI 1.9 does that only after F6). And a
 // toast never covers the control that has focus: pages leave --toast-room
-// at their end (app.css).
+// at their end (app.css), and while a sheet or dialog is open toasts rest
+// at the top of the screen, clear of its buttons: --side turns the stack,
+// its slides and the swipe over (1 at the bottom, -1 at the top).
 
 type Timed = Pick<ToastManagerUpdateOptions<object>, "actionProps" | "timeout">
 
@@ -101,18 +105,7 @@ function ToastViewport({
   const { toasts } = ToastPrimitive.useToastManager()
   const viewport = React.useRef<HTMLDivElement>(null)
   const cameFrom = React.useRef<Focusable>(null)
-  const some = toasts.length > 0
-  const isClosing = (item: { transitionStatus?: string | undefined }) =>
-    item.transitionStatus === "ending"
-  const closing = toasts
-    .filter(isClosing)
-    .map((item) => item.id)
-    .join()
-  const resting = toasts.filter((item) => !isClosing(item) && !item.limited)
-  // Those behind show 0.75rem each (--peek, below).
-  const stack = resting[0]?.height
-    ? `calc(${resting[0].height}px + ${resting.length - 1} * 0.75rem)`
-    : undefined
+  const { some, closing, stack } = onScreen(toasts)
 
   React.useEffect(() => watchFocus(some, window, viewport, cameFrom), [some])
   React.useEffect(() => giveBackFocus(window, cameFrom), [closing])
@@ -123,6 +116,7 @@ function ToastViewport({
       ref={viewport}
       data-slot="toast-viewport"
       className={cn(
+        "under-scrim:top-[calc(--spacing(4)+env(safe-area-inset-top))] under-scrim:bottom-auto [--side:1] under-scrim:[--side:-1]",
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
@@ -132,14 +126,18 @@ function ToastViewport({
 }
 
 function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
+  const [edge, setEdge] = React.useState<"up" | "down">("down")
   return (
     <ToastPrimitive.Root
       data-slot="toast"
+      swipeDirection={[edge, "right"]}
+      onPointerDownCapture={onNearEdge(setEdge)}
       className={cn(
         "glass group/toast pointer-events-auto [--glass:var(--glass-toast)] absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
         focusRing,
-        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
+        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc((var(--toast-offset-y)+var(--toast-index)*var(--gap))*-1*var(--side)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
+        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-var(--side)*(var(--toast-index)*var(--peek)+var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
+        "under-scrim:top-0 under-scrim:bottom-auto under-scrim:origin-top under-scrim:animate-toast-top after-scrim:animate-toast-bottom under-scrim:after:top-auto under-scrim:after:bottom-full",
         // Arriving takes --duration-slow, leaving --duration-base.
         "[--toast-move:var(--duration-slow)] data-ending-style:[--toast-move:var(--duration-base)]",
         // Reduced motion: only opacity changes; the slides below are
@@ -151,8 +149,8 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         "motion-reduce:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-swipe-movement-y))] motion-reduce:data-expanded:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-        "data-limited:opacity-0 motion-safe:data-starting-style:[transform:translateY(150%)]",
-        "motion-safe:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
+        "data-limited:opacity-0 motion-safe:data-starting-style:[transform:translateY(calc(150%*var(--side)))]",
+        "motion-safe:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(calc(150%*var(--side)))]",
         "motion-safe:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
         "motion-safe:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
         "motion-safe:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
