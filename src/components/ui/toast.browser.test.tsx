@@ -66,6 +66,12 @@ async function arrived(): Promise<HTMLElement> {
   return toast
 }
 
+async function closed() {
+  await expect
+    .poll(() => document.querySelector('[data-slot="toast"]'))
+    .toBeNull()
+}
+
 /** The toast at `index` in the stack (0 is the front one). */
 function toastAt(index: number): HTMLElement {
   const all = [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
@@ -160,9 +166,7 @@ describe("Toast", () => {
     await userEvent.tab()
     while (document.activeElement !== slot(toast, part)) await userEvent.tab()
     await userEvent.keyboard("{Enter}")
-    await expect
-      .poll(() => document.querySelector('[data-slot="toast"]'))
-      .toBeNull()
+    await closed()
     expect(document.activeElement).toBe(button)
   })
 
@@ -182,9 +186,7 @@ describe("Toast", () => {
     await userEvent.keyboard("{F6}")
     const withF6 = document.activeElement
     await userEvent.keyboard("{Escape}")
-    await expect
-      .poll(() => document.querySelector('[data-slot="toast"]'))
-      .toBeNull()
+    await closed()
     const after = document.activeElement
     last.focus()
     manager.add({ title: "Saved again.", timeout: 0 })
