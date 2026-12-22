@@ -47,7 +47,12 @@ pnpm check:task         check:fast + tests with coverage + changed-line coverage
                         run before handing any task back
 pnpm test:e2e           build, then Playwright against the Worker in workerd
                         (`vp preview`; server console in .e2e/server.log)
-pnpm check:full         everything CI runs (build, size, e2e, security, mutation, PR size)
+pnpm test:browser       every component in real Chromium, both themes: axe,
+                        contrast measured on the drawn pixels, focus, motion
+                        (*.browser.test.tsx; 2-3 min, so not in check:task:
+                        run the files you touched, and all before a PR)
+pnpm check:full         everything CI runs (build, size, browser tests, e2e,
+                        Lighthouse, security, mutation, PR size)
 pnpm test:db            DB tests as the app role (test/db/): locally against the
                         dev branch (TEST_DATABASE_URL, or DATABASE_URL from .env,
                         never the shell's DATABASE_URL; not part of check:task);

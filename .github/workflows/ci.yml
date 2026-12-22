@@ -64,10 +64,23 @@ jobs:
       - name: Install Semgrep
         run: uv tool install semgrep==1.189.0
 
-      # The e2e tests (DN-20) drive Chromium against the built Worker. The
-      # browser build comes from the pinned @playwright/test in the lockfile.
+      # The e2e tests (DN-20) and the browser tests (DN-13) drive Chromium.
+      # The build comes from the pinned @playwright/test in the lockfile.
+      # Without --with-deps: this image ships Chrome, so the libraries are
+      # there, and apt added only fonts for other scripts, from a mirror that
+      # once took 9 minutes and used up the job's time. A download takes about
+      # 10 s; one that hangs is stopped and tried again.
       - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          for try in 1 2 3; do
+            if timeout --kill-after=5 90 pnpm exec playwright install chromium; then
+              exit 0
+            fi
+            echo "::warning::Chromium didn't install within 90 s (try $try of 3)"
+          done
+          exit 1
 
       - name: Choose the base to compare against
         env:

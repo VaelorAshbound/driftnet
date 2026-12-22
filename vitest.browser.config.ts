@@ -16,9 +16,8 @@ import base from "./vite.config.ts"
 // pnpm test:browser (DN-13): components drawn by real Chromium with the
 // app's stylesheet, so axe and the contrast test see what the owner sees
 // (gotchas: axe without the app CSS passes CSS-only failures). Too slow for
-// check:task's 90 s; run it by hand until DN-13 T10 adds it to check:full
-// and CI (CONSTRAINTS.md). The phone's size and pixel density (tokens.md,
-// Contrast, measured).
+// check:task's 90 s, so check:full and CI run it (CONSTRAINTS.md). The
+// phone's size and pixel density (tokens.md, Contrast, measured).
 export default defineConfig({
   ...base,
   plugins: [
@@ -55,6 +54,9 @@ export default defineConfig({
     browser: {
       enabled: true,
       headless: true,
+      // Drawn in software, as CI has no graphics card. At density 2 that lets
+      // sharp wallpaper lines through the glass's blur, so contrast on glass
+      // reads a little low here (tokens.md, "To measure again").
       provider: playwright({ contextOptions: { deviceScaleFactor: 2 } }),
       viewport: { width: 400, height: 869 },
       instances: [{ browser: "chromium" }],
