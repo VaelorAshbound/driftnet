@@ -8,8 +8,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "#/components/ui/empty"
+import { cn } from "#/lib/utils"
 import { MORE } from "./places"
-import { TopBar, type Up } from "./top-bar"
+import { TopBar, sides, type Up } from "./top-bar"
 
 type ScreenProps = { name: string; children: ReactNode }
 
@@ -33,7 +34,10 @@ function Main({ children }: { children: ReactNode }) {
       id="main"
       tabIndex={-1}
       aria-labelledby="screen-name"
-      className="relative mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:ml-(--main-x) lg:max-w-150 lg:px-0"
+      className={cn(
+        sides,
+        "relative mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pb-(--toast-room) lg:ml-(--main-x) lg:max-w-150"
+      )}
     >
       {children}
     </main>
@@ -91,8 +95,8 @@ export function EmptyScreen({
 }) {
   return (
     // In the middle between the top row and the tab bar (from 1024px, of
-    // the window): a toast's room
-    // isn't part of that (app.css, --screen-bottom).
+    // the window): a toast's room isn't part of that (app.css,
+    // --screen-bottom).
     <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
       <Card>
         <Empty>

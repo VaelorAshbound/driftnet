@@ -1,19 +1,15 @@
 import { expect, type Page, test } from "@playwright/test"
+import { open } from "./screens"
 
 // DN-14 T4: More, the pages under it, and the bar that leads back
 // (docs/design/screens.md §1), on the built Worker, as on a phone.
 test.beforeEach(({ page }) => page.setViewportSize({ width: 400, height: 869 }))
 
-async function open(page: Page, path: string) {
-  await page.goto(path)
-  await page.waitForLoadState("networkidle")
-}
-
 const link = (page: Page, name: string) =>
   page.getByRole("link", { name, exact: true })
-/** Where you are in the history, and how long it is. */
+/** Where you are in the history. */
 const place = (page: Page) =>
-  page.evaluate(() => [window.navigation.currentEntry?.index, history.length])
+  page.evaluate(() => window.navigation.currentEntry?.index)
 const barTop = (page: Page) =>
   page
     .locator('[data-slot="top-row"]')
@@ -23,7 +19,8 @@ test("in and out again by the arrow leaves no doubled history entry", async ({
   page,
 }) => {
   await open(page, "/")
-  const [start = 0] = await place(page)
+  const start = await place(page)
+  expect(start).toBeGreaterThanOrEqual(0)
   await link(page, "More").click()
   await expect(page).toHaveURL("/more")
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
@@ -34,7 +31,7 @@ test("in and out again by the arrow leaves no doubled history entry", async ({
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
   await link(page, "Back to Today").click()
   await expect(page).toHaveURL("/")
-  expect((await place(page))[0]).toBe(start)
+  expect(await place(page)).toBe(start)
 })
 
 test("opened directly, the arrow is a link to the page above", async ({

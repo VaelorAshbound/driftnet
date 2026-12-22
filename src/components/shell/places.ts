@@ -14,8 +14,8 @@ import {
   StackIcon,
 } from "@phosphor-icons/react"
 
-// Where you can go (docs/design/screens.md §1), in order: the tab bar and
-// the menu both read it, so they can't list different places.
+// Where you can go (docs/design/screens.md §1), in order: the tab bar, the
+// menu and the More page all read it, so they can't list different places.
 
 /** The five tabs. */
 export const TABS = [

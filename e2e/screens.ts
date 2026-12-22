@@ -1,3 +1,11 @@
+import type { Page } from "@playwright/test"
+
+/** Loaded and hydrated: before that, a link is a full page load. */
+export async function open(page: Page, path: string) {
+  await page.goto(path)
+  await page.waitForLoadState("networkidle")
+}
+
 // Every route the app has, with the status and title it answers. a11y.spec.ts
 // runs axe on each, and fails when a route is missing here; shell.spec.ts
 // checks the ones inside the app's frame.

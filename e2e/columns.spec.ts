@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { SCREENS } from "./screens"
+import { SCREENS, open } from "./screens"
 
 // DN-14 T3: the Columns layout from 1024px (docs/design/screens.md §1), on
 // the built Worker: the menu, the main column and room for a side column,
@@ -13,11 +13,6 @@ const ROWS = FRAMED.filter(
 )
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
-
-async function open(page: Page, path: string) {
-  await page.goto(path)
-  await page.waitForLoadState("networkidle")
-}
 
 for (const { width, x } of [
   { width: 1024, x: 108 },

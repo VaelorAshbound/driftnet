@@ -1,7 +1,6 @@
-type Click = Pick<
-  MouseEvent,
-  "altKey" | "ctrlKey" | "metaKey" | "shiftKey" | "preventDefault"
-> & { currentTarget: { href: string } }
+import { type Click, withKey } from "./click"
+
+type LinkClick = Click & { currentTarget: { href: string } }
 type Page = {
   /** Every current browser has it since January 2026; older ones don't. */
   navigation?:
@@ -19,8 +18,8 @@ type Page = {
  * phone's own back button never walks through the same page twice. Where
  * the browser can't tell, it stays a link.
  */
-export function goBack(click: Click, page: Page = window) {
-  if (click.altKey || click.ctrlKey || click.metaKey || click.shiftKey) return
+export function goBack(click: LinkClick, page: Page = window) {
+  if (withKey(click)) return
   const { navigation } = page
   const here = navigation?.currentEntry?.index ?? 0
   const before = navigation?.entries()[here - 1]?.url

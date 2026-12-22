@@ -7,6 +7,11 @@ import { followScroll } from "./follow-scroll"
 import { goBack } from "./go-back"
 import { MORE, type TABS } from "./places"
 
+/** 16px in from the sides, clear of the phone's safe areas; from 1024px the
+ *  column itself is clear of them. For a screen and its top row alike. */
+export const sides =
+  "pr-[calc(--spacing(4)+env(safe-area-inset-right))] pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:px-0"
+
 /** A 48px round control in the top row (tokens.md, Space and size). */
 const round = cn(
   focusRing,
@@ -37,7 +42,10 @@ function TopRow({
     >
       <header
         data-slot="top-row"
-        className="sticky top-0 flex pt-(--top-row) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-2 pl-[calc(--spacing(4)+env(safe-area-inset-left))] *:pointer-events-auto lg:px-0"
+        className={cn(
+          sides,
+          "sticky top-0 flex pt-(--top-row) pb-2 *:pointer-events-auto"
+        )}
       >
         {children}
       </header>
