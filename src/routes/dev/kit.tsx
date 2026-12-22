@@ -29,17 +29,20 @@ function codeProblem(code: string) {
   return undefined
 }
 
-/** One id: a second tap refreshes the toast, and Undo closes it. */
-const OFFER_REMOVED = "kit-offer-removed"
+let removals = 0
 
+/**
+ * A toast for each offer removed: one id for all would change no words the
+ * second time, and a screen reader would say nothing.
+ */
 function removeOffer() {
+  removals += 1
+  // e2e/built-worker.spec.ts looks for this name in the build.
+  const id = `kit-offer-removed-${removals}`
   toast.add({
-    id: OFFER_REMOVED,
+    id,
     title: "Offer removed.",
-    actionProps: {
-      children: "Undo",
-      onClick: () => toast.close(OFFER_REMOVED),
-    },
+    actionProps: { children: "Undo", onClick: () => toast.close(id) },
   })
 }
 

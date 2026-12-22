@@ -9,11 +9,12 @@ import {
   WarningCircleIcon,
   WifiSlashIcon,
 } from "@phosphor-icons/react"
-import type {
-  ChangeEventHandler,
-  ComponentProps,
-  FormEventHandler,
-  ReactNode,
+import {
+  type ChangeEventHandler,
+  type ComponentProps,
+  type FormEventHandler,
+  Fragment,
+  type ReactNode,
 } from "react"
 import {
   Alert,
@@ -239,9 +240,12 @@ function TryTheCode(props: Props) {
         </Field>
         <Button type="submit">Check the code</Button>
         {/* There before the answer, so a screen reader announces it: not
-            empty:hidden, which takes it out of the accessibility tree. */}
+            empty:hidden, which takes it out of the accessibility tree. The
+            key makes the same words new, so they are announced again. */}
         <output className="text-meta empty:sr-only">
-          {props.codeAccepted ? "Code accepted." : ""}
+          {props.codeAccepted && (
+            <Fragment key={props.codeAttempt}>Code accepted.</Fragment>
+          )}
         </output>
       </form>
     </Section>
@@ -477,7 +481,11 @@ function Leads(props: Props) {
                 <ItemDescription>{SLOW_SITE}</ItemDescription>
               </ItemContent>
               <ItemActions>
-                <Button size="sm" variant="outline">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  aria-label="Snooze Example Studio Ltd"
+                >
                   Snooze
                 </Button>
               </ItemActions>
@@ -671,7 +679,7 @@ function Feedback(props: Props) {
 export function KitView(props: Props) {
   return (
     <Toaster>
-      <main className="mx-auto flex max-w-[600px] flex-col gap-4">
+      <main className="mx-auto flex max-w-[600px] flex-col gap-4 pb-(--toast-room)">
         <Appearance {...props} />
         <TryTheCode {...props} />
         <Buttons />

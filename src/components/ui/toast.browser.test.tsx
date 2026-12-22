@@ -23,9 +23,11 @@ import { createToastManager, Toaster } from "./toast"
 function Offers({
   manager,
   onUndo = () => {},
+  id,
 }: {
   manager: ReturnType<typeof createToastManager>
   onUndo?: () => void
+  id?: string
 }) {
   return (
     <Toaster toastManager={manager}>
@@ -33,8 +35,8 @@ function Offers({
         <Button
           onClick={() =>
             manager.add({
+              id,
               title: "Offer removed.",
-              timeout: 0,
               actionProps: { children: "Undo", onClick: onUndo },
             })
           }
@@ -117,6 +119,103 @@ describe("Toast", () => {
     expect(slot(toast, "toast-title").textContent).toBe("Offer removed.")
     await userEvent.click(slot(toast, "toast-action"))
     expect(undone).toBe(1)
+  })
+
+  // WCAG 2.2.1: nobody has to find Undo within Base UI's 5 seconds.
+  test("a toast with an action waits to be closed; one without leaves", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager} timeout={50}>
+        <div />
+      </Toaster>
+    )
+    manager.add({ title: "Offer removed.", actionProps: { children: "Undo" } })
+    manager.add({ title: "Saved." })
+    const titles = () =>
+      [...document.querySelectorAll('[data-slot="toast-title"]')].map(
+        (title) => title.textContent
+      )
+    await expect.poll(titles).toEqual(["Saved.", "Offer removed."])
+    await expect.poll(titles).toEqual(["Offer removed."])
+  })
+
+  // WCAG 2.4.3. Base UI 1.9 gives focus back only to someone who came with
+  // F6, and then keeps that place for every later toast.
+  test.each([
+    ["Undo", "toast-action"],
+    ["Close", "toast-close"],
+  ])("%s from the keyboard: focus goes back where it was", async (_, part) => {
+    const manager = createToastManager()
+    render(
+      <Offers
+        manager={manager}
+        onUndo={() => manager.close("offer")}
+        id="offer"
+      />
+    )
+    const button = slot(document.body, "button")
+    button.focus()
+    await userEvent.keyboard("{Enter}")
+    const toast = await arrived()
+    await userEvent.tab()
+    while (document.activeElement !== slot(toast, part)) await userEvent.tab()
+    await userEvent.keyboard("{Enter}")
+    await expect
+      .poll(() => document.querySelector('[data-slot="toast"]'))
+      .toBeNull()
+    expect(document.activeElement).toBe(button)
+  })
+
+  test("F6 goes to the toast and back, and leaves later toasts alone", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <Button>First</Button>
+        <Button>Last</Button>
+      </Toaster>
+    )
+    const [first, last] = document.querySelectorAll<HTMLElement>("main button")
+    if (!first || !last) throw new Error("no buttons drawn")
+    first.focus()
+    manager.add({ title: "Saved.", timeout: 0 })
+    const toast = await arrived()
+    await userEvent.keyboard("{F6}")
+    const withF6 = document.activeElement
+    await userEvent.keyboard("{Escape}")
+    await expect
+      .poll(() => document.querySelector('[data-slot="toast"]'))
+      .toBeNull()
+    const after = document.activeElement
+    last.focus()
+    manager.add({ title: "Saved again.", timeout: 0 })
+    const later = await arrived()
+    await userEvent.tab()
+    expect({
+      withF6: withF6 === toast,
+      after: after === first,
+      later: document.activeElement === later,
+    }).toEqual({ withF6: true, after: true, later: true })
+  })
+
+  // WCAG 2.4.11: the button just pressed at the page's end stays in view.
+  test("a toast never covers the control that has focus", async () => {
+    await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
+    render(
+      <div className="flex flex-col pb-(--toast-room)">
+        <div className="h-[1200px]" />
+        <Offers manager={createToastManager()} />
+      </div>
+    )
+    const button = slot(document.body, "button")
+    // At the bottom edge, where Tab would leave it without the room.
+    button.scrollIntoView({ block: "end" })
+    window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight)
+    button.focus({ preventScroll: true })
+    await userEvent.keyboard("{Enter}")
+    const toast = await arrived()
+    expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      toast.getBoundingClientRect().top
+    )
   })
 
   test("glass with shadow-lg, radius xl, above everything (z 60)", async () => {
@@ -245,6 +344,24 @@ describe("Toast", () => {
       await inTheme(theme)
       await wallpaperReady()
       render(<Offers manager={createToastManager()} />)
+      await removeOffer()
+      const toast = await arrived()
+      expect(await worstContrast(toast)).toBeGreaterThanOrEqual(4.5)
+    }
+  )
+
+  // The brightest thing a page puts under it at night (WCAG 1.4.3).
+  test.each(["light", "dark"] as const)(
+    "%s: every word and icon holds 4.5:1 over a primary button",
+    async (theme) => {
+      await inTheme(theme)
+      await wallpaperReady()
+      render(
+        <div>
+          <Offers manager={createToastManager()} />
+          <div className="fixed inset-x-0 bottom-0 h-40 bg-primary" />
+        </div>
+      )
       await removeOffer()
       const toast = await arrived()
       expect(await worstContrast(toast)).toBeGreaterThanOrEqual(4.5)

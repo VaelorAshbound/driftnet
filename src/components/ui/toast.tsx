@@ -7,7 +7,7 @@ import {
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react"
-import type * as React from "react"
+import * as React from "react"
 import { cn } from "#/lib/utils"
 import { Button } from "./button"
 import { focusRing } from "./control-states"
@@ -22,7 +22,29 @@ import { focusRing } from "./control-states"
 // live region named Notifications, there before any toast. Base UI hides
 // the close button from screen readers until the stack expands; ours is
 // always visible, so it is always in the accessibility tree too.
-const toast = ToastPrimitive.createToastManager()
+//
+// The accessibility audit of /dev/kit (T9) added three rules. A toast with
+// an action stays until it is closed: 5 seconds is too short to find Undo
+// with a screen reader. When the last toast closes with focus inside, focus
+// goes back to where it came from (Base UI 1.9 does that only after F6).
+// And a toast never covers the control that has focus: pages leave
+// --toast-room at their end (app.css).
+
+/** Base UI's manager, but a toast with an action has no timer. */
+function createToastManager<Data extends object = object>() {
+  const manager = ToastPrimitive.createToastManager<Data>()
+  return {
+    ...manager,
+    add: <T extends Data = Data>(
+      options: Parameters<typeof manager.add<T>>[0]
+    ) =>
+      manager.add<T>(
+        options.actionProps ? { timeout: 0, ...options } : options
+      ),
+  }
+}
+
+const toast = createToastManager()
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
@@ -32,10 +54,81 @@ function ToastPortal({ ...props }: ToastPrimitive.Portal.Props) {
   return <ToastPrimitive.Portal data-slot="toast-portal" {...props} />
 }
 
-function ToastViewport({ className, ...props }: ToastPrimitive.Viewport.Props) {
+const FRONT_TOAST = "[data-slot=toast]:not([data-ending-style],[data-limited])"
+
+/**
+ * Where focus was before it entered the toasts, and back there when the last
+ * one closes. An action that moves focus itself (to a restored row) wins.
+ */
+function useFocusReturn(viewport: React.RefObject<HTMLDivElement | null>) {
+  const { toasts } = ToastPrimitive.useToastManager()
+  const cameFrom = React.useRef<Element | null>(null)
+  const open = toasts.some((item) => item.transitionStatus !== "ending")
+
+  React.useEffect(() => {
+    if (open) return
+    const focused = document.activeElement
+    const back = cameFrom.current
+    cameFrom.current = null
+    if (!viewport.current?.contains(focused)) return
+    if (!(back instanceof HTMLElement)) return
+    // Only the keyboard's user is scrolled there; a tap stays where it is.
+    back.focus({ preventScroll: !focused?.matches(":focus-visible") })
+  }, [open, viewport])
+
+  // F6 goes to the front toast. Base UI's own F6 keeps the place it came
+  // from for good, and Tab jumps back there from every later toast, so this
+  // runs first (capture) and stops it.
+  React.useEffect(() => {
+    if (!open) return
+    const onF6 = (event: KeyboardEvent) => {
+      if (event.key !== "F6") return
+      event.preventDefault()
+      event.stopPropagation()
+      viewport.current?.querySelector<HTMLElement>(FRONT_TOAST)?.focus()
+    }
+    window.addEventListener("keydown", onF6, true)
+    return () => window.removeEventListener("keydown", onF6, true)
+  }, [open, viewport])
+
+  return (event: React.FocusEvent<HTMLDivElement>) => {
+    const from = event.relatedTarget
+    if (from && !event.currentTarget.contains(from)) cameFrom.current = from
+  }
+}
+
+/** As a toast arrives, scrolls the focused control clear of it. */
+function useFocusInView() {
+  const { toasts } = ToastPrimitive.useToastManager()
+  const front = toasts[0]?.id
+
+  React.useEffect(() => {
+    const focused = document.activeElement
+    if (!front || !focused?.matches(":focus-visible")) return
+    const { top, bottom } = focused.getBoundingClientRect()
+    // Scrolled away already: a toast doesn't pull the page back to it.
+    if (bottom < 0 || top > window.innerHeight) return
+    focused.scrollIntoView({ block: "nearest" })
+  }, [front])
+}
+
+function ToastViewport({
+  className,
+  onFocus,
+  ...props
+}: Omit<ToastPrimitive.Viewport.Props, "ref">) {
+  const viewport = React.useRef<HTMLDivElement>(null)
+  const rememberFocus = useFocusReturn(viewport)
+  useFocusInView()
+
   return (
     <ToastPrimitive.Viewport
+      ref={viewport}
       data-slot="toast-viewport"
+      onFocus={(event) => {
+        rememberFocus(event)
+        onFocus?.(event)
+      }}
       className={cn(
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
@@ -50,7 +143,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "glass group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
+        "glass group/toast pointer-events-auto [--glass:var(--glass-toast)] absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
         focusRing,
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
@@ -224,9 +317,6 @@ function Toaster({
   )
 }
 
-const createToastManager = ToastPrimitive.createToastManager
-const useToastManager = ToastPrimitive.useToastManager
-
 export {
   Toaster,
   Toast,
@@ -242,5 +332,4 @@ export {
   ToastViewport,
   createToastManager,
   toast,
-  useToastManager,
 }
