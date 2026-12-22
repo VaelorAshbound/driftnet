@@ -180,3 +180,6 @@ PR #64 hit the 1000-line PR-size gate (1269). Owner chose: split two small PRs f
 
 ### 2026-12-22T06:02:58Z
 Second review (fix commits only): Approve, 0 Critical/Required. Found my worktree setup had relinked the main checkout's node_modules into a removed worktree (pnpm deps check); repaired with pnpm install --frozen-lockfile; gotcha added. Optionals done: #66 focused loading button drawn whole (full-strength ring) + :disabled kept for fieldset-disabled buttons, tokens.md States rows (button 33/33, tokens 63/63); #65 tests for disabled-no-scale and wrapped labels, wrapped label padding + leading (tailwind-merge order gotcha) (segmented 15/15, unit 2/2); #64 build marker kit-offer-removed, poll timeout 3s (kit 24/24; built-worker e2e runs in CI).
+
+### 2026-12-22T06:10:02Z
+CI: #66 green; #65 green after one re-run (e2e/push.spec.ts:113 'a push that can't be read still shows a notification' failed once on xiaomi-17-ultra, 0 notifications; passed on chromium and on the re-run; untouched by T9; same family as DN-11's push.spec flake under load: needs its own item). #64 fails only pr-size, as planned until #65/#66 merge.
