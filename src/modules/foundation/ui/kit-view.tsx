@@ -9,7 +9,6 @@ import {
   WarningCircleIcon,
   WifiSlashIcon,
 } from "@phosphor-icons/react"
-import { useEffect, useState } from "react"
 import type {
   ChangeEventHandler,
   ComponentProps,
@@ -93,7 +92,7 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { Switch } from "#/components/ui/switch"
 import { Textarea } from "#/components/ui/textarea"
-import { Toaster, toast } from "#/components/ui/toast"
+import { Toaster } from "#/components/ui/toast"
 import { THEMES, type Theme } from "#/lib/theme"
 
 // DN-13: the view of the dev-only /dev/kit page (src/routes/dev/kit.tsx
@@ -118,6 +117,11 @@ type Props = {
   codeAttempt: number
   /** The form with the field named `code` was sent. */
   onCode: FormEventHandler<HTMLFormElement>
+  leadsLoading: boolean
+  /** What the loading status says: empty until Load again is pressed. */
+  leadsStatus: string
+  onLoadLeads: () => void
+  onRemoveOffer: () => void
 }
 
 // Checkpoint 2: "Same as the phone" read wrong on a laptop.
@@ -454,21 +458,8 @@ const SLOW_SITE =
  * button keeps focus while it waits (Base UI's loading button): a native
  * disabled one would drop it to the page.
  */
-function Leads() {
-  const [loading, setLoading] = useState(false)
-  const [status, setStatus] = useState("")
-  useEffect(() => {
-    if (!loading) return
-    const done = setTimeout(() => {
-      setLoading(false)
-      setStatus("Leads loaded.")
-    }, 800)
-    return () => clearTimeout(done)
-  }, [loading])
-  const loadAgain = () => {
-    setLoading(true)
-    setStatus("Loading leads")
-  }
+function Leads(props: Props) {
+  const loading = props.leadsLoading
   return (
     <div className="flex flex-col gap-3">
       <ItemGroup id="kit-leads" aria-busy={loading} flush>
@@ -504,12 +495,12 @@ function Leads() {
           </>
         )}
       </ItemGroup>
-      <LoadingStatus>{status}</LoadingStatus>
+      <LoadingStatus>{props.leadsStatus}</LoadingStatus>
       <Button
         variant="outline"
         disabled={loading}
         focusableWhenDisabled
-        onClick={loadAgain}
+        onClick={props.onLoadLeads}
       >
         Load again
       </Button>
@@ -517,7 +508,7 @@ function Leads() {
   )
 }
 
-function Rows() {
+function Rows(props: Props) {
   return (
     <Section
       title="Rows and switches"
@@ -547,7 +538,7 @@ function Rows() {
           </Item>
         </ItemGroup>
         <Separator />
-        <Leads />
+        <Leads {...props} />
         <Separator />
         <div className="flex flex-col gap-2">
           <p id="kit-budget" className="text-label">
@@ -626,24 +617,11 @@ function RemovePasskey() {
   )
 }
 
-/** One id: a second tap refreshes the toast, and Undo closes it. */
-const OFFER_REMOVED = "kit-offer-removed"
-
-const removeOffer = () =>
-  toast.add({
-    id: OFFER_REMOVED,
-    title: "Offer removed.",
-    actionProps: {
-      children: "Undo",
-      onClick: () => toast.close(OFFER_REMOVED),
-    },
-  })
-
 /**
  * The alerts here are examples, there from the start: polite, or the page
  * would interrupt a screen reader as it opens.
  */
-function Feedback() {
+function Feedback(props: Props) {
   return (
     <Section
       title="Feedback and overlays"
@@ -681,7 +659,7 @@ function Feedback() {
         <div className="flex flex-wrap gap-2">
           <EditOffer />
           <RemovePasskey />
-          <Button variant="secondary" onClick={removeOffer}>
+          <Button variant="secondary" onClick={props.onRemoveOffer}>
             Remove offer
           </Button>
         </div>
@@ -698,8 +676,8 @@ export function KitView(props: Props) {
         <TryTheCode {...props} />
         <Buttons />
         <Fields />
-        <Rows />
-        <Feedback />
+        <Rows {...props} />
+        <Feedback {...props} />
       </main>
     </Toaster>
   )
