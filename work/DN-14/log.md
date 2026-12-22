@@ -6,3 +6,6 @@ From the DN-6 PR #25 review (deferred here): when the shell adds dynamic routes 
 
 ### 2026-12-15T11:47:49Z
 Added from DN-12 (owner, 2026-12-15): web-perf and a11y audits before the shell's first deploy, plus one manual screen-reader pass on the phone. The bar's page stack (useSubPage, claim levels, focus only when a new page is on top and after first touch) is worked out in the prototype on feat/dn-12-screen-prototypes; reuse its rules and its unit tests.
+
+### 2026-12-22T12:59:25Z
+From DN-13 (2026-12-22): (1) the toast must clear the tab bar: checked here, as DN-13 has no tab bar. (2) The owner tried TalkBack and won't use it, so the 'one manual screen-reader pass on the phone' criterion needs their decision when this item is planned: another way to run it, or drop it knowingly. (3) Run the web-perf and a11y audits here, on the real shell.

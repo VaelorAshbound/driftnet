@@ -4,7 +4,7 @@ Source spec: `SPEC-foundation.md` §3 (Design system). Tokens: `docs/design/toke
 v1.1. Screens: `docs/design/screens.md`. Work item: `wi show DN-13` (its log holds the
 eleven audit findings from DN-11, referred to below as A1–A11).
 
-Status: proposed, waiting for the owner's approval.
+Status: done 2026-12-22 (approved by the owner 2026-12-15).
 
 ## What DN-13 delivers
 
@@ -210,15 +210,17 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   re-measured as drawn. *Done when:* CI fails on a planted low-contrast token and on an
   axe violation, and passes on main.
   *Done 2026-12-22* (PR #70): CI passes in about 6 minutes. A throwaway PR (#71) with a
-  pale lilac and a button without a name failed on both. The kit's text check covers solid cards too. CI installs Chromium
-  without apt's extra fonts (a slow mirror once used up the job's 10 minutes), with a
-  90 s limit and three tries. Measured again, every pair holds its floor; the lilac badge
+  pale lilac and a button without a name failed on both. The kit's text check covers
+  solid cards too. CI installs Chromium without apt's extra fonts (a slow mirror once
+  used up the job's 10 minutes), with a 90 s limit and three tries. Measured again, every pair holds its floor; the lilac badge
   on day glass is the tightest (4.51:1 on a laptop). Chromium without a graphics card
   blurs glass wrongly at density 2, so the numbers in `tokens.md` come from one with it.
 
 **Checkpoint 3 (DN-13 done):** owner compares `/dev/kit` to the DN-11 prototype on the
 phone, then merge. Also on the laptop in Firefox: the progress bar (its
 `::-moz-progress-bar` fill is only tested in Chromium).
+*Passed 2026-12-22:* the owner compared both pages on the phone, scrolled the kit, and
+checked the bar in Firefox: "Good".
 
 Total: about 19.5 hours of work, 4 PRs, 3 short owner checks.
 
