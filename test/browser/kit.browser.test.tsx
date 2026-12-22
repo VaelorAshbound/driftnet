@@ -16,6 +16,7 @@ import {
   finished,
   frames,
   inTheme,
+  slot,
   tabStops,
   wallpaperReady,
   worstContrast,
@@ -219,9 +220,7 @@ describe("/dev/kit", () => {
     await expect
       .poll(() => document.querySelector("[data-slot=drawer-popup]"))
       .toBeTruthy()
-    const sheet = document.querySelector<HTMLElement>(
-      "[data-slot=drawer-popup]"
-    ) as HTMLElement
+    const sheet = slot(document.body, "drawer-popup")
     await frames()
     await finished(sheet)
     expect(await tabStops(sheet, 4)).toEqual({
