@@ -1,0 +1,171 @@
+# DN-14 plan: the app shell
+
+Source spec: `SPEC-foundation.md` §2 (App shell). Design: `docs/design/screens.md` §1,
+`docs/design/tokens.md` (Layout, Motion, Depth). Work item: `wi show DN-14`. Prototype to
+match: `/prototypes/frame` on the unmerged branch `feat/dn-12-screen-prototypes`.
+
+Status: approved by the owner 2026-12-22 ("Go"), exception W4 included.
+
+## What DN-14 delivers
+
+The frame every later screen lives in: five tabs, More and its five pages, the phone's
+tab bar, the desktop's Columns menu, one top bar for the pages under More, designed
+empty, not-found and error screens, the "update ready" prompt, and the two gestures.
+
+Not in DN-14, and where it goes instead:
+
+| Left out | Comes with |
+|---|---|
+| Sign-in guard: until then anyone who opens the app sees the empty screens. They hold no data | DN-17 |
+| Offline bar, reading offline, writes switched off | DN-26 |
+| Counts on Approve and Inbox; the values on More's rows (gap S1) | the modules that own them |
+| Today's real content; Add, Search, Filter, Hold in the top row | the modules that own them. No button is shown before it works |
+| TanStack Query | DN-15 on: the shell loads no data |
+
+## Decisions
+
+- **Every screen is a real route.** `/` is Today (the installed app starts there), then
+  `/leads`, `/approve`, `/inbox`, `/deals`, `/more` and `/more/settings`, `/more/devices`,
+  `/more/notifications`, `/more/jobs`, `/more/costs`. A pathless layout, `_app`, holds the
+  frame. `/dev/*` and `/spike/push` stay outside it and keep their plain page edges.
+- **The prototype's page stack (`useSubPage`) isn't needed.** It existed because the
+  prototype had no routes. Each page names itself and its parent. The back arrow is a link
+  to the parent; when the page before is that parent it goes back instead, so the phone's
+  own back button never walks through the same page twice.
+- **The five pages under More open and say what will be there,** as the empty tabs do.
+  Each later task fills its page. "Coming" stays for Proof pages and Public audit only.
+- **Focus:** after a client navigation, the router's `onRendered` event moves focus to
+  `<main>` (named by its `h1`) on a tab, and to the `h1` in the bar on a page under More.
+  Never on the first load.
+- **404 at any depth keeps the frame,** with no tab chosen. The error card replaces only
+  the screen that failed; a crash of the frame itself falls back to a page without it.
+- **The error report comes from the error card, not `defaultOnCatch`:** the router gives
+  that callback only the error, while the card knows which route it stands in.
+  `ClientErrorReport` gets an optional `routeId` (additive). The answer's `x-request-id`
+  is the id the card shows, so the id on the screen finds the log line.
+- **The top bar hides with the scroll without writing a style on every scroll event**
+  (17–26 ms of paint in the DN-11 audit): its place is written only when the direction
+  changes, and the browser scrolls it natively in between. If a trace shows that isn't
+  smooth, it becomes a class that slides it in and out.
+- **Gestures are primitives, in `/dev/kit` until a screen needs them.** No screen has
+  anything to refresh or a card to approve yet. Each comes with its visible button.
+
+## Tasks
+
+Test first, `pnpm check:task` green, small commits. Minutes are the agent's working time,
+test runs included. PRs are stacked and stay under 1000 lines.
+
+### PR 1: Plan and the approved exception (10 min)
+
+- [ ] **T0.** This plan, DN-13's closing notes, and exception W4 (below).
+  First and on its own, so no later branch carries a change to `CONSTRAINTS.md`.
+
+### PR 2: The frame on the phone (50 min)
+
+- [ ] **T1 Routes and frame (30 min).** The `_app` layout and all eleven routes; skip
+  link, one `nav`, one `main`, one `h1`; a title per screen; focus on navigation; page
+  edges and safe areas; the empty screens; today's placeholder home page goes.
+  *Done when:* e2e on both devices opens every route with its title, landmarks and no CSP
+  report; focus lands as decided above, forward and back; axe is clean on every route in
+  both themes; no sideways scroll at 360 px with a 60-letter unbroken word in the title.
+- [ ] **T2 Tab bar (20 min).** Glass capsule, 58 × 52 tabs, the sliding lens with the
+  filled icon, `aria-current="page"`; tapping the tab you're on scrolls to the top; toasts
+  and focused controls stay clear of it. *Done when:* measured sizes and places equal
+  `tokens.md` at 400 and 360 px, with and without safe areas; the lens doesn't move under
+  reduced motion; contrast as drawn passes over the wallpaper in both themes, glass and
+  solid, and in forced colours; the last control on a long page can scroll above the bar.
+
+**Checkpoint 1:** owner taps through the tabs on the phone (5 min).
+
+### PR 3: Desktop and More (50 min)
+
+- [ ] **T3 Columns menu (25 min).** From 1024px: the solid menu panel, 600px main column,
+  the side column's space. Sets the `--sidebar…` tokens. *Done when:* the main column
+  starts at the same x on every route at 1024, 1279, 1280 and 1920 px; at 1024–1279 the
+  menu is 72px of icons that keep their names; tab bar and menu are never both in the
+  accessibility tree; every row works by keyboard.
+- [ ] **T4 More and the top bar (25 min).** The hub (Account, Engine, Coming later), the
+  "← Jobs" bar, the back rule, hiding with the scroll. *Done when:* the arrow is named
+  "Back to More"; going in and out leaves no doubled history entry; focus in the bar
+  always brings it back into view; a trace shows no scroll frame over 16 ms at 4x CPU
+  slowdown.
+
+### PR 4: When things go wrong, and updates (50 min)
+
+- [ ] **T5 Not found and error (30 min).** Both screens as designed; Retry runs the
+  screen's loader again and, where the page never hydrated, is a plain link that reloads;
+  the report with the route id. *Done when:* a browser test breaks a real screen and the
+  server's log has `client.error.reported` with that route id and the id shown on the
+  card; the card never shows the error's text; an unknown path at the top and under
+  `/more/` both show the frame, status 404 and "Go to Today".
+- [ ] **T6 Update prompt (20 min).** Promised in ADR 0002: when a new version waits, a
+  toast "A new version is ready" with Update. It never reloads by itself.
+  *Done when:* an e2e with two builds of the worker shows the toast, updates once on a
+  tap, doesn't loop, and an ignored toast changes nothing.
+
+### PR 5: Gestures (35 min)
+
+- [ ] **T7 Swipe and pull to refresh.** Pointer events; the direction locks after 10px;
+  the card follows the finger 1:1; a flick counts by its speed; resistance past the end;
+  a second finger is ignored; edge swipes stay the phone's back gesture. Each has its
+  button, and reduced motion keeps the drag without the fly-out. *Done when:* the logic is
+  unit tested, browser tests drive real touch input, vertical scrolling starting on a card
+  is never blocked, and both are on `/dev/kit`.
+
+### PR 6: Screen reader and audits (1 h 15 min)
+
+- [ ] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
+  TalkBack with Chrome in an Android emulator on the laptop, its speech read from the
+  verbose log. The walk: the five tabs, More, a page under it and back, the 404 page and
+  the error card. If TalkBack isn't talking after 15 minutes, Orca in a container (driven
+  by Guidepup) does the same walk instead, and the owner hears that TalkBack wasn't run.
+  *Done when:* each screen is announced by its name, the chosen tab as current, the arrow
+  as "Back to More", focus lands where the plan puts it; real problems are fixed, small
+  ones filed in `wi`.
+- [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
+  accessibility audit by a separate agent.
+  Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
+  100/100/100, JS per route is recorded against the 160 kB limit, and the shell has been
+  compared with the prototype at 360, 400, 1024 and 1280 px.
+
+**Checkpoint 2 (DN-14 done):** owner compares the shell with the prototype on the phone and
+the laptop (10 min).
+
+Total: about 4 h 30 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
+20 minutes.
+
+## Tests that change
+
+- `e2e/a11y.spec.ts`: every new route joins its list. The home page's title becomes
+  "Today · Driftnet", and the 404 link becomes "Go to Today".
+- `e2e/safe-area.spec.ts` checks the plain page's 8px edges on `/` and `/dev/device`. `/`
+  leaves that list, as the shell has its own edges; T1 and T2 check those against the same
+  phone insets, so no side goes unchecked.
+- `not-found.test.tsx` and `route-error.test.tsx`: exception W4, below.
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| A 404 or an error renders the frame twice, or without it | Broken landmarks | T1 tests both depths before any styling |
+| A layout route's title overrides "Page not found" | Wrong title for screen readers | Titles only on the screens themselves, never on a layout; tested at both depths |
+| Glass bar and lens over a scrolling page are heavy on the phone | Dropped frames | The bar is one glass surface; traced in T9, seen on the phone at checkpoint 1 |
+| Toast, icons and menu add JavaScript to every page | 160 kB limit, Lighthouse | Measured at each PR (111 kB before DN-14) |
+| TalkBack doesn't run in the emulator, or its log holds no speech | The phone's own screen reader stays unproven | 15 minutes for it, then Orca. Names, roles and focus are tested in every task anyway |
+| The update prompt reloads in a loop, or loses typed text | Unusable app | Reload once, only after the owner taps Update; tested with two builds |
+
+## Decided by the owner (2026-12-22)
+
+- **The app must work well with a screen reader, TalkBack included.** Only the owner's own
+  testing is left out: the agent runs it, in one short run (T8; "don't waste much time on
+  it"). An emulator is not the
+  owner's phone, so gestures on the real device stay unchecked.
+- **Exception W4: approved.**
+
+## Exception W4
+
+Three or four assertions in `not-found.test.tsx` and
+`route-error.test.tsx` pin the placeholder pages' bare tags (`<main>`,
+`<h1>Page not found</h1>`, `<a href="…">Reload the page</a>`). The designed screens need
+classes and new words, so those lines must change. Each gets an equal check of the new
+screen. Like W3: these two files only, until 2027-01-31.

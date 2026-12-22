@@ -210,3 +210,9 @@ T10 built on feat/dn-13-t10-ci, not pushed. 78d3575 browser tests in check:full 
 
 ### 2026-12-22T12:39:43Z
 T10 pushed: PR #70, CI green in 5 min 53 s (1102 unit, 452 browser, 131 e2e; the Chromium install took 8 s). Throwaway PR #71 with both planted faults: CI failed, 25 browser tests, the contrast check at 2.80:1 and axe button-name among them; closed, branch deleted. Next: review and merge #70 (ask the owner), then checkpoint 3.
+
+### 2026-12-22T12:59:25Z
+#70 squash-merged (8ff0a6f) by owner approval ('Merge and tunnel'); main's CI green. Checkpoint 3 passed 2026-12-22: the owner compared /dev/kit with the DN-11 prototype on the phone, scrolled the kit to feel the glass's cost, and looked at the progress bar in Firefox on the laptop: 'Good'. Both pages went through temporary allow-list tunnels, closed afterwards (the old links answer 530). Known limits, on purpose: no real screen reader has read the kit (owner's choice); small ones from the audit: 'Try now' sticks out at 200% text, the progress bar in forced colours. Filed: DN-36, DN-37. Next: DN-14.
+
+### 2026-12-22T12:59:25Z
+phase: build -> done
