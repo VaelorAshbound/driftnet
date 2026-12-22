@@ -11,8 +11,6 @@ import { cn } from "#/lib/utils"
 // --input edge (3:1), the chosen segment --brand with --brand-foreground
 // (States), 44px to tap, the label type, press 0.97 (not under reduced
 // motion), focus as the outline (on the label, as the radio is hidden).
-// The chosen fill changes at once: a fill fading in while a choice starts
-// a view transition (the theme's crossfade) closed the tab in Chromium.
 // Forced colours drop fills, so the chosen segment names system colours.
 function SegmentedControl({
   className,
@@ -41,7 +39,7 @@ function SegmentedControlItem({
       data-slot="segmented-control-item"
       className={cn(
         "relative flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-full px-3 text-label text-foreground select-none",
-        "transition-[scale] ease-(--ease-out) motion-safe:active:scale-97",
+        "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] motion-safe:active:scale-97",
         "has-checked:bg-brand has-checked:text-brand-foreground",
         "has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-focus-visible:ring-2 has-focus-visible:ring-ring-offset",
         "has-disabled:cursor-not-allowed has-disabled:opacity-50",
