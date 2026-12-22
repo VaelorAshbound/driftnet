@@ -19,6 +19,15 @@ let root: Root
 let host: HTMLElement
 
 beforeEach(() => {
+  // Chrome 159 closes the tab when a view transition starts inside an
+  // iframe while anything animates (the spinner, a fill fading in). Vitest
+  // runs each test in an iframe; the app never runs in one, and Chrome 153,
+  // 154 and 159 at the top level don't crash. So here the theme changes
+  // without its crossfade (gotchas.md, "View transition in an iframe").
+  Object.defineProperty(document, "startViewTransition", {
+    value: undefined,
+    configurable: true,
+  })
   document.querySelector("main[data-harness]")?.remove()
   localStorage.removeItem(THEME_KEY)
   host = document.body.appendChild(document.createElement("div"))
@@ -29,6 +38,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  Reflect.deleteProperty(document, "startViewTransition")
   root.unmount()
   host.remove()
   localStorage.removeItem(THEME_KEY)
@@ -41,6 +51,22 @@ function control(id: string) {
   const found = host.querySelector<HTMLInputElement>(`#${id}`)
   if (!found) throw new Error(`no #${id} on the page`)
   return found
+}
+
+/** The theme radio for `value`. */
+function themeChoice(value: string) {
+  const found = host.querySelector<HTMLInputElement>(
+    `input[name="kit-theme"][value="${value}"]`
+  )
+  if (!found) throw new Error(`no ${value} theme on the page`)
+  return found
+}
+
+/** What a finger taps to choose the theme `value`: its segment. */
+function themeLabel(value: string) {
+  const label = themeChoice(value).labels?.[0]
+  if (!label) throw new Error(`no label for the ${value} theme`)
+  return label
 }
 
 /** What a screen reader reads after the control's name. */
@@ -107,13 +133,31 @@ describe("/dev/kit", () => {
     expect(unexplained.map((f) => f.id)).toEqual([])
   })
 
+  test("the theme is Auto · Day · Night, in a group named Theme", () => {
+    const group = host.querySelector("#kit-theme")
+    expect({
+      group: group?.querySelector("legend")?.textContent,
+      choices: [...(group?.querySelectorAll("input") ?? [])].map((radio) => [
+        radio.labels?.[0]?.textContent,
+        radio.checked,
+      ]),
+    }).toEqual({
+      group: "Theme",
+      choices: [
+        ["Auto", true],
+        ["Day", false],
+        ["Night", false],
+      ],
+    })
+  })
+
   test("the theme choice goes on the page and is kept", async () => {
-    await userEvent.selectOptions(control("kit-theme"), "dark")
+    await userEvent.click(themeLabel("dark"))
     await expect
       .poll(() => document.documentElement.classList.contains("dark"))
       .toBe(true)
     expect(localStorage.getItem(THEME_KEY)).toBe("dark")
-    expect(control("kit-theme").value).toBe("dark")
+    expect(themeChoice("dark").checked).toBe(true)
   })
 
   test("Solid surfaces turns every glass solid, and back", async () => {
@@ -133,12 +177,16 @@ describe("/dev/kit", () => {
         throw new DOMException("denied", "SecurityError")
       })
     try {
-      await userEvent.selectOptions(control("kit-theme"), "dark")
+      await userEvent.click(themeLabel("dark"))
     } finally {
       refuse.mockRestore()
     }
-    expect(description(control("kit-theme"))).toContain("doesn't let the page")
-    expect(control("kit-theme").value).toBe("system")
+    const group = host.querySelector<HTMLElement>("#kit-theme")
+    expect(group && description(group)).toContain("doesn't let the page")
+    expect([
+      themeChoice("system").checked,
+      themeChoice("dark").checked,
+    ]).toEqual([true, false])
     expect(document.documentElement.classList.contains("dark")).toBe(false)
   })
 

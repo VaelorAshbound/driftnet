@@ -156,3 +156,9 @@ T8 merged with owner approval, squash: #59 Drawer (4a79131), #60 Alert Dialog (d
 
 ### 2026-12-19T14:26:29Z
 Owner approved exception W3 (assertion-removed, test/browser/kit.browser.test.tsx, expires 2026-12-31): T9 replaced the kit's theme select with a SegmentedControl, so three assertions on the select's value were rewritten to check the chosen radio; the floor guard counts them as removed. Committed on its own on chore/dn-13-w3-exception, to merge before T9 so T9 commits don't each need FLOOR_CHANGE_APPROVED.
+
+### 2026-12-19T14:29:31Z
+PR #63 (W3 exception) pushed; label floor-change-approved/DN-13 added by Claude on the owner's instruction ('you add the label').
+
+### 2026-12-19T14:34:10Z
+PR #63 merged (squash d259bfc) after CI green with the owner's label; main merged into feat/dn-13-t9-kit.
