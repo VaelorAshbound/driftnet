@@ -112,17 +112,16 @@ test runs included. PRs are stacked and stay under 1000 lines.
   unit tested, browser tests drive real touch input, vertical scrolling starting on a card
   is never blocked, and both are on `/dev/kit`.
 
-### PR 6: Screen readers and audits (1 h 30 min)
+### PR 6: Screen reader and audits (1 h 15 min)
 
-- [ ] **T8 Screen readers (45 min).** The agent runs them, the owner tests nothing.
+- [ ] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
   TalkBack with Chrome in an Android emulator on the laptop, its speech read from the
-  verbose log; Orca in an Ubuntu 26.04 container, driven by Guidepup. The same walk on
-  both: every tab, More and back, a page under More and back, the 404 page, the error card
-  and the update prompt. *Done when:* the log shows each screen announced by its name once,
-  the chosen tab said as current, "Back to More" on the arrow, focus where the plan puts
-  it, and nothing decorative read out; findings fixed; the transcripts are summarised in
-  `docs/verification/`. A first short run right after T1, before the structure sets. If
-  one of the two can't be made to run, the box stays open and the owner hears it.
+  verbose log. The walk: the five tabs, More, a page under it and back, the 404 page and
+  the error card. If TalkBack isn't talking after 15 minutes, Orca in a container (driven
+  by Guidepup) does the same walk instead, and the owner hears that TalkBack wasn't run.
+  *Done when:* each screen is announced by its name, the chosen tab as current, the arrow
+  as "Back to More", focus lands where the plan puts it; real problems are fixed, small
+  ones filed in `wi`.
 - [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
   accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
@@ -132,7 +131,7 @@ test runs included. PRs are stacked and stay under 1000 lines.
 **Checkpoint 2 (DN-14 done):** owner compares the shell with the prototype on the phone and
 the laptop (10 min).
 
-Total: about 4 h 45 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
+Total: about 4 h 30 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
 20 minutes.
 
 ## Tests that change
@@ -152,13 +151,14 @@ Total: about 4 h 45 min of agent time, plus about 6 minutes of CI for each PR. O
 | A layout route's title overrides "Page not found" | Wrong title for screen readers | Titles only on the screens themselves, never on a layout; tested at both depths |
 | Glass bar and lens over a scrolling page are heavy on the phone | Dropped frames | The bar is one glass surface; traced in T9, seen on the phone at checkpoint 1 |
 | Toast, icons and menu add JavaScript to every page | 160 kB limit, Lighthouse | Measured at each PR (111 kB before DN-14) |
-| TalkBack doesn't run in the emulator, or its log holds no speech | The phone's own screen reader stays unproven | Tried right after T1, not at the end. There is no tool for it as there is for Orca |
+| TalkBack doesn't run in the emulator, or its log holds no speech | The phone's own screen reader stays unproven | 15 minutes for it, then Orca. Names, roles and focus are tested in every task anyway |
 | The update prompt reloads in a loop, or loses typed text | Unusable app | Reload once, only after the owner taps Update; tested with two builds |
 
 ## Decided by the owner (2026-12-22)
 
 - **The app must work well with a screen reader, TalkBack included.** Only the owner's own
-  testing is left out: the agent runs the screen readers (T8). An emulator is not the
+  testing is left out: the agent runs it, in one short run (T8; "don't waste much time on
+  it"). An emulator is not the
   owner's phone, so gestures on the real device stay unchecked.
 - **Exception W4: approved.**
 

@@ -24,3 +24,6 @@ Owner, 2026-12-22: 'Go' (plan and exception W4 approved). Corrects the entry abo
 
 ### 2026-12-22T13:09:27Z
 phase: define -> build
+
+### 2026-12-22T13:11:10Z
+Owner, 2026-12-22: don't waste much time on the screen reader. T8 is one run of 30 minutes at most: TalkBack in an emulator, or Orca if it isn't talking after 15 minutes.
