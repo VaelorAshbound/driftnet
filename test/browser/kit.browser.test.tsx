@@ -92,9 +92,16 @@ describe("/dev/kit", () => {
     expect(await axeBoth(document.body)).toEqual({ light: [], dark: [] })
   })
 
-  test.each(["light", "dark"] as const)(
-    "every text holds 4.5:1 on its glass (%s)",
-    async (theme) => {
+  test.each([
+    ["light", "glass"],
+    ["dark", "glass"],
+    ["light", "solid"],
+    ["dark", "solid"],
+  ] as const)(
+    "every text holds 4.5:1 on its card (%s, %s)",
+    async (theme, surfaces) => {
+      if (surfaces === "solid")
+        document.documentElement.dataset.surfaces = "solid"
       // Tall enough for the longest card: a screenshot shows no more than
       // the screen.
       await page.viewport(400, 1600)

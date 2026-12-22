@@ -61,6 +61,7 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
 | PR size | warn at 300, fail at 1000 changed lines, lockfiles not counted | Owner's numbers: a PR small enough to review on a phone | `node scripts/pr-size.ts` | CI |
 | Neon branches | at most 5 per Neon project, the default branch included | Owner's limit: keeps Neon Launch costs flat and stops stale preview branches piling up; CI checks for room before it creates a branch. The CI key reaches only `driftnet-ci`, so CI counts that project; production's branches change only through the owner-run `scripts/neon-setup.ts` | `node scripts/ci-neon-branch.ts create` (room for one more before it creates the run's branch, and a recount after, so two runs at once can't both pass); `node scripts/neon-branches.ts` counts any project by hand (`NEON_API_KEY`, `NEON_PROJECT_IDS`) | CI `db` job, every PR and push to main |
 | Accessibility (axe) | at most 0 violations and 0 incomplete results, every screen, light and dark | From SPEC-foundation; "incomplete" usually hides contrast on glass surfaces. All of axe's non-experimental rules, best practices included; a test fails when a route has no axe screen | `playwright test e2e/a11y.spec.ts` (`@axe-core/playwright`, against the built Worker in workerd); `pnpm a11y:live` against app.runtimedrift.dev | CI; by hand after each deploy |
+| Contrast as drawn, and axe on components | every text at least 4.5:1 (large text, icons, and the edges of fields, switches and segmented controls at least 3:1); at most 0 axe violations and 0 incomplete results; day and night, on glass and on solid | WCAG 2.2 AA. axe can't see the wallpaper through glass, so this reads the drawn pixels under each text and takes the worst one. It also reaches what no route shows yet: every component and state on `/dev/kit` | `pnpm test:browser` (Vitest browser mode in Chromium, `vitest.browser.config.ts`, measured by `test/browser/harness.ts`) | CI |
 | Lighthouse, mobile | Performance at least 95, Accessibility at least 100, Best Practices at least 100 | From SPEC-foundation's success criteria; mobile because the app lives on the owner's phone. Lighthouse's default mobile profile, three runs, scored on the most representative one | `pnpm lighthouse` (Lighthouse CI, `lighthouserc.cjs`, against the built Worker in workerd; `scripts/lighthouse-preflight.ts` first refuses a busy port or a redirecting URL, so the wrong page can't be scored); `pnpm lighthouse:live` against app.runtimedrift.dev | CI; by hand after each deploy |
 
 Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/routes/**`,
@@ -70,15 +71,15 @@ Coverage counts `src/**/*.{ts,tsx}` except tests, `routeTree.gen.ts`, `src/route
 
 ## Measured only
 
-Not enforced; recorded so a change is noticed. Values from 2026-12-13.
+Not enforced; recorded so a change is noticed. Values from 2026-12-13, or the date in the row.
 
 | Metric | Today | Notes |
 |---|---|---|
 | check:fast | 4 s | local |
 | check:task | 6 s | local |
-| Tests | 539 in 30 files, 1.6 s; 21 e2e, 4.2 s | `vp test run`; `playwright test` |
+| Tests | 1102 in 71 files, 12 s; 452 browser, 2 min 20 s; 131 e2e, 51 s | 2026-12-22, in CI: `vp test run`; `pnpm test:browser`; `playwright test` |
 | Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
-| CI run | about 1.5 min | main, after PR #24 (before Lighthouse joined check:full); installs, Chromium and scanner setup take most of it |
+| CI run | about 6 min | 2026-12-22, PR #70: the browser tests take the most (2 min 20 s), then Lighthouse (1 min 20 s) and e2e (50 s) |
 | Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
 | Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
