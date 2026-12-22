@@ -27,3 +27,6 @@ phase: define -> build
 
 ### 2026-12-22T13:11:10Z
 Owner, 2026-12-22: don't waste much time on the screen reader. T8 is one run of 30 minutes at most: TalkBack in an emulator, or Orca if it isn't talking after 15 minutes.
+
+### 2026-12-22T13:12:21Z
+T0: exception W4 committed on its own (187760c on docs/dn-14-plan). The owner approved W4 ('Go') and, away from the laptop, asked the agent to run the FLOOR_CHANGE_APPROVED=DN-14 command itself: used once, for that one line. PR opened. T1 is stacked on 21851b4, without W4.

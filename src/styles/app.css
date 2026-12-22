@@ -119,6 +119,14 @@
     var(--toast-stack, 4.75rem) + 1.75rem + env(safe-area-inset-bottom)
   );
 
+  /* The shell's bars (tokens.md, Space and size): how far the top row sits
+     from the top and the tab bar from the bottom, and what a screen leaves
+     free for each: 48px of row and 20px of air, 60px of bar and 24px. */
+  --top-row: max(0.75rem, env(safe-area-inset-top) + 0.5rem);
+  --tab-bar: max(1rem, env(safe-area-inset-bottom) + 0.25rem);
+  --screen-top: calc(var(--top-row) + 3rem + 1.25rem);
+  --screen-bottom: calc(var(--tab-bar) + 3.75rem + 1.5rem);
+
   /* Motion (tokens.md, Motion): Tailwind has no duration scale, so these
      are used as duration-(--duration-fast). The curves are in @theme. */
   --duration-fast: 150ms;
@@ -367,8 +375,8 @@
      clear of them; without insets this is the browser's usual 8px body
      margin. Margin, not padding: it still merges with the first and last
      child's margins, so nothing moves when the insets are 0. The shell
-     (DN-14) takes this over. */
-  body {
+     (DN-14) has its own edges, so a page inside it has no margin. */
+  body:not(:has(> [data-slot="frame"])) {
     margin-top: max(8px, env(safe-area-inset-top));
     margin-right: max(8px, env(safe-area-inset-right));
     margin-bottom: max(8px, env(safe-area-inset-bottom));

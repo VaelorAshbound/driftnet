@@ -1,18 +1,27 @@
+import { CompassIcon } from "@phosphor-icons/react"
 import { Link } from "@tanstack/react-router"
+import { EmptyScreen, TabScreen } from "#/components/shell/screen"
+import { buttonVariants } from "#/components/ui/button"
 
-// The 404 page for every route (src/router.tsx, defaultNotFoundComponent):
-// an unknown path renders it inside the deepest layout that matched (fuzzy
-// mode), so a section's 404 keeps that section's frame. The router's own is
-// a bare <p>, which fails axe (no main landmark, no h1). Placeholder until
-// the shell (DN-14) designs it.
+// The 404 screen (docs/design/screens.md §1): it says so, with one way on.
+// It always sits in the app's frame: an unknown path, at any depth, gets
+// one from the root route (src/routes/__root.tsx), and a loader's
+// notFound() is inside it already (src/router.tsx, the default).
 export function NotFound() {
   return (
-    <main>
-      <h1>Page not found</h1>
-      <p>
-        <Link to="/">Back to Driftnet</Link>
-      </p>
-    </main>
+    <TabScreen name="Page not found">
+      <EmptyScreen
+        icon={<CompassIcon />}
+        title="This page doesn't exist"
+        action={
+          <Link to="/" className={buttonVariants()}>
+            Go to Today
+          </Link>
+        }
+      >
+        The link may be old or mistyped. Nothing else is affected.
+      </EmptyScreen>
+    </TabScreen>
   )
 }
 

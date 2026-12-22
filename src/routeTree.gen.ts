@@ -9,15 +9,44 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppApproveRouteImport } from './routes/_app/approve'
+import { Route as AppDealsRouteImport } from './routes/_app/deals'
+import { Route as AppInboxRouteImport } from './routes/_app/inbox'
+import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
 import { Route as DevKitRouteImport } from './routes/dev/kit'
 import { Route as SpikePushRouteImport } from './routes/spike/push'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const AppApproveRoute = AppApproveRouteImport.update({
+  id: '/approve',
+  path: '/approve',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDealsRoute = AppDealsRouteImport.update({
+  id: '/deals',
+  path: '/deals',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppInboxRoute = AppInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeadsRoute = AppLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AppRoute,
 } as any)
 const DevDeviceRoute = DevDeviceRouteImport.update({
   id: '/dev/device',
@@ -36,34 +65,73 @@ const SpikePushRoute = SpikePushRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AppIndexRoute
+  '/approve': typeof AppApproveRoute
+  '/deals': typeof AppDealsRoute
+  '/inbox': typeof AppInboxRoute
+  '/leads': typeof AppLeadsRoute
   '/dev/device': typeof DevDeviceRoute
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/approve': typeof AppApproveRoute
+  '/deals': typeof AppDealsRoute
+  '/inbox': typeof AppInboxRoute
+  '/leads': typeof AppLeadsRoute
   '/dev/device': typeof DevDeviceRoute
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
+  '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_app/approve': typeof AppApproveRoute
+  '/_app/deals': typeof AppDealsRoute
+  '/_app/inbox': typeof AppInboxRoute
+  '/_app/leads': typeof AppLeadsRoute
   '/dev/device': typeof DevDeviceRoute
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
+  '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dev/device' | '/dev/kit' | '/spike/push'
+  fullPaths:
+    | '/'
+    | '/approve'
+    | '/deals'
+    | '/inbox'
+    | '/leads'
+    | '/dev/device'
+    | '/dev/kit'
+    | '/spike/push'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dev/device' | '/dev/kit' | '/spike/push'
-  id: '__root__' | '/' | '/dev/device' | '/dev/kit' | '/spike/push'
+  to:
+    | '/approve'
+    | '/deals'
+    | '/inbox'
+    | '/leads'
+    | '/dev/device'
+    | '/dev/kit'
+    | '/spike/push'
+    | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/_app/approve'
+    | '/_app/deals'
+    | '/_app/inbox'
+    | '/_app/leads'
+    | '/dev/device'
+    | '/dev/kit'
+    | '/spike/push'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   DevDeviceRoute: typeof DevDeviceRoute
   DevKitRoute: typeof DevKitRoute
   SpikePushRoute: typeof SpikePushRoute
@@ -71,12 +139,47 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/approve': {
+      id: '/_app/approve'
+      path: '/approve'
+      fullPath: '/approve'
+      preLoaderRoute: typeof AppApproveRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/deals': {
+      id: '/_app/deals'
+      path: '/deals'
+      fullPath: '/deals'
+      preLoaderRoute: typeof AppDealsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/inbox': {
+      id: '/_app/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/leads': {
+      id: '/_app/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof AppLeadsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/dev/device': {
       id: '/dev/device'
@@ -102,8 +205,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppRouteChildren {
+  AppApproveRoute: typeof AppApproveRoute
+  AppDealsRoute: typeof AppDealsRoute
+  AppInboxRoute: typeof AppInboxRoute
+  AppLeadsRoute: typeof AppLeadsRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppApproveRoute: AppApproveRoute,
+  AppDealsRoute: AppDealsRoute,
+  AppInboxRoute: AppInboxRoute,
+  AppLeadsRoute: AppLeadsRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   DevDeviceRoute: DevDeviceRoute,
   DevKitRoute: DevKitRoute,
   SpikePushRoute: SpikePushRoute,

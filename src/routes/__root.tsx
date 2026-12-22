@@ -5,7 +5,10 @@ import {
   ScriptOnce,
   Scripts,
   createRootRoute,
+  useRouter,
 } from "@tanstack/react-router"
+import { focusOnNavigation } from "#/components/shell/focus"
+import { Frame } from "#/components/shell/frame"
 import { THEME_COLOR } from "#/lib/brand"
 import { themeScript, watchTheme } from "#/lib/theme"
 import appCss from "#/styles/app.css?url"
@@ -14,7 +17,7 @@ import appCss from "#/styles/app.css?url"
 import fontLatin from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url"
 import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
-import { pageTitle } from "#/modules/foundation/ui/not-found"
+import { NotFound, pageTitle } from "#/modules/foundation/ui/not-found"
 import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
 
 export const Route = createRootRoute({
@@ -62,9 +65,18 @@ export const Route = createRootRoute({
   // so a crash still gets the nonced scripts and the head.
   shellComponent: RootDocument,
   component: RootComponent,
+  // An unknown path, at any depth, comes here (the router looks for the
+  // deepest route that names its own), so the frame is drawn once.
+  notFoundComponent: () => (
+    <Frame>
+      <NotFound />
+    </Frame>
+  ),
 })
 
 function RootComponent() {
+  const router = useRouter()
+  useEffect(() => focusOnNavigation(router, document), [router])
   // Uncaught errors and rejections report to /api/client-errors (DN-20).
   useEffect(
     () => errorReporter.install(window, () => window.location.pathname),

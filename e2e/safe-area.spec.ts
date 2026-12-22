@@ -22,7 +22,8 @@ async function setInsets(page: Page, insets: Insets) {
 /** Where each edge belongs: the inset, or the browser's usual 8px. */
 const edge = (inset: number) => Math.max(8, inset)
 
-for (const path of ["/", "/dev/device"]) {
+// The pages outside the app's frame. The frame's own edges: shell.spec.ts.
+for (const path of ["/spike/push", "/dev/device"]) {
   for (const [phone, insets] of Object.entries(PHONES)) {
     test(`${path} sits exactly at the safe areas (${phone})`, async ({
       page,
@@ -76,7 +77,15 @@ test("the page asks to cover the whole screen", async ({ page }) => {
 test("without insets the page keeps the browser's usual edges", async ({
   page,
 }) => {
-  await page.goto("/")
+  await page.goto("/dev/device")
+  await page.waitForLoadState("networkidle")
+  // A plain heading at the top of the page, with a margin of its own.
+  await page.evaluate(() => {
+    const plain = document.createElement("h1")
+    plain.textContent = "Plain"
+    plain.style.marginTop = "24px"
+    document.body.replaceChildren(plain)
+  })
   const heading = page.getByRole("heading", { level: 1 })
   const box = await heading.boundingBox()
   const ownMargin = await heading.evaluate((h) =>
