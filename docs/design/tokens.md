@@ -291,11 +291,18 @@ bar. From 1024px (`lg`): the side rail replaces the tab bar (DN-12 designs it, a
 the `--sidebar…` tokens). Fixed bars reserve their space with `scroll-padding-block`, so a
 focused control is never under a bar.
 
-Toasts reserve theirs with `--toast-room` (104px + safe area): the page's
-`scroll-padding-bottom`, and padding at the end of every page that shows toasts, so the
-last control can scroll clear of one. A toast with an action has no timer: it stays until
-it is closed (WCAG 2.2.1). When the last toast closes with focus inside, focus returns to
-where it was; an action whose row comes back should focus that row itself.
+Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
+taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the
+end of every page that shows toasts, so the last control can scroll clear of them. While
+a sheet or dialog is open, toasts rest at the top of the screen, clear of its buttons, and
+are swiped up. That follows the scrim: a new modal names its own
+`data-slot="<component>-overlay"`, as shadcn does. A sheet as tall as the screen still
+gets a toast over its top edge.
+
+A toast with an action (`actionProps`) has no timer: it stays until it is closed (WCAG
+2.2.1). When a toast closes with focus inside, focus returns to where it was, or to
+`<main>` when that control is gone; an action whose row comes back should focus that row
+itself.
 
 ## Small things
 

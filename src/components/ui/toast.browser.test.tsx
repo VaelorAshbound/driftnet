@@ -11,7 +11,21 @@ import {
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "./alert-dialog"
 import { Button } from "./button"
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "./drawer"
 import { createToastManager, Toaster } from "./toast"
 
 // DN-13 T8: toasts (screens.md: "Offer removed. Undo", "… dismissed.
@@ -72,10 +86,13 @@ async function closed() {
     .toBeNull()
 }
 
+function allToasts(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
+}
+
 /** The toast at `index` in the stack (0 is the front one). */
 function toastAt(index: number): HTMLElement {
-  const all = [...document.querySelectorAll<HTMLElement>('[data-slot="toast"]')]
-  const found = all.find(
+  const found = allToasts().find(
     (el) =>
       getComputedStyle(el).getPropertyValue("--toast-index") === `${index}`
   )
@@ -199,6 +216,117 @@ describe("Toast", () => {
     }).toEqual({ withF6: true, after: true, later: true })
   })
 
+  // Base UI picks the next toast, but not one that isn't drawn yet or is
+  // still inert (over the limit of three), and nothing after a click.
+  test.each([
+    ["Undo closes it, then says Restored", ["close", "add"], 1],
+    ["Undo says Restored, then closes it", ["add", "close"], 1],
+    ["Escape on the third of four", ["escape"], 4],
+    ["a click on Close, with one more open", ["click"], 2],
+  ])("focus goes back while others are open: %s", async (_, steps, count) => {
+    const manager = createToastManager()
+    const act = {
+      close: () => manager.close("1"),
+      add: () => void manager.add({ title: "Offer restored." }),
+    }
+    render(
+      <Toaster toastManager={manager} timeout={300}>
+        <Button>Remove offer</Button>
+      </Toaster>
+    )
+    const button = slot(document.body, "button")
+    button.focus()
+    await userEvent.keyboard("{Shift}")
+    for (let id = count; id > 0; id--) {
+      manager.add({
+        id: `${id}`,
+        title: `Offer ${id} removed.`,
+        actionProps: {
+          children: "Undo",
+          onClick: () => {
+            if (steps.includes("close")) {
+              for (const step of steps) act[step as keyof typeof act]()
+            }
+          },
+        },
+      })
+    }
+    await arrived()
+    const target = toastAt(steps[0] === "escape" ? 2 : 0)
+    if (steps[0] === "click") {
+      await userEvent.click(slot(target, "toast-close"))
+    } else if (steps[0] === "escape") {
+      while (document.activeElement !== target) await userEvent.tab()
+      await userEvent.keyboard("{Escape}")
+    } else {
+      const undo = slot(target, "toast-action")
+      while (document.activeElement !== undo) await userEvent.tab()
+      await userEvent.keyboard("{Enter}")
+    }
+    await expect.poll(() => target.isConnected).toBe(false)
+    expect(document.activeElement).toBe(button)
+    // "Restored" has no action: nothing keeps it (focus would pause it, and
+    // so would the mouse, left there by the test before).
+    await userEvent.hover(button)
+    if (count === 1) await closed()
+  })
+
+  test("F6 while a toast leaves: later toasts are left alone too", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <Button>First</Button>
+        <Button>Last</Button>
+      </Toaster>
+    )
+    const [first, last] = document.querySelectorAll<HTMLElement>("main button")
+    if (!first || !last) throw new Error("no buttons drawn")
+    first.focus()
+    const id = manager.add({ title: "Saved.", timeout: 0 })
+    await arrived()
+    manager.close(id)
+    await frames()
+    await userEvent.keyboard("{F6}")
+    await closed()
+    last.focus()
+    manager.add({ title: "Saved again.", timeout: 0 })
+    const later = await arrived()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(later)
+  })
+
+  test("F6 passes over a toast that is leaving", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <Button>First</Button>
+      </Toaster>
+    )
+    manager.add({ title: "Saved.", timeout: 0 })
+    const id = manager.add({ title: "Saved again.", timeout: 0 })
+    await arrived()
+    const staying = toastAt(1)
+    manager.close(id)
+    await frames()
+    await userEvent.keyboard("{F6}")
+    expect(document.activeElement).toBe(staying)
+  })
+
+  test("the control it came from is gone: focus goes to the page", async () => {
+    const manager = createToastManager()
+    render(<Offers manager={manager} />)
+    const button = slot(document.body, "button")
+    button.focus()
+    await userEvent.keyboard("{Enter}")
+    const toast = await arrived()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(toast)
+    button.hidden = true
+    await userEvent.keyboard("{Escape}")
+    await closed()
+    expect(document.activeElement).toBe(document.querySelector("main"))
+  })
+
   // WCAG 2.4.11: the button just pressed at the page's end stays in view.
   test("a toast never covers the control that has focus", async () => {
     await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
@@ -218,6 +346,145 @@ describe("Toast", () => {
     expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       toast.getBoundingClientRect().top
     )
+  })
+
+  test.each([
+    [
+      "a title that wraps",
+      1,
+      "Offer for Example Studio Ltd in Larkhaven removed from today's list.",
+    ],
+    ["three at once", 3, "Offer removed."],
+  ])("nor do taller ones: %s", async (_, count, title) => {
+    await commands.safeAreaInsets({ top: 0, right: 0, bottom: 20, left: 0 })
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <div className="flex flex-col items-start pb-(--toast-room)">
+          <div className="h-[1200px]" />
+          <Button>Remove offer</Button>
+        </div>
+      </Toaster>
+    )
+    const button = slot(document.body, "button")
+    // At the bottom edge, where Tab would leave it without the room.
+    window.scrollBy(0, button.getBoundingClientRect().bottom - innerHeight)
+    button.focus({ preventScroll: true })
+    await userEvent.keyboard("{Shift}")
+    for (let n = 0; n < count; n++) {
+      manager.add({ title, actionProps: { children: "Undo" } })
+    }
+    await arrived()
+    await Promise.all(allToasts().map(finished))
+    const top = Math.min(
+      ...allToasts().map((toast) => toast.getBoundingClientRect().top)
+    )
+    expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
+  })
+
+  // A waiting toast would cover the sheet's last buttons (T9 review).
+  describe("over a sheet or a dialog it moves to the top", () => {
+    const manager = createToastManager()
+    const undo = { children: "Undo" }
+    const remove = () =>
+      void manager.add({ title: "Offer removed.", actionProps: undo })
+
+    afterEach(() => manager.close())
+
+    function Edit({ onSave }: { onSave?: () => void }) {
+      return (
+        <Toaster toastManager={manager}>
+          <Drawer>
+            <DrawerTrigger>Edit offer</DrawerTrigger>
+            <DrawerContent>
+              <DrawerTitle>Edit offer</DrawerTitle>
+              <DrawerClose onClick={onSave}>Save</DrawerClose>
+            </DrawerContent>
+          </Drawer>
+          <AlertDialog>
+            <AlertDialogTrigger>Remove passkey</AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+            </AlertDialogContent>
+          </AlertDialog>
+        </Toaster>
+      )
+    }
+
+    const press = (name: string) =>
+      userEvent.click(page.getByRole("button", { name }))
+
+    /** Where the front toast rests: px from the top and from the bottom. */
+    async function rests() {
+      await frames()
+      const toast = toastAt(0)
+      await finished(toast)
+      const { top, bottom } = toast.getBoundingClientRect()
+      return [Math.round(top), Math.round(innerHeight - bottom)]
+    }
+
+    test.each([
+      ["sheet", "Edit offer", "Save"],
+      ["dialog", "Remove passkey", "Cancel"],
+    ])("while the %s is open, and back after", async (_, open, close) => {
+      await commands.safeAreaInsets({ top: 40, right: 0, bottom: 20, left: 0 })
+      render(<Edit />)
+      remove()
+      await arrived()
+      const before = await rests()
+      await press(open)
+      const during = await rests()
+      await press(close)
+      const after = await rests()
+      expect([before[1], during[0], after[1]]).toEqual([36, 56, 36])
+    })
+
+    test("closing it leaves the sheet open", async () => {
+      render(<Edit />)
+      remove()
+      await arrived()
+      await press("Edit offer")
+      const toast = toastAt(0)
+      await userEvent.click(slot(toast, "toast-close"))
+      await expect.poll(() => toast.isConnected).toBe(false)
+      await frames()
+      expect(slot(document.body, "drawer-popup").dataset["open"]).toBe("")
+    })
+
+    test("saved as the sheet closes: it arrives below and stays there", async () => {
+      render(<Edit onSave={() => void manager.add({ title: "Saved." })} />)
+      await press("Edit offer")
+      await press("Save")
+      const viewport = slot(document.body, "toast-viewport")
+      await shown()
+      expect(viewport.getBoundingClientRect().top).toBeGreaterThan(400)
+    })
+
+    test("those behind show below it, and a swipe up closes it", async () => {
+      render(<Edit />)
+      remove()
+      remove()
+      await arrived()
+      await press("Edit offer")
+      // Off the toasts: under the mouse the stack spreads out.
+      await userEvent.hover(page.getByRole("button", { name: "Save" }))
+      const [top = 0] = await rests()
+      const front = toastAt(0)
+      const behind = toastAt(1)
+      await finished(behind)
+      expect([
+        Math.round(behind.getBoundingClientRect().bottom),
+        front.getBoundingClientRect().height,
+      ]).toEqual([top + 76 + 12, 76])
+      await commands.pressDown(
+        '[data-slot="toast-content"]:not([data-behind]) [data-slot="toast-title"]'
+      )
+      await commands.moveMouse(0, -60)
+      await commands.release()
+      await expect.poll(() => front.isConnected).toBe(false)
+      expect(behind.isConnected).toBe(true)
+    })
   })
 
   test("glass with shadow-lg, radius xl, above everything (z 60)", async () => {

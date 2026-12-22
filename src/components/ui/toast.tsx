@@ -1,4 +1,8 @@
-import { Toast as ToastPrimitive } from "@base-ui/react/toast"
+import {
+  Toast as ToastPrimitive,
+  type ToastManager,
+  type ToastManagerUpdateOptions,
+} from "@base-ui/react/toast"
 import {
   CheckCircleIcon,
   InfoIcon,
@@ -11,7 +15,14 @@ import * as React from "react"
 import { cn } from "#/lib/utils"
 import { Button } from "./button"
 import { focusRing } from "./control-states"
-import { type Focusable, keepInView, tendFocus } from "./toast-focus"
+import {
+  type Focusable,
+  giveBackFocus,
+  makeRoom,
+  onNearEdge,
+  onScreen,
+  watchFocus,
+} from "./toast-focus"
 
 // shadcn's base-nova Toast, restyled to docs/design/tokens.md (DN-13 T8):
 // "Offer removed. Undo" and the like. Glass with shadow-lg, radius xl,
@@ -26,22 +37,54 @@ import { type Focusable, keepInView, tendFocus } from "./toast-focus"
 //
 // The accessibility audit of /dev/kit (T9) added three rules. A toast with
 // an action stays until it is closed: 5 seconds is too short to find Undo
-// with a screen reader. When the last toast closes with focus inside, focus
-// goes back to where it came from (Base UI 1.9 does that only after F6).
-// And a toast never covers the control that has focus: pages leave
-// --toast-room at their end (app.css).
+// with a screen reader. When a toast closes with focus inside, focus goes
+// back to where it came from (Base UI 1.9 does that only after F6). And a
+// toast never covers the control that has focus: pages leave --toast-room
+// at their end (app.css), and while a sheet or dialog is open toasts rest
+// at the top of the screen, clear of its buttons: --side turns the stack,
+// its slides and the swipe over (1 at the bottom, -1 at the top).
 
-/** Base UI's manager, but a toast with an action has no timer. */
-function createToastManager<Data extends object = object>() {
+type Timed = Pick<ToastManagerUpdateOptions<object>, "actionProps" | "timeout">
+
+/** An action given (or taken away) sets the timer: none, or the usual one. */
+function timed<Options extends Timed>(options: Options): Options {
+  if (!("actionProps" in options)) return options
+  const usual = options.actionProps ? 0 : undefined
+  return { ...options, timeout: options.timeout ?? usual }
+}
+
+/** `timed` for what a promise's toast says once it settles. */
+function timedResult<Value, Options extends Timed>(
+  result: string | Options | ((value: Value) => string | Options)
+) {
+  const apply = (said: string | Options) =>
+    typeof said === "string" ? said : timed(said)
+  return typeof result === "function"
+    ? (value: Value) => apply(result(value))
+    : apply(result)
+}
+
+/** Base UI's manager, but a toast with an action (`actionProps`) stays. */
+function createToastManager<
+  Data extends object = object,
+>(): ToastManager<Data> {
   const manager = ToastPrimitive.createToastManager<Data>()
   return {
     ...manager,
-    add: <T extends Data = Data>(
-      options: Parameters<typeof manager.add<T>>[0]
-    ) =>
-      manager.add<T>(
-        options.actionProps ? { timeout: 0, ...options } : options
+    add: (options) => manager.add(timed(options)),
+    update: (id, updates) =>
+      manager.update(
+        id,
+        typeof updates === "function"
+          ? (before) => timed(updates(before))
+          : timed(updates)
       ),
+    promise: (promise, { loading, success, error }) =>
+      manager.promise(promise, {
+        loading,
+        success: timedResult(success),
+        error: timedResult(error),
+      }),
   }
 }
 
@@ -62,17 +105,18 @@ function ToastViewport({
   const { toasts } = ToastPrimitive.useToastManager()
   const viewport = React.useRef<HTMLDivElement>(null)
   const cameFrom = React.useRef<Focusable>(null)
-  const open = toasts.some((item) => item.transitionStatus !== "ending")
-  const front = toasts[0]?.id
+  const { some, closing, stack } = onScreen(toasts)
 
-  React.useEffect(() => tendFocus(open, window, viewport, cameFrom), [open])
-  React.useEffect(() => keepInView(front, window), [front])
+  React.useEffect(() => watchFocus(some, window, viewport, cameFrom), [some])
+  React.useEffect(() => giveBackFocus(window, cameFrom), [closing])
+  React.useEffect(() => makeRoom(stack, window), [stack])
 
   return (
     <ToastPrimitive.Viewport
       ref={viewport}
       data-slot="toast-viewport"
       className={cn(
+        "under-scrim:top-[calc(--spacing(4)+env(safe-area-inset-top))] under-scrim:bottom-auto [--side:1] under-scrim:[--side:-1]",
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
@@ -82,14 +126,18 @@ function ToastViewport({
 }
 
 function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
+  const [edge, setEdge] = React.useState<"up" | "down">("down")
   return (
     <ToastPrimitive.Root
       data-slot="toast"
+      swipeDirection={[edge, "right"]}
+      onPointerDownCapture={onNearEdge(setEdge)}
       className={cn(
         "glass group/toast pointer-events-auto [--glass:var(--glass-toast)] absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
         focusRing,
-        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
-        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
+        "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc((var(--toast-offset-y)+var(--toast-index)*var(--gap))*-1*var(--side)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
+        "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-var(--side)*(var(--toast-index)*var(--peek)+var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
+        "under-scrim:top-0 under-scrim:bottom-auto under-scrim:origin-top under-scrim:animate-toast-top after-scrim:animate-toast-bottom under-scrim:after:top-auto under-scrim:after:bottom-full",
         // Arriving takes --duration-slow, leaving --duration-base.
         "[--toast-move:var(--duration-slow)] data-ending-style:[--toast-move:var(--duration-base)]",
         // Reduced motion: only opacity changes; the slides below are
@@ -101,8 +149,8 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         "motion-reduce:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-swipe-movement-y))] motion-reduce:data-expanded:data-ending-style:data-swipe-direction:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
         "after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-['']",
         "data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]",
-        "data-limited:opacity-0 motion-safe:data-starting-style:[transform:translateY(150%)]",
-        "motion-safe:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]",
+        "data-limited:opacity-0 motion-safe:data-starting-style:[transform:translateY(calc(150%*var(--side)))]",
+        "motion-safe:[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(calc(150%*var(--side)))]",
         "motion-safe:data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]",
         "motion-safe:data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]",
         "motion-safe:data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]",
