@@ -339,8 +339,8 @@ prototype and measured; the rest are applied in DN-13 and checked there by eye.
 
 | Was | Now | Why |
 |---|---|---|
-| Day lilac ink `#6b4aa8` | `#64459c` | A lilac badge on day glass measured 4.20:1; now 4.59:1 |
-| Two reds: `--red #d32f2f` (count) and `--warn #b3261e` | one `--destructive` per theme (`#98201a` / `#ffb4ab`) + `--destructive-foreground` | One red; a red badge on day glass measured 3.99:1, now 4.91:1. The count at night becomes light red with dark text |
+| Day lilac ink `#6b4aa8` | `#64459c` | A lilac badge on day glass measured 4.20:1; now 4.51:1 at worst |
+| Two reds: `--red #d32f2f` (count) and `--warn #b3261e` | one `--destructive` per theme (`#98201a` / `#ffb4ab`) + `--destructive-foreground` | One red; a red badge on day glass measured 3.99:1, now 4.87:1 at worst. The count at night becomes light red with dark text |
 | Toast curve `cubic-bezier(0.22, 1, 0.36, 1)` | `--ease-out` | Near identical to the press curve |
 | Durations 120, 140, 180, 220, 250, 260, 280, 320, 420, 460, 500ms | 150, 200, 300, 450ms | Four steps |
 | Empty-state title 24 / 1.15, score 28 / 1 | `title`, 28 / 1.1 | One role for both; 24 was on no scale |
@@ -355,27 +355,31 @@ prototype and measured; the rest are applied in DN-13 and checked there by eye.
 
 ## Contrast, measured
 
-**How:** Playwright drew the prototype at the phone's size (400 × 869, DPR 2) in both
-themes: Today at the top over three wallpaper frames, scrolled three ways, each tab's top
-row, the sheet open, a toast, the all-clear state, and `prefers-contrast: more` (the
-solid fallback). For each visible text line and icon it hid all text, then took the worst
-contrast between the text's colour and every background pixel under it that the eye can
-see (pixels under the sheet, the toast or the bars are skipped). Floors are WCAG 2.2 AA:
-4.5:1 for text, 3:1 for large text (24px+, or 18.66px+ bold) and icons. 88 pairs, 0 below
-their floor (re-measured for version 1.1). DN-13 repeats this method as a browser test
-against `/dev/kit`, run in CI next to axe.
+**How:** the kit is drawn at the phone's size (400 × 869, density 2) in both themes, on
+glass and solid, each card at the top, the middle and the bottom of the screen. For each
+text line and icon all text is hidden, then its colour is compared with every background
+pixel under it; the worst one counts. Floors are WCAG 2.2 AA: 4.5:1 for text, 3:1 for
+large text (24px+, or 18.66px+ bold), icons and control edges. Nothing in the tables is
+below its floor.
 
-axe (`color-contrast`, Today, both themes): 0 violations, 0 incomplete. axe ignores
-`backdrop-filter` and does not see the wallpaper image, so on glass it checks the token
-blend over `--background`; the pixel test is what proves text on glass.
+`pnpm test:browser` runs this check in CI next to axe, at one position per component
+(`CONSTRAINTS.md`). axe ignores `backdrop-filter` and doesn't see the wallpaper, so on
+glass it checks the token blend over `--background`; the pixel test is what proves text on
+glass.
 
-**Controls (non-text, 3:1):** outline button edge 6.37 day / 3.61 night; field edge on the
-sheet 3.58 / 3.17; switch's chosen side against the other side 5.89 / 8.57; its thumb
-against the track, on glass: off 9.39 / 10.87, on 7.31 / 11.13. The tab lens is
-1.22 / 1.02 against the bar, so the chosen tab is also shown by its filled icon.
+**To measure again, use a graphics card** (Chromium with `--use-angle=vulkan
+--ignore-gpu-blocklist`). Without one, as in CI and by default, Chromium at density 2 lets
+sharp wallpaper lines through the blur: a red badge at night read 3.88:1 there and 5.90:1
+as drawn with the right blur. The test keeps running without one: every tight pair read
+lower that way, never higher, and an emulated graphics card made the suite so slow that
+tests ran out of time.
 
-Tightest: a lilac badge on day glass (4.59:1). Any change to `--brand`, the tint or the
-day glass needs this re-measured.
+**Tightest:** the lilac badge on day glass. Moved over the whole wallpaper it is 4.54:1 at
+worst on the phone and 4.51:1 on a laptop (1280 × 800 and 1920 × 1080). Any change to
+`--brand`, the tint, the day glass or the day wallpaper needs this measured again.
+
+The tab lens (prototype) is 1.22 / 1.02 against the bar, so the chosen tab is also shown by
+its filled icon.
 
 ### Token pairs on solid colours (exact)
 
@@ -395,72 +399,85 @@ day glass needs this re-measured.
 
 ### As drawn, worst pixel
 
-#### Day (light)
+**The kit** (`/dev/kit`), measured in DN-13 T10. Glass is over the wallpaper, solid is the
+"Solid surfaces" fallback.
 
-| Text or icon | On | Floor | Glass, worst | Solid, worst |
+| Text or icon | On | Floor | Day, glass | Day, solid | Night, glass | Night, solid |
+|---|---|---|---|---|---|---|
+| page title | card | 4.5:1 | 14.68 | 18.72 | 11.60 | 14.17 |
+| heading | card | 4.5:1 | 14.58 | 18.72 | 11.72 | 14.17 |
+| meta (a card's description) | card | 4.5:1 | 10.18 | 13.16 | 10.52 | 12.93 |
+| field label | card | 4.5:1 | 6.47 | 8.21 | 9.95 | 9.69 |
+| field hint | card | 4.5:1 | 10.22 | 13.16 | 11.99 | 12.93 |
+| segment, chosen | card | 4.5:1 | 7.31 | 7.31 | 11.13 | 11.13 |
+| segment | card | 4.5:1 | 17.23 | 18.72 | 11.73 | 12.73 |
+| primary button | card | 4.5:1 | 11.10 | 11.10 | 11.13 | 11.13 |
+| outline button | card | 4.5:1 | 14.99 | 14.99 | 10.52 | 11.51 |
+| secondary button | card | 4.5:1 | 9.13 | 11.35 | 8.71 | 9.87 |
+| ghost button | card | 4.5:1 | 14.88 | 18.72 | 16.06 | 15.59 |
+| destructive button | card | 4.5:1 | 6.26 | 6.26 | 7.30 | 7.30 |
+| link button | card | 4.5:1 | 5.75 | 7.31 | 9.04 | 10.01 |
+| badge default | card | 4.5:1 | 4.57 | 5.70 | 6.17 | 6.83 |
+| badge secondary | card | 4.5:1 | 8.82 | 11.35 | 10.18 | 9.87 |
+| badge destructive | card | 4.5:1 | 4.91 | 6.17 | 7.09 | 6.93 |
+| badge outline | card | 4.5:1 | 14.81 | 18.72 | 14.38 | 15.59 |
+| field error | card | 4.5:1 | 6.40 | 8.21 | 8.56 | 9.58 |
+| field text | card | 4.5:1 | 17.16 | 18.72 | 10.89 | 12.73 |
+| placeholder | card | 4.5:1 | 12.06 | 13.16 | 9.84 | 10.92 |
+| row title | card | 4.5:1 | 14.69 | 18.72 | 15.80 | 15.24 |
+| row text | card | 4.5:1 | 10.37 | 13.16 | 13.37 | 13.08 |
+| row icon | card | 3:1 | 14.74 | 18.72 | 16.11 | 15.24 |
+| spinner | card | 3:1 | 15.83 | 18.72 | 14.00 | 15.06 |
+| empty title | card | 3:1 | 14.54 | 18.72 | 15.43 | 15.59 |
+| empty description | card | 4.5:1 | 10.24 | 13.16 | 12.69 | 13.37 |
+| empty-state icon | card | 3:1 | 4.57 | 5.70 | 6.50 | 6.93 |
+| alert title | card | 4.5:1 | 18.72 | 18.72 | 15.59 | 15.59 |
+| alert text | card | 4.5:1 | 13.16 | 13.16 | 13.37 | 13.37 |
+| error alert title | card | 4.5:1 | 8.21 | 8.21 | 9.91 | 9.91 |
+| error alert text | card | 4.5:1 | 13.16 | 13.16 | 13.37 | 13.37 |
+| title | sheet | 4.5:1 | 9.39 | 18.72 | 15.19 | 14.90 |
+| meta | sheet | 4.5:1 | 6.31 | 13.16 | 12.76 | 12.93 |
+| field label | sheet | 4.5:1 | 8.84 | 18.72 | 14.77 | 15.06 |
+| field text | sheet | 4.5:1 | 14.51 | 18.72 | 12.20 | 12.73 |
+| primary button | sheet | 4.5:1 | 11.20 | – | 11.13 | – |
+| outline button | sheet | 4.5:1 | 14.99 | 14.99 | 12.68 | 11.51 |
+| title | dialog | 4.5:1 | 8.76 | 18.72 | 15.86 | 15.59 |
+| meta | dialog | 4.5:1 | 6.36 | 13.16 | 13.51 | 13.37 |
+| icon | dialog | 3:1 | 5.65 | 5.65 | 7.38 | 7.38 |
+| outline button | dialog | 4.5:1 | 14.99 | 14.99 | 11.85 | 11.51 |
+| destructive button | dialog | 4.5:1 | 6.26 | 6.26 | 7.30 | 7.30 |
+| title | toast | 4.5:1 | 16.99 | 18.72 | 15.33 | 14.89 |
+| action | toast | 4.5:1 | 14.99 | 14.99 | 12.78 | 11.35 |
+
+**Controls** (non-text, floor 3:1), each edge against what is just outside it:
+
+| Control | Day, glass | Day, solid | Night, glass | Night, solid |
 |---|---|---|---|---|
-| badge default | card | 4.5:1 | 4.59 | – |
-| badge destructive | card | 4.5:1 | 4.91 | 6.17 |
-| badge outline | card | 4.5:1 | 10.29 | 13.16 |
-| badge secondary | card | 4.5:1 | 8.95 | 11.35 |
-| body | card | 4.5:1 | 9.79 | 18.72 |
-| empty description | card | 4.5:1 | 10.27 | – |
-| empty title | card | 3:1 | 14.64 | – |
-| empty-state icon | card | 3:1 | 4.60 | – |
-| heading | card | 4.5:1 | 14.61 | 18.72 |
-| hero number | card | 3:1 | 14.08 | 18.72 |
-| lead | card | 4.5:1 | 14.61 | 18.72 |
-| meta | card | 4.5:1 | 9.81 | 18.72 |
-| primary button label | card | 4.5:1 | 11.20 | 11.20 |
-| score number | card | 3:1 | 5.43 | 7.31 |
-| icon | round button | 3:1 | 14.73 | 18.72 |
-| icon | search field | 3:1 | 11.28 | – |
-| placeholder | search field | 4.5:1 | 11.47 | – |
-| field text | sheet | 4.5:1 | 14.57 | – |
-| heading | sheet | 4.5:1 | 8.54 | – |
-| icon | sheet | 3:1 | 8.64 | – |
-| meta | sheet | 4.5:1 | 5.82 | – |
-| primary button label | sheet | 4.5:1 | 11.20 | – |
-| switch label | switch | 4.5:1 | 11.16 | – |
-| switch label, chosen | switch | 4.5:1 | 7.31 | – |
-| count badge | tab bar | 4.5:1 | 8.21 | 8.21 |
-| icon | tab bar | 3:1 | 14.45 | 18.72 |
-| icon, chosen tab | tab bar | 3:1 | 7.15 | 13.88 |
-| icon | toast | 3:1 | 6.21 | – |
-| toast action | toast | 4.5:1 | 6.04 | – |
-| toast title | toast | 4.5:1 | 15.40 | – |
+| edge of segmented control | 5.81 | 7.01 | 4.16 | 4.33 |
+| edge of field | 5.73 | 7.01 | 4.15 | 4.24 |
+| edge of outline button | 6.19 | 6.90 | 3.84 | 3.77 |
+| edge of invalid field | 4.58 | 5.73 | 3.32 | 3.58 |
+| edge of switch, off | 6.77 | 7.45 | 4.51 | 4.62 |
+| edge of switch, on | 6.16 | 7.31 | 9.64 | 10.01 |
+| progress: fill against track | 4.97 | 6.30 | 7.98 | 7.39 |
+| edge of field on the sheet | 3.47 | 6.90 | 4.21 | 4.24 |
 
-#### Night (dark)
+An invalid field's edge is read against its own red ring, the harder case. Moved over the
+whole laptop wallpaper at night it dips to 2.80:1 in 2 of 45 places; against the card past
+the ring, which is what shows where the field is, it is never under 6.36:1.
 
-| Text or icon | On | Floor | Glass, worst | Solid, worst |
-|---|---|---|---|---|
-| badge default | card | 4.5:1 | 7.11 | – |
-| badge destructive | card | 4.5:1 | 6.52 | 6.93 |
-| badge outline | card | 4.5:1 | 13.23 | 13.37 |
-| badge secondary | card | 4.5:1 | 9.73 | 9.87 |
-| body | card | 4.5:1 | 11.54 | 15.59 |
-| empty description | card | 4.5:1 | 13.07 | – |
-| empty title | card | 3:1 | 15.67 | – |
-| empty-state icon | card | 3:1 | 6.85 | – |
-| heading | card | 4.5:1 | 11.98 | 15.59 |
-| hero number | card | 3:1 | 14.73 | 15.59 |
-| lead | card | 4.5:1 | 12.55 | 15.59 |
-| meta | card | 4.5:1 | 11.39 | 15.59 |
-| primary button label | card | 4.5:1 | 11.13 | 11.13 |
-| score number | card | 3:1 | 8.49 | 10.01 |
-| icon | round button | 3:1 | 14.20 | 15.59 |
-| icon | search field | 3:1 | 12.79 | – |
-| placeholder | search field | 4.5:1 | 9.23 | – |
-| field text | sheet | 4.5:1 | 7.81 | – |
-| heading | sheet | 4.5:1 | 14.07 | – |
-| icon | sheet | 3:1 | 14.14 | – |
-| meta | sheet | 4.5:1 | 7.99 | – |
-| primary button label | sheet | 4.5:1 | 11.13 | – |
-| switch label | switch | 4.5:1 | 9.23 | – |
-| switch label, chosen | switch | 4.5:1 | 11.13 | – |
-| count badge | tab bar | 4.5:1 | 7.46 | 7.72 |
-| icon | tab bar | 3:1 | 12.32 | 15.59 |
-| icon, chosen tab | tab bar | 3:1 | 4.86 | 15.59 |
-| icon | toast | 3:1 | 7.73 | – |
-| toast action | toast | 4.5:1 | 8.97 | – |
-| toast title | toast | 4.5:1 | 12.96 | – |
+**Not built yet**, from the prototype (version 1.1); each is measured again when its
+component is:
+
+| Text or icon | On | Floor | Day, glass | Day, solid | Night, glass | Night, solid |
+|---|---|---|---|---|---|---|
+| hero number | card | 3:1 | 14.08 | 18.72 | 14.73 | 15.59 |
+| lead | card | 4.5:1 | 14.61 | 18.72 | 12.55 | 15.59 |
+| score number | card | 3:1 | 5.43 | 7.31 | 8.49 | 10.01 |
+| icon | round button | 3:1 | 14.73 | 18.72 | 14.20 | 15.59 |
+| icon | search field | 3:1 | 11.28 | – | 12.79 | – |
+| placeholder | search field | 4.5:1 | 11.47 | – | 9.23 | – |
+| count badge | tab bar | 4.5:1 | 8.21 | 8.21 | 7.46 | 7.72 |
+| icon | tab bar | 3:1 | 14.45 | 18.72 | 12.32 | 15.59 |
+| icon, chosen tab | tab bar | 3:1 | 7.15 | 13.88 | 4.86 | 15.59 |
+| icon | toast | 3:1 | 6.21 | – | 7.73 | – |

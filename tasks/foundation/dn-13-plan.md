@@ -189,7 +189,7 @@ For DN-17: after a refused code, focus and select the field, and give the error 
 
 ### PR 4: The kit and the gates (about 3.5 h)
 
-- [ ] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
+- [x] **T9 `/dev/kit` (1.5 h).** Every component and state, both themes, glass and solid,
   a theme switch as a segmented control, **Auto · Day · Night** (checkpoint 2: a select's
   open list is the browser's, and "Same as the phone" reads wrong on a laptop; three
   choices fit one row), which calls `setTheme(…, () => wallpaperDecoded(window))` so the crossfade
@@ -198,10 +198,22 @@ For DN-17: after a refused code, focus and select the field, and give the error 
   (A1, from T8); a toast clears the tab bar on a phone (the toast sits 1rem above the
   safe area, the tab bar is not drawn yet). Decide there: the dialog icon's colour
   (`--foreground` on the tint now, or a `--brand` icon on a tint mixed into solid glass).
+  *Done 2026-12-22* (PRs #63 to #69): the A1 Tab cycle is a browser test, not an e2e, as
+  the kit isn't in the build the e2e runs on. The toast against the tab bar moves to
+  DN-14, which draws the tab bar. The dialog icon is `--brand` on a tint mixed into solid
+  glass. The kit's browser test changes the theme without its crossfade: Chrome 159
+  closes a tab when a view transition starts inside an iframe while anything animates
+  (gotchas). Owner's phone check by touch: good. Escape in a toast also closing the sheet
+  behind it is DN-36.
 - [ ] **T10 Gates in CI (2 h).** The browser project joins `check:full`; a new
   `CONSTRAINTS.md` row for the pixel test (a tightening, in its own commit); `tokens.md`
   re-measured as drawn. *Done when:* CI fails on a planted low-contrast token and on an
   axe violation, and passes on main.
+  *Built 2026-12-22:* the kit's text check covers solid cards too. CI installs Chromium
+  without apt's extra fonts (a slow mirror once used up the job's 10 minutes), with a
+  90 s limit and three tries. Measured again, every pair holds its floor; the lilac badge
+  on day glass is the tightest (4.51:1 on a laptop). Chromium without a graphics card
+  blurs glass wrongly at density 2, so the numbers in `tokens.md` come from one with it.
 
 **Checkpoint 3 (DN-13 done):** owner compares `/dev/kit` to the DN-11 prototype on the
 phone, then merge. Also on the laptop in Firefox: the progress bar (its
