@@ -19,6 +19,15 @@ let root: Root
 let host: HTMLElement
 
 beforeEach(() => {
+  // Chrome 159 closes the tab when a view transition starts inside an
+  // iframe while anything animates (the spinner, a fill fading in). Vitest
+  // runs each test in an iframe; the app never runs in one, and Chrome 153,
+  // 154 and 159 at the top level don't crash. So here the theme changes
+  // without its crossfade (gotchas.md, "View transition in an iframe").
+  Object.defineProperty(document, "startViewTransition", {
+    value: undefined,
+    configurable: true,
+  })
   document.querySelector("main[data-harness]")?.remove()
   localStorage.removeItem(THEME_KEY)
   host = document.body.appendChild(document.createElement("div"))
@@ -29,6 +38,7 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
+  Reflect.deleteProperty(document, "startViewTransition")
   root.unmount()
   host.remove()
   localStorage.removeItem(THEME_KEY)
