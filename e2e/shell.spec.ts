@@ -71,6 +71,15 @@ test("a tab opens in place, with its title, and focus on the screen", async ({
   expect(await page.evaluate(() => "__samePage" in window)).toBe(true)
 })
 
+test("back to a page under More: focus on its name", async ({ page }) => {
+  await open(page, "/more/jobs")
+  await nav(page).getByRole("link", { name: "Leads" }).click()
+  await expect.poll(() => focused(page)).toBe("main: Leads")
+  await page.goBack()
+  await expect(page).toHaveURL("/more/jobs")
+  await expect.poll(() => focused(page)).toBe("h1: Jobs")
+})
+
 test("the keyboard alone: skip to the content, then change tab", async ({
   page,
 }) => {

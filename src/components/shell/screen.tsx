@@ -42,6 +42,29 @@ export function TabScreen({ name, children }: ScreenProps) {
   )
 }
 
+/** More, and the pages under it: they show their own name, and moving to
+ *  one puts focus on it (focus.ts). */
+export function PageScreen({ name, children }: ScreenProps) {
+  return (
+    <main
+      id="main"
+      tabIndex={-1}
+      aria-labelledby="screen-name"
+      className={column}
+    >
+      <h1
+        id="screen-name"
+        data-screen-name
+        tabIndex={-1}
+        className="text-title wrap-anywhere"
+      >
+        {name}
+      </h1>
+      {children}
+    </main>
+  )
+}
+
 /**
  * A card that is the whole screen, under an icon, large and bare: an empty
  * screen says what will appear and when, in one sentence, with no button;

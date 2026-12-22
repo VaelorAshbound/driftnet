@@ -30,3 +30,6 @@ Owner, 2026-12-22: don't waste much time on the screen reader. T8 is one run of 
 
 ### 2026-12-22T13:12:21Z
 T0: exception W4 committed on its own (187760c on docs/dn-14-plan). The owner approved W4 ('Go') and, away from the laptop, asked the agent to run the FLOOR_CHANGE_APPROVED=DN-14 command itself: used once, for that one line. PR opened. T1 is stacked on 21851b4, without W4.
+
+### 2026-12-22T13:31:55Z
+T1 done, in two stacked commits (one was 1151 lines, over the limit): feat/dn-14-t1-frame 57d91bc (frame, five tabs, designed 404) and feat/dn-14-t1-more (six pages under More, focus on their name). PR #72 merged as f9454a2. Evidence on the second: vp check clean, vp test run --coverage 1126 passed, project coverage 100%, playwright 223 passed on both devices (routes, titles, landmarks, CSP reports, focus forward and back, axe in both themes, 360px with a 63-letter word, safe areas). JavaScript per route 138-141 kB of 160 (was 111): cn with tailwind-merge 16 kB and the icons 5 kB now load everywhere. Next: T2 tab bar.
