@@ -325,9 +325,11 @@
     scrollbar-color: var(--input) transparent;
   }
 
-  /* Focus comes here when the control it was on is gone (toast-focus.ts):
-     a ring around the whole page would point at nothing. */
-  main:focus {
+  /* Focus comes here when the control it was on is gone (toast-focus.ts),
+     or with a new screen (shell/focus.ts): there is nothing to press, and a
+     ring around the whole page would point at nothing. */
+  main:focus,
+  [data-screen-name]:focus {
     outline: none;
   }
 

@@ -78,7 +78,8 @@ pages under More (T1b), the tab bar (T2).
   reduced motion; contrast as drawn passes over the wallpaper in both themes, glass and
   solid, and in forced colours; the last control on a long page can scroll above the bar.
 
-**Checkpoint 1:** owner taps through the tabs on the phone (5 min).
+**Checkpoint 1:** owner taps through the tabs on the phone (5 min). Passed 2026-12-22
+("Looks good").
 
 ### PR 3: Desktop and More (50 min)
 
@@ -86,7 +87,8 @@ pages under More (T1b), the tab bar (T2).
   the side column's space. Sets the `--sidebar…` tokens. *Done when:* the main column
   starts at the same x on every route at 1024, 1279, 1280 and 1920 px; at 1024–1279 the
   menu is 72px of icons that keep their names; tab bar and menu are never both in the
-  accessibility tree; every row works by keyboard.
+  accessibility tree; every row works by keyboard; toasts go back to 16px from the edge
+  where the tab bar is hidden (`--toast-bottom` in `app.css` only asks if it exists).
 - [ ] **T4 More and the top bar (25 min).** The hub (Account, Engine, Coming later), the
   "← Jobs" bar, the back rule, hiding with the scroll. *Done when:* the arrow is named
   "Back to More"; going in and out leaves no doubled history entry; focus in the bar
@@ -100,11 +102,13 @@ pages under More (T1b), the tab bar (T2).
   the report with the route id. *Done when:* a browser test breaks a real screen and the
   server's log has `client.error.reported` with that route id and the id shown on the
   card; the card never shows the error's text; an unknown path at the top and under
-  `/more/` both show the frame, status 404 and "Go to Today".
+  `/more/` both show the frame, status 404 and "Go to Today". No deploy before this:
+  until then an error inside the frame has no page edges and no `#main`.
 - [ ] **T6 Update prompt (20 min).** Promised in ADR 0002: when a new version waits, a
   toast "A new version is ready" with Update. It never reloads by itself.
   *Done when:* an e2e with two builds of the worker shows the toast, updates once on a
-  tap, doesn't loop, and an ignored toast changes nothing.
+  tap, doesn't loop, and an ignored toast changes nothing. The toaster loads by itself,
+  after the page: in the first load it measured 157-160 kB of the 160 allowed.
 
 ### PR 5: Gestures (35 min)
 

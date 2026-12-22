@@ -4,9 +4,9 @@ import { EmptyScreen, TabScreen } from "#/components/shell/screen"
 import { buttonVariants } from "#/components/ui/button"
 
 // The 404 screen (docs/design/screens.md §1): it says so, with one way on.
-// It always sits in the app's frame: an unknown path, at any depth, gets
-// one from the root route (src/routes/__root.tsx), and a loader's
-// notFound() is inside it already (src/router.tsx, the default).
+// It sits in the app's frame: an unknown path, at any depth, gets one from
+// the root route (src/routes/__root.tsx), and a loader's notFound() under
+// _app is inside it already (src/router.tsx, the default).
 export function NotFound() {
   return (
     <TabScreen name="Page not found">

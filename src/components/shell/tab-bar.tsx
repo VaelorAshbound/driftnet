@@ -19,8 +19,9 @@ export const TABS = [
   { to: "/deals", name: "Deals", Icon: HandshakeIcon },
 ] as const
 
-/** A tab's place in the bar: 58 x 52 (tokens.md, Space and size). */
-const place = "grid h-13 w-14.5 place-items-center rounded-full"
+/** A tab's place in the bar: 58 x 52 (tokens.md, Space and size), or as wide
+ *  as five can be on this screen (--tab, below). */
+const place = "grid h-13 w-(--tab) place-items-center rounded-full"
 
 /** The floating tab bar: glass, with the lens on the tab you're at. */
 export function TabBar() {
@@ -28,14 +29,20 @@ export function TabBar() {
     <nav
       aria-label="Main"
       data-slot="tab-bar"
-      className="glass group/tabs fixed right-[env(safe-area-inset-right)] bottom-(--tab-bar) left-[env(safe-area-inset-left)] z-10 mx-auto w-fit rounded-full p-1 select-none"
+      className={cn(
+        "glass group/tabs fixed right-[env(safe-area-inset-right)] bottom-(--tab-bar) left-[env(safe-area-inset-left)] z-10 mx-auto w-fit rounded-full p-1 select-none",
+        // Large text or zoom: narrower tabs, not tabs off the screen, which
+        // nobody could scroll to. The 16px: the rim, and as much outside it.
+        "[--tab:min(--spacing(14.5),calc((100vw-env(safe-area-inset-left)-env(safe-area-inset-right)-(--spacing(4)))/5))]"
+      )}
     >
       <ul className="flex">
         {TABS.map(({ to, name, Icon }) => (
           <li key={to}>
             <Link
               to={to}
-              activeOptions={{ exact: true }}
+              // With a query (a push notification's link) it's still here.
+              activeOptions={{ exact: true, includeSearch: false }}
               onClick={toTop}
               className={cn(
                 place,
@@ -73,7 +80,7 @@ function TabLens() {
       className={cn(
         "pointer-events-none absolute inset-0 hidden bg-accent p-1 text-brand shadow-(--lens-sheen) group-has-[[aria-current=page]]/tabs:flex",
         "[--at:0] group-has-[li:nth-child(2)>[aria-current=page]]/tabs:[--at:1] group-has-[li:nth-child(3)>[aria-current=page]]/tabs:[--at:2] group-has-[li:nth-child(4)>[aria-current=page]]/tabs:[--at:3] group-has-[li:nth-child(5)>[aria-current=page]]/tabs:[--at:4]",
-        "[clip-path:inset(--spacing(1)_calc(--spacing(59)-var(--at)*--spacing(14.5))_--spacing(1)_calc(--spacing(1)+var(--at)*--spacing(14.5))_round_--spacing(6.5))]",
+        "[clip-path:inset(--spacing(1)_calc(--spacing(1)+(4-var(--at))*var(--tab))_--spacing(1)_calc(--spacing(1)+var(--at)*var(--tab))_round_--spacing(6.5))]",
         "transition-[clip-path] duration-(--duration-move) ease-(--ease-drawer) motion-reduce:transition-none",
         "contrast-more:bg-foreground contrast-more:text-glass-solid contrast-more:shadow-none",
         "forced-colors:bg-[SelectedItem] forced-colors:text-[SelectedItemText]"

@@ -10,7 +10,7 @@ type Page = {
 /**
  * Tapping the tab you're on goes back to its top, as phone apps do. The
  * router doesn't see that tap: it would put the scroll back where it was
- * (scrollRestoration keeps one place per address).
+ * (scrollRestoration keeps one place per history entry).
  */
 export function toTop(click: Click, page: Page = window) {
   if (click.currentTarget.getAttribute("aria-current") !== "page") return

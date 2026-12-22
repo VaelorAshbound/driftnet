@@ -75,6 +75,7 @@ afterEach(async () => {
   })
   await page.viewport(400, 869)
   delete document.documentElement.dataset.surfaces
+  document.documentElement.style.fontSize = ""
   scrollTo(0, 0)
   await inTheme("light")
 })
@@ -110,6 +111,34 @@ describe("TabBar", () => {
       })
     }
   )
+
+  // It is fixed, so what sticks out can't be scrolled to (WCAG 1.4.4).
+  test.each([
+    { how: "text at 200%", width: 360, font: "32px" },
+    { how: "text at 200%", width: 400, font: "32px" },
+    { how: "a larger default font", width: 360, font: "22px" },
+    { how: "a 400px phone zoomed to 200%", width: 200, font: "16px" },
+  ])(
+    "$how, $width px: every tab on the screen, the lens on its tab",
+    async ({ width, font }) => {
+      await page.viewport(width, 740)
+      document.documentElement.style.fontSize = font
+      const { tabs, lens } = await at("/deals")
+      for (const tab of tabs) {
+        const { left, right, width: wide } = tab.getBoundingClientRect()
+        expect(left).toBeGreaterThanOrEqual(0)
+        expect(right).toBeLessThanOrEqual(width)
+        expect(wide).toBeGreaterThanOrEqual(24)
+      }
+      expect(lensBox(lens)).toEqual(tabs[4] && box(tabs[4]))
+    }
+  )
+
+  test("five different icons", async () => {
+    const { tabs } = await at("/")
+    const icons = tabs.map((tab) => tab.querySelector("svg")?.innerHTML)
+    expect(new Set(icons).size).toBe(5)
+  })
 
   test("glass, round, above the content and below a sheet", async () => {
     const { bar } = await at("/")
@@ -251,6 +280,7 @@ describe("the page around it", () => {
     expect(document.activeElement).toBe(skip)
     await finished(skip)
     expect(skip.getBoundingClientRect().top).toBe(60)
+    expect(getComputedStyle(skip).zIndex).toBe("70")
     const { outlineStyle, outlineWidth } = getComputedStyle(skip)
     expect([outlineStyle, outlineWidth]).toEqual(["solid", "2px"])
   })

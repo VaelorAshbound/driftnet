@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { focusOnNavigation } from "./focus.ts"
+import { focusOnNavigation, skipToContent } from "./focus.ts"
 
 type Rendered = { fromLocation?: object; pathChanged: boolean }
 
@@ -66,5 +66,20 @@ describe("focusOnNavigation", () => {
     page.stop()
     page.rendered(NAVIGATED)
     expect(page.focused).toEqual([])
+  })
+})
+
+describe("skipToContent", () => {
+  test("focus goes to the screen, with no #main entry in the history", () => {
+    const steps: string[] = []
+    skipToContent(
+      { preventDefault: () => steps.push("no hash") },
+      {
+        querySelector: (selector: string) => ({
+          focus: () => steps.push(`focus ${selector}`),
+        }),
+      }
+    )
+    expect(steps).toEqual(["no hash", "focus main"])
   })
 })
