@@ -128,7 +128,7 @@ function ToastViewport({
       data-slot="toast-viewport"
       className={cn(
         "under-scrim:top-[calc(--spacing(4)+env(safe-area-inset-top))] under-scrim:bottom-auto [--side:1] under-scrim:[--side:-1]",
-        "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-[calc(--spacing(4)+env(safe-area-inset-bottom))] left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
+        "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-(--toast-bottom) left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
         className
       )}
       {...props}

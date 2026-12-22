@@ -71,6 +71,21 @@ test("a tab opens in place, with its title, and focus on the screen", async ({
   expect(await page.evaluate(() => "__samePage" in window)).toBe(true)
 })
 
+test("tapping the tab you're on goes back to its top, in place", async ({
+  page,
+}) => {
+  await open(page, "/leads")
+  await page.getByRole("main").evaluate((main) => {
+    main.style.minHeight = "3000px"
+  })
+  await page.evaluate(() => scrollTo(0, 1500))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500)
+  const pages = await page.evaluate(() => history.length)
+  await nav(page).getByRole("link", { name: "Leads" }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  expect(await page.evaluate(() => history.length)).toBe(pages)
+})
+
 test("back to a page under More: focus on its name", async ({ page }) => {
   await open(page, "/more/jobs")
   await nav(page).getByRole("link", { name: "Leads" }).click()

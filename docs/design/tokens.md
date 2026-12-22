@@ -293,7 +293,9 @@ focused control is never under a bar.
 
 Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
 taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the
-end of every page that shows toasts, so the last control can scroll clear of them. While
+end of every page that shows toasts, so the last control can scroll clear of them. On a
+page with the tab bar they rest 12px above it (`--toast-bottom`), not 16px from the
+edge, and the reserved space grows with that. While
 a sheet or dialog is open, toasts rest at the top of the screen, clear of its buttons, and
 are swiped up. That follows the scrim: a new modal names its own
 `data-slot="<component>-overlay"`, as shadcn does. A sheet as tall as the screen still

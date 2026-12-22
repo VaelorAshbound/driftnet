@@ -112,11 +112,13 @@
   --scrim: light-dark(rgb(8 8 14 / 0.34), rgb(0 0 0 / 0.6));
   --field: light-dark(rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.07));
 
-  /* The toasts' height (one line, or what toast-focus.ts measured), their
-     16px from the edge and a gap (tokens.md, Layout): free space at the end
-     of every page, so the last control can clear them. */
+  /* Where toasts rest: 16px from the edge, or a gap above the tab bar
+     (below). Then their height (one line, or what toast-focus.ts measured)
+     and a gap (tokens.md, Layout): free space at the end of every page, so
+     the last control can clear them. */
+  --toast-bottom: calc(1rem + env(safe-area-inset-bottom));
   --toast-room: calc(
-    var(--toast-stack, 4.75rem) + 1.75rem + env(safe-area-inset-bottom)
+    var(--toast-bottom) + var(--toast-stack, 4.75rem) + 0.75rem
   );
 
   /* The shell's bars (tokens.md, Space and size): how far the top row sits
@@ -133,6 +135,11 @@
   --duration-base: 200ms;
   --duration-move: 300ms;
   --duration-slow: 450ms;
+}
+
+/* A page with the tab bar: toasts rest above it. */
+:root:has([data-slot="tab-bar"]) {
+  --toast-bottom: calc(var(--tab-bar) + 3.75rem + 0.75rem);
 }
 
 .dark {

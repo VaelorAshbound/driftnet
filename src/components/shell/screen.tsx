@@ -18,12 +18,13 @@ export const screenTitle = (name: string) => ({
 
 /**
  * The screen's column: 560px at most, 16px in from the sides, clear of the
- * top row and the tab bar (tokens.md, Space and Layout) and of the phone's
- * safe areas. It is as tall as the window, so a lone card can sit in the
- * middle (EmptyScreen).
+ * top row (tokens.md, Space and Layout) and of the phone's safe areas. It
+ * ends with room for the tab bar and a toast above it, so the last control
+ * can scroll clear of both. It is as tall as the window, so a lone card can
+ * sit in the middle (EmptyScreen).
  */
 const column =
-  "mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--screen-bottom) pl-[calc(--spacing(4)+env(safe-area-inset-left))]"
+  "mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pr-[calc(--spacing(4)+env(safe-area-inset-right))] pb-(--toast-room) pl-[calc(--spacing(4)+env(safe-area-inset-left))]"
 
 /** A screen whose h1 is hidden: a tab (the tab bar names it) or the 404. */
 export function TabScreen({ name, children }: ScreenProps) {
@@ -82,21 +83,28 @@ export function EmptyScreen({
   action?: ReactNode
 }) {
   return (
-    <Card className="my-auto">
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia aria-hidden="true" className="text-brand [&_svg]:size-12">
-            {icon}
-          </EmptyMedia>
-          <EmptyTitle className="max-w-full wrap-anywhere">
-            <h2>{title}</h2>
-          </EmptyTitle>
-          <EmptyDescription className="max-w-full wrap-anywhere">
-            <p>{children}</p>
-          </EmptyDescription>
-        </EmptyHeader>
-        {action ? <EmptyContent>{action}</EmptyContent> : null}
-      </Empty>
-    </Card>
+    // In the middle between the top row and the tab bar: a toast's room
+    // isn't part of that (app.css, --screen-bottom).
+    <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
+      <Card>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia
+              aria-hidden="true"
+              className="text-brand [&_svg]:size-12"
+            >
+              {icon}
+            </EmptyMedia>
+            <EmptyTitle className="max-w-full wrap-anywhere">
+              <h2>{title}</h2>
+            </EmptyTitle>
+            <EmptyDescription className="max-w-full wrap-anywhere">
+              <p>{children}</p>
+            </EmptyDescription>
+          </EmptyHeader>
+          {action ? <EmptyContent>{action}</EmptyContent> : null}
+        </Empty>
+      </Card>
+    </div>
   )
 }
