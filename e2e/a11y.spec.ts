@@ -1,23 +1,14 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test } from "@playwright/test"
 import { readFileSync } from "node:fs"
+import { SCREENS } from "./screens"
 
 // CONSTRAINTS.md, accessibility: every screen, light and dark, has no axe
 // violations and no incomplete ("needs review") results. All of axe's
 // non-experimental rules run, best practices included. Each screen has its
 // own title, so a screen reader announces which page it is (WCAG 2.4.2,
 // which axe can't judge). A new route fails the coverage test below until
-// it is listed here with the status and title it answers.
-const SCREENS: Record<string, { status: number; title: string }> = {
-  "/": { status: 200, title: "Driftnet" },
-  "/no-such-page": { status: 404, title: "Page not found · Driftnet" },
-  // DN-7, in production since DN-32 (shows this device's readings only).
-  "/dev/device": { status: 200, title: "Device · Driftnet" },
-  // DN-13: the component kit is dev only, so the build answers 404.
-  "/dev/kit": { status: 404, title: "Page not found · Driftnet" },
-  // DN-9: the push spike page (renders in the browser: "data-only").
-  "/spike/push": { status: 200, title: "Push test · Driftnet" },
-}
+// screens.ts lists it with the status and title it answers.
 const THEMES = ["light", "dark"] as const
 
 test("every route has an axe screen", () => {
@@ -26,7 +17,10 @@ test("every route has an axe screen", () => {
     "utf8"
   )
   const block = /interface FileRoutesByFullPath \{([^}]*)\}/.exec(tree)?.[1]
-  const routes = [...(block ?? "").matchAll(/'([^']+)':/g)].map((m) => m[1])
+  const routes = [...(block ?? "").matchAll(/'([^']+)':/g)].map((m) =>
+    // A folder's own page is listed as "/more/"; its address is "/more".
+    m[1]?.replace(/(.)\/$/, "$1")
+  )
   expect(routes.length).toBeGreaterThan(0)
   expect(Object.keys(SCREENS)).toEqual(expect.arrayContaining(routes))
 })
@@ -72,7 +66,7 @@ test("leaving the 404 page brings the home page's title back", async ({
 }) => {
   await page.goto("/no-such-page")
   await page.waitForLoadState("networkidle")
-  await page.getByRole("link", { name: "Back to Driftnet" }).click()
+  await page.getByRole("link", { name: "Go to Today" }).click()
   await expect(page).toHaveURL("/")
   await expect(page).toHaveTitle(SCREENS["/"]?.title ?? "")
 })

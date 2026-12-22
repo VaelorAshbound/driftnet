@@ -20,6 +20,8 @@ export function getRouter() {
   return createRouter({
     routeTree,
     defaultPreload: "intent",
+    // A new screen opens at its top; going back returns to where you were.
+    scrollRestoration: true,
     ssr: ssrOptions(),
     // The built-in error page breaks the strict CSP (route-error.tsx).
     defaultErrorComponent: RouteError,

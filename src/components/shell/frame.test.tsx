@@ -1,0 +1,82 @@
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+} from "@tanstack/react-router"
+import { renderToString } from "react-dom/server"
+import { describe, expect, test } from "vite-plus/test"
+import { Frame } from "./frame.tsx"
+import { EmptyScreen, TabScreen, screenTitle } from "./screen.tsx"
+
+/** The server's HTML of a screen in the frame, at an address. */
+async function at(path: string, screen: React.ReactNode) {
+  const router = createRouter({
+    routeTree: createRootRoute({
+      component: () => <Frame>{screen}</Frame>,
+      notFoundComponent: () => <Frame>{screen}</Frame>,
+    }),
+    history: createMemoryHistory({ initialEntries: [path] }),
+    isServer: true,
+  })
+  await router.load()
+  return renderToString(<RouterProvider router={router} />)
+}
+
+const empty = (
+  <EmptyScreen icon="•" title="No leads yet">
+    They land here after the first search.
+  </EmptyScreen>
+)
+
+describe("Frame", () => {
+  test("skip link, then the screen, then the tabs, with no style attribute", async () => {
+    const html = await at("/", <TabScreen name="Today">{empty}</TabScreen>)
+    const order = ["Skip to content", "<main", "<h1", "<h2", "<nav"].map(
+      (part) => html.indexOf(part)
+    )
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
+    expect(order[0]).toBeGreaterThan(-1)
+    // The strict CSP blocks style attributes in the server's HTML.
+    expect(html).not.toMatch(/\sstyle=/)
+  })
+
+  test("the tab you're at is current, and only on its own address", async () => {
+    const current = (html: string) =>
+      [...html.matchAll(/<a [^>]*aria-current="page"[^>]*href="([^"]+)"/g)]
+        .concat([
+          ...html.matchAll(/<a [^>]*href="([^"]+)"[^>]*aria-current="page"/g),
+        ])
+        .map((m) => m[1])
+    expect(current(await at("/", empty))).toEqual(["/"])
+    expect(current(await at("/inbox", empty))).toEqual(["/inbox"])
+    expect(current(await at("/more", empty))).toEqual([])
+  })
+})
+
+describe("screens", () => {
+  test("a tab's name labels its main, and is hidden", () => {
+    const html = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
+    expect(html).toMatch(
+      /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
+    )
+    expect(html).toMatch(/<h1 id="screen-name" class="sr-only">Leads<\/h1>/)
+  })
+
+  test("an empty screen has no button unless it's given one", () => {
+    expect(renderToString(empty)).not.toContain("empty-content")
+    expect(
+      renderToString(
+        <EmptyScreen icon="•" title="Lost" action={<a href="/">Home</a>}>
+          Nothing here.
+        </EmptyScreen>
+      )
+    ).toContain('<a href="/">Home</a>')
+  })
+
+  test("a screen's page title", () => {
+    expect(screenTitle("Leads")).toEqual({
+      meta: [{ title: "Leads · Driftnet" }],
+    })
+  })
+})

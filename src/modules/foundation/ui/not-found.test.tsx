@@ -63,8 +63,16 @@ describe("NotFound", () => {
     ["a loader that throws notFound()", "/settings/gone"],
   ])("%s: the 404 page, titled as one", async (_case, path) => {
     const { html, title } = await renderAt(path)
-    expect(html).toContain("<main>")
-    expect(html).toContain("<h1>Page not found</h1>")
+    // One main, which the skip link and focus can reach, and one h1.
+    expect(html.match(/<main\b[^>]*>/g)).toEqual([
+      expect.stringContaining('id="main" tabindex="-1"'),
+    ])
+    expect(html.match(/<h1\b.*?<\/h1>/g)).toEqual([
+      expect.stringMatching(/>Page not found<\/h1>$/),
+    ])
+    expect(html).toMatch(/<h2>This page doesn.*t exist<\/h2>/)
+    expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Go to Today<\/a>/)
+    expect(html).not.toMatch(/\sstyle="/)
     expect(html).toContain('href="/"')
     expect(title).toBe("Page not found · Driftnet")
   })
