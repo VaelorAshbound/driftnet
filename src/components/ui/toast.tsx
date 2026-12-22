@@ -53,12 +53,21 @@ function timed<Options extends Timed>(options: Options): Options {
   return { ...options, timeout: options.timeout ?? usual }
 }
 
-/** `timed` for what a promise's toast says once it settles. */
-function timedResult<Value, Options extends Timed>(
-  result: string | Options | ((value: Value) => string | Options)
+/**
+ * `timed` for what a promise's toast says once it settles. Base UI keeps
+ * what the result doesn't name, so the loading toast's action (Cancel) is
+ * taken away here: there is nothing left to cancel.
+ */
+function timedResult<Value, Options extends Timed & { description?: unknown }>(
+  result: string | Options | ((value: Value) => string | Options),
+  wasAction: boolean
 ) {
-  const apply = (said: string | Options) =>
-    typeof said === "string" ? said : timed(said)
+  const apply = (said: string | Options) => {
+    const plain = typeof said === "string"
+    if (!wasAction) return plain ? said : timed(said)
+    const options = plain ? ({ description: said } as Options) : said
+    return timed({ actionProps: undefined, ...options })
+  }
   return typeof result === "function"
     ? (value: Value) => apply(result(value))
     : apply(result)
@@ -79,12 +88,14 @@ function createToastManager<
           ? (before) => timed(updates(before))
           : timed(updates)
       ),
-    promise: (promise, { loading, success, error }) =>
-      manager.promise(promise, {
+    promise: (promise, { loading, success, error }) => {
+      const hasAction = typeof loading !== "string" && !!loading.actionProps
+      return manager.promise(promise, {
         loading,
-        success: timedResult(success),
-        error: timedResult(error),
-      }),
+        success: timedResult(success, hasAction),
+        error: timedResult(error, hasAction),
+      })
+    },
   }
 }
 
@@ -138,6 +149,9 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
         "[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc((var(--toast-offset-y)+var(--toast-index)*var(--gap))*-1*var(--side)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]",
         "h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-var(--side)*(var(--toast-index)*var(--peek)+var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_var(--toast-move)_var(--ease-out),opacity_var(--toast-move)_var(--ease-out),height_var(--duration-fast)_var(--ease-out)]",
         "under-scrim:top-0 under-scrim:bottom-auto under-scrim:origin-top under-scrim:animate-toast-top after-scrim:animate-toast-bottom under-scrim:after:top-auto under-scrim:after:bottom-full",
+        // Leaving as its sheet closes, it is gone at once: the rest of its
+        // slide would show at the bottom.
+        "after-scrim:data-ending-style:animate-none after-scrim:data-ending-style:opacity-0 after-scrim:data-ending-style:[transition:none]",
         // Arriving takes --duration-slow, leaving --duration-base.
         "[--toast-move:var(--duration-slow)] data-ending-style:[--toast-move:var(--duration-base)]",
         // Reduced motion: only opacity changes; the slides below are

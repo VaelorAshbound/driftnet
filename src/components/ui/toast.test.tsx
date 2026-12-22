@@ -119,6 +119,24 @@ describe("how long a toast stays (WCAG 2.2.1)", () => {
     ])
   })
 
+  test.each([
+    ["options", { title: "Saved." }, { title: "Saved." }],
+    ["plain words", "Saved.", { description: "Saved." }],
+  ])(
+    "a promise's loading action goes once it settles: %s",
+    (_, said, shown) => {
+      const promised = told((manager) =>
+        manager.promise(Promise.resolve(), {
+          loading: { title: "Saving", actionProps: { children: "Cancel" } },
+          success: said,
+          error: () => said,
+        })
+      )
+      const plain = { ...shown, actionProps: undefined, timeout: undefined }
+      expect([promised.success, promised.error()]).toStrictEqual([plain, plain])
+    }
+  )
+
   test("a promise's plain words stay as they are", () => {
     const promised = told((manager) =>
       manager.promise(Promise.resolve(), {

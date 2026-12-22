@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { afterEach, describe, expect, test } from "vite-plus/test"
 import { commands, page, userEvent } from "vite-plus/test/browser"
 import {
@@ -78,6 +79,12 @@ async function arrived(): Promise<HTMLElement> {
   const toast = await shown()
   await finished(toast)
   return toast
+}
+
+function slotless(selector: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(selector)
+  if (!found) throw new Error(`no ${selector}`)
+  return found
 }
 
 async function closed() {
@@ -325,6 +332,26 @@ describe("Toast", () => {
     await userEvent.keyboard("{Escape}")
     await closed()
     expect(document.activeElement).toBe(document.querySelector("main"))
+    // No ring around the whole page.
+    const main = slotless("main")
+    expect(getComputedStyle(main).outlineStyle).toBe("none")
+  })
+
+  test("focus on the page itself: a toast doesn't scroll it", async () => {
+    const manager = createToastManager()
+    render(
+      <Toaster toastManager={manager}>
+        <div className="h-[1200px]" />
+      </Toaster>
+    )
+    const main = slotless("main")
+    main.style.marginTop = "300px"
+    main.tabIndex = -1
+    await userEvent.keyboard("{Shift}")
+    main.focus({ preventScroll: true })
+    manager.add({ title: "Saved." })
+    await arrived()
+    expect(window.scrollY).toBe(0)
   })
 
   // WCAG 2.4.11: the button just pressed at the page's end stays in view.
@@ -484,6 +511,200 @@ describe("Toast", () => {
       await commands.release()
       await expect.poll(() => front.isConnected).toBe(false)
       expect(behind.isConnected).toBe(true)
+    })
+  })
+
+  // The second review of T9: focus, room and motion around an open sheet.
+  describe("with a sheet, at the edges", () => {
+    const manager = createToastManager()
+    const remove = () =>
+      void manager.add({
+        title: "Offer removed.",
+        actionProps: { children: "Undo" },
+      })
+
+    afterEach(() => manager.close())
+
+    /** At the page's end, a sheet that can hand over to a dialog. */
+    function Offer({ onSave }: { onSave?: () => void }) {
+      const [open, setOpen] = useState<"sheet" | "dialog" | null>(null)
+      return (
+        <Toaster toastManager={manager}>
+          <div className="flex flex-col items-start pb-(--toast-room)">
+            <div className="h-[1200px]" />
+            <Drawer
+              open={open === "sheet"}
+              onOpenChange={(to) => setOpen(to ? "sheet" : null)}
+            >
+              <DrawerTrigger>Edit offer</DrawerTrigger>
+              <DrawerContent>
+                <DrawerTitle>Edit offer</DrawerTitle>
+                <button onClick={() => setOpen("dialog")}>Remove</button>
+                <DrawerClose onClick={onSave}>Save</DrawerClose>
+              </DrawerContent>
+            </Drawer>
+          </div>
+          <AlertDialog
+            open={open === "dialog"}
+            onOpenChange={(to) => setOpen(to ? "dialog" : null)}
+          >
+            <AlertDialogContent>
+              <AlertDialogTitle>Remove this offer?</AlertDialogTitle>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+            </AlertDialogContent>
+          </AlertDialog>
+        </Toaster>
+      )
+    }
+
+    const named = (name: string) => page.getByRole("button", { name })
+
+    /** Opens the sheet with the keyboard, its trigger at the screen's end. */
+    async function openSheet() {
+      const trigger = slot(document.body, "drawer-trigger")
+      window.scrollBy(0, trigger.getBoundingClientRect().bottom - innerHeight)
+      await userEvent.keyboard("{Shift}")
+      trigger.focus({ preventScroll: true })
+      await userEvent.keyboard("{Enter}")
+      const sheet = slot(document.body, "drawer-popup")
+      await frames()
+      await finished(sheet)
+      return { trigger, sheet }
+    }
+
+    const sheetGone = () =>
+      expect
+        .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
+        .toBeNull()
+
+    test("the control it came from is gone: focus stays in the sheet", async () => {
+      render(<Offer />)
+      const { sheet } = await openSheet()
+      const save = named("Save").element() as HTMLElement
+      save.focus()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      expect(document.activeElement).toBe(toastAt(0))
+      save.hidden = true
+      manager.close()
+      await closed()
+      expect(document.activeElement).toBe(sheet)
+      await userEvent.tab()
+      expect(sheet.contains(document.activeElement)).toBe(true)
+    })
+
+    test.each([
+      ["a toast from before", "Offer removed."],
+      [
+        "a title that wraps",
+        "Offer for Example Studio Ltd in Larkhaven removed from today's list.",
+      ],
+    ])("closed: %s doesn't cover its trigger", async (_, title) => {
+      render(<Offer />)
+      const { trigger } = await openSheet()
+      manager.add({ title, actionProps: { children: "Undo" } })
+      await arrived()
+      await userEvent.keyboard("{Escape}")
+      await sheetGone()
+      await finished(toastAt(0))
+      expect(document.activeElement).toBe(trigger)
+      expect(trigger.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        toastAt(0).getBoundingClientRect().top
+      )
+    })
+
+    test("two spread downwards, with no gap for the mouse to fall in", async () => {
+      render(<Offer />)
+      await openSheet()
+      remove()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      await frames()
+      await Promise.all(allToasts().map(finished))
+      const boxes = [toastAt(0), toastAt(1)].map((el) =>
+        el.getBoundingClientRect()
+      )
+      expect(boxes.map(({ top }) => Math.round(top))).toEqual([16, 104])
+      const drawnAt = (y: number) =>
+        document
+          .elementFromPoint(innerWidth / 2, y)
+          ?.closest('[data-slot="toast"]') ?? null
+      expect(drawnAt(98)).toBeTruthy()
+      // Below the last one, a click is for what is there.
+      expect(drawnAt(186)).toBeNull()
+    })
+
+    /** Where the toast's slide starts and ends: px down from its place. */
+    function slide(toast: HTMLElement) {
+      const move = toast
+        .getAnimations()
+        .find(
+          (one) =>
+            one instanceof CSSTransition &&
+            one.transitionProperty === "transform"
+        )
+      if (!move) throw new Error("the toast is not sliding")
+      move.pause()
+      const ends = [0, Number(move.effect?.getTiming().duration) - 0.01]
+      const places = ends.map((time) => {
+        move.currentTime = time
+        return Math.round(new DOMMatrix(getComputedStyle(toast).transform).f)
+      })
+      move.play()
+      // -0 is 0.
+      return places.map((place) => place + 0)
+    }
+
+    test("it arrives from above and leaves upwards", async () => {
+      render(<Offer />)
+      await openSheet()
+      remove()
+      const toast = await shown()
+      const arriving = slide(toast)
+      await finished(toast)
+      manager.close()
+      await frames()
+      expect([arriving, slide(toast)]).toEqual([
+        [-114, 0],
+        [0, -114],
+      ])
+    })
+
+    test("it fades once to the top and once back, not between a sheet and a dialog", async () => {
+      render(<Offer />)
+      remove()
+      const toast = await arrived()
+      const fades: string[] = []
+      toast.addEventListener("animationstart", (event) =>
+        fades.push(event.animationName)
+      )
+      await openSheet()
+      await userEvent.click(named("Remove"))
+      await sheetGone()
+      await frames()
+      await userEvent.click(named("Cancel"))
+      await expect
+        .poll(() => document.querySelector('[role="alertdialog"]'))
+        .toBeNull()
+      expect(fades).toEqual(["toast-top", "toast-bottom"])
+    })
+
+    test("closed together with its sheet, it doesn't show up below", async () => {
+      render(<Offer onSave={() => manager.close()} />)
+      await openSheet()
+      remove()
+      const toast = await arrived()
+      await userEvent.click(named("Save"))
+      const below: string[] = []
+      while (toast.isConnected) {
+        const { opacity } = getComputedStyle(toast)
+        const { top } = toast.getBoundingClientRect()
+        if (top > 400 && opacity !== "0") below.push(opacity)
+        await frames(1)
+      }
+      expect(below).toEqual([])
     })
   })
 

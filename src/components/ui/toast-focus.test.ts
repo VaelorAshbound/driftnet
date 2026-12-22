@@ -16,6 +16,7 @@ class FakePage extends EventTarget {
   innerHeight = 869
   styles = new Map<string, string>()
   main = this.control()
+  modals: Element[] = []
   document = {
     activeElement: null as Element | null,
     documentElement: {
@@ -26,11 +27,13 @@ class FakePage extends EventTarget {
       },
     },
     querySelector: (): Element | null => this.main.el,
+    querySelectorAll: (): Element[] => this.modals,
   }
 
   /** A control: notes what is asked of it, and takes focus unless `gone`. */
   control({
     keyboard = true,
+    pressed = false,
     closing = false,
     gone = false,
     top = 0,
@@ -38,7 +41,7 @@ class FakePage extends EventTarget {
   } = {}) {
     const asked: unknown[] = []
     const el = {
-      matches: () => keyboard,
+      matches: (is: string) => (is === ":active" ? pressed : keyboard),
       closest: () => (closing ? {} : null),
       focus: (options?: FocusOptions) => {
         asked.push(["focus", options])
@@ -176,6 +179,45 @@ describe("giveBackFocus, as a toast closes", () => {
       page.main.el,
       -1,
     ])
+  })
+})
+
+describe("giveBackFocus, that place is gone and a sheet is open", () => {
+  test("the sheet on top, not the page behind it", () => {
+    const page = new FakePage()
+    const [under, top] = [page.control(), page.control()]
+    page.modals = [under.el, top.el]
+    page.document.activeElement = page.control({ closing: true }).el
+    giveBackFocus(page.window, { current: page.control({ gone: true }).el })
+    expect(page.document.activeElement).toBe(top.el)
+    expect([page.main.asked, under.asked]).toEqual([[], []])
+  })
+})
+
+// A closing sheet gives focus back without scrolling (Base UI), and the
+// toasts have just come down over that place.
+describe("watchFocus, focus moves on the page", () => {
+  const nearest = ["scroll", { block: "nearest" }]
+  test.each([
+    ["the keyboard's scrolls clear", {}, [nearest]],
+    ["by a tap: stays", { keyboard: false }, []],
+    ["a field under the mouse: stays", { pressed: true }, []],
+    ["off the screen: stays there", { top: 900, bottom: 948 }, []],
+  ])("%s", (_, how, asked) => {
+    const page = new FakePage()
+    const { ref } = toastsHolding(page)
+    const button = page.control(how)
+    const enter = () => {
+      const event = new Event("focusin")
+      Object.defineProperty(event, "target", { value: button.el })
+      page.dispatchEvent(event)
+    }
+    const stop = watchFocus(true, page.window, ref, { current: null })
+    enter()
+    expect(button.asked).toEqual(asked)
+    stop?.()
+    enter()
+    expect(button.asked).toEqual(asked)
   })
 })
 

@@ -297,12 +297,15 @@ end of every page that shows toasts, so the last control can scroll clear of the
 a sheet or dialog is open, toasts rest at the top of the screen, clear of its buttons, and
 are swiped up. That follows the scrim: a new modal names its own
 `data-slot="<component>-overlay"`, as shadcn does. A sheet as tall as the screen still
-gets a toast over its top edge.
+gets a toast over its top edge, and a sheet without a scrim (`Drawer` with `modal={false}`
+or `"trap-focus"`) gets toasts over its buttons: none uses it, and one that does moves
+them first.
 
 A toast with an action (`actionProps`) has no timer: it stays until it is closed (WCAG
-2.2.1). When a toast closes with focus inside, focus returns to where it was, or to
-`<main>` when that control is gone; an action whose row comes back should focus that row
-itself.
+2.2.1). The action of a promise's loading toast (Cancel) goes when the promise settles.
+When a toast closes with focus inside, focus returns to where it was; when that control is
+gone, to the open sheet or dialog, else to `<main>`. An action whose row comes back should
+focus that row itself.
 
 ## Small things
 
