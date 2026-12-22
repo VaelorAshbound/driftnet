@@ -203,6 +203,27 @@ describe("/dev/kit", () => {
     ]).toEqual(["false", 0])
   })
 
+  test("Load again keeps the keyboard's focus while it loads (A9)", async () => {
+    const button = page.getByRole("button", { name: "Load again" }).element()
+    ;(button as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    const status = host.querySelector("[data-slot=loading-status]")
+    expect([status?.textContent, document.activeElement]).toEqual([
+      "Loading leads",
+      button,
+    ])
+    await expect.poll(() => status?.textContent).toBe("Leads loaded.")
+    expect(document.activeElement).toBe(button)
+  })
+
+  test("the toast's Undo closes it", async () => {
+    await userEvent.click(page.getByRole("button", { name: "Remove offer" }))
+    await userEvent.click(page.getByRole("button", { name: "Undo" }))
+    await expect
+      .poll(() => document.querySelector("[data-slot=toast]"))
+      .toBeNull()
+  })
+
   test("shows feedback: an empty state and two polite alerts", () => {
     const empty = host.querySelector("[data-slot=empty]")
     expect(empty?.closest(".glass")?.querySelector("h2")?.textContent).toBe(

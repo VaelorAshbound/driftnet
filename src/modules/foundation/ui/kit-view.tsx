@@ -9,7 +9,7 @@ import {
   WarningCircleIcon,
   WifiSlashIcon,
 } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type {
   ChangeEventHandler,
   ComponentProps,
@@ -432,13 +432,6 @@ function Switches() {
   )
 }
 
-/**
- * Rows reach the card's edges and carry its 16px themselves, as in a
- * grouped panel (screens.md, More): their text lines up with the card's.
- * Square: the card's corners round the first and last (tokens.md, Shape).
- */
-const FLUSH = "-mx-(--card-spacing) w-auto *:data-[slot=item]:rounded-none"
-
 /** A lead row's two lines while it loads: four skeletons for two rows. */
 function LoadingRow() {
   return (
@@ -457,22 +450,28 @@ const SLOW_SITE =
 
 /**
  * Leads that load again on a tap, for the screen reader check (audit A9):
- * the status is there from the first paint and changes its words.
+ * the status is there from the first paint and changes its words. The
+ * button keeps focus while it waits (Base UI's loading button): a native
+ * disabled one would drop it to the page.
  */
 function Leads() {
   const [loading, setLoading] = useState(false)
   const [status, setStatus] = useState("")
-  const loadAgain = () => {
-    setLoading(true)
-    setStatus("Loading leads")
-    setTimeout(() => {
+  useEffect(() => {
+    if (!loading) return
+    const done = setTimeout(() => {
       setLoading(false)
       setStatus("Leads loaded.")
     }, 800)
+    return () => clearTimeout(done)
+  }, [loading])
+  const loadAgain = () => {
+    setLoading(true)
+    setStatus("Loading leads")
   }
   return (
     <div className="flex flex-col gap-3">
-      <ItemGroup id="kit-leads" aria-busy={loading} className={FLUSH}>
+      <ItemGroup id="kit-leads" aria-busy={loading} flush>
         {loading ? (
           <>
             <LoadingRow />
@@ -506,7 +505,12 @@ function Leads() {
         )}
       </ItemGroup>
       <LoadingStatus>{status}</LoadingStatus>
-      <Button variant="outline" disabled={loading} onClick={loadAgain}>
+      <Button
+        variant="outline"
+        disabled={loading}
+        focusableWhenDisabled
+        onClick={loadAgain}
+      >
         Load again
       </Button>
     </div>
@@ -522,7 +526,7 @@ function Rows() {
       <div className="flex flex-col gap-6">
         <Switches />
         <Separator />
-        <ItemGroup className={FLUSH}>
+        <ItemGroup flush>
           <Item
             render={({ children, ...props }) => (
               <a href="#kit-leads" {...props}>
@@ -622,10 +626,17 @@ function RemovePasskey() {
   )
 }
 
+/** One id: a second tap refreshes the toast, and Undo closes it. */
+const OFFER_REMOVED = "kit-offer-removed"
+
 const removeOffer = () =>
   toast.add({
+    id: OFFER_REMOVED,
     title: "Offer removed.",
-    actionProps: { children: "Undo" },
+    actionProps: {
+      children: "Undo",
+      onClick: () => toast.close(OFFER_REMOVED),
+    },
   })
 
 /**
