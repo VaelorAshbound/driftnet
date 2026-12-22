@@ -19,10 +19,12 @@ const buttonVariants = cva(
     "transition-[scale,color,background-color] ease-[var(--ease-out),ease,ease] motion-safe:active:not-aria-[haspopup]:scale-97",
     "outline-none",
     focusRing,
-    // data-disabled, not :disabled: Base UI sets it in both modes, and a
-    // button that loads keeps focus (focusableWhenDisabled) through
-    // aria-disabled, without the native attribute.
-    "data-disabled:pointer-events-none data-disabled:opacity-50",
+    // Disabled three ways: natively (:disabled, its fieldset's too), by
+    // Base UI (data-disabled), or loading, which keeps focus
+    // (focusableWhenDisabled: aria-disabled, no native attribute). While a
+    // loading button holds the keyboard's focus it is drawn whole, or its
+    // focus outline and band would be half strength.
+    "disabled:pointer-events-none disabled:opacity-50 data-disabled:pointer-events-none data-disabled:opacity-50 aria-disabled:focus-visible:opacity-100",
     invalidRing,
     // Every variant shows its edge under more contrast, but a link (States).
     "contrast-more:border-2 contrast-more:border-foreground",

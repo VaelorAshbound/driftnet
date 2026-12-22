@@ -346,21 +346,41 @@ describe("Button's shape and states (tokens.md)", () => {
     expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
   })
 
-  test("loading (focusable while disabled): keeps focus, looks disabled", async () => {
-    const el = render(
-      <div className="p-4">
-        <Button disabled focusableWhenDisabled>
-          Load again
-        </Button>
-      </div>
+  test("loading (focusable while disabled): dimmed, but whole while it holds focus", async () => {
+    // Half opacity would halve the outline and band it keeps focus for.
+    const button = the(
+      render(
+        <div className="p-4">
+          <Button disabled focusableWhenDisabled>
+            Load again
+          </Button>
+        </div>
+      )
     )
-    const button = the(el)
+    const rest = getComputedStyle(button).opacity
     await userEvent.tab()
     const style = getComputedStyle(button)
     expect({
+      rest,
       focused: document.activeElement === button,
       announced: button.getAttribute("aria-disabled"),
       look: [style.opacity, style.pointerEvents],
-    }).toEqual({ focused: true, announced: "true", look: ["0.5", "none"] })
+    }).toEqual({
+      rest: "0.5",
+      focused: true,
+      announced: "true",
+      look: ["1", "none"],
+    })
+  })
+
+  test("disabled by its fieldset: half opacity, no pointer", () => {
+    // The browser disables it; Base UI's disabled prop stays false.
+    const el = render(
+      <fieldset disabled className="p-4">
+        <Button>Send draft</Button>
+      </fieldset>
+    )
+    const style = getComputedStyle(the(el))
+    expect([style.opacity, style.pointerEvents]).toEqual(["0.5", "none"])
   })
 })

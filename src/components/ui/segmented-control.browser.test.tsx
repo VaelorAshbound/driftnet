@@ -183,6 +183,59 @@ describe("SegmentedControl's behaviour and look (tokens.md)", () => {
     expect([pressed, still]).toEqual(["0.97", "none"])
   })
 
+  test("a disabled segment doesn't move when pressed", async () => {
+    const el = render(
+      <SegmentedControl>
+        <SegmentedControlItem name="send" value="now" defaultChecked>
+          Now
+        </SegmentedControlItem>
+        <SegmentedControlItem name="send" value="later" disabled>
+          Later
+        </SegmentedControlItem>
+      </SegmentedControl>
+    )
+    const off = el.querySelectorAll<HTMLElement>(
+      '[data-slot="segmented-control-item"]'
+    )[1]
+    await commands.pressDown(
+      '[data-slot="segmented-control-item"]:nth-child(2)'
+    )
+    if (off) await finished(off)
+    const seen = off && getComputedStyle(off).scale
+    await commands.release()
+    expect(seen).toBe("none")
+  })
+
+  test("a label that wraps at 320px: every segment grows to fit it, alike", () => {
+    const el = render(
+      <div className="w-80">
+        <SegmentedControl>
+          {["Every morning", "Only on weekdays", "Never"].map((name, i) => (
+            <SegmentedControlItem
+              key={name}
+              name="digest"
+              value={name}
+              defaultChecked={i === 0}
+            >
+              {name}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </div>
+    )
+    const items = [
+      ...el.querySelectorAll<HTMLElement>(
+        '[data-slot="segmented-control-item"]'
+      ),
+    ]
+    const heights = items.map((item) => item.getBoundingClientRect().height)
+    expect({
+      grew: heights.every((height) => height > 44),
+      alike: new Set(heights).size,
+      fits: items.every((item) => item.scrollHeight <= item.clientHeight),
+    }).toEqual({ grew: true, alike: 1, fits: true })
+  })
+
   test("under forced colours the chosen segment still stands out, 3:1", async () => {
     await commands.emulateMedia({ forcedColors: "active" })
     const { track, items } = theme("bg-background")
