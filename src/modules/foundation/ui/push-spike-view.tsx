@@ -1,8 +1,10 @@
+import { buttonVariants } from "#/components/ui/button"
+import { Textarea } from "#/components/ui/textarea"
 import type { PushState } from "./push-spike.ts"
+import { TestPage } from "./test-page.tsx"
 
 // DN-9: the view of /spike/push (src/routes/spike/push.tsx does the work).
-// Unstyled on purpose, like /dev/device: the design starts in DN-11, and F20
-// (DN-23) replaces this page with signed-in subscribe.
+// F20 (DN-23) replaces this page with signed-in subscribe.
 
 type Props = {
   state: PushState
@@ -71,7 +73,7 @@ export function PushSpikeView(props: Props) {
     state.kind === "working" ||
     state.kind === "failed"
   return (
-    <main>
+    <TestPage>
       <h1>Push test</h1>
       {props.fromPush && (
         <p>You opened this from the notification: the tap works.</p>
@@ -82,6 +84,7 @@ export function PushSpikeView(props: Props) {
           <button
             type="button"
             disabled={state.kind === "working"}
+            className={buttonVariants()}
             onClick={props.onEnable}
           >
             {state.kind === "working" ? "Enabling…" : "Enable notifications"}
@@ -92,29 +95,38 @@ export function PushSpikeView(props: Props) {
         <section aria-labelledby="push-subscription-heading">
           <h2 id="push-subscription-heading">Subscription</h2>
           <label htmlFor="push-subscription">Subscription (JSON)</label>
-          <textarea
+          <Textarea
             id="push-subscription"
+            className="max-h-72"
             readOnly
             rows={10}
             value={state.json}
           />
           {/* The <output> (a status live region) is there before the click,
               so screen readers announce the text that appears in it. */}
-          <p>
+          <p className="flex flex-wrap items-center gap-2">
             {props.canShare && (
-              <button type="button" onClick={props.onShare}>
+              <button
+                type="button"
+                className={buttonVariants()}
+                onClick={props.onShare}
+              >
                 Share subscription
               </button>
-            )}{" "}
+            )}
             {props.canCopy && (
-              <button type="button" onClick={props.onCopy}>
+              <button
+                type="button"
+                className={buttonVariants({ variant: "outline" })}
+                onClick={props.onCopy}
+              >
                 Copy subscription
               </button>
-            )}{" "}
+            )}
             <output>{props.sendStatus}</output>
           </p>
         </section>
       )}
-    </main>
+    </TestPage>
   )
 }

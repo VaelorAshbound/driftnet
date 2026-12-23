@@ -56,7 +56,17 @@ function PushPage() {
   const [sendStatus, setSendStatus] = useState("")
 
   useEffect(() => {
-    void pushState(browserEnv(), VAPID_PUBLIC_KEY).then(setState)
+    const look = () =>
+      void pushState(browserEnv(), VAPID_PUBLIC_KEY).then((next) =>
+        setState((now) =>
+          now.kind === "checking" || now.kind === "waiting" ? next : now
+        )
+      )
+    look()
+    // The new version it waited for has taken over (DN-14, ADR 0002).
+    const { serviceWorker } = navigator
+    serviceWorker?.addEventListener("controllerchange", look)
+    return () => serviceWorker?.removeEventListener("controllerchange", look)
   }, [])
 
   const onEnable = () => {

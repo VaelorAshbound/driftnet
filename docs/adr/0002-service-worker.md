@@ -251,7 +251,7 @@ is on, which can stop notifications.
 
 **Gesture bar strip (DN-32):** in the installed app, the strip behind
 Android's gesture bar always shows the manifest's `background_color`
-(`#0b1020`, navy), in light mode too, under a white page. A Chrome
+(`#07070b`, near black; `#0b1020` until DN-13), in light mode too, under a white page. A Chrome
 regression since M155 (Chromium issue 575053132, open): the WebAPK's
 window background ignores night mode, the page isn't drawn behind the
 bar in standalone mode, and `theme-color` only colours the handle. No
