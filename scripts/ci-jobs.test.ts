@@ -5,7 +5,8 @@ import { expect, test } from "vite-plus/test"
 // check from falling out of CI unnoticed.
 const read = (path: string) =>
   readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
-const workflow = read(".github/workflows/ci.yml")
+// Without its comments: a step that is commented out runs nothing.
+const workflow = read(".github/workflows/ci.yml").replace(/^ *#.*\n/gm, "")
 const { scripts } = JSON.parse(read("package.json")) as {
   scripts: Record<string, string>
 }
@@ -20,6 +21,35 @@ const jobs = new Map(
 const APART = ["constraints", "zizmor", "db", "db-cleanup"]
 const parts = [...jobs.keys()].filter((name) => name && !APART.includes(name))
 
+/** What a script runs in the end, through the scripts it calls. */
+const commandsOf = (script: string): string[] =>
+  (scripts[script] ?? "").split(" && ").flatMap((command) => {
+    const called = command.replace(/^pnpm -s /, "")
+    return called in scripts ? commandsOf(called) : [command]
+  })
+
+test("check:full still runs every check of CONSTRAINTS.md", () => {
+  expect(commandsOf("check:full")).toEqual([
+    "vp check --deny-warnings",
+    "depcruise src test scripts --config .dependency-cruiser.cjs --output-type err",
+    "gitleaks git --pre-commit --staged --redact --no-banner --log-level warn .",
+    "gitleaks git --pre-commit --redact --no-banner --log-level warn .",
+    "node scripts/floor-guard.ts",
+    "vp test run --coverage",
+    "node scripts/changed-coverage.ts",
+    "node scripts/pr-size.ts",
+    "vp build",
+    "size-limit",
+    "scripts/security.sh",
+    "node scripts/mutation.ts",
+    "vp test run --config vitest.browser.config.ts",
+    "vp build",
+    "playwright test",
+    "node scripts/lighthouse-preflight.ts",
+    "lhci autorun --config=lighthouserc.cjs",
+  ])
+})
+
 test("every part of check:full has a job that runs it", () => {
   const commands = scripts["check:full"]?.split(" && ") ?? []
   expect(commands).toHaveLength(4)
@@ -31,16 +61,46 @@ test("every part of check:full has a job that runs it", () => {
   }
 })
 
+test("the shards of a job add up to all of its tests", () => {
+  const sharded = parts.filter((name) => jobs.get(name)?.includes("--shard"))
+  expect(sharded).toEqual(["browser", "e2e"])
+  for (const name of sharded) {
+    const job = jobs.get(name) ?? ""
+    // Nothing else in the matrix: job-total counts every combination.
+    const list = /^ {6}matrix:\n {8}shard: \[(.+)\]\n {4}\w/m.exec(job)?.[1]
+    const shards = list?.split(", ").map(Number) ?? []
+    expect(shards.length).toBeGreaterThan(1)
+    expect(shards).toEqual(shards.map((_, i) => i + 1))
+    expect(job).toContain(
+      "\n          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}\n"
+    )
+  }
+})
+
 test("the check a merge needs waits for all of them, and always runs", () => {
-  const gate = jobs.get("constraints") ?? ""
-  expect(gate).toContain(`needs: [${parts.join(", ")}]`)
-  expect(gate).toContain("if: always()")
-  expect(gate).toContain('all(.[]; .result == "success")')
+  // Word for word: a skipped or softened gate lets every merge through.
+  expect(jobs.get("constraints")?.trim()).toBe(
+    `
+  constraints:
+    name: constraints
+    if: always()
+    needs: [${parts.join(", ")}]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Every part of check:full passed
+        env:
+          PARTS: \${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\\(.key): \\(.value.result)"' <<< "$PARTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<< "$PARTS"
+`.trim()
+  )
 })
 
 test("no part is conditional or allowed to fail", () => {
   const loose = parts.filter((name) =>
-    /^ +(if|continue-on-error):/m.test(jobs.get(name) ?? "")
+    /^ +(- )?(if|continue-on-error):/m.test(jobs.get(name) ?? "")
   )
   expect(loose).toEqual([])
 })

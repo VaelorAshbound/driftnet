@@ -81,7 +81,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-13, or the da
 |---|---|---|
 | check:fast | 4 s | local |
 | check:task | 6 s | local |
-| Tests | 1102 in 71 files, 12 s; 452 browser, 2 min 20 s; 131 e2e, 51 s | 2026-12-22, in CI: `vp test run`; `pnpm test:browser`; `playwright test` |
+| Tests | 1186 in 78 files; 531 browser in 22 files; 289 e2e | 2026-12-23, in CI, PR #80: `vp test run`; `pnpm test:browser`; `playwright test` |
 | Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
 | CI run | 2 min 41 s | 2026-12-22, PR #80 (DN-38), its parts side by side; 7.5 to 9 min in one job that day. The longest: browser 2 (2 min 32 s), e2e 2 (2 min 20 s), lighthouse (1 min 54 s). When one grows past 5 min, add a shard to its matrix |
 | Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
@@ -113,4 +113,4 @@ dependency-cruiser and Stryker get their own TypeScript 6.0.3 through
 Installed on the machine and in CI (checksums verified at install): gitleaks 8.30.1,
 osv-scanner 2.7.1, Semgrep 1.189.0 (`uv tool install`); zizmor 1.33.1 runs through `uvx`.
 CI pins every action to a commit SHA and every scanner binary to its SHA-256
-(`.github/workflows/ci.yml`).
+(`.github/workflows/ci.yml`, `.github/actions/setup/action.yml`).

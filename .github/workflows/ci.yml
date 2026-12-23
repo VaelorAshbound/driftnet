@@ -24,8 +24,8 @@ concurrency:
 # `pnpm check:full` in parts, side by side (DN-38): one job took 9 of its 10
 # minutes. `constraints` at the end is the check a merge needs; a test
 # (scripts/ci-jobs.test.ts) keeps the parts and check:full the same.
-# No token in any of them: they run Lighthouse, Chrome and their dependencies
-# (DN-6 security review). zizmor runs offline in `checks`; the zizmor job
+# No check gets a token: they run Lighthouse, Chrome and their dependencies
+# (DN-6 security review). Only the approval step in `checks` has one. zizmor runs offline in `checks`; the zizmor job
 # below runs it online.
 jobs:
   checks:
@@ -173,7 +173,7 @@ jobs:
     if: always()
     needs: [checks, browser, e2e, lighthouse]
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 1
     steps:
       - name: Every part of check:full passed
         env:
