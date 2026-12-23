@@ -72,6 +72,16 @@ describe("POST /api/client-errors", () => {
     })
   })
 
+  test("logs the route whose screen failed (DN-14)", async () => {
+    const logs = captureLogs()
+    const res = await post({ ...report, routeId: "/_app/more/jobs" })
+    expect(res.status).toBe(204)
+    logs.expectLogged("client.error.reported", { routeId: "/_app/more/jobs" })
+    expect((await post({ ...report, routeId: "x".repeat(501) })).status).toBe(
+      422
+    )
+  })
+
   test("keeps a message up to its first quote and only stack frames", async () => {
     const logs = captureLogs()
     await post({

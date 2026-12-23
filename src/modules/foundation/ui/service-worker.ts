@@ -13,7 +13,7 @@ type Container = {
     options: { scope: string; updateViaCache: "none" }
   ) => Promise<Registration>
 }
-type Report = (report: ClientErrorReport) => Promise<void>
+type Report = (report: ClientErrorReport) => Promise<unknown>
 
 const AFTER_URLS = "'): "
 

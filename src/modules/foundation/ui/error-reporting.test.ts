@@ -2,8 +2,10 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import {
   createErrorReporter,
   errorReporter,
+  reportScreen,
   toReport,
 } from "./error-reporting.ts"
+import { ServerError } from "./hidden-error.ts"
 
 type Send = (url: string, init: RequestInit) => Promise<Response>
 const ok: Send = () => Promise.resolve(new Response(null, { status: 204 }))
@@ -37,6 +39,104 @@ describe("toReport", () => {
     const report = toReport("error", new Error("x".repeat(9000)), "/")
     expect(report.message.length).toBeLessThanOrEqual(4000)
     expect((report.stack ?? "").length).toBeLessThanOrEqual(8000)
+  })
+})
+
+describe("the id of a report (the error card shows it, DN-14)", () => {
+  const answer = (status: number, id: string) =>
+    new Response(null, { status, headers: { "x-request-id": id } })
+  const boom = toReport("boundary", new Error("boom"), "/more/jobs", {
+    routeId: "/_app/more/jobs",
+  })
+
+  test("is its request's, and the report names the failed route", async () => {
+    const send = vi.fn<Send>(async () => answer(204, "id-1"))
+    expect(boom.routeId).toBe("/_app/more/jobs")
+    expect(await createErrorReporter(send).report(boom)).toBe("id-1")
+  })
+
+  test("the same error again: the same id, sent once", async () => {
+    const send = vi.fn<Send>(async () => answer(204, "id-1"))
+    const reporter = createErrorReporter(send)
+    const both = [reporter.report(boom), reporter.report(boom)]
+    expect(await Promise.all(both)).toEqual(["id-1", "id-1"])
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
+  test("the same error on another route is another report", async () => {
+    const send = vi.fn<Send>(async () => answer(204, "id"))
+    const reporter = createErrorReporter(send)
+    await reporter.report(boom)
+    await reporter.report({ ...boom, routeId: "/_app/more/costs" })
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  test("one that never got there goes again next time, five sends in all", async () => {
+    const send = vi
+      .fn<Send>(async () => answer(204, "id-2"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(answer(429, "refused"))
+    const reporter = createErrorReporter(send)
+    expect(await reporter.report(boom)).toBeUndefined()
+    expect(await reporter.report(boom)).toBeUndefined()
+    expect(await reporter.report(boom)).toBe("id-2")
+    expect(await reporter.report(boom)).toBe("id-2")
+    expect(send).toHaveBeenCalledTimes(3)
+    const offline = vi.fn<Send>(() => Promise.reject(new Error("offline")))
+    const stuck = createErrorReporter(offline)
+    for (let i = 0; i < 9; i += 1) await stuck.report(boom)
+    expect(offline).toHaveBeenCalledTimes(5)
+  })
+
+  test("none when the server refused it, it never arrived, or it wasn't sent", async () => {
+    const refused = createErrorReporter(async () => answer(429, "id"))
+    expect(await refused.report(boom)).toBeUndefined()
+    const offline = createErrorReporter(() => Promise.reject(new Error("off")))
+    expect(await offline.report(boom)).toBeUndefined()
+    const full = createErrorReporter(async () => answer(204, "id"))
+    for (let i = 0; i < 5; i += 1)
+      await full.report(toReport("error", new Error(`e${i}`), "/"))
+    expect(await full.report(boom)).toBeUndefined()
+  })
+})
+
+describe("reportScreen", () => {
+  const error = new Error("boom")
+  const where = { route: "/more/jobs", routeId: "/_app/more/jobs" }
+
+  test("reports the failed route, and shows the id when it comes", async () => {
+    const report = vi.fn<typeof errorReporter.report>(async () => "id-1")
+    const shown: unknown[] = []
+    reportScreen(error, where, (id) => shown.push(id), { report })
+    expect(shown).toEqual([])
+    await Promise.resolve()
+    expect(shown).toEqual(["id-1"])
+    expect(report).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "boundary",
+        message: "Error: boom",
+        route: "/more/jobs",
+        routeId: "/_app/more/jobs",
+      })
+    )
+  })
+
+  test("an error on the server is in its log already: that line's id", async () => {
+    const report = vi.fn<typeof errorReporter.report>(async () => "id-1")
+    const shown: unknown[] = []
+    const show = (id: unknown) => shown.push(id)
+    reportScreen(new ServerError("server-id"), where, show, { report })
+    await Promise.resolve()
+    expect(shown).toEqual(["server-id"])
+    expect(report).not.toHaveBeenCalled()
+  })
+
+  test("not on a card that has gone", async () => {
+    const shown: unknown[] = []
+    const report = async () => "id-1"
+    reportScreen(error, where, (id) => shown.push(id), { report })()
+    await Promise.resolve()
+    expect(shown).toEqual([])
   })
 })
 
