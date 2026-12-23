@@ -53,9 +53,11 @@ sent `Cache-Control: private, no-store` (DN-6).
   the scope whose name contains `-precache-`: older builds' and older
   Serwist versions'. Set as `precacheOptions.cacheName`, not `cacheId`:
   Serwist 9.6 names the precache before it applies `cacheId`, so `cacheId`
-  never reaches it. Cost: each deploy fills a new precache, about 170 kB
-  on the wire on a first install (measured, DN-14); files whose names didn't
-  change come from the browser's own cache.
+  never reaches it. Cost: each deploy fills a new precache, about 590 kB
+  on the wire on a first install (170 kB measured in DN-14, and 420 kB more
+  for the icon of DN-42). At an update, build files whose names didn't change
+  come from the browser's own cache; the icons are all downloaded again
+  (468 kB, measured): DN-43.
 - API calls (`/api/*`) never wake the worker: a Static Routing rule
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for

@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
-import { ICONS, drawingHash, iconSvg, sha256 } from "../scripts/lib/icons"
+import {
+  COLORS,
+  ICONS,
+  drawingHash,
+  iconSvg,
+  sha256,
+} from "../scripts/lib/icons"
 import { THEME_COLOR } from "../src/lib/brand"
 
 // DN-10: the installed app (SPEC-foundation §2). public/manifest.webmanifest
@@ -90,7 +96,28 @@ describe("scripts/lib/icons.ts", () => {
     )
   })
 
-  test("monochrome is the mark alone: no background, one opaque color", () => {
+  test("both ribbons stand out from the brightest of the ground, 3:1 or more", () => {
+    const channels = (hex: string) =>
+      [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+    const luminance = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb
+        .map((c) => c / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ground = channels(COLORS.ground[0][1])
+    const contrasts = [...COLORS.light, ...COLORS.echo].map(
+      ([, color, opacity = 1]) => {
+        const seen = channels(color).map(
+          (c, i) => c * opacity + (ground[i] ?? 0) * (1 - opacity)
+        )
+        return (luminance(seen) + 0.05) / (luminance(ground) + 0.05)
+      }
+    )
+    expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3)
+  })
+
+  test("monochrome is the mark alone: no background, one color", () => {
     const svg = iconSvg("monochrome")
     expect(svg).not.toContain("<rect")
     expect(new Set(svg.match(/#[0-9a-f]{6}/g))).toEqual(new Set(["#ffffff"]))
