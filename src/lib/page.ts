@@ -28,9 +28,9 @@ function fromCursor(cursor: string): PageStart | undefined {
   } catch {
     return undefined
   }
-  const [, ms, id] = START.exec(text) ?? []
+  const [, ms = "", id = ""] = START.exec(text) ?? []
   if (!Uuid.safeParse(id).success) return undefined
-  const start = { createdAt: new Date(Number(ms)), id: String(id) }
+  const start = { createdAt: new Date(Number(ms)), id }
   return toCursor(start) === cursor ? start : undefined
 }
 
