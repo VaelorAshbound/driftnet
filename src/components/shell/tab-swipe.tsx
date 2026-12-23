@@ -1,11 +1,10 @@
-import { Suspense, useEffect, useState } from "react"
+import { Suspense, useState } from "react"
 import {
   type AnyRouter,
   CatchBoundary,
   type RouteComponent,
   useRouter,
 } from "@tanstack/react-router"
-import { TABS } from "./places"
 import { BesideContext } from "./screen"
 import { type Hands, swipeTabs, type Tab } from "./swipe"
 
@@ -15,12 +14,16 @@ export function hands(
   setTab: (tab?: Tab) => void
 ): Hands {
   let wanted: Tab | undefined
+  const screenOf = ({ to }: Tab): RouteComponent | undefined =>
+    router.routesByPath[to]?.options.component
   return {
+    // Not all five as the app starts: a window left on an old version gets
+    // the new one when it needs a file that is gone (docs/adr/0002).
+    fetch: (tab) => void screenOf(tab)?.preload?.(),
     show(tab) {
       wanted = tab
       if (!tab) return setTab()
-      const screen: RouteComponent | undefined =
-        router.routesByPath[tab.to]?.options.component
+      const screen = screenOf(tab)
       // Only once its code is here (it then has no `preload` any more). Drawn
       // before that, React would keep it back for 0.3 seconds, and the router
       // loads the whole app anew when the code can't be had.
@@ -50,11 +53,6 @@ export function TabSwipe() {
   const [swipe] = useState(
     () => (layer: HTMLElement | null) => swipeTabs(layer, hands(router, setTab))
   )
-  // The tabs' code, before a finger needs it.
-  useEffect(() => {
-    for (const { to } of TABS)
-      void router.loadRouteChunk(router.routesByPath[to])
-  }, [router])
   return (
     <div
       ref={swipe}

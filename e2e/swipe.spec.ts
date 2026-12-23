@@ -284,20 +284,23 @@ test("going back with a finger on the page lets go of it", async ({ page }) => {
 
 test.describe("a tab whose code has not arrived", () => {
   test.use({ serviceWorkers: "block" })
-  test("is not one of the five: they load as the app starts", async ({
+  test("is asked for as the finger comes down, before it moves", async ({
     page,
     context,
   }) => {
-    await open(page, "/")
-    await context.setOffline(true)
+    await open(page, "/leads")
+    const approve = page.waitForResponse(/\/assets\/approve-/)
     const hand = await fingers(page)
-    for (const { path, name } of TABS.slice(1)) {
-      await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 })
-      expect((await seen(page)).beside?.name).toBe(name)
-      await hand.lift()
-      await expect(page).toHaveURL(path)
-      await expect.poll(() => seen(page)).toMatchObject(AT_REST)
-    }
+    await hand.send("touchStart", [MIDDLE])
+    await (await approve).finished()
+    await page.waitForTimeout(100)
+    await context.setOffline(true)
+    await hand.send("touchMove", [{ x: 180, y: 300 }])
+    await hand.send("touchMove", [{ x: 100, y: 300 }])
+    await expect
+      .poll(async () => (await seen(page)).beside?.name)
+      .toBe("Approve")
+    await hand.lift()
   })
 
   test("leaves this one in its place until it has, as after a tap", async ({

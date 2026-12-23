@@ -46,10 +46,15 @@ test("a tab whose code isn't here shows once it is, if still wanted", async () =
   /** A screen as the router makes it: `preload` is there until its code is. */
   const later = () => {
     let arrive = () => {}
+    let asked = 0
     const screen: { preload?: (() => Promise<void>) | undefined } = {
-      preload: () => new Promise((done) => (arrive = done)),
+      preload: () => {
+        asked += 1
+        return new Promise((done) => (arrive = done))
+      },
     }
     return {
+      asked: () => asked,
       options: { component: screen },
       arrives: async (how: "in full" | "broken") => {
         if (how === "in full") screen.preload = undefined
@@ -60,7 +65,7 @@ test("a tab whose code isn't here shows once it is, if still wanted", async () =
   }
   const today = later()
   const leads = later()
-  const { show } = hands(
+  const { fetch, show } = hands(
     {
       navigate: () => Promise.resolve(),
       preloadRoute: () => Promise.resolve(undefined),
@@ -68,6 +73,10 @@ test("a tab whose code isn't here shows once it is, if still wanted", async () =
     },
     (tab) => shown.push(tab?.name)
   )
+  // A finger came down: asked for, and not drawn.
+  fetch(LEADS)
+  expect(leads.asked()).toBe(1)
+  expect(shown).toEqual([])
   show(LEADS)
   // Lost on its way: drawing it would load the app anew (the router's).
   await leads.arrives("broken")
@@ -75,6 +84,9 @@ test("a tab whose code isn't here shows once it is, if still wanted", async () =
   show(LEADS)
   await leads.arrives("in full")
   expect(shown).toEqual([undefined, undefined, "Leads"])
+  // Here already: nothing to get.
+  fetch(LEADS)
+  expect(leads.asked()).toBe(3)
   // The finger turned round before it came.
   show(TODAY)
   show(LEADS)
