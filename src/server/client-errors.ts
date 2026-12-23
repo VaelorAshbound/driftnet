@@ -1,5 +1,6 @@
 import { Hono } from "hono"
 import { bodyLimit } from "hono/body-limit"
+import { fromOtherSite } from "#/lib/other-site"
 import { redactMessage, redactStack } from "#/lib/redact"
 import { log, withLogContext } from "#/modules/foundation"
 import { ClientErrorReport } from "#/modules/foundation/contract"
@@ -24,8 +25,7 @@ const MAX_BODY = 16 * 1024
 export const clientErrors = new Hono<ClientErrorsEnv>().post(
   "/",
   async (c, next) => {
-    const site = c.req.header("sec-fetch-site")
-    if (site !== undefined && site !== "same-origin") {
+    if (fromOtherSite(c.req.header("sec-fetch-site"))) {
       return c.json(
         apiError("FORBIDDEN", "Cross-site reports are refused."),
         403
