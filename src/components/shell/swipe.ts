@@ -30,6 +30,8 @@ export const lasts = (rest: number, speed: number) =>
   speed ? Math.min(300, Math.max(150, (2.25 * rest) / Math.abs(speed))) : 300
 
 export type Hands = {
+  /** A finger came down beside this tab: gets its code, should it swipe. */
+  fetch: (tab: Tab) => void
   /** Puts a tab's screen in the layer beside this one; none empties it. */
   show: (tab?: Tab) => void
   /** Opens it, as a tap on it does: done once its screen is on the page. */
@@ -66,7 +68,7 @@ type Swipe = {
  */
 export function swipeTabs(
   layer: HTMLElement | null,
-  { show, open }: Hands,
+  { fetch, show, open }: Hands,
   page = window
 ) {
   const frame = layer?.parentElement
@@ -77,6 +79,9 @@ export function swipeTabs(
   let swipe: Swipe | null = null
   /** The next tab has landed, and its real screen is on its way. */
   let opening = false
+
+  /** Which tab this is: -1 on a deeper page. */
+  const here = () => TABS.findIndex(({ to }) => to === page.location.pathname)
 
   /** Whether something from `target` up takes a finger sideways itself. */
   const isTaken = (target: Element | null) => {
@@ -92,7 +97,7 @@ export function swipeTabs(
 
   const isOurs = (target: Element, dx: number, dy: number) =>
     Math.abs(dx) > Math.abs(dy) &&
-    TABS.some(({ to }) => to === page.location.pathname) &&
+    here() >= 0 &&
     page.matchMedia("(width < 64rem)").matches &&
     // Held first, the finger is selecting text.
     page.getSelection()?.type !== "Range" &&
@@ -111,7 +116,7 @@ export function swipeTabs(
     main.style.setProperty("will-change", "translate")
     lens.style.setProperty("transition", "none")
     return {
-      index: TABS.findIndex(({ to }) => to === page.location.pathname),
+      index: here(),
       main,
       lens,
       origin: x - from,
@@ -206,6 +211,9 @@ export function swipeTabs(
     // A tab still landing is there at once: the next swipe starts from it.
     if (swipe?.landing) for (const move of swipe.rest) move.finish()
     start = { x: finger.clientX, y: finger.clientY }
+    const index = here()
+    for (const [at, tab] of TABS.entries())
+      if (index >= 0 && Math.abs(at - index) === 1) fetch(tab)
     // On what was touched, which may go before the finger does (pull.ts).
     const target = event.target as Element
     target.addEventListener("touchmove", onMove, { passive: false })

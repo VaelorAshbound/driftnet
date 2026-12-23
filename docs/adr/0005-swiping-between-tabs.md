@@ -41,10 +41,12 @@ at a time. So something has to stand beside it before the router has opened it.
   speed; a long task at that moment would hold up the scroll.
 - Something inside a tab that takes a finger sideways itself keeps it: what scrolls sideways, a text
   field or slider (`input`), and what says so with `touch-action: none`.
-- The next tab is only drawn once its code is here, so the app loads the five tabs' code as it
-  starts. Drawn before, React would hold it back for 0.3 seconds, longer than a flick, and the
-  router reloads the whole app when the code can't be had. While it isn't here, a swipe comes back
-  and the tab opens when it can, as after a tap.
+- The next tab is only drawn once its code is here. Drawn before, React would hold it back for
+  0.3 seconds, longer than a flick, and the router reloads the whole app when the code can't be
+  had. A finger coming down asks for the two tabs beside this one, before it moves. Not all five
+  as the app starts: a window left behind by an update gets the new version when it needs a file
+  that is gone (docs/adr/0002). While the code isn't here, a swipe comes back and the tab opens
+  when it can, as after a tap.
 - The layer is shown and hidden by `swipe.ts`, in the same frame as it is moved, never by React.
 - What a swipe on an Approve card does, move the card or change the tab, is open. The owner
   decides it when that screen is built.
