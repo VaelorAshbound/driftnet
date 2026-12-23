@@ -10,6 +10,7 @@ import {
 } from "#/components/ui/empty"
 import { cn } from "#/lib/utils"
 import { MORE } from "./places"
+import { slideScreen } from "./slide"
 import { TopBar, sides, type Up } from "./top-bar"
 
 type ScreenProps = { name: string; children: ReactNode }
@@ -26,21 +27,24 @@ export const screenTitle = (name: string) => ({
  * can scroll clear of both. It is as tall as the window, so a lone card can
  * sit in the middle (EmptyScreen). From 1024px it is the main column of the
  * Columns layout: 600px, right of the menu (app.css, --main-x). The h1
- * inside names it.
+ * inside names it. The box around it is as wide as the window, for the
+ * slide (slide.ts): what waits beside the window can't be scrolled to.
  */
 function Main({ children }: { children: ReactNode }) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      aria-labelledby="screen-name"
-      className={cn(
-        sides,
-        "relative mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pb-(--toast-room) lg:ml-(--main-x) lg:max-w-150"
-      )}
-    >
-      {children}
-    </main>
+    <div ref={slideScreen} className="overflow-x-clip">
+      <main
+        id="main"
+        tabIndex={-1}
+        aria-labelledby="screen-name"
+        className={cn(
+          sides,
+          "relative mx-auto flex min-h-dvh w-full max-w-140 flex-col gap-3 pt-(--screen-top) pb-(--toast-room) lg:ml-(--main-x) lg:max-w-150"
+        )}
+      >
+        {children}
+      </main>
+    </div>
   )
 }
 

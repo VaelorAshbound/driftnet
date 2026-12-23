@@ -53,7 +53,12 @@ sideways.
   1024px the menu lists the pages itself, and the button goes.
 - A finger held on one of the app's own links opens no browser menu (the owner,
   2026-12-23). Links that leave the app, text, and the mouse's right click keep theirs.
-- Switching screens is instant; content rises in only when it arrives after a
+- **Going deeper slides** (Today → More → Jobs), as in Instagram: the new screen comes
+  in from the right over the old one, which moves a tenth of the way to the left and
+  isn't dimmed (measured on the owner's screenshots, 2026-12-23). Going back plays it
+  the other way, by the arrow or the phone's back. The wallpaper and the tab bar stay
+  still. Tabs are instant; so is everything from 1024px and under reduced motion.
+- Switching tabs is instant; content rises in only when it arrives after a
   skeleton.
 - Contract: `session.current` (signed in or not; the shell never renders without
   it). Counts on the navigation (drafts waiting, new replies) come from the Approve

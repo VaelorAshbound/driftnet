@@ -122,7 +122,7 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   other sites, phone numbers, addresses and text you may want to copy. *Done when:* a browser
   test holds real touch points on each kind and sees no menu and no navigation; a right click
   still has its menu.
-- [ ] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
+- [x] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
   the right over the old one, which moves left by a tenth of the way (40px at 400px wide)
   in the same time, without dimming: measured on the owner's screenshots of Instagram, twice
   10.0%. Back plays it the other way (the arrow, the phone's back). Tabs stay instant. The wallpaper, the tab bar and

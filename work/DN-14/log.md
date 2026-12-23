@@ -84,3 +84,6 @@ Checkpoint on the real phone after the deploy, 2026-12-23: 'Looks good', and fou
 
 ### 2026-12-23T10:26:54Z
 T7a built (feat/dn-14-t7a-long-press): shell/hold.ts cancels 'contextmenu' from a finger or pen on same-origin links, delegated on the frame. The test browser makes no real long press (dispatchTouchEvent and synthesizeTapGesture send no contextmenu in headless Chromium), so the tests send the event; the real press is checked in T8's Android emulator and by the owner.
+
+### 2026-12-23T10:36:34Z
+T7b built (feat/dn-14-t7b-slide): shell/slide.ts, ADR 0004. Trial first: a view transition loses the glass's blur (backdrop root), so the pages move themselves. The old one is a copy in a window that is cut at the new page's edge; 10% as measured on the owner's Instagram screenshots. In 450 ms, out 300 ms, --ease-drawer. e2e/slide.spec.ts freezes it part way and measures both ways, scroll, focus, a tap during it, tabs, reduced motion, 1024px, and the browser's own slide. 4x CPU slowdown: 43 frames in 0.7 s; after the first frame one or two of 18 to 26 ms, the rest on time. frame.test.tsx: the setup of 'a tab's name labels its main' now starts at <main>, as its neighbour does; its checks are unchanged.
