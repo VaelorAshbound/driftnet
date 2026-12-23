@@ -117,3 +117,6 @@ T7d reviewed by a separate agent: four required faults, all reproduced in browse
 
 ### 2026-12-23T14:20:13Z
 T7d: not all five tabs' code as the app starts after all. GitHub's checks failed on it: a window left behind by an update gets the new version when it needs a file that is gone (ADR 0002), and with every tab here it needed none and stayed old. Now a finger coming down asks for the two tabs beside this one. The update test is unchanged. My local runs had left out the update and the frame's browser tests.
+
+### 2026-12-23T14:44:52Z
+Third deploy (152a79e, 2026-12-23 14:37Z): #97, #98 and #96 merged, swiping between the tabs is live. live-check passed, a11y:live 72/72, Lighthouse live 98/100/100 performance in three runs, accessibility and best practices 100. The swipe spec against the live app: 15 of 18 on a first visit, without saved files. The other three pass (2 of 2) once the worker has the files, as on a phone that opened the app before. On a first visit only: the place beside the tab can be empty for a moment until the next tab's code arrives, and a swipe that starts before a tapped tab is on the screen is dropped (the next one works; the same with and without reduced motion).
