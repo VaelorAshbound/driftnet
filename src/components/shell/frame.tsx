@@ -6,6 +6,7 @@ import { noMenuOnHold } from "./hold"
 import { Menu } from "./menu"
 import { RefreshButton } from "./refresh-button"
 import { TabBar } from "./tab-bar"
+import { TabSwipe } from "./tab-swipe"
 
 /**
  * The frame every screen of the app sits in (docs/design/screens.md §1):
@@ -30,6 +31,7 @@ export function Frame({ children }: { children: ReactNode }) {
       <RefreshButton />
       <Menu />
       {children}
+      <TabSwipe />
       <TabBar />
     </div>
   )

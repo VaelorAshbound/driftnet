@@ -148,6 +148,14 @@
   touch-action: pan-x pan-y;
 }
 
+/* On the five tabs a finger moving sideways changes the tab (shell/swipe.ts);
+   the browser keeps up and down. */
+@media (width < 64rem) {
+  [data-slot="frame"]:has([data-slot="tab-bar"] [aria-current="page"]) {
+    touch-action: pan-y;
+  }
+}
+
 /* Pulling down refreshes by our own circle (shell/pull.ts), so the browser's
    stays away; not before ours works, or there would be none. The standard
    reads it from the root, Chromium from the body. */

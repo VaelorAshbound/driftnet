@@ -1,0 +1,82 @@
+import { Suspense, useState } from "react"
+import {
+  type AnyRouter,
+  CatchBoundary,
+  type RouteComponent,
+  useRouter,
+} from "@tanstack/react-router"
+import { BesideContext } from "./screen"
+import { type Hands, swipeTabs, type Tab } from "./swipe"
+
+/** What a swipe does with the app. */
+export function hands(
+  router: Pick<AnyRouter, "navigate" | "preloadRoute" | "routesByPath">,
+  setTab: (tab?: Tab) => void
+): Hands {
+  let wanted: Tab | undefined
+  const screenOf = ({ to }: Tab): RouteComponent | undefined =>
+    router.routesByPath[to]?.options.component
+  return {
+    // Not all five as the app starts: a window left on an old version gets
+    // the new one when it needs a file that is gone (docs/adr/0002).
+    fetch: (tab) => void screenOf(tab)?.preload?.(),
+    show(tab) {
+      wanted = tab
+      if (!tab) return setTab()
+      const screen = screenOf(tab)
+      // Only once its code is here (it then has no `preload` any more). Drawn
+      // before that, React would keep it back for 0.3 seconds, and the router
+      // loads the whole app anew when the code can't be had.
+      const put = () => {
+        if (wanted === tab && !screen?.preload) setTab(tab)
+      }
+      if (screen?.preload) {
+        setTab()
+        void screen.preload()?.then(put)
+      } else put()
+      // Its data too, once it has some, before the finger lifts.
+      void router.preloadRoute({ to: tab.to })
+    },
+    open: ({ to }) => router.navigate({ to, state: { tab: true } }),
+  }
+}
+
+/**
+ * The tab beside the one you're on, while a finger swipes to it (swipe.ts):
+ * its own screen, in a window of its own over the wallpaper, at its top,
+ * where a tab opens. Only to look at. It is swipe.ts that shows and hides it.
+ */
+export function TabSwipe() {
+  const router = useRouter()
+  const [tab, setTab] = useState<Tab>()
+  // One for good: another would let go of the pages under the finger.
+  const [swipe] = useState(
+    () => (layer: HTMLElement | null) => swipeTabs(layer, hands(router, setTab))
+  )
+  return (
+    <div
+      ref={swipe}
+      data-slot="beside"
+      inert
+      aria-hidden="true"
+      hidden
+      className="pointer-events-none fixed inset-0 z-5 overflow-hidden will-change-[translate] lg:hidden"
+    >
+      {tab ? <TabBeside tab={tab} /> : null}
+    </div>
+  )
+}
+
+/** A tab's screen drawn outside its route, so it reads its data from the
+ *  query cache, not with `Route.useLoaderData()` (docs/adr/0005). One that
+ *  fails here shows nothing, and its error once it is open. */
+export function TabBeside({ tab }: { tab: Tab }) {
+  const Screen = useRouter().routesByPath[tab.to].options.component
+  return (
+    <BesideContext value={true}>
+      <CatchBoundary getResetKey={() => tab.to} errorComponent={() => null}>
+        <Suspense>{Screen ? <Screen /> : null}</Suspense>
+      </CatchBoundary>
+    </BesideContext>
+  )
+}
