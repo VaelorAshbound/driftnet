@@ -29,13 +29,14 @@ export function isUnder(page: string, other: string): boolean {
   return up === other || isUnder(up, other)
 }
 
-/** A place in the history, as the router keeps it. */
-type Place = HistoryState & { __TSR_index: number }
+/** A place in the history, as the router keeps it. null: a #hash typed by
+ *  hand, which only the browser saw. */
+type Place = (HistoryState & { __TSR_index: number }) | null
 
 /** Whether the tab bar made the step between two places. The later one keeps
  *  it (tab-bar.tsx), so going back over it is the same. */
 const isByTab = (from: Place, to: Place) =>
-  (to.__TSR_index < from.__TSR_index ? from : to).tab === true
+  ((to?.__TSR_index ?? 0) < (from?.__TSR_index ?? 0) ? from : to)?.tab === true
 
 /** The slide that starts when the next screen is on the page. */
 let leaving: ((next: HTMLElement) => void) | undefined
