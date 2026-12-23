@@ -3,13 +3,14 @@ import {
   createIsomorphicFn,
   createStart,
 } from "@tanstack/react-start"
-import { log } from "#/modules/foundation"
+import { currentLogContext, log } from "#/modules/foundation"
 import { hiddenError } from "#/modules/foundation/ui/hidden-error"
 
-// Why a page failed on the server: the page itself never says.
-const logServerError = createIsomorphicFn().server((error: Error) =>
+// Why a page failed on the server: the page itself only gets the id.
+const logServerError = createIsomorphicFn().server((error: Error) => {
   log.error("foundation.page.failed", { error })
-)
+  return currentLogContext().requestId
+})
 
 /** TanStack Start's options, for the server and the browser alike. */
 export const startInstance = createStart(() => ({

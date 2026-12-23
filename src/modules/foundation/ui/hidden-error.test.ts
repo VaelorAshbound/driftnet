@@ -1,26 +1,31 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { startInstance } from "#/start"
+import { withLogContext } from "#/modules/foundation"
 import { captureLogs } from "#test/support/logs.ts"
-import { hiddenError } from "./hidden-error.ts"
+import { hiddenError, ServerError } from "./hidden-error.ts"
 
 // DN-14 T5: the router writes a failed loader's error into the page's HTML,
 // text included, for the browser to pick up.
 describe("hiddenError", () => {
-  const secret = new TypeError("password=hunter2 at src/db.ts:12")
+  const secret = new Error("password=hunter2 at src/db.ts:12")
 
-  test("nothing of the error goes into the page; the server keeps it", () => {
-    const keep = vi.fn<(error: Error) => void>()
-    const adapter = hiddenError(keep)
+  test("the page gets the id of the server's log line, and nothing else", () => {
+    const logError = vi.fn<(error: Error) => string>(() => "id-1")
+    const adapter = hiddenError(logError)
     expect(adapter.test(secret)).toBe(true)
+    expect(adapter.test(new TypeError("a kind of Error"))).toBe(true)
     expect(adapter.test({ message: "just data" })).toBe(false)
-    expect(adapter.toSerializable(secret)).toBeNull()
-    expect(keep).toHaveBeenCalledExactlyOnceWith(secret)
+    expect(adapter.toSerializable(secret)).toBe("id-1")
+    expect(logError).toHaveBeenCalledExactlyOnceWith(secret)
   })
 
-  test("the browser gets an error that says where to look", () => {
-    const error = hiddenError(() => undefined).fromSerializable(null)
-    expect(error).toBeInstanceOf(Error)
-    expect(error.message).toBe("The server failed to load this page")
+  test("the browser's error says where it failed, and carries the id", () => {
+    const error = hiddenError(() => undefined).fromSerializable("id-1")
+    expect(error).toBeInstanceOf(ServerError)
+    expect(error).toMatchObject({
+      message: "The server failed to load this page",
+      requestId: "id-1",
+    })
   })
 
   test("the app uses it, and keeps Start's guard against other sites", async () => {
@@ -29,10 +34,15 @@ describe("hiddenError", () => {
     const [adapter] = serializationAdapters ?? []
     expect(adapter?.test(secret)).toBe(true)
     const logs = captureLogs()
+    const sent = withLogContext({ requestId: "id-1" }, () =>
+      adapter?.toSerializable(secret)
+    )
+    expect(sent).toBe("id-1")
     expect(adapter?.toSerializable(secret)).toBeNull()
     logs.expectLogged("foundation.page.failed", {
       level: "error",
-      error: expect.objectContaining({ name: "TypeError" }),
+      requestId: "id-1",
+      error: expect.objectContaining({ name: "Error" }),
     })
     // Start adds this guard by itself only while there is no src/start.ts.
     const [guard] = requestMiddleware ?? []
