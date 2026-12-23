@@ -32,14 +32,12 @@ export async function appWithDeploys(upstream: string) {
       const old = /^\/assets\/[\w-]+?(_\d+)?\.js$/.exec(path)
       if (old && (old[1] ?? "") !== suffix())
         return response.writeHead(404).end()
-      const headers = new Headers()
-      for (const [key, value] of Object.entries(request.headers))
-        if (typeof value === "string" && key !== "host") headers.set(key, value)
+      const { host: _own, ...headers } = request.headers
       const res = await fetch(
         upstream + path.replace(`${suffix()}.js`, ".js"),
         {
           method: request.method ?? "GET",
-          headers,
+          headers: headers as Record<string, string>,
           body: await bodyOf(request),
           redirect: "manual",
         }

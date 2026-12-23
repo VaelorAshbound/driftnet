@@ -41,24 +41,24 @@ function isCurrent(worker: Worker, entry: string): Promise<boolean> {
  * Offers each new version once: when it has installed, or when it was
  * waiting already. The browser itself looks for one only when a page loads,
  * and an app kept open never does that, so coming back to it looks too.
- * Returns what stops it.
  */
 export function watchForUpdate(
   registration: Registration,
   entry: string,
   offer: Offer,
+  signal: AbortSignal,
   page: Page = document,
   now: () => number = Date.now
-): () => void {
+): void {
   let offered: Worker | null = null
   let looked = now()
 
   const check = async () => {
     const { active, waiting } = registration
+    const done = () => signal.aborted || waiting === offered
     // Without an active one this is the first install, not an update.
-    if (!active || !waiting || waiting === offered) return
-    if (await isCurrent(waiting, entry)) return
-    if (stopped.signal.aborted || waiting === offered) return
+    if (!active || !waiting || done()) return
+    if ((await isCurrent(waiting, entry)) || done()) return
     offered = waiting
     offer(() => takeOver(registration))
   }
@@ -77,12 +77,9 @@ export function watchForUpdate(
     registration.update().catch(() => null)
   }
 
-  const stopped = new AbortController()
-  const { signal } = stopped
   registration.addEventListener("updatefound", onUpdateFound, { signal })
   page.addEventListener("visibilitychange", onVisible, { signal })
   void check()
-  return () => stopped.abort()
 }
 
 /** Lets the waiting worker take over. Resolves when it has, or after a
@@ -121,7 +118,7 @@ export function offerUpdate(
   })
 }
 
-/** Watches once the page's service worker is there; an effect. */
+/** Watches once the page's service worker is there, as an effect. */
 export function startWatching(
   entry: string,
   offer: Offer,
@@ -130,13 +127,9 @@ export function startWatching(
     | undefined = navigator.serviceWorker,
   page?: Page
 ): () => void {
-  let gone = false
-  let stop = () => {}
-  void container?.ready.then((registration) => {
-    if (!gone) stop = watchForUpdate(registration, entry, offer, page)
-  })
-  return () => {
-    gone = true
-    stop()
-  }
+  const stopped = new AbortController()
+  void container?.ready.then((registration) =>
+    watchForUpdate(registration, entry, offer, stopped.signal, page)
+  )
+  return () => stopped.abort()
 }

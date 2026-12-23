@@ -49,17 +49,22 @@ class FakeRegistration extends EventTarget {
   }
 }
 
+const fakePage = () =>
+  Object.assign(new EventTarget(), { visibilityState: "visible" })
+
 /** Long enough for a message there and back. */
 const answered = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 function setup(registration = new FakeRegistration()) {
-  const page = Object.assign(new EventTarget(), { visibilityState: "visible" })
+  const page = fakePage()
+  const stopped = new AbortController()
   let time = 0
   const offers: (() => Promise<void>)[] = []
-  const stop = watchForUpdate(
+  watchForUpdate(
     registration,
     ENTRY,
     (update) => offers.push(update),
+    stopped.signal,
     page,
     () => time
   )
@@ -70,7 +75,7 @@ function setup(registration = new FakeRegistration()) {
     page.dispatchEvent(new Event("visibilitychange"))
     await answered()
   }
-  return { registration, offers, stop, back }
+  return { registration, offers, stop: () => stopped.abort(), back }
 }
 
 describe("watchForUpdate", () => {
@@ -254,16 +259,9 @@ describe("startWatching", () => {
     const registration = new FakeRegistration()
     registration.waiting = new FakeWorker()
     const offer = vi.fn<(update: () => Promise<void>) => void>()
-    const page = Object.assign(new EventTarget(), {
-      visibilityState: "visible",
-    })
-    startWatching(ENTRY, offer, undefined, page)()
-    const stop = startWatching(
-      ENTRY,
-      offer,
-      { ready: Promise.resolve(registration) },
-      page
-    )
+    const container = { ready: Promise.resolve(registration) }
+    startWatching(ENTRY, offer, undefined, fakePage())()
+    const stop = startWatching(ENTRY, offer, container, fakePage())
     await answered()
     expect(offer).toHaveBeenCalledTimes(1)
     stop()
@@ -275,10 +273,11 @@ describe("startWatching", () => {
     const registration = new FakeRegistration()
     registration.waiting = new FakeWorker()
     const offer = vi.fn<(update: () => Promise<void>) => void>()
-    const page = Object.assign(new EventTarget(), { visibilityState: "" })
     const container = { ready: Promise.resolve(registration) }
-    startWatching(ENTRY, offer, container, page)()
+    startWatching(ENTRY, offer, container, fakePage())()
     await answered()
     expect(offer).not.toHaveBeenCalled()
+    // Nor is the waiting worker asked, which could make it take over.
+    expect(registration.waiting.heard).toEqual([])
   })
 })

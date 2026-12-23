@@ -56,12 +56,12 @@ self.addEventListener("notificationclick", (event) => {
 })
 
 // The build puts the list here, once (scripts/lib/service-worker.ts).
-const files = self.__SW_MANIFEST
+const files = self.__SW_MANIFEST ?? []
 
 // A page asks whether its code is this build's (DN-14, ADR 0002). Serwist
 // itself hears SKIP_WAITING, when you tap Update.
 self.addEventListener("message", (event) => {
-  event.waitUntil(answerPage(event, files ?? [], self))
+  event.waitUntil(answerPage(event, files, self))
 })
 
 const serwist = new Serwist({
