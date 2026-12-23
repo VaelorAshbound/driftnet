@@ -19,5 +19,5 @@ before the design system.
       (80% circle), monochrome (66/108 zone), favicon; the lock file and `test/manifest.test.ts` pass.
 - [x] Contrast of the shape on its ground at least 3:1, by day and at night.
 - [x] The splash screen fits (the manifest's background_color).
-- [ ] The owner sees it on the phone (Android can take a day to swap an installed icon; reinstalling
+- [x] The owner sees it on the phone (Android can take a day to swap an installed icon; reinstalling
       does it at once).
