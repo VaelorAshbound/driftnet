@@ -22,7 +22,13 @@ Not heard in that run: the update toast (how often it is said, how many swipes t
 lands after Update and Close), the result of Enable on `/spike/push`, the top bar coming back when
 the arrow gets focus after scrolling, and the tabs Approve, Inbox and Deals themselves.
 
+From the audit at DN-14 T9 (2026-12-23): Refresh failing a second time, while "Couldn't refresh. Are
+you online?" still shows, changes nothing in the live region (measured). A screen reader then
+probably says "Refreshing…" and nothing after it, and on the screen nothing happens either
+(`src/modules/foundation/ui/update.ts`, `refresh`: the same toast id again).
+
 ## Acceptance criteria
+- [ ] A second failed Refresh is said, and seen.
 - [ ] No empty stop after the tabs while there is no toast.
 - [ ] "Proof pages, coming" is one stop.
 - [ ] Leads heard once with TalkBack and a Chrome of 151 or later: name, heading and text.
