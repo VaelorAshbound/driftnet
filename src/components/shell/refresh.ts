@@ -18,6 +18,11 @@ const READ = 1500
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** The same by a tap or a click, for who can't pull (WCAG 2.5.7): it presses
+ *  the circle, which does the work and shows it (refresh-button.tsx). */
+export const pressRefresh = () =>
+  document.querySelector<HTMLElement>("[data-slot=refresh]")?.click()
+
 /**
  * A press on Refresh, by a pull (pull.ts), a key or a screen reader. The
  * work is in foundation/ui/update.ts, which is loaded after the page, with

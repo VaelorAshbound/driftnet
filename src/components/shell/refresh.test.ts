@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 // Loaded here, outside a test's own time: it brings the toasts with it.
 import "#/modules/foundation/ui/update"
-import { type Phase, refresh } from "./refresh.ts"
+import { type Phase, pressRefresh, refresh } from "./refresh.ts"
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => {
@@ -115,4 +115,16 @@ test("in the app: the real file, and the real reload", async () => {
   await vi.advanceTimersByTimeAsync(500)
   await failed
   expect(reload).toHaveBeenCalledTimes(1)
+})
+
+test("a tap elsewhere presses the circle; without one it does nothing", () => {
+  const click = vi.fn<() => void>()
+  const querySelector = vi.fn<(selector: string) => unknown>()
+  vi.stubGlobal("document", { querySelector })
+  pressRefresh()
+  querySelector.mockReturnValue({ click })
+  pressRefresh()
+  vi.unstubAllGlobals()
+  expect(querySelector).toHaveBeenLastCalledWith("[data-slot=refresh]")
+  expect(click).toHaveBeenCalledTimes(1)
 })

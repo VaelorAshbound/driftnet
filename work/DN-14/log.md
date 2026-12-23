@@ -129,3 +129,12 @@ T9, speed: a first visit on a slowed phone (4x processor, Slow 4G) shows its lar
 
 ### 2026-12-23T15:28:02Z
 T9, accessibility: audit of the live shell by a separate agent (WCAG 2.2 AA; 1,358 spots measured for contrast, keyboard, 320 px, 400% zoom, text spacing, the swipe's layer while swiping). Critical 0. Fixed, each with a test that failed first: (1) with text from 150% the update toast's words ran under its button and the X was partly cut off (1.4.4): the buttons now go under the words; (2) that toast could hide the 404's 'Go to Today' and Retry with no way to scroll them free (2.4.11): the card now moves up when it would be under a toast, and only screens with a top row keep room for one. Open, the owner decides: (3) Refresh has no way by tap (2.5.7). Filed: a second failed Refresh is silent (DN-44), focus after going back (DN-40).
+
+### 2026-12-23T16:10:33Z
+Fourth deploy (26475c1, 2026-12-23 16:07Z): #99 merged after the owner's 'Merge and deploy', main green, live version bfabade9, it replaces fc737b3b. Rollback: pnpm exec void project rollback fc737b3b --platform cloudflare. live-check passed at the first try, a11y:live 72/72, Lighthouse live 100/100/100 in all three runs (LCP 1.1 s, CLS 0). One request from Lighthouse's own check got no answer within 10 s; 30 loads after it all answered (middle 0.4 s, slowest 0.9 s), so the cause isn't known and it didn't repeat. T9 done.
+
+### 2026-12-23T16:13:01Z
+Checkpoint 2 passed (owner, 2026-12-23: 'Good'), on the live version 26475c1. Evidence for each criterion: prototype match: pictures at 360, 400, 1024 and 1280 px (T9) and the owner; keyboard: e2e shell, more, columns and refresh, with axe in both themes on both projects (a11y:live 72/72); screen reader: the TalkBack run (T8); no sideways scroll at 360 px: e2e shell, 63 letters without a break, on every screen; error reports: route-error.browser.test.tsx sends the route id, client-errors.test.ts asserts it with expectLogged, e2e error finds the report by its id. Left over, each in its own item: DN-39 (before the first screen with real data), DN-40, DN-41, DN-44, DN-45.
+
+### 2026-12-23T16:13:01Z
+phase: build -> done

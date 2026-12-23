@@ -20,7 +20,8 @@ sideways.
 - Menu: a solid panel at the block's left. The five tabs with names, Approve and
   Inbox counts beside them (Approve's in the urgent colour); a "More" heading, then
   Settings, Sign-in and devices, Notifications, Jobs, Costs; Proof pages and Public
-  audit with a "Coming" badge (not links). The current place has a brand tint and
+  audit with a "Coming" badge (not links). Refresh stands at its end, apart from the
+  places. The current place has a brand tint and
   `aria-current="page"`. Solid, not glass: it keeps the glass budget for content. (It
   was also because a moving wallpaper couldn't be contrast-checked under a fixed
   panel; the wallpaper is still since DN-13 T5.)
@@ -71,6 +72,9 @@ sideways.
   downwards; never from a sheet, a dialog or a toast. It is a real button, "Refresh", right
   after the skip link: out of sight until it has the keyboard's focus, and always there for
   a screen reader, which hears "Refreshing…" and "Up to date".
+- **Refresh by a tap or a click** (the owner, 2026-12-23; WCAG 2.5.7, pulling needs a finger
+  that can drag): a 48px round glass button at the right end of More's bar, and the last row
+  of the wide menu. Both press the circle, which comes and shows the rest.
 - **Swiping sideways changes the tab**, as in Instagram (the owner, 2026-12-23), in the order of
   the tab bar. The page follows the finger with the next one beside it, and the lens goes along.
   Past half way, or with a quick flick, the next one lands, as fast as the finger was going

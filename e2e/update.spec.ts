@@ -248,9 +248,12 @@ test("Update without a connection: the app stays, and one more tap does it", asy
     .toMatchObject({ entry: app.entry(), waiting: false })
 })
 
-/** Refresh (components/shell/refresh-button.tsx), and what it says. */
+/** Refresh (components/shell/refresh-button.tsx), and what it says. The
+ *  circle: the wide menu's button presses it (refresh.spec.ts). */
 const refresh = (page: Page) =>
-  page.getByRole("button", { name: "Refresh", exact: true })
+  page
+    .getByRole("button", { name: "Refresh", exact: true })
+    .and(page.locator("[data-slot=refresh]"))
 const says = (page: Page) => page.locator("[data-slot=refresh-says]")
 
 test("Refresh finds the next version, also after its toast was closed", async ({
@@ -289,6 +292,24 @@ test("Refresh without a connection says so, and the screen stays", async ({
   app.setDown(false)
   await refresh(page).press("Enter")
   await expect(says(page)).toHaveText("Up to date")
+})
+
+test("Refresh failing twice: a new message takes the first one's place", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.setDown(true)
+  const message = page.getByText("Couldn't refresh. Are you online?")
+  await refresh(page).press("Enter")
+  await expect(message).toBeVisible()
+  await message.evaluate((el) => el.setAttribute("data-first", ""))
+  await expect(refresh(page)).not.toHaveAttribute("aria-disabled")
+  await refresh(page).press("Enter")
+  await expect(page.locator("[data-first]")).toHaveCount(0)
+  await expect(message).toHaveCount(1)
+  await expect(message).toBeVisible()
+  app.setDown(false)
 })
 
 test("Refresh when nothing answers gives up, and works again after", async ({

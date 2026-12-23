@@ -9,6 +9,7 @@ import { describe, expect, test } from "vite-plus/test"
 import { Frame } from "./frame.tsx"
 import { MoreHub } from "./more-hub.tsx"
 import { TABS } from "./places.ts"
+import { RefreshHere } from "./refresh-button.tsx"
 import { EmptyScreen, PageScreen, TabScreen, screenTitle } from "./screen.tsx"
 import { MoreButton } from "./top-bar.tsx"
 
@@ -97,7 +98,7 @@ describe("screens", () => {
 
   test("the More page leads back to Today, and links every page in its group", async () => {
     const hub = (
-      <PageScreen name="More" up={TABS[0]}>
+      <PageScreen name="More" up={TABS[0]} action={<RefreshHere />}>
         <MoreHub />
       </PageScreen>
     )
@@ -117,6 +118,8 @@ describe("screens", () => {
       { name: "Coming later", links: [] },
     ])
     expect(main).toContain('aria-label="Back to Today"')
+    // After the name, so it is the next stop when the page opens.
+    expect(main).toMatch(/<h1.*<button[^>]*aria-label="Refresh".*<section/)
   })
 
   test("Today has a way to More", async () => {

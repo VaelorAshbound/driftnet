@@ -44,7 +44,7 @@ function TopRow({
         data-slot="top-row"
         className={cn(
           sides,
-          "sticky top-0 flex pt-(--top-row) pb-2 *:pointer-events-auto"
+          "sticky top-0 flex items-start gap-2 pt-(--top-row) pb-2 *:pointer-events-auto"
         )}
       >
         {children}
@@ -61,9 +61,17 @@ export type Up = typeof MORE | (typeof TABS)[number]
  * "← Jobs", one glass capsule with the way back and the page's name, which
  * takes focus when the page opens (focus.ts). A name too long for one line
  * takes two: both fit in the 48px. With large text on a narrow screen it
- * grows.
+ * grows. `action` stands beside it, at the right end.
  */
-export function TopBar({ name, up }: { name: string; up: Up }) {
+export function TopBar({
+  name,
+  up,
+  action,
+}: {
+  name: string
+  up: Up
+  action?: ReactNode
+}) {
   return (
     <TopRow>
       <div className="glass flex min-h-12 max-w-full items-center rounded-3xl pr-5">
@@ -87,6 +95,7 @@ export function TopBar({ name, up }: { name: string; up: Up }) {
           {name}
         </h1>
       </div>
+      {action}
     </TopRow>
   )
 }

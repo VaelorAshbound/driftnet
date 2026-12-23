@@ -175,14 +175,14 @@ decides it there.
   as "Back to More", focus lands where the plan puts it; real problems are fixed, small
   ones filed in `wi`. Ran on GitHub's computers instead of the laptop (heat), with an
   Android 16 and Chrome 133. Small things and what wasn't heard: DN-44.
-- [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
+- [x] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
   accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
   100/100/100, JS per route is recorded against the 160 kB limit, and the shell has been
   compared with the prototype at 360, 400, 1024 and 1280 px.
 
 **Checkpoint 2 (DN-14 done):** owner compares the shell with the prototype on the phone and
-the laptop (10 min).
+the laptop (10 min). *Passed 2026-12-23: "Good".*
 
 Total: about 4 h 30 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
 20 minutes.
