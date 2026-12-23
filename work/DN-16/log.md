@@ -9,3 +9,6 @@ Design (ADR 0006): two PRs. A: the table, and who may change tables: our own run
 
 ### 2026-12-23T19:04:54Z
 claim() done, 14 unit tests on PGlite, 2 race tests on Neon: ten claims queued behind one open transaction (checked with pg_blocking_pids), then rollback: one wins, nine CONFLICT; commit: none wins. With the winner check broken on purpose: ten winners, test fails. Mutation 94% (77 of 82) before two more tests. The first mutation run (7 processes, a Postgres left behind per run) filled the laptop's memory; now 2 processes, restarted every 6 runs.
+
+### 2026-12-23T19:08:33Z
+Checks: check:task 0 (1494 unit tests, changed lines 33/33), pnpm test:db 15/15, mutation 98.8% (81 of 82; the one left changes nothing), build and size-limit 0. Not deployed; production has no table yet. Next: review, merge, then DN-47 (needs the owner's approval) before DN-17.
