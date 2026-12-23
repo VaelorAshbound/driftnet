@@ -60,6 +60,15 @@ pnpm test:db            DB tests as the app role (test/db/): locally against the
                         never the shell's DATABASE_URL; not part of check:task);
                         in CI's db job against a fresh branch of the separate
                         driftnet-ci project (scripts/ci-neon-branch.ts)
+pnpm db:migrate         runs the migrations a database hasn't had, as the owner role
+                        (the app's may not change tables): the dev branch from
+                        .env, or the one MIGRATE_DATABASE_URL names. CI does the
+                        same on its own branch. Production: part of a deploy,
+                        with the owner's yes, before `void deploy
+                        --skip-migrations`:
+                        MIGRATE_DATABASE_URL="$(neon connection-string main
+                        --project-id <id> --role-name driftnet_owner
+                        --database-name driftnet)" pnpm db:migrate
 pnpm live-check         after a deploy: asks the live app what a visitor would and
                         checks headers, caching, the https redirect, robots, the
                         service worker (not the emergency one) and every
@@ -97,7 +106,14 @@ change to them.
 Database code: run every query through `timedQuery("<module>.<thing>", …)` from
 `#/modules/foundation` (logs `foundation.db.failed` with the SQLSTATE and
 `foundation.db.slow`, never SQL or params). `void/db` only loads inside the Worker
-(dev, build): unit tests get the database as a passed-in function, `test/db/` uses `pg`.
+(dev, build): code that queries takes the database as an argument. Its unit tests pass a
+real, empty one (`freshDatabase()`, `test/support/database.ts`); roles and races are
+tested in `test/db/`, against Neon with `pg`.
+
+A new table or column (ADR 0006): change `src/modules/<id>/schema.ts`, then
+`pnpm exec void db generate`, give the file a name and the same one to its `tag` in
+`db/migrations/meta/_journal.json`, `vp fmt db`, `pnpm db:migrate`, `pnpm test:db`. Never
+edit a migration that has run anywhere but your own dev branch.
 
 ## Stack
 
