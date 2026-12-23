@@ -165,14 +165,15 @@ decides it there.
 
 ### PR 6: Screen reader and audits (1 h 15 min)
 
-- [ ] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
+- [x] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
   TalkBack with Chrome in an Android emulator on the laptop, its speech read from the
   verbose log. The walk: the five tabs, More, a page under it and back, the 404 page and
   the error card. If TalkBack isn't talking after 15 minutes, Orca in a container (driven
   by Guidepup) does the same walk instead, and the owner hears that TalkBack wasn't run.
   *Done when:* each screen is announced by its name, the chosen tab as current, the arrow
   as "Back to More", focus lands where the plan puts it; real problems are fixed, small
-  ones filed in `wi`.
+  ones filed in `wi`. Ran on GitHub's computers instead of the laptop (heat), with an
+  Android 16 and Chrome 133. Small things and what wasn't heard: DN-44.
 - [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
   accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse

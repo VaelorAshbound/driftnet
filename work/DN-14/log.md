@@ -105,3 +105,6 @@ Owner 'Merge and deploy' (2026-12-23): #90 to #95 merged in order, main c78a8d8 
 
 ### 2026-12-23T12:27:36Z
 The owner on the live app (2026-12-23): 'Looks good to me' (slide, pull to refresh, held links, icon). New wish: swiping between the tabs, as in Instagram: T7d. What a swipe on an Approve card does is left open ('Idk about cards for now'); decided with that module.
+
+### 2026-12-23T13:15:23Z
+T8, 2026-12-23: the live app walked with TalkBack (built from Google's source) by touch in an Android 16 emulator on GitHub's runners, not on the laptop (heat); Chrome 133; speech read from TalkBack's log. Heard right: Today, More and its rows, Jobs, the arrow ('Back to More, link'), the 404 page, the error card (alert, then name; Retry), Refresh ('Refreshing…', 'Up to date'), the chosen tab as current page, focus on the page's name. Leads: the name only, its text skipped; Chrome's own rule, changed between 149 and 151 (stable is 159), so nothing changed in the app. A finger held for 1.5 s on the Leads tab and on the row Jobs: no menu, letting go opens nothing. Left over and not heard: DN-44. The temporary branch and its workflow are deleted.
