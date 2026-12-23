@@ -183,6 +183,11 @@ controls (DN-32 review).
 - A second window that stays on the old version, after the first one updated,
   has lost its build files on the server and in the cache. The next screen it
   opens for the first time makes the router reload that page.
+- A new worker may take over only once the old one has finished what it is
+  doing, `skipWaiting()` or not. Chromium can believe it is busy for minutes
+  after a window closed on a loaded machine (1 in 100 runs, measured). Update
+  waits 3 seconds at most, then reloads: the new version comes from the network
+  anyway. The quiet takeover happens later.
 - Two windows that both run the new version (the installed app and a tab) keep
   the old worker, its push code included, until one of them closes and you come
   back to the other. Nothing says so.

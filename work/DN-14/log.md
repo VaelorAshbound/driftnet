@@ -63,3 +63,6 @@ T6 done: 'A new version is ready', with Update. Pages come from the network, so 
 
 ### 2026-12-23T08:15:46Z
 T6 simplified, then reviewed by a separate agent (code-review-and-quality): the worker approved, the page 3 required, 3 optional. Fixed, each with a test that failed first: a page with the newest version could get the message when an older version was still waiting (it now looks for its own first); the fake deploy server broke on 1 build in 20 (a file name ending in _1 by chance); nothing tested that the worker takes over when the other window has closed; the worker could take over when the window that asked had closed and an old one was left; Update without a connection ended on the browser's error page (it now checks first, and says so); 'Updating' stayed when you stop the reload. Thirteen breaks, all caught (one after a sharper test). Two real builds by hand again. ADR 0002 updated.
+
+### 2026-12-23T08:52:56Z
+T6's CI run failed once on 'two versions later': the quiet takeover didn't happen within 5 s. Not our code: Chromium held the new worker back, even when skipWaiting() was called by hand, because it counted the old one as busy after a window closed (1 in 100 runs on two loaded cores). Update is limited to 3 s and reloads anyway. The test now checks what the worker decides; ADR 0002 has the limit.

@@ -180,18 +180,29 @@ test("a new window beside an old one, two versions later: not a word in the new 
   await settled(other)
   await expect(offer(other)).toHaveCount(0)
   expect(await state(other)).toMatchObject({ entry: app.entry() })
-  // The old window gone, the worker takes over when you come back.
+  // The old window gone, the worker decides to take over when you come back.
+  // Only that: when it may is up to Chromium, which can hold it for minutes
+  // after a window closes on a busy machine (ADR 0002, Known limits).
+  const worker = context.serviceWorkers().at(-1)
+  await worker?.evaluate(() => {
+    const scope = self as unknown as { skipWaiting(): void; calls: number }
+    scope.calls = 0
+    scope.skipWaiting = () => (scope.calls += 1)
+  })
+  const back = () =>
+    other.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  const decided = () =>
+    worker?.evaluate(() => (self as unknown as { calls: number }).calls)
+  await back()
+  await settled(other)
+  expect(await decided()).toBe(0)
   await page.close()
-  await other.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange"))
-  )
   await expect
-    .poll(() => state(other))
-    .toEqual({
-      entry: app.entry(),
-      waiting: false,
-      caches: ["driftnet-000000000002"],
+    .poll(async () => {
+      await back()
+      return decided()
     })
+    .toBeGreaterThan(0)
 })
 
 test("one ignored, the next slow to install, a reload: not a word", async ({
