@@ -99,3 +99,6 @@ Review of T7c, the rest (fix/dn-14-refresh-review, 2026-12-23). Refresh and the 
 
 ### 2026-12-23T11:28:57Z
 Second review round (2026-12-23): all approved. Fixed after it: a history entry without a state (a #hash typed by hand) broke the screen on the way back (slide.ts, new since the tab fix); a look for a new version that got lost kept every later Refresh failing, as the browser joins them, so after five seconds /sw.js is asked with HEAD and the loaders run if that is answered; no growing of the circle under reduced motion.
+
+### 2026-12-23T12:20:13Z
+Owner 'Merge and deploy' (2026-12-23): #90 to #95 merged in order, main c78a8d8 green, deployed 12:15Z with pnpm exec void deploy --platform cloudflare --skip-migrations (84 s). It replaces ea2bf94 (Worker version 6d2805c1, kept). Rollback: pnpm exec void project rollback 6d2805c1 --platform cloudflare. In the first seconds after the deploy four new files, one the stylesheet, answered 404: live-check and one a11y test failed for it. Within two minutes all were there: live-check all passed, a11y:live 72/72, lighthouse:live pass. On the live app at phone size: new icon files, both pages slide going deeper and back, tabs instant, a pull refreshes and says Up to date, no errors. Left for the owner's phone: how slide and pull feel, a real held link, the icon on the home screen.
