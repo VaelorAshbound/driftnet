@@ -34,6 +34,8 @@
     "@base-ui/react": "catalog:",
     "@block65/webcrypto-web-push": "catalog:",
     "@fontsource-variable/hanken-grotesk": "catalog:",
+    "@orpc/contract": "catalog:",
+    "@orpc/server": "catalog:",
     "@phosphor-icons/react": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
@@ -48,6 +50,7 @@
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
     "@lhci/cli": "catalog:",
+    "@orpc/client": "catalog:",
     "@playwright/test": "catalog:",
     "@size-limit/file": "catalog:",
     "@stryker-mutator/core": "catalog:",

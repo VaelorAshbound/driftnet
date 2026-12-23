@@ -179,7 +179,9 @@ src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no se
 
 - Other modules import only `#/modules/<id>` (the index) or `#/modules/<id>/contract`.
   Never a module's `schema.ts`, `db`, or internals. dependency-cruiser rules (see
-  `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI.
+  `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI. A `contract.ts` may
+  import only `src/lib` (which can't use Node), other contracts, `zod` and
+  `@orpc/contract`.
 - Cross-module foreign keys are written by hand in the migration, not with Drizzle
   `.references()` across modules (gotchas, "Void migrations").
 - Dependencies follow `CAPABILITY-MAP.md` direction; dependency-cruiser also fails on an
@@ -220,6 +222,25 @@ export type JobRunId = Id<"JobRun">;
 | `SPEND_CAP_REACHED` | 402 | AI/service budget for the month is used up |
 | `UPSTREAM_FAILED` | 502 | A third-party service failed or answered something invalid |
 | `INTERNAL` | 500 | Anything else; details only in redacted logs |
+
+The map is `API_ERRORS` in `foundation/contract.ts`; contracts start from its
+`contractBase`. `createRpcHandler` (`foundation/api/rpc.ts`, mounted at `/api/rpc`) lets
+nothing else out (DN-15):
+
+- A thrown shared code keeps its message, and only the `data` its row declares. Input that
+  fails its schema, isn't JSON or is over 256 KiB is `VALIDATION_FAILED` with
+  `data.issues` (`path`, `message`; at most 20, texts cut at 200 characters). All the
+  rest, a bug or an answer that breaks its own contract, is `INTERNAL` with a fixed
+  message.
+- Calls are POST: any other method gets the API's 404 and runs nothing. Another site's
+  (`Sec-Fetch-Site`, or `Origin` from a browser too old for it) get `FORBIDDEN`.
+- Logs: `foundation.rpc.completed` (`procedure`, `durationMs`), and
+  `foundation.rpc.failed` with `code` and the wrong `fields` by name, never their values:
+  `warn`, or `error` with the redacted cause for a 5xx.
+- No streamed answers (event iterators): an error after the first item skips all of this.
+- `.use()` for sign-in goes on the implementer, `implement(contract).use(…)`: on a single
+  procedure it runs after the input check, so a stranger would get field errors. Every
+  contract declares its `.output()`: without one, all the handler returns goes out.
 
 Plain Hono routes (webhooks, public pages' JSON) use the same body shape:
 `{ "error": { "code": "…", "message": "…" } }`. The exceptions are the health checks,

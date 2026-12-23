@@ -10,10 +10,16 @@ type Spot = { x: number; y: number }
 /** Fingers on the screen, through Chrome's DevTools protocol. */
 async function fingers(page: Page) {
   const cdp = await page.context().newCDPSession(page)
-  const send = (type: "touchStart" | "touchMove" | "touchEnd", at: Spot[]) =>
+  /** `timestamp`, in seconds, is when it happened: now, unless it says. */
+  const send = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    at: Spot[],
+    timestamp = Date.now() / 1000
+  ) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: at.map((spot, id) => ({ ...spot, id })),
+      timestamp,
     })
   return {
     send,
@@ -29,6 +35,18 @@ async function fingers(page: Page) {
       }
     },
     lift: () => send("touchEnd", []),
+    /** 90 px sideways in 64 ms, and up. Each touch carries its own time, as
+     *  a phone's do: a slow machine must not make it a slow finger. */
+    async flick(from: Spot, side: 1 | -1) {
+      const start = Date.now() / 1000
+      await send("touchStart", [from], start)
+      for (let step = 1; step <= 4; step++) {
+        const x = from.x + side * 22.5 * step
+        await send("touchMove", [{ x, y: from.y }], start + step * 0.016)
+        await page.waitForTimeout(16)
+      }
+      await send("touchEnd", [], start + 5 * 0.016)
+    },
   }
 }
 
@@ -155,8 +173,7 @@ test("flick after flick, from the first tab to the last and back", async ({
   await open(page, "/")
   const hand = await fingers(page)
   for (const path of ["/leads", "/approve", "/inbox", "/deals"]) {
-    await hand.drag({ x: 250, y: 300 }, { x: -90, y: 0 }, 4)
-    await hand.lift()
+    await hand.flick({ x: 250, y: 300 }, -1)
     await expect(page).toHaveURL(path)
   }
   // Behind the last there is nothing: it gives a little, and comes back.
@@ -168,8 +185,7 @@ test("flick after flick, from the first tab to the last and back", async ({
   await hand.lift()
   await expect.poll(() => seen(page)).toMatchObject({ ...AT_REST, at: 4 })
   await expect(page).toHaveURL("/deals")
-  await hand.drag({ x: 150, y: 300 }, { x: 90, y: 0 }, 4)
-  await hand.lift()
+  await hand.flick({ x: 150, y: 300 }, 1)
   await expect(page).toHaveURL("/inbox")
 })
 

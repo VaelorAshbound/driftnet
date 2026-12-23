@@ -138,3 +138,6 @@ Checkpoint 2 passed (owner, 2026-12-23: 'Good'), on the live version 26475c1. Ev
 
 ### 2026-12-23T16:13:01Z
 phase: build -> done
+
+### 2026-12-23T18:16:53Z
+swipe.spec.ts, 'flick after flick', failed in 3 of 4 GitHub jobs on code that had passed (2026-12-23). Cause: the test moved the finger in real time, so a hiccup of the machine made the 64 ms flick a slow drag of 90 px, which rightly goes back. Measured on the built app: 148 flicks, every one the page saw as faster than 0.4 px/ms opened the tab, at a CPU 1, 4, 8 and 14 times slower. Fix, test only: each touch carries its own time (CDP timestamp). Slowed 8 and 14 times: 28 of 28 lost before, 0 of 84 after.

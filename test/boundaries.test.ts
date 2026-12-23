@@ -13,7 +13,11 @@ type ModuleMap = {
 const require = createRequire(import.meta.url)
 const lib = require("../scripts/lib/module-map.cjs") as ModuleMap
 const config = require("../.dependency-cruiser.cjs") as {
-  forbidden: { name: string }[]
+  forbidden: {
+    name: string
+    from: { path?: string }
+    to: { path?: string; pathNot?: string | string[] }
+  }[]
 }
 const map = lib.readModuleMap(readFileSync("CAPABILITY-MAP.md", "utf8"))
 
@@ -47,6 +51,42 @@ describe("module boundaries from CAPABILITY-MAP.md", () => {
         "not-to-dev-dep",
       ])
     )
+  })
+})
+
+describe("a contract ships to the browser", () => {
+  const rule = config.forbidden.find(
+    (r) => r.name === "contract-is-for-the-browser"
+  )
+  const from = new RegExp(rule?.from.path ?? "$never")
+  const allowed = (path: string) =>
+    !new RegExp(rule?.to.path ?? "$never").test(path) ||
+    [rule?.to.pathNot ?? []]
+      .flat()
+      .some((pattern) => new RegExp(pattern).test(path))
+
+  test("the rule covers every module's contract", () => {
+    expect(from.test("src/modules/leads/contract.ts")).toBe(true)
+    expect(from.test("src/modules/leads/contract.test.ts")).toBe(false)
+  })
+
+  test.each([
+    "src/lib/page.ts",
+    "src/modules/foundation/contract.ts",
+    "node_modules/.pnpm/zod@4.6.7/node_modules/zod/index.d.cts",
+    "node_modules/.pnpm/@orpc+contract@1.17.4/node_modules/@orpc/contract/dist/index.d.ts",
+  ])("it may import %s", (path) => {
+    expect(allowed(path)).toBe(true)
+  })
+
+  test.each([
+    "src/modules/foundation/index.ts",
+    "src/modules/leads/schema.ts",
+    "src/server/api.ts",
+    "void/db",
+    "node_modules/.pnpm/@orpc+server@1.17.4/node_modules/@orpc/server/dist/index.d.ts",
+  ])("it may not import %s", (path) => {
+    expect(allowed(path)).toBe(false)
   })
 })
 

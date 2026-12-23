@@ -18,11 +18,11 @@ catalog:
   axe-core: 4.14.1
   "@block65/webcrypto-web-push": 2.0.0
   "@fontsource-variable/hanken-grotesk": 5.3.1
-  "@orpc/client": 1.17.3
+  "@orpc/client": 1.17.4
   "@lhci/cli": 0.17.0
   "@playwright/test": 1.65.2
-  "@orpc/contract": 1.17.3
-  "@orpc/server": 1.17.3
+  "@orpc/contract": 1.17.4
+  "@orpc/server": 1.17.4
   "@size-limit/file": 14.3.0
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1

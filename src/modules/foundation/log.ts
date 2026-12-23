@@ -112,8 +112,11 @@ function write(
     })
     return
   }
+  // Anything can be thrown, an object full of data too: never its fields.
+  const { error, ...rest } = fields
   const line = {
-    ...cleanObject(fields, 0),
+    ...cleanObject(rest, 0),
+    ...(error === undefined ? {} : { error: redactError(error) }),
     ...storage.getStore(),
     level,
     event,
