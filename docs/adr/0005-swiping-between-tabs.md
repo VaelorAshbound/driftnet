@@ -34,7 +34,17 @@ at a time. So something has to stand beside it before the router has opened it.
   tab is *opened* (marking replies as read) belongs to the route or to a control.
 - The address, the title and focus change when the page has landed, up to 0.3 seconds after the
   finger lifts. A new touch in that time lands it at once.
-- `touch-action: pan-y` on the tabs keeps scrolling up and down with the browser: no listener of
-  ours can hold it up. Something inside a tab that scrolls sideways keeps its own touches.
+- **The finger's first move waits for us**, on every page in the frame, before the browser may
+  scroll. We need to be able to take a sideways one from it (`preventDefault`): left to the
+  browser, with `touch-action: pan-y` only, a fast flick became a fling to it, and it swallowed the
+  next tap for half a second. Ours takes 1 ms of that move with the processor at a quarter of its
+  speed; a long task at that moment would hold up the scroll.
+- Something inside a tab that takes a finger sideways itself keeps it: what scrolls sideways, a text
+  field or slider (`input`), and what says so with `touch-action: none`.
+- The next tab is only drawn once its code is here, so the app loads the five tabs' code as it
+  starts. Drawn before, React would hold it back for 0.3 seconds, longer than a flick, and the
+  router reloads the whole app when the code can't be had. While it isn't here, a swipe comes back
+  and the tab opens when it can, as after a tap.
+- The layer is shown and hidden by `swipe.ts`, in the same frame as it is moved, never by React.
 - What a swipe on an Approve card does, move the card or change the tab, is open. The owner
   decides it when that screen is built.

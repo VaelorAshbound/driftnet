@@ -59,9 +59,9 @@ type Swipe = {
  * page stays on the app until the next has landed, so a swipe that goes
  * back has lost nothing of it. Then the router opens the tab, as for a tap.
  *
- * The browser keeps scrolling up and down to itself (app.css, touch-action)
- * and takes the finger with a touchcancel, so nothing here can hold up a
- * scroll. The first move decides, as in pull.ts, which takes the other half.
+ * The first move decides, as in pull.ts, which takes the other half: up and
+ * down is the browser's (app.css, touch-action), sideways is ours, and kept
+ * from the browser, which would make a fling of it and miss the next tap.
  * It listens on the frame: a sheet, a dialog or a toast sits outside it.
  */
 export function swipeTabs(
@@ -78,12 +78,25 @@ export function swipeTabs(
   /** The next tab has landed, and its real screen is on its way. */
   let opening = false
 
-  const isOurs = (dx: number, dy: number) =>
+  /** Whether something from `target` up takes a finger sideways itself. */
+  const isTaken = (target: Element | null) => {
+    for (let el = target; el && el !== frame; el = el.parentElement) {
+      const { overflowX, touchAction } = page.getComputedStyle(el)
+      const isWide = el.scrollWidth > el.clientWidth
+      if (isWide && /auto|scroll/.test(overflowX)) return true
+      if (touchAction === "none") return true
+      if (el.matches("input, textarea, [contenteditable]")) return true
+    }
+    return false
+  }
+
+  const isOurs = (target: Element, dx: number, dy: number) =>
     Math.abs(dx) > Math.abs(dy) &&
     TABS.some(({ to }) => to === page.location.pathname) &&
     page.matchMedia("(width < 64rem)").matches &&
     // Held first, the finger is selecting text.
-    page.getSelection()?.type !== "Range"
+    page.getSelection()?.type !== "Range" &&
+    !isTaken(target)
 
   /** Takes hold of the page: in its place, or on its way back there. */
   const take = (x: number, dx: number): Swipe | null => {
@@ -116,6 +129,7 @@ export function swipeTabs(
     const side = x < 0 ? 1 : -1
     const beside = TABS[index + side]
     if (beside !== pages.beside) show((pages.beside = beside))
+    layer.hidden = !beside
     pages.x = beside ? Math.max(-width, Math.min(width, x)) : resist(x, width)
     main.style.setProperty("translate", `${pages.x}px`)
     layer.style.setProperty("translate", `${pages.x + side * width}px`)
@@ -125,7 +139,10 @@ export function swipeTabs(
 
   /** As if there had been no finger. */
   const clear = () => {
+    opening = false
     if (!swipe) return
+    // Now, not with React's next render: a frame could come in between.
+    layer.hidden = true
     for (const move of swipe.rest) move.cancel()
     for (const { style } of [swipe.main, swipe.lens, layer])
       for (const name of ["translate", "will-change", "--at", "transition"])
@@ -137,13 +154,16 @@ export function swipeTabs(
   /** The rest of the way: to the next tab, or back when it was too short
    *  or (`at` is null) called off. */
   const letGo = (pages: Swipe, at: number | null) => {
+    if (!pages.main.isConnected) return clear()
     const { index, main, lens, x, beside, trail } = pages
     const width = page.innerWidth
     const last = trail.at(-1)
     const first = trail.find((spot) => at !== null && at - spot.at < RECENT)
     const time = first && last ? last.at - first.at : 0
     const speed = first && last && time ? (last.x - first.x) / time : 0
-    const side = at !== null && beside ? lands(x, speed, width) : 0
+    const wanted = at !== null && beside ? lands(x, speed, width) : 0
+    // Its screen hasn't arrived: this one waits for it in its place.
+    const side = layer.childElementCount ? wanted : 0
     const end = side ? -side * width : 0
     const still = page.matchMedia("(prefers-reduced-motion: reduce)").matches
     const duration = still ? 0 : lasts(Math.abs(end - x), speed)
@@ -158,12 +178,13 @@ export function swipeTabs(
     pages.rest = [leaves, move(layer, x < 0 ? width : -width)]
     pages.landing = side !== 0
     const landed = () => {
-      if (!beside || !side) return clear()
-      opening = true
-      whenNextArrives(() => (layer.hidden = true))
+      const isHere = main.isConnected
+      if (!isHere || !side) clear()
+      if (!isHere || !beside || !wanted) return
+      opening = side !== 0
+      if (opening) whenNextArrives(() => (layer.hidden = true))
       const done = () => {
-        opening = false
-        clear()
+        if (swipe === pages) clear()
       }
       open(beside).then(done, done)
     }
@@ -171,39 +192,49 @@ export function swipeTabs(
     leaves.finished.then(landed, () => null)
   }
 
-  const onStart = (event: TouchEvent) => {
-    const [finger, second] = event.touches
-    if (ours && swipe) letGo(swipe, null)
+  /** The finger is gone, or (`at` is null) no longer the only one. */
+  const lift = (at: number | null) => {
+    if (ours && swipe && !swipe.rest.length) letGo(swipe, at)
     start = null
     ours = false
+  }
+  const onStart = (event: TouchEvent) => {
+    const [finger, second] = event.touches
+    lift(null)
+    if (swipe && !swipe.main.isConnected) clear()
     if (!finger || second) return
     // A tab still landing is there at once: the next swipe starts from it.
     if (swipe?.landing) for (const move of swipe.rest) move.finish()
     start = { x: finger.clientX, y: finger.clientY }
     // On what was touched, which may go before the finger does (pull.ts).
     const target = event.target as Element
-    target.addEventListener("touchmove", onMove, { passive: true })
+    target.addEventListener("touchmove", onMove, { passive: false })
     target.addEventListener("touchend", onEnd)
     target.addEventListener("touchcancel", onEnd)
   }
   const onMove = (event: Event) => {
     const [finger] = (event as TouchEvent).touches
+    if (swipe && !swipe.main.isConnected) {
+      // The tab it opened is there, and the finger goes on from that one.
+      // Any other page is not the one it took hold of.
+      if (!opening) start = null
+      clear()
+    }
     if (!start || !finger) return
     const dx = finger.clientX - start.x
-    ours ||= isOurs(dx, finger.clientY - start.y)
+    const dy = finger.clientY - start.y
+    ours ||= isOurs(event.target as Element, dx, dy)
     if (!ours) start = null
-    if (!ours || opening) return
+    if (!ours) return
+    if (event.cancelable) event.preventDefault()
+    if (opening) return
     if (!swipe || swipe.rest.length) swipe = take(finger.clientX, dx)
     if (!swipe) return
     swipe.trail.push({ x: finger.clientX, at: event.timeStamp })
     place(swipe, finger.clientX - swipe.origin)
   }
-  const onEnd = ({ type, timeStamp }: Event) => {
-    if (ours && swipe && !swipe.rest.length)
-      letGo(swipe, type === "touchend" ? timeStamp : null)
-    start = null
-    ours = false
-  }
+  const onEnd = ({ type, timeStamp }: Event) =>
+    lift(type === "touchend" ? timeStamp : null)
 
   frame.addEventListener("touchstart", onStart, { passive: true })
   return () => {
