@@ -83,6 +83,24 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-explicit-any": "error",
       "typescript/no-non-null-assertion": "error",
+      // Only an Error's text is kept from the browser (hidden-error.ts,
+      // DN-14). The router's own two aren't errors: they are answers.
+      "typescript/only-throw-error": [
+        "error",
+        {
+          allow: [
+            {
+              from: "package",
+              package: "@tanstack/router-core",
+              name: ["NotFoundError", "Redirect"],
+            },
+          ],
+          allowThrowingAny: false,
+          allowThrowingUnknown: false,
+          allowRethrowing: true,
+        },
+      ],
+      "typescript/prefer-promise-reject-errors": "error",
     },
     options: { typeAware: true, typeCheck: true },
     ignorePatterns: ["**/routeTree.gen.ts", ".void/", "dist/"],
@@ -91,6 +109,8 @@ export default defineConfig({
         files: ["**/*.test.{ts,tsx}"],
         plugins: ["vitest"],
         rules: {
+          // Tests throw odd things on purpose.
+          "typescript/prefer-promise-reject-errors": "off",
           // expectLogged() (test/support/logs.ts, DN-20) is an assertion:
           // it throws when the event is missing or a line is unredacted.
           // An error, not a warning: warnings don't fail `vp check`.
