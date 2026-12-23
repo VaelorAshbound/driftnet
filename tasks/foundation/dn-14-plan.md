@@ -182,7 +182,7 @@ decides it there.
   compared with the prototype at 360, 400, 1024 and 1280 px.
 
 **Checkpoint 2 (DN-14 done):** owner compares the shell with the prototype on the phone and
-the laptop (10 min).
+the laptop (10 min). *Passed 2026-12-23: "Good".*
 
 Total: about 4 h 30 min of agent time, plus about 6 minutes of CI for each PR. Owner: about
 20 minutes.

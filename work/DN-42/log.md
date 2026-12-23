@@ -12,3 +12,6 @@ Live since 2026-12-23 12:15Z (c78a8d8): all icon files match the build. Left: th
 
 ### 2026-12-23T12:27:36Z
 The owner on the phone (2026-12-23): 'Looks good to me'.
+
+### 2026-12-23T16:13:07Z
+phase: backlog -> done

@@ -1,11 +1,11 @@
 ---
 id: DN-42
 title: A new app icon in the app's look
-phase: backlog
+phase: done
 priority: medium
 origin: DN-14
 created: 2026-12-23T10:18:06Z
-updated: 2026-12-23T10:18:06Z
+updated: 2026-12-23T16:13:07Z
 ---
 
 The owner on the phone, 2026-12-23: "We can do better." The wave on navy is DN-10's placeholder, from
