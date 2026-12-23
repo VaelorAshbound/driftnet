@@ -81,3 +81,21 @@ Owner 'Deploy' (2026-12-23): #89 merged ea2bf94, main CI green. Deployed ea2bf94
 
 ### 2026-12-23T10:18:06Z
 Checkpoint on the real phone after the deploy, 2026-12-23: 'Looks good', and four wishes: the app's own pull to refresh instead of the browser's; no browser menu on a long press; a better app icon (DN-42); a slide when going deeper, as in Instagram (tabs stay instant). Plan: T7a to T7c in tasks/foundation/dn-14-plan.md, waiting for the owner's go. Proposed: the swipe for cards moves to the Approve module.
+
+### 2026-12-23T10:26:54Z
+T7a built (feat/dn-14-t7a-long-press): shell/hold.ts cancels 'contextmenu' from a finger or pen on same-origin links, delegated on the frame. The test browser makes no real long press (dispatchTouchEvent and synthesizeTapGesture send no contextmenu in headless Chromium), so the tests send the event; the real press is checked in T8's Android emulator and by the owner.
+
+### 2026-12-23T10:36:34Z
+T7b built (feat/dn-14-t7b-slide): shell/slide.ts, ADR 0004. Trial first: a view transition loses the glass's blur (backdrop root), so the pages move themselves. The old one is a copy in a window that is cut at the new page's edge; 10% as measured on the owner's Instagram screenshots. In 450 ms, out 300 ms, --ease-drawer. e2e/slide.spec.ts freezes it part way and measures both ways, scroll, focus, a tap during it, tabs, reduced motion, 1024px, and the browser's own slide. 4x CPU slowdown: 43 frames in 0.7 s; after the first frame one or two of 18 to 26 ms, the rest on time. frame.test.tsx: the setup of 'a tab's name labels its main' now starts at <main>, as its neighbour does; its checks are unchanged.
+
+### 2026-12-23T10:54:09Z
+T7c built (feat/dn-14-t7c-refresh): shell/pull.ts (the gesture; it ends by pressing the button), refresh.ts, refresh-button.tsx, and refresh() in foundation/ui/update.ts. On every screen in the frame, not only the tabs: the browser's own is off there. Enough at 128px, then it gives. Offline: looking for a version fails first, so what was loaded stays. A closed update toast comes back when you refresh. One more Tab stop after the skip link: three browser tests press Tab once more on the way, their checks unchanged. e2e with real touches (refresh.spec.ts), a real next version and a dead server (update.spec.ts): full set 351 passed before the live region changed from status to a plain one, refresh and update 34 passed after.
+
+### 2026-12-23T11:12:30Z
+Review of T7a to T7c by a separate reviewer (2026-12-23): two real findings. T7b: the Today tab slid from More and Jobs, though tabs are instant. The tab bar now marks the place it opens in the history (state.tab), and a step to or from a marked place, back and forward too, is instant. T7b's box is open again until the owner has felt it. T7c: Refresh had no time limit; that and the smaller findings come in a pull request on top of #93.
+
+### 2026-12-23T11:20:40Z
+Review of T7c, the rest (fix/dn-14-refresh-review, 2026-12-23). Refresh and the toast's Update give up after ten seconds without an answer (lib/in-time.ts): before, a phone with a signal but no answer left the circle turning for good. A new version is a toast from the start ('Getting a new version…'), and a download that fails says so. By day the circle's fill was 1.2:1 on the glass: letting go is enough now also gives it a rim (3:1, measured) and a tenth more size. The gesture's clean-up is tested: six lines broken one by one, each noticed. Not taken over: running the loaders when only /sw.js fails. It is a static file beside the app; when it fails, what is loaded should stay.
+
+### 2026-12-23T11:28:57Z
+Second review round (2026-12-23): all approved. Fixed after it: a history entry without a state (a #hash typed by hand) broke the screen on the way back (slide.ts, new since the tab fix); a look for a new version that got lost kept every later Refresh failing, as the browser joins them, so after five seconds /sw.js is asked with HEAD and the loaders run if that is answered; no growing of the circle under reduced motion.

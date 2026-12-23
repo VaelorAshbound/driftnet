@@ -285,7 +285,7 @@ press, toggle or type in.
 `rgb(0 0 0 / 0.4)` at night. `shadow-xl` is not used: nova's chart tooltip has it, and
 DN-13 makes it `shadow-lg`.
 
-Layers (z-index): content 0, top row and tab bar 10, overlay and sheet 50 (shadcn's
+Layers (z-index): content 0, top row and tab bar 10, the Refresh circle 20, overlay and sheet 50 (shadcn's
 `z-50`), toast 60. The wallpaper is a fixed layer (`body::before`) under everything.
 
 ## Layout
@@ -331,8 +331,8 @@ Two curves, four durations. Colour and opacity changes use plain `ease`.
 | `--ease-drawer` | `cubic-bezier(0.32, 0.72, 0, 1)` | Things moving across the screen: sheet, tab lens, rows folding |
 | `--duration-fast` | 150ms | Press (scale 0.97), small state changes |
 | `--duration-base` | 200ms | Fades, the top row settling, closing things |
-| `--duration-move` | 300ms | The tab lens and switch, rows folding away |
-| `--duration-slow` | 450ms | Sheet and toast arriving, content after the skeleton |
+| `--duration-move` | 300ms | The tab lens and switch, rows folding away, a screen going back, the Refresh circle coming and leaving |
+| `--duration-slow` | 450ms | Sheet and toast arriving, a deeper screen sliding in, content after the skeleton |
 | stagger | 0, 50, 90, 120, 140ms | Cards arriving one after another |
 | skeleton pulse | 2s, `cubic-bezier(0.4, 0, 0.6, 1)` | shadcn's `animate-pulse` |
 

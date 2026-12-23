@@ -34,6 +34,15 @@ test("in and out again by the arrow leaves no doubled history entry", async ({
   expect(await place(page)).toBe(start)
 })
 
+test("on a phone, a held link isn't picked up as a card", async ({ page }) => {
+  await open(page, "/more")
+  const [phone, drag] = await link(page, "Jobs").evaluate((a) => [
+    matchMedia("(pointer: coarse)").matches,
+    getComputedStyle(a).getPropertyValue("-webkit-user-drag"),
+  ])
+  expect(drag).toBe(phone ? "none" : "auto")
+})
+
 test("pressed twice at once, the arrow goes back one page", async ({
   page,
 }) => {

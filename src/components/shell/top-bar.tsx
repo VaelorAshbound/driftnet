@@ -13,7 +13,7 @@ export const sides =
   "pr-[calc(--spacing(4)+env(safe-area-inset-right))] pl-[calc(--spacing(4)+env(safe-area-inset-left))] lg:px-0"
 
 /** A 48px round control in the top row (tokens.md, Space and size). */
-const round = cn(
+export const round = cn(
   focusRing,
   "grid size-12 shrink-0 place-items-center rounded-full [&>svg]:size-6",
   "transition-[scale] duration-(--duration-fast) ease-out motion-safe:active:scale-94"

@@ -148,6 +148,25 @@
   touch-action: pan-x pan-y;
 }
 
+/* Pulling down refreshes by our own circle (shell/pull.ts), so the browser's
+   stays away; not before ours works, or there would be none. The standard
+   reads it from the root, Chromium from the body. */
+:root:has([data-slot="refresh"][data-ready]) {
+  &,
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* A finger held on the app's own links (shell/hold.ts stops the menu): no
+   iOS callout, and moving it doesn't pick the link up as a card. */
+@media (pointer: coarse) {
+  [data-slot="frame"] a[href^="/"] {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+}
+
 /* A page with the tab bar: toasts rest above it. From 1024px the menu
    replaces it (below). */
 :root:has([data-slot="tab-bar"]) {

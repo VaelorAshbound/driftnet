@@ -195,6 +195,8 @@ describe("Menu", () => {
     "%d px, a short window: the keyboard reaches every row, whole",
     async (width) => {
       const { menu, rows } = await at("/leads", width, 400)
+      // Past the skip link and Refresh.
+      await userEvent.tab()
       await userEvent.tab()
       for (const row of rows) {
         await userEvent.tab()
