@@ -21,3 +21,9 @@ Separate review (36741e2): 4 required, all fixed: POST only (.all ran the proced
 
 ### 2026-12-23T17:38:27Z
 Split for the 1000-line limit: #103 (ids and pages, 243 lines, base main) and #102 (the typed API, stacked on it). Merge #103 first, then merge main into feat/dn-15-contracts and merge #102. Checked after the review's fixes: check:task 0 on both (1392 and 1461 tests, changed lines 26/26 and 86/86); vp build 0, 146.5 kB; e2e built-worker 5, observability 2, security-headers 7; built Worker: other methods 404, other sites 403.
+
+### 2026-12-23T18:22:19Z
+Merged: #103 (57d5583) and #102 (0d4cee0), GitHub 10/10 on both. Not deployed: nothing in the app uses /api/rpc yet; it goes along with the next visible change. Next: DN-16 (idempotency keys).
+
+### 2026-12-23T18:22:19Z
+phase: review -> done

@@ -1,11 +1,11 @@
 ---
 id: DN-15
 title: "F12: Shared contracts C0: oRPC at /api, error codes, ids, pages"
-phase: review
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-23T17:11:22Z
+updated: 2026-12-23T18:22:19Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
