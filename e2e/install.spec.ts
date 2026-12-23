@@ -1,4 +1,5 @@
 import { chromium, expect, test } from "@playwright/test"
+import { COLORS } from "../scripts/lib/icons.ts"
 import { THEME_COLOR } from "../src/lib/brand.ts"
 
 // DN-10: Chromium's own install criteria, asked through the DevTools
@@ -105,14 +106,32 @@ type Purpose = keyof typeof SAFE_REACH
 
 /** In the page: how far the mark reaches from the center (share of the
  * width), the lowest and highest alpha, and the mark's colors. */
-async function measure({ src, purpose }: { src: string; purpose: Purpose }) {
+async function measure({
+  src,
+  purpose,
+  ground,
+}: {
+  src: string
+  purpose: Purpose
+  ground: string
+}) {
   const bitmap = await createImageBitmap(await (await fetch(src)).blob())
   const { width: w, height: h } = bitmap
   const ctx = new OffscreenCanvas(w, h).getContext("2d")
   if (!ctx) throw new Error("no 2d canvas")
   ctx.drawImage(bitmap, 0, 0)
   const d = ctx.getImageData(0, 0, w, h).data
-  const corner = d.slice(0, 4).join()
+  const light = (from: number, bytes: Uint8ClampedArray) => {
+    const [r = 0, g = 0, b = 0] = bytes
+      .slice(from, from + 3)
+      .map((c) =>
+        c <= 10 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4
+      )
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  ctx.fillStyle = ground
+  ctx.fillRect(0, 0, 1, 1)
+  const brightest = light(0, ctx.getImageData(0, 0, 1, 1).data)
   let reach = 0
   let minAlpha = 255
   let maxAlpha = 0
@@ -121,11 +140,13 @@ async function measure({ src, purpose }: { src: string; purpose: Purpose }) {
     const alpha = d[i + 3] ?? 0
     minAlpha = Math.min(minAlpha, alpha)
     maxAlpha = Math.max(maxAlpha, alpha)
-    // Maskable: anything that isn't the background (the top-left pixel; a
-    // gradient background, DN-12, would need another rule). Monochrome:
-    // anything drawn at all.
+    // Maskable: what stands out by 3:1 from the brightest colour of the
+    // ground, which is a gradient (DN-42); the mark's glow may be cut.
+    // Monochrome: anything drawn at all.
     const isMark =
-      purpose === "maskable" ? d.slice(i, i + 4).join() !== corner : alpha > 0
+      purpose === "maskable"
+        ? (light(i, d) + 0.05) / (brightest + 0.05) >= 3
+        : alpha > 0
     if (!isMark) continue
     colors.add(d.slice(i, i + 3).join())
     const x = ((i / 4) % w) + 0.5 - w / 2
@@ -152,7 +173,11 @@ test("maskable and monochrome icons keep the mark in the safe zone", async ({
     "monochrome",
   ])
   for (const { src, purpose } of cut) {
-    const icon = await page.evaluate(measure, { src, purpose })
+    const icon = await page.evaluate(measure, {
+      src,
+      purpose,
+      ground: COLORS.ground[0][1],
+    })
     expect(icon.reach, src).toBeGreaterThan(0)
     expect(icon.reach, src).toBeLessThan(SAFE_REACH[purpose])
     if (purpose === "maskable") {

@@ -12,12 +12,12 @@ The owner on the phone, 2026-12-23: "We can do better." The wave on navy is DN-1
 before the design system.
 
 ## Acceptance criteria
-- [ ] Three or four really different drawings in the app's glass look, shown to the owner in one
+- [x] Three or four really different drawings in the app's glass look, shown to the owner in one
       picture at real size: on a home screen by day and at night, as a themed (monochrome) icon, in a
       notification and as a browser tab's favicon at 16 px. The owner picks.
-- [ ] The chosen one in every size and purpose (`scripts/lib/icons.ts`, `pnpm icons`): any, maskable
+- [x] The chosen one in every size and purpose (`scripts/lib/icons.ts`, `pnpm icons`): any, maskable
       (80% circle), monochrome (66/108 zone), favicon; the lock file and `test/manifest.test.ts` pass.
-- [ ] Contrast of the shape on its ground at least 3:1, by day and at night.
-- [ ] The splash screen fits (the manifest's background_color).
+- [x] Contrast of the shape on its ground at least 3:1, by day and at night.
+- [x] The splash screen fits (the manifest's background_color).
 - [ ] The owner sees it on the phone (Android can take a day to swap an installed icon; reinstalling
       does it at once).
