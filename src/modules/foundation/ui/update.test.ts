@@ -61,7 +61,7 @@ function setup(registration = new FakeRegistration()) {
   const stopped = new AbortController()
   let time = 0
   const offers: (() => Promise<void>)[] = []
-  watchForUpdate(
+  const look = watchForUpdate(
     registration,
     ENTRY,
     (update) => offers.push(update),
@@ -76,7 +76,8 @@ function setup(registration = new FakeRegistration()) {
     page.dispatchEvent(new Event("visibilitychange"))
     await answered()
   }
-  return { registration, offers, stop: () => stopped.abort(), back, page }
+  const stop = () => stopped.abort()
+  return { registration, offers, stop, back, page, look }
 }
 
 describe("watchForUpdate", () => {
@@ -218,6 +219,16 @@ describe("watchForUpdate", () => {
     expect(registration.update).toHaveBeenCalledTimes(2)
   })
 
+  test("a look by hand counts: the next ten minutes start there", async () => {
+    const { registration, back, look } = setup()
+    await back(9)
+    await look()
+    await back(9)
+    expect(registration.update).toHaveBeenCalledTimes(1)
+    await back(1)
+    expect(registration.update).toHaveBeenCalledTimes(2)
+  })
+
   test("offline, looking fails quietly", async () => {
     const { registration, back } = setup()
     const unhandled = vi.fn<(reason: unknown) => void>()
@@ -258,6 +269,22 @@ describe("with a worker that doesn't answer", () => {
     expect(offers).toEqual([])
     await vi.advanceTimersByTimeAsync(1)
     expect(offers).toHaveLength(1)
+  })
+
+  test("a server that never answers: a tap on Update gives up after 10 seconds", async () => {
+    const { registration, offers } = setup()
+    const next = new FakeWorker()
+    const found = registration.finds(next)
+    await vi.advanceTimersByTimeAsync(20)
+    await found
+    registration.update.mockReturnValueOnce(new Promise(() => {}))
+    const failed = vi.fn<(reason: Error) => void>()
+    void offers[0]?.().catch(failed)
+    await vi.advanceTimersByTimeAsync(9999)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(failed).toHaveBeenCalledTimes(1)
+    expect(next.heard).toHaveLength(1)
   })
 
   test("a worker that never takes over holds you up for 3 seconds at most", async () => {
@@ -416,6 +443,8 @@ describe("startWatching", () => {
 })
 
 describe("refresh", () => {
+  afterEach(() => void vi.useRealTimers())
+
   /** The page's router; `status` is how its screen came out. */
   const routerWith = (status = "success") => ({
     invalidate: vi.fn<(options: { sync: boolean }) => Promise<void>>(
@@ -433,6 +462,11 @@ describe("refresh", () => {
         return ""
       },
     }
+    const answers = (router: ReturnType<typeof routerWith>) => {
+      let answer: boolean | undefined
+      void refresh(router, undefined, toasts).then((yes) => (answer = yes))
+      return () => answer
+    }
     const stop = startWatching(
       ENTRY,
       offer,
@@ -441,7 +475,7 @@ describe("refresh", () => {
     )
     await answered()
     const press = (router = routerWith()) => refresh(router, undefined, toasts)
-    return { registration, offer, said, stop, press }
+    return { registration, offer, said, stop, press, answers }
   }
 
   test("nothing newer: the loaders have run again, and all is up to date", async () => {
@@ -475,6 +509,95 @@ describe("refresh", () => {
     await registration.finds(next)
     expect(offer).toHaveBeenCalledTimes(1)
     stop()
+  })
+
+  test("while a new one downloads it says so; its offer takes over", async () => {
+    const { registration, offer, said, press, stop } = await watching()
+    const next = new FakeWorker()
+    registration.update.mockImplementation(async () => {
+      next.state = "installing"
+      registration.installing = next
+    })
+    await press()
+    expect(said).toEqual(["Getting a new version…"])
+    await registration.finds(next)
+    expect(offer).toHaveBeenCalledTimes(1)
+    // Replaced by a newer one later: not a word about that.
+    next.to("redundant")
+    expect(said).toHaveLength(1)
+    stop()
+  })
+
+  test("a download that fails says so, whenever it does", async () => {
+    for (const when of ["later", "at once"]) {
+      const { registration, said, press, stop } = await watching()
+      const next = new FakeWorker()
+      registration.update.mockImplementation(async () => {
+        next.state = "installing"
+        registration.installing = next
+      })
+      // Between the worker's answer and the page's next step.
+      if (when === "at once")
+        next.postMessage = (_message, ports) => {
+          ports?.[0]?.postMessage(false)
+          next.state = "redundant"
+        }
+      expect(await press()).toBe(false)
+      if (when === "later") next.to("redundant")
+      expect(said.at(-1)).toBe("Couldn't get the new version.")
+      stop()
+    }
+  })
+
+  test("the one downloading is this page's own version: up to date", async () => {
+    const { registration, said, press, stop } = await watching()
+    registration.update.mockImplementation(async () => {
+      registration.installing = new FakeWorker(true)
+    })
+    expect(await press()).toBe(true)
+    expect(said).toEqual([])
+    stop()
+  })
+
+  test("a server that never answers: it gives up, and a late answer does nothing", async () => {
+    const { registration, said, stop, answers } = await watching()
+    vi.useFakeTimers()
+    let late = () => {}
+    registration.update.mockReturnValueOnce(
+      new Promise((resolve) => (late = () => resolve(undefined)))
+    )
+    const router = routerWith()
+    const answer = answers(router)
+    await vi.advanceTimersByTimeAsync(9999)
+    expect(answer()).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(answer()).toBe(false)
+    late()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(router.invalidate).not.toHaveBeenCalled()
+    expect(said).toEqual(["Couldn't refresh. Are you online?"])
+    stop()
+  })
+
+  test("a loader that never ends: the same", async () => {
+    const { said, stop, answers } = await watching()
+    vi.useFakeTimers()
+    const router = routerWith()
+    router.invalidate.mockReturnValueOnce(new Promise(() => {}))
+    const answer = answers(router)
+    await vi.advanceTimersByTimeAsync(11_000)
+    expect(answer()).toBe(false)
+    expect(said).toEqual(["Couldn't refresh. Are you online?"])
+    stop()
+  })
+
+  test("a page that is gone leaves no look behind", async () => {
+    const registration = new FakeRegistration()
+    const container = { ready: Promise.resolve(registration) }
+    startWatching(ENTRY, () => {}, container, fakePage())()
+    await answered()
+    await refresh(routerWith(), undefined, { add: () => "" })
+    expect(registration.update).not.toHaveBeenCalled()
   })
 
   test("one waits that is this page's own version: up to date", async () => {

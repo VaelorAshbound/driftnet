@@ -291,6 +291,38 @@ test("Refresh without a connection says so, and the screen stays", async ({
   await expect(says(page)).toHaveText("Up to date")
 })
 
+test("Refresh when nothing answers gives up, and works again after", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.loseSignal()
+  await refresh(page).press("Enter")
+  await expect(says(page)).toHaveText("Refreshing…")
+  await expect(page.getByText("Couldn't refresh. Are you online?")).toBeVisible(
+    { timeout: 12_000 }
+  )
+  await expect(page.getByText("All clear")).toBeVisible()
+  await expect(refresh(page)).not.toHaveAttribute("aria-disabled")
+  app.signalBack()
+  await refresh(page).press("Enter")
+  await expect(says(page)).toHaveText("Up to date")
+})
+
+test("Refresh says that a new version is on its way, then offers it", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy({ installMs: 1500 })
+  await refresh(page).press("Enter")
+  const coming = page.getByText("Getting a new version…")
+  await expect(coming).toBeVisible()
+  await expect(offer(page)).toBeVisible()
+  await expect(coming).toHaveCount(0)
+  await expect(page.locator("[data-slot=toast]")).toHaveCount(1)
+})
+
 test("the toasts' file doesn't arrive: the app stands without them", async ({
   page,
 }) => {
