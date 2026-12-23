@@ -78,3 +78,6 @@ Both audits the owner asked for before the shell's first deploy (2026-12-15) are
 
 ### 2026-12-23T10:07:24Z
 Owner 'Deploy' (2026-12-23): #89 merged ea2bf94, main CI green. Deployed ea2bf94 (pnpm exec void deploy --platform cloudflare --skip-migrations, DRIFTNET_SW_KILL unset): exit 0 in 82 s; it replaces 14df048 (Worker version 07e30f40, kept). Rollback: pnpm exec void project rollback 07e30f40 --platform cloudflare. live-check all passed after a fix: it fetched all 37 files at once and the laptop's connection dropped most of them (all 200 one by one); now four at a time. a11y:live 72/72, lighthouse:live pass, a phone-sized walk through the live app with no error and the worker installed. brotli and HTTP/3 are on, no Vary: Origin on the assets (DN-41). Left: the owner's phone check.
+
+### 2026-12-23T10:18:06Z
+Checkpoint on the real phone after the deploy, 2026-12-23: 'Looks good', and four wishes: the app's own pull to refresh instead of the browser's; no browser menu on a long press; a better app icon (DN-42); a slide when going deeper, as in Instagram (tabs stay instant). Plan: T7a to T7c in tasks/foundation/dn-14-plan.md, waiting for the owner's go. Proposed: the swipe for cards moves to the Approve module.

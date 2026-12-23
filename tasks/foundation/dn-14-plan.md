@@ -111,14 +111,41 @@ pages under More (T1b), the tab bar (T2).
   tap, doesn't loop, and an ignored toast changes nothing. The toaster loads by itself,
   after the page: in the first load it measured 157-160 kB of the 160 allowed.
 
-### PR 5: Gestures (35 min)
+### PR 5: What the owner asked for on the phone (about 2 h)
 
-- [ ] **T7 Swipe and pull to refresh.** Pointer events; the direction locks after 10px;
-  the card follows the finger 1:1; a flick counts by its speed; resistance past the end;
-  a second finger is ignored; edge swipes stay the phone's back gesture. Each has its
-  button, and reduced motion keeps the drag without the fly-out. *Done when:* the logic is
-  unit tested, browser tests drive real touch input, vertical scrolling starting on a card
-  is never blocked, and both are on `/dev/kit`.
+The first look at the shell on the phone, 2026-12-23: "Looks good", and four wishes. The
+fourth is the icon (DN-42, an item of its own). This replaces the first version of T7.
+
+- [ ] **T7a No browser menu on a long press (10 min).** Holding a finger on the app's own
+  links (tabs, More's rows, the arrow, buttons that are links) opens nothing, and letting go
+  opens nothing by accident. The mouse's right click stays, and so does holding on links to
+  other sites, phone numbers, addresses and text you may want to copy. *Done when:* a browser
+  test holds real touch points on each kind and sees no menu and no navigation; a right click
+  still has its menu.
+- [ ] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
+  the right over the old one, which moves left by less and more slowly; back plays it the
+  other way (the arrow, the phone's back). Tabs stay instant. The wallpaper, the tab bar and
+  the menu stay still. The pages are glass, so the old one is cut off where the new one
+  begins. Nothing waits for it: a tap during it goes on at once. None under reduced motion,
+  from 1024px (the menu shows where you are), or when the browser already showed one
+  (`hasUAVisualTransition`). The page hears of a back swipe only when it is over, so the
+  slide can't follow the finger. First a trial: glass must keep its blur while it moves; if
+  a view transition's pictures lose it, the pages move themselves. *Done when:* direction,
+  distance and stillness are measured in a browser test; focus, scroll and history are as
+  before; a trace at 4x CPU slowdown shows no frame over 16 ms after the first; the owner has
+  felt it on the phone.
+- [ ] **T7c The app's own pull to refresh (45 min).** On the five tabs. The browser's goes
+  (`overscroll-behavior`), in the same PR: an installed app has no other way to reload. A
+  glass circle follows the finger with growing resistance, says when letting go is enough,
+  and turns while it works. It runs the screen's loaders again and looks for a new version
+  (`foundation/ui/update.ts`); offline it says so. Only from the top of the page, one finger,
+  mostly downwards; never over an open sheet. There is a way without the gesture (WCAG
+  2.5.1): a Refresh button for the keyboard and a screen reader. *Done when:* the logic is
+  unit tested, browser tests drive real touch input, normal scrolling is never blocked, and
+  the browser's own circle doesn't come.
+
+Moved: swiping a card away came with this task as a part for later. It goes to the Approve
+module, with the first card there is to swipe, where it can be tried on something real.
 
 ### PR 6: Screen reader and audits (1 h 15 min)
 
