@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
 import { skipToContent } from "./focus"
+import { noMenuOnHold } from "./hold"
 import { Menu } from "./menu"
 import { TabBar } from "./tab-bar"
 
@@ -14,7 +15,7 @@ import { TabBar } from "./tab-bar"
  */
 export function Frame({ children }: { children: ReactNode }) {
   return (
-    <div data-slot="frame">
+    <div data-slot="frame" onContextMenu={noMenuOnHold}>
       <a
         href="#main"
         onClick={skipToContent}

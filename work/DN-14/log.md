@@ -81,3 +81,6 @@ Owner 'Deploy' (2026-12-23): #89 merged ea2bf94, main CI green. Deployed ea2bf94
 
 ### 2026-12-23T10:18:06Z
 Checkpoint on the real phone after the deploy, 2026-12-23: 'Looks good', and four wishes: the app's own pull to refresh instead of the browser's; no browser menu on a long press; a better app icon (DN-42); a slide when going deeper, as in Instagram (tabs stay instant). Plan: T7a to T7c in tasks/foundation/dn-14-plan.md, waiting for the owner's go. Proposed: the swipe for cards moves to the Approve module.
+
+### 2026-12-23T10:26:54Z
+T7a built (feat/dn-14-t7a-long-press): shell/hold.ts cancels 'contextmenu' from a finger or pen on same-origin links, delegated on the frame. The test browser makes no real long press (dispatchTouchEvent and synthesizeTapGesture send no contextmenu in headless Chromium), so the tests send the event; the real press is checked in T8's Android emulator and by the owner.
