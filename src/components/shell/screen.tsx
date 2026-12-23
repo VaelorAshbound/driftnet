@@ -110,9 +110,10 @@ export function EmptyScreen({
 }) {
   return (
     // In the middle between the top row and the tab bar (from 1024px, of
-    // the window): a toast's room isn't part of that (app.css,
-    // --screen-bottom).
-    <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
+    // the window). A toast's room below it isn't part of that (app.css,
+    // --screen-bottom), so as much is free above it; a card that would be
+    // under the toast uses it up.
+    <div className="flex flex-1 flex-col justify-center before:max-h-[calc(var(--toast-room)-var(--screen-bottom))] before:flex-1 before:content-['']">
       <Card>
         <Empty>
           {/* A new element when it becomes one: only that is said. */}

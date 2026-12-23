@@ -295,8 +295,8 @@ bar. From 1024px (`lg`): Columns (screens.md §1). A menu replaces the tab bar, 
 icons and from 1280px (`xl`) 248px with names; the main column is 600px and starts at the
 same x on every screen. The breakpoints are in rem, so large text keeps the phone's layout
 longer. Bars reserve their space, so a focused control is never under one: toasts and
-the tab bar with `scroll-padding-bottom`, the top row with a `scroll-margin-top` on
-what has focus, except its own controls.
+the tab bar with `scroll-padding-bottom`, the top row (on a screen that has one) with a
+`scroll-margin-top` on what has focus, except its own controls.
 
 Toasts reserve theirs with `--toast-room` (104px + safe area for one line; more while a
 taller toast or a stack is open): the page's `scroll-padding-bottom`, and padding at the

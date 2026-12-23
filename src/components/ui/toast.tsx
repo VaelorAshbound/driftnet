@@ -180,12 +180,14 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
   )
 }
 
+// The words keep six letters' width: with large text the buttons go under
+// them, at the end of the row (WCAG 1.4.4).
 function ToastContent({ className, ...props }: ToastPrimitive.Content.Props) {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
       className={cn(
-        "flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-(--duration-base) ease-out data-behind:opacity-0 data-expanded:opacity-100",
+        "flex h-full flex-wrap items-center justify-end gap-3 overflow-hidden p-4 transition-opacity duration-(--duration-base) ease-out data-behind:opacity-0 data-expanded:opacity-100",
         className
       )}
       {...props}
@@ -289,7 +291,7 @@ function ToastItem({ toast }: { toast: ToastPrimitive.Root.ToastObject }) {
     <Toast toast={toast}>
       <ToastContent>
         <ToastIcon type={toast.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-[min(6rem,100%)] flex-[1_1_6rem] flex-col gap-1">
           <ToastTitle />
           <ToastDescription />
         </div>

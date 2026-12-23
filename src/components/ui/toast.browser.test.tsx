@@ -114,6 +114,8 @@ afterEach(async () => {
     reducedMotion: "no-preference",
     forcedColors: "none",
   })
+  await page.viewport(400, 869)
+  document.documentElement.style.fontSize = ""
   await inTheme("light")
 })
 
@@ -407,6 +409,71 @@ describe("Toast", () => {
       ...allToasts().map((toast) => toast.getBoundingClientRect().top)
     )
     expect(button.getBoundingClientRect().bottom).toBeLessThanOrEqual(top)
+  })
+
+  // WCAG 1.4.4, and it is the only way: fingers don't zoom here (app.css).
+  describe("with large text it can still be read and closed", () => {
+    const READY = { title: "A new version is ready", action: "Update" }
+    const FAILED = {
+      title: "Couldn't update. Are you online?",
+      action: "Try again",
+    }
+
+    async function said({ title, action }: typeof READY) {
+      const manager = createToastManager()
+      render(
+        <Toaster toastManager={manager}>
+          <p>Today</p>
+        </Toaster>
+      )
+      manager.add({ title, actionProps: { children: action } })
+      const toast = await arrived()
+      const box = (name: string) => slot(toast, name).getBoundingClientRect()
+      return {
+        toast,
+        words: box("toast-title"),
+        action: box("toast-action"),
+        close: box("toast-close"),
+      }
+    }
+
+    test.each(
+      [
+        { how: "360px, 150%", width: 360, font: "24px" },
+        { how: "360px, 200%", width: 360, font: "32px" },
+        { how: "400px, 200%", width: 400, font: "32px" },
+        { how: "a 400px phone zoomed to 200%", width: 200, font: "16px" },
+        { how: "zoomed to 400%", width: 320, font: "16px" },
+      ].flatMap((size) => [
+        { ...size, ...READY },
+        { ...size, ...FAILED },
+      ])
+    )("$how: $title", async ({ width, font, title, action }) => {
+      await page.viewport(width, 740)
+      document.documentElement.style.fontSize = font
+      const toast = await said({ title, action })
+      const all = toast.toast.getBoundingClientRect()
+      const { words } = toast
+      for (const part of [words, toast.action, toast.close]) {
+        expect(part.left).toBeGreaterThanOrEqual(all.left)
+        expect(part.right).toBeLessThanOrEqual(all.right)
+        expect(part.top).toBeGreaterThanOrEqual(all.top)
+        expect(part.bottom).toBeLessThanOrEqual(all.bottom)
+      }
+      const text = slot(toast.toast, "toast-title")
+      expect(text.scrollWidth).toBeLessThanOrEqual(text.clientWidth)
+      for (const { left, top } of [toast.action, toast.close])
+        expect(left >= words.right || top >= words.bottom).toBe(true)
+    })
+
+    test("at the normal size it is one row, also at 360px", async () => {
+      await page.viewport(360, 740)
+      const { words, action, close } = await said(READY)
+      const middle = ({ top, bottom }: DOMRect) =>
+        Math.round((top + bottom) / 2)
+      expect(middle(action)).toBe(middle(words))
+      expect(middle(close)).toBe(middle(words))
+    })
   })
 
   // A waiting toast would cover the sheet's last buttons (T9 review).
