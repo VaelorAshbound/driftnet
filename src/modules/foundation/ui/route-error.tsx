@@ -25,49 +25,54 @@ import { keepFocus, retry } from "./retry"
  * every component (~/Projects/gotchas.md, "React style under a strict CSP").
  */
 export function RouteError({ error }: ErrorComponentProps) {
-  const router = useRouter()
-  // What failed, as it was then: both move on while the card still shows.
-  const [{ href, pathname }] = useState(router.state.location)
-  const match = useMatch({ strict: false })
-  const [{ routeId, status }] = useState(match)
+  const { href, pathname } = useRouter().state.location
+  const { routeId, status } = useMatch({ strict: false })
+  // As it was when it failed: both move on while the card still shows.
+  const [failed] = useState({
+    href,
+    route: pathname,
+    routeId,
+    inPlace: status === "error",
+  })
   const [id, setId] = useState<string>()
-  const [where] = useState({ route: pathname, routeId })
-  useEffect(() => reportScreen(error, where, setId), [error, where])
+  useEffect(() => reportScreen(error, failed, setId), [error, failed])
 
-  const page = MORE_PAGES.find(({ to }) => to === pathname)
-  const place = page ?? [...TABS, MORE].find(({ to }) => to === pathname)
+  const at = ({ to }: { to: string }) => to === failed.route
+  const tab = TABS.find(at)
+  const page = [MORE, ...MORE_PAGES].find(at)
   const card = (
     <EmptyScreen
       alert
       icon={<WarningCircleIcon />}
-      title={`${place?.name ?? "This page"} didn\u2019t load`}
-      action={<Retry href={href} inPlace={status === "error"} />}
-      // Its room is kept, so nothing moves under your thumb when it comes.
-      note={
-        <p className="min-h-[2lh] text-meta text-muted-foreground">
-          {id ? (
-            <>
-              Request id
-              <span className="block wrap-anywhere tabular-nums select-all">
-                {id}
-              </span>
-            </>
-          ) : null}
-        </p>
-      }
+      title={`${(tab ?? page)?.name ?? "This page"} didn't load`}
+      action={<Retry href={failed.href} inPlace={failed.inPlace} />}
+      note={<RequestId id={id} />}
     >
       Something went wrong while opening it. Try again in a moment.
     </EmptyScreen>
   )
-  if (page) return <PageScreen name={page.name}>{card}</PageScreen>
-  if (place === MORE)
-    return (
-      <PageScreen name={MORE.name} up={TABS[0]}>
-        {card}
-      </PageScreen>
-    )
+  return page ? (
+    <PageScreen name={page.name} up={page === MORE ? TABS[0] : MORE}>
+      {card}
+    </PageScreen>
+  ) : (
+    <TabScreen name={tab?.name ?? "Something went wrong"}>{card}</TabScreen>
+  )
+}
+
+/** Its room is kept, so nothing moves under your thumb when it comes. */
+function RequestId({ id }: { id: string | undefined }) {
   return (
-    <TabScreen name={place?.name ?? "Something went wrong"}>{card}</TabScreen>
+    <p className="min-h-[2lh] text-meta text-muted-foreground">
+      {id ? (
+        <>
+          Request id
+          <span className="block wrap-anywhere tabular-nums select-all">
+            {id}
+          </span>
+        </>
+      ) : null}
+    </p>
   )
 }
 

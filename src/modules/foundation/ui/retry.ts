@@ -24,9 +24,9 @@ type Page = {
 export const retry =
   ({ router, busy, inPlace }: Screen) =>
   async (click: Click, page: Page = document) => {
-    if (busy) click.preventDefault()
-    if (busy || !inPlace || withKey(click)) return
+    if (!busy && (!inPlace || withKey(click))) return
     click.preventDefault()
+    if (busy) return
     await router.invalidate()
     if (page.activeElement !== page.body) return
     const again = page.querySelector("[data-retry]")

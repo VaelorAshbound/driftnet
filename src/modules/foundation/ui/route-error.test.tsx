@@ -55,10 +55,10 @@ describe("RouteError", () => {
   })
 
   test.each([
-    ["/leads", "Leads", "Leads didn\u2019t load"],
-    ["/more/jobs", "Jobs", "Jobs didn\u2019t load"],
-    ["/more", "More", "More didn\u2019t load"],
-    ["/boom", "Something went wrong", "This page didn\u2019t load"],
+    ["/leads", "Leads", "Leads didn't load"],
+    ["/more/jobs", "Jobs", "Jobs didn't load"],
+    ["/more", "More", "More didn't load"],
+    ["/boom", "Something went wrong", "This page didn't load"],
   ])("%s: the screen says which one failed", async (path, name, title) => {
     const html = await renderLoaderCrash(path)
     // One main, which the skip link and focus can reach, and one h1.
@@ -68,7 +68,7 @@ describe("RouteError", () => {
     expect(html.match(/<h1\b.*?<\/h1>/g)).toEqual([
       expect.stringMatching(new RegExp(`>${name}</h1>$`)),
     ])
-    expect(html).toContain(`<h2>${title}</h2>`)
+    expect(html.replaceAll("&#x27;", "'")).toContain(`<h2>${title}</h2>`)
   })
 
   test("the page's title says so too, over the app's name", () => {

@@ -118,7 +118,7 @@ describe("a screen that fails to load", () => {
     open()
     await expect
       .element(
-        page.getByRole("heading", { level: 2, name: "Jobs didn’t load" })
+        page.getByRole("heading", { level: 2, name: "Jobs didn't load" })
       )
       .toBeVisible()
     await expect.element(page.getByText(ID)).toBeVisible()
@@ -135,7 +135,7 @@ describe("a screen that fails to load", () => {
     expect(focused()?.textContent).toBe("Jobs")
     // Said once: the id, which comes later, isn't part of the alert.
     const alert = page.getByRole("alert").element()
-    expect(alert.textContent).toContain("Jobs didn’t load")
+    expect(alert.textContent).toContain("Jobs didn't load")
     expect(alert.textContent).not.toContain(ID)
   })
 
@@ -177,7 +177,7 @@ describe("a screen that fails to load", () => {
     await expect.element(page.getByRole("status")).toBeVisible()
     expect(focused()?.textContent).toBe("Retry")
     await expect
-      .element(page.getByRole("heading", { name: "Jobs didn’t load" }))
+      .element(page.getByRole("heading", { name: "Jobs didn't load" }))
       .toBeVisible()
     await userEvent.click(page.getByRole("link", { name: /Retry/ }), {
       force: true,

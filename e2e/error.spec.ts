@@ -6,32 +6,24 @@ import { expectServerLogged } from "./support/server-log"
 // built Worker. The Jobs screen's own code file is swapped for a broken one.
 const SECRET = "password=hunter2 for jane@example.com"
 
-/** Jobs' code file throws until `mend()`. */
-async function breakJobs(page: Page) {
-  let broken = true
-  await page.route(/\/assets\/jobs-[\w-]+\.js$/, (route) =>
-    broken
-      ? route.fulfill({
-          contentType: "text/javascript",
-          body: `throw new Error(${JSON.stringify(SECRET)})`,
-        })
-      : route.continue()
+/** Jobs' code file, until `page.unroute(JOBS)`. */
+const JOBS = /\/assets\/jobs-[\w-]+\.js$/
+const breakJobs = (page: Page) =>
+  page.route(JOBS, (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `throw new Error(${JSON.stringify(SECRET)})`,
+    })
   )
-  return {
-    mend: () => {
-      broken = false
-    },
-  }
-}
 
 const card = (page: Page) =>
-  page.getByRole("heading", { level: 2, name: "Jobs didn’t load" })
+  page.getByRole("heading", { level: 2, name: "Jobs didn't load" })
 
 test("a broken screen: the card in the frame, and its id finds the report", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 400, height: 869 })
-  const jobs = await breakJobs(page)
+  await breakJobs(page)
   await open(page, "/more")
   const reported = page.waitForResponse(/\/api\/client-errors$/)
   await page.getByRole("link", { name: "Jobs" }).click()
@@ -57,7 +49,7 @@ test("a broken screen: the card in the frame, and its id finds the report", asyn
   expect(await page.getByRole("main").getAttribute("id")).toBe("main")
 
   // Retry loads fresh code.
-  jobs.mend()
+  await page.unroute(JOBS)
   await page.getByRole("link", { name: "Retry" }).click()
   await expect(page.getByText("No jobs yet")).toBeVisible()
   await expect(card(page)).toHaveCount(0)
