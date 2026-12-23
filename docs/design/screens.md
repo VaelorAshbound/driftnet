@@ -71,7 +71,14 @@ sideways.
   downwards; never from a sheet, a dialog or a toast. It is a real button, "Refresh", right
   after the skip link: out of sight until it has the keyboard's focus, and always there for
   a screen reader, which hears "Refreshing…" and "Up to date".
-- Switching tabs is instant; content rises in only when it arrives after a
+- **Swiping sideways changes the tab**, as in Instagram (the owner, 2026-12-23), in the order of
+  the tab bar. The page follows the finger with the next one beside it, and the lens goes along.
+  Past half way, or with a quick flick, the next one lands, as fast as the finger was going
+  (0.15 to 0.3 s); otherwise the page comes back. Before Today and after Deals it gives a little.
+  Not on More and the pages under it, from 1024px, or over a sheet; the screen's edges are the
+  phone's (back). Under reduced motion it follows the finger, then is there at once. The tab
+  bar does the same without a gesture.
+- Tapping a tab is instant; content rises in only when it arrives after a
   skeleton.
 - Contract: `session.current` (signed in or not; the shell never renders without
   it). Counts on the navigation (drafts waiting, new replies) come from the Approve

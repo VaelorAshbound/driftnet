@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { createContext, use, type ReactNode } from "react"
 import { Card } from "#/components/ui/card"
 import {
   Empty,
@@ -20,6 +20,10 @@ export const screenTitle = (name: string) => ({
   meta: [{ title: `${name} · Driftnet` }],
 })
 
+/** Whether this is the tab beside the one you're on, while a finger swipes
+ *  to it (tab-swipe.tsx): a second page, so without the ids of the first. */
+export const BesideContext = createContext(false)
+
 /**
  * The screen's column: 560px at most, 16px in from the sides, clear of the
  * top row (tokens.md, Space and Layout) and of the phone's safe areas. It
@@ -31,10 +35,11 @@ export const screenTitle = (name: string) => ({
  * slide (slide.ts): what waits beside the window can't be scrolled to.
  */
 function Main({ children }: { children: ReactNode }) {
+  const beside = use(BesideContext)
   return (
-    <div ref={slideScreen} className="overflow-x-clip">
+    <div ref={beside ? undefined : slideScreen} className="overflow-x-clip">
       <main
-        id="main"
+        id={beside ? undefined : "main"}
         tabIndex={-1}
         aria-labelledby="screen-name"
         className={cn(
@@ -55,10 +60,11 @@ export function TabScreen({
   top,
   children,
 }: ScreenProps & { top?: ReactNode }) {
+  const beside = use(BesideContext)
   return (
     <Main>
       {top}
-      <h1 id="screen-name" className="sr-only">
+      <h1 id={beside ? undefined : "screen-name"} className="sr-only">
         {name}
       </h1>
       {children}
