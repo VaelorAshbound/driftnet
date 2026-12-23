@@ -175,7 +175,7 @@ decides it there.
   as "Back to More", focus lands where the plan puts it; real problems are fixed, small
   ones filed in `wi`. Ran on GitHub's computers instead of the laptop (heat), with an
   Android 16 and Chrome 133. Small things and what wasn't heard: DN-44.
-- [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
+- [x] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
   accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse
   100/100/100, JS per route is recorded against the 160 kB limit, and the shell has been
