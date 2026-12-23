@@ -1,6 +1,8 @@
+import { os } from "@orpc/server"
 import { describe, expect, test } from "vite-plus/test"
 import { Hono } from "hono"
 import { HTTPException } from "hono/http-exception"
+import { captureLogs } from "#test/support/logs.ts"
 import { apiErrorHandler, createApi } from "./api"
 
 const api = createApi({ pingDatabase: async () => undefined })
@@ -31,6 +33,34 @@ describe("/api", () => {
       error: { code: "NOT_FOUND", message: "No such API route." },
     })
   })
+})
+
+describe("/api/rpc", () => {
+  const withProcedure = createApi({
+    pingDatabase: async () => undefined,
+    router: { leads: { count: os.handler(() => 3) } },
+  })
+  const call = (path: string) =>
+    withProcedure.request(path, { method: "POST" }, env)
+
+  test("runs a module's procedure", async () => {
+    const logs = captureLogs()
+    const response = await call("/api/rpc/leads/count")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ json: 3 })
+    logs.expectLogged("foundation.rpc.completed", { procedure: "leads.count" })
+  })
+
+  test.each(["/api/rpc/leads/nope", "/api/rpc/leads", "/api/rpc"])(
+    "%s is no procedure: the API's own 404",
+    async (path) => {
+      const response = await call(path)
+      expect(response.status).toBe(404)
+      expect(await response.json()).toEqual({
+        error: { code: "NOT_FOUND", message: "No such API route." },
+      })
+    }
+  )
 })
 
 describe("apiErrorHandler", () => {

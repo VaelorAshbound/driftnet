@@ -66,6 +66,21 @@ module.exports = {
       from: { path: "^src/lib/" },
       to: { path: "^src/modules/|^void/db$|node_modules/void/" },
     },
+    {
+      name: "contract-is-for-the-browser",
+      comment:
+        "A contract.ts is schemas only: the screens import it, so server code there would ship to the browser (SPEC-foundation C0).",
+      severity: "error",
+      from: { path: "^src/modules/[^/]+/contract\\.ts$" },
+      to: {
+        path: ".",
+        pathNot: [
+          "^src/lib/",
+          "^src/modules/[^/]+/contract\\.ts$",
+          "node_modules/(zod|@orpc/contract)/",
+        ],
+      },
+    },
     ...directionRules(moduleMap),
     {
       name: "no-circular",
