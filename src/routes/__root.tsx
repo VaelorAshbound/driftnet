@@ -1,10 +1,17 @@
-import { useEffect, type ReactNode } from "react"
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  type ComponentType,
+  type ReactNode,
+} from "react"
 import {
   HeadContent,
   Outlet,
   ScriptOnce,
   Scripts,
   createRootRoute,
+  useHydrated,
   useRouter,
 } from "@tanstack/react-router"
 import { focusOnNavigation } from "#/components/shell/focus"
@@ -19,6 +26,15 @@ import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { NotFound, pageTitle } from "#/modules/foundation/ui/not-found"
 import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
+
+// After the page, by itself (foundation/ui/toasts.tsx). Without it, offline
+// or after a deploy, the page stands: a toast is never the only way to do
+// something.
+const Toasts = lazy<ComponentType<{ entry: string }>>(() =>
+  import("#/modules/foundation/ui/toasts").catch(() => ({
+    default: () => null,
+  }))
+)
 
 export const Route = createRootRoute({
   // A 404, at any depth, gets its own title (not-found.tsx).
@@ -76,6 +92,7 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const router = useRouter()
+  const hydrated = useHydrated()
   useEffect(() => focusOnNavigation(router, document), [router])
   // Uncaught errors and rejections report to /api/client-errors (DN-20).
   useEffect(
@@ -94,7 +111,18 @@ function RootComponent() {
         () => window.location.pathname
       )
   }, [])
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      {hydrated ? (
+        <Suspense fallback={null}>
+          {/* This file is built into the app's entry: its name says which
+              version the page runs. */}
+          <Toasts entry={new URL(import.meta.url).pathname} />
+        </Suspense>
+      ) : null}
+    </>
+  )
 }
 
 function RootDocument({ children }: { children: ReactNode }) {

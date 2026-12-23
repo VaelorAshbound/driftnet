@@ -1,0 +1,259 @@
+import { expect, type Page, test as base } from "@playwright/test"
+import { appWithDeploys } from "./support/next-build"
+
+// DN-14 T6: "A new version is ready" (ADR 0002, "Updates"), with a real
+// service worker and a server that gets a new version.
+const test = base.extend<{ app: Awaited<ReturnType<typeof appWithDeploys>> }>({
+  app: async ({ baseURL }, use) => {
+    const app = await appWithDeploys(baseURL ?? "")
+    await use(app)
+    app.close()
+  },
+})
+
+const offer = (page: Page) => page.getByText("A new version is ready")
+const settled = (page: Page) => page.waitForTimeout(1500)
+
+/** The app open, with its worker in charge of the page. */
+async function openApp(page: Page, url: string) {
+  await page.goto(url)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await page.waitForLoadState("networkidle")
+  await page.evaluate(() => Object.assign(window, { __samePage: true }))
+}
+const samePage = (page: Page) => page.evaluate(() => "__samePage" in window)
+
+/** The browser looks for a new version, and has it installed. */
+const look = (page: Page) =>
+  page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    await registration.update()
+  })
+
+/** The entry file the page runs, whether a worker waits, and the caches. */
+const state = (page: Page) =>
+  page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready
+    return {
+      entry: [...document.scripts].find((s) => s.src.includes("/assets/index-"))
+        ?.src,
+      waiting: registration.waiting !== null,
+      caches: (await caches.keys()).map((name) => name.slice(0, 21)),
+    }
+  })
+
+test("a new version while the app is open: offered, and one tap changes over, once", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  // Nothing has moved: it waits for you.
+  await settled(page)
+  expect(await samePage(page)).toBe(true)
+  expect(await state(page)).toMatchObject({ waiting: true })
+
+  let loads = 0
+  page.on("load", () => (loads += 1))
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect.poll(() => loads).toBe(1)
+  await settled(page)
+  expect(loads).toBe(1)
+  await expect(offer(page)).toHaveCount(0)
+  expect(await state(page)).toEqual({
+    entry: app.entry(),
+    waiting: false,
+    caches: ["driftnet-000000000001"],
+  })
+})
+
+test("ignored, it changes nothing and doesn't come back; the next one does", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  await page.getByRole("button", { name: "Close toast" }).click()
+  await expect(offer(page)).toHaveCount(0)
+  // The screens of the version you have still open.
+  await page.getByRole("link", { name: "Leads" }).first().click()
+  await expect(page.getByText("No leads yet")).toBeVisible()
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange"))
+  )
+  await settled(page)
+  await expect(offer(page)).toHaveCount(0)
+  expect(await samePage(page)).toBe(true)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+})
+
+test("opened with the new version in it: not a word, and the worker follows", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  // The browser looks by itself when a page loads.
+  await page.reload()
+  await expect
+    .poll(() => state(page))
+    .toEqual({
+      entry: app.entry(),
+      waiting: false,
+      caches: ["driftnet-000000000001"],
+    })
+  await settled(page)
+  await expect(offer(page)).toHaveCount(0)
+})
+
+test("two windows: only the old one is asked, and the new one isn't touched", async ({
+  page,
+  context,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  const other = await context.newPage()
+  await other.goto(app.url)
+  await other.evaluate(() => Object.assign(window, { __samePage: true }))
+  await expect(offer(page)).toBeVisible()
+  await settled(other)
+  await expect(offer(other)).toHaveCount(0)
+  // The old window still needs the old files, so the worker waits.
+  expect(await state(other)).toMatchObject({ waiting: true })
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect
+    .poll(() => state(page).catch(() => null))
+    .toMatchObject({
+      entry: app.entry(),
+      waiting: false,
+    })
+  expect(await samePage(other)).toBe(true)
+})
+
+test("two old windows: the one left behind catches up at its next screen", async ({
+  page,
+  context,
+  app,
+}) => {
+  await openApp(page, app.url)
+  const other = await context.newPage()
+  await openApp(other, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  await expect(offer(other)).toBeVisible()
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect
+    .poll(() => state(page).catch(() => null))
+    .toMatchObject({ entry: app.entry(), waiting: false })
+  // Its files are gone, on the server and in the cache. It stays as it is
+  // until it needs one.
+  expect(await samePage(other)).toBe(true)
+  await other.getByRole("link", { name: "Leads" }).first().click()
+  await expect(other.getByText("No leads yet")).toBeVisible()
+  await expect(other).toHaveURL(`${app.url}/leads`)
+  expect(await state(other)).toMatchObject({ entry: app.entry() })
+})
+
+test("a new window beside an old one, two versions later: not a word in the new one", async ({
+  page,
+  context,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  // That one waits. The next page opened runs the version after it.
+  app.deploy()
+  const other = await context.newPage()
+  await other.goto(app.url)
+  await expect.poll(() => state(other)).toMatchObject({ waiting: true })
+  await settled(other)
+  await expect(offer(other)).toHaveCount(0)
+  expect(await state(other)).toMatchObject({ entry: app.entry() })
+  // The old window gone, the worker decides to take over when you come back.
+  // Only that: when it may is up to Chromium, which can hold it for minutes
+  // after a window closes on a busy machine (ADR 0002, Known limits).
+  const worker = context.serviceWorkers().at(-1)
+  await worker?.evaluate(() => {
+    const scope = self as unknown as { skipWaiting(): void; calls: number }
+    scope.calls = 0
+    scope.skipWaiting = () => (scope.calls += 1)
+  })
+  const back = () =>
+    other.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
+  const decided = () =>
+    worker?.evaluate(() => (self as unknown as { calls: number }).calls)
+  await back()
+  await settled(other)
+  expect(await decided()).toBe(0)
+  await page.close()
+  await expect
+    .poll(async () => {
+      await back()
+      return decided()
+    })
+    .toBeGreaterThan(0)
+})
+
+test("one ignored, the next slow to install, a reload: not a word", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await page.getByRole("button", { name: "Close toast" }).click()
+  app.deploy({ installMs: 2000 })
+  await page.reload()
+  await page.waitForTimeout(4000)
+  await expect(offer(page)).toHaveCount(0)
+  await expect
+    .poll(() => state(page))
+    .toEqual({
+      entry: app.entry(),
+      waiting: false,
+      caches: ["driftnet-000000000002"],
+    })
+})
+
+test("Update without a connection: the app stays, and one more tap does it", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  app.setDown(true)
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect(page.getByText("Couldn't update. Are you online?")).toBeVisible()
+  expect(await samePage(page)).toBe(true)
+  // The screens of the version you have still open.
+  await page.getByRole("link", { name: "Leads" }).first().click()
+  await expect(page.getByText("No leads yet")).toBeVisible()
+  app.setDown(false)
+  await page.getByRole("button", { name: "Try again" }).click()
+  await expect
+    .poll(() => state(page).catch(() => null))
+    .toMatchObject({ entry: app.entry(), waiting: false })
+})
+
+test("the toasts' file doesn't arrive: the app stands without them", async ({
+  page,
+}) => {
+  await page.route(/\/assets\/toasts-[\w-]+\.js$/, (route) => route.abort())
+  await page.goto("/")
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("link", { name: "Leads" }).first().click()
+  await expect(page.getByText("No leads yet")).toBeVisible()
+})

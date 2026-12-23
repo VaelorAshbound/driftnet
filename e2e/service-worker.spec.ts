@@ -142,11 +142,13 @@ test("the emergency worker removes the worker and every cache", async ({
 
 test("a new version waits while a page is open", async ({ page }) => {
   // An open screen keeps the build files it loaded, so the next version
-  // must not take over under it (skipWaiting: false; ship check M1).
+  // must not take over under it (skipWaiting: false; ship check M1). A page
+  // that runs the next version's code already lets it (DN-14, update.spec.ts),
+  // unless another window is open, which may be older: so there is one here.
   // The app registers /sw.js itself after every load (__root.tsx). If that
   // call landed after the next version's registration below, it would
   // install /sw.js again over it (DN-35), so the test waits for it.
-  await page.addInitScript(() => {
+  await page.context().addInitScript(() => {
     const container = navigator.serviceWorker
     const register = container.register.bind(container)
     const app = window as unknown as { swRegistered: Promise<void> }
@@ -165,6 +167,11 @@ test("a new version waits while a page is open", async ({ page }) => {
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
+  const other = await page.context().newPage()
+  await other.goto("/")
+  await other.evaluate(
+    () => (window as unknown as { swRegistered: Promise<void> }).swRegistered
+  )
   const after = await page.evaluate(async () => {
     // Fail with a clear message, not the 30 s test timeout, if the app
     // stops registering its worker.
