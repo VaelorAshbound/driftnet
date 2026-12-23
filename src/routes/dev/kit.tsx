@@ -1,6 +1,5 @@
 import { createFileRoute, notFound, rootRouteId } from "@tanstack/react-router"
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react"
-import { toast } from "#/components/ui/toast"
 import { THEME_COLOR } from "#/lib/brand"
 import { chosenTheme, setTheme, THEMES } from "#/lib/theme"
 import { wallpaperDecoded } from "#/lib/wallpaper"
@@ -35,7 +34,9 @@ let removals = 0
  * A toast for each offer removed: one id for all would change no words the
  * second time, and a screen reader would say nothing.
  */
-function removeOffer() {
+async function removeOffer() {
+  // Not at the top: the import alone puts the toasts' 14 kB in this route.
+  const { toast } = await import("#/components/ui/toast")
   removals += 1
   // e2e/built-worker.spec.ts looks for this name in the build.
   const id = `kit-offer-removed-${removals}`
@@ -112,7 +113,7 @@ function KitPage() {
         setLeadsLoading(true)
         setLeadsStatus("Loading leads")
       }}
-      onRemoveOffer={removeOffer}
+      onRemoveOffer={() => void removeOffer()}
     />
   )
 }

@@ -93,7 +93,6 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { Switch } from "#/components/ui/switch"
 import { Textarea } from "#/components/ui/textarea"
-import { Toaster } from "#/components/ui/toast"
 import { THEMES, type Theme } from "#/lib/theme"
 
 // DN-13: the view of the dev-only /dev/kit page (src/routes/dev/kit.tsx
@@ -678,15 +677,13 @@ function Feedback(props: Props) {
 
 export function KitView(props: Props) {
   return (
-    <Toaster>
-      <main className="mx-auto flex max-w-[600px] flex-col gap-4 pb-(--toast-room)">
-        <Appearance {...props} />
-        <TryTheCode {...props} />
-        <Buttons />
-        <Fields />
-        <Rows {...props} />
-        <Feedback {...props} />
-      </main>
-    </Toaster>
+    <main className="mx-auto flex max-w-[600px] flex-col gap-4 pb-(--toast-room)">
+      <Appearance {...props} />
+      <TryTheCode {...props} />
+      <Buttons />
+      <Fields />
+      <Rows {...props} />
+      <Feedback {...props} />
+    </main>
   )
 }

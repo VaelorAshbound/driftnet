@@ -8,9 +8,11 @@ import {
   notificationFor,
   openFromNotification,
 } from "./sw-push.ts"
+import { answerPage } from "./sw-update.ts"
 
 type Extendable = { waitUntil(work: Promise<unknown>): void }
 type PushEvent = Extendable & { data: { json(): unknown } | null }
+type MessageEvent = Extendable & Parameters<typeof answerPage>[0]
 type ClickEvent = Extendable & {
   notification: { data: unknown; close(): void }
 }
@@ -26,7 +28,9 @@ declare const self: {
     showNotification(title: string, options: Shown["options"]): Promise<void>
   }
   clients: Clients
+  skipWaiting(): Promise<void>
   addEventListener(type: "push", fn: (event: PushEvent) => void): void
+  addEventListener(type: "message", fn: (event: MessageEvent) => void): void
   addEventListener(
     type: "notificationclick",
     fn: (event: ClickEvent) => void
@@ -51,10 +55,19 @@ self.addEventListener("notificationclick", (event) => {
   )
 })
 
+// The build puts the list here, once (scripts/lib/service-worker.ts).
+const files = self.__SW_MANIFEST
+
+// A page asks whether its code is this build's (DN-14, ADR 0002). Serwist
+// itself hears SKIP_WAITING, when you tap Update.
+self.addEventListener("message", (event) => {
+  event.waitUntil(answerPage(event, files ?? [], self))
+})
+
 const serwist = new Serwist({
   // The app's hashed build files and public files (icons, manifest). No
   // pages: they are no-store, and each carries its own CSP nonce.
-  precacheEntries: self.__SW_MANIFEST,
+  precacheEntries: files,
   // On activate, deletes every other precache of this scope: the older
   // builds' (and older Serwist versions'). F20: runtime cache names must
   // not contain "-precache-", or this deletes them.
@@ -72,9 +85,9 @@ const serwist = new Serwist({
   requestRules: [
     { condition: { urlPattern: { pathname: "/api/*" } }, source: "network" },
   ],
-  // A new version waits until the app is closed, so an open screen never
-  // asks for build files the new version has removed. The shell (DN-14)
-  // adds an "update ready" prompt.
+  // A new version waits while the app is open, so an open screen never asks
+  // for build files the new version has removed. The page offers it, and
+  // one tap changes over (foundation/ui/update.ts).
   skipWaiting: false,
   clientsClaim: false,
   disableDevLogs: true,

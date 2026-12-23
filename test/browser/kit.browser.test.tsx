@@ -9,6 +9,7 @@ import {
   vi,
 } from "vite-plus/test"
 import { page, userEvent } from "vite-plus/test/browser"
+import { Toaster } from "#/components/ui/toast"
 import { Route } from "#/routes/dev/kit"
 import { THEME_KEY } from "#/lib/theme"
 import {
@@ -43,7 +44,14 @@ beforeEach(() => {
   root = createRoot(host)
   const Page = Route.options.component
   if (!Page) throw new Error("the kit route draws nothing")
-  flushSync(() => root.render(<Page />))
+  // The root route draws the toasts (foundation/ui/toasts.tsx).
+  flushSync(() =>
+    root.render(
+      <Toaster>
+        <Page />
+      </Toaster>
+    )
+  )
 })
 
 afterEach(async () => {

@@ -105,7 +105,7 @@ pages under More (T1b), the tab bar (T2).
   card; the card never shows the error's text; an unknown path at the top and under
   `/more/` both show the frame, status 404 and "Go to Today". No deploy before this:
   until then an error inside the frame has no page edges and no `#main`.
-- [ ] **T6 Update prompt (20 min).** Promised in ADR 0002: when a new version waits, a
+- [x] **T6 Update prompt (20 min).** Promised in ADR 0002: when a new version waits, a
   toast "A new version is ready" with Update. It never reloads by itself.
   *Done when:* an e2e with two builds of the worker shows the toast, updates once on a
   tap, doesn't loop, and an ignored toast changes nothing. The toaster loads by itself,

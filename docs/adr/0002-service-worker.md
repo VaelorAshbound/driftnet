@@ -59,9 +59,9 @@ sent `Cache-Control: private, no-store` (DN-6).
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for
   F20.
-- `skipWaiting: false`, `clientsClaim: false`: a new worker waits until the
-  app is closed, so an open screen never loses the build files it still
-  needs. The shell (DN-14) adds an "update ready, reload" prompt.
+- `skipWaiting: false`, `clientsClaim: false`: a new worker waits while the
+  app is open, so an open screen never loses the build files it still
+  needs. "Updates", below, says how it takes over.
 - The app registers `/sw.js` (scope `/`, `updateViaCache: "none"`) in
   production builds only (`src/modules/foundation/ui/service-worker.ts`,
   called from `src/routes/__root.tsx`). `register()` resolves before the
@@ -69,6 +69,33 @@ sent `Cache-Control: private, no-store` (DN-6).
   installing worker: one that turns `redundant` without having installed
   is reported to `/api/client-errors` (kind `serviceworker`, logged as
   `client.error.reported`), and so is a failed registration.
+
+## Updates (DN-14)
+
+Pages come from the network, so after a deploy the page you open is the new
+version already; only the worker behind it is still the old one. A prompt for
+every waiting worker would announce a version you are looking at. So the page
+asks the waiting worker whether its code is that build's, and names its entry
+file: that name changes with any of the app's code, and stays when only the
+server changed (`src/sw-update.ts`, `src/modules/foundation/ui/update.ts`).
+
+- **The page is older:** a toast, "A new version is ready", with Update. It is
+  offered once per version and stays until it is closed. A tap lets the worker
+  take over and reloads that page, once. The page never reloads by itself, and
+  closing the toast changes nothing.
+- **The page is current:** not a word. The worker takes over at once, unless
+  another window is open, which may still need the old files; then it waits.
+- **No answer in 5 seconds** (a rollback to a worker from before this): the
+  toast.
+- The browser looks for a new worker only when a page loads, and an app kept
+  in Android's recents never loads one. So the page looks when you come back
+  to it, every 10 minutes at most.
+- The toasts are a file of their own, loaded after the page (14 kB). If it
+  doesn't arrive, there is no prompt, and the app works as before.
+
+Tested in `e2e/update.spec.ts` against a server that deploys a next version:
+offered, one tap, one reload; ignored; opened with the new version in it; two
+windows. And by hand with two real builds, one after the other.
 
 ## Security
 
@@ -148,9 +175,9 @@ controls (DN-32 review).
   failed *update* checked before that (on a return visit) may go
   unreported. The old worker keeps running, so nothing breaks; reporting
   from inside the worker would close the gap if it ever matters.
-- An installed app kept in Android's recents is never closed, so a new
-  worker can wait for days. Harmless while the worker only precaches; DN-9
-  (push) needs the update prompt of DN-14 first.
+- A second window that stays on the old version, after the first one updated,
+  has lost its build files on the server and in the cache. The next screen it
+  opens for the first time makes the router reload that page.
 
 ## Caching strategy for F20 (offline, read-only)
 
