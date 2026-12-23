@@ -95,7 +95,8 @@ server changed (`src/sw-update.ts`, `src/modules/foundation/ui/update.ts`).
   toast.
 - The browser looks for a new worker only when a page loads, and an app kept
   in Android's recents never loads one. So the page looks when you come back
-  to it, every 10 minutes at most.
+  to it, every 10 minutes at most. Refresh, the pull or the button, looks at
+  once, and offers a version again whose toast you closed.
 - The toasts are a file of their own, loaded after the page (14 kB). If it
   doesn't arrive, there is no prompt, and the app works as before.
 

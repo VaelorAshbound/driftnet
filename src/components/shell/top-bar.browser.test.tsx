@@ -159,6 +159,8 @@ describe("the bar", () => {
 
   test("the arrow's focus outline is drawn inside the capsule", async () => {
     const { row, control } = await show(jobs)
+    // Past the skip link and Refresh.
+    await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
     expect(document.activeElement).toBe(control)
@@ -178,6 +180,8 @@ describe("Today's way to More", () => {
     const box = control.getBoundingClientRect()
     expect([box.width, box.height, box.top]).toEqual([48, 48, 12])
     expect(innerWidth - box.right).toBe(16)
+    // Past the skip link and Refresh.
+    await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
     expect(document.activeElement).toBe(control)

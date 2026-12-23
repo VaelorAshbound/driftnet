@@ -58,6 +58,17 @@ sideways.
   isn't dimmed (measured on the owner's screenshots, 2026-12-23). Going back plays it
   the other way, by the arrow or the phone's back. The wallpaper and the tab bar stay
   still. Tabs are instant, Today's from More too, there and back; so is everything from 1024px and under reduced motion.
+- **Pulling down refreshes**, on every screen in the frame, by the app's own circle (the
+  owner, 2026-12-23): the browser's is switched off, and an installed app has no other way
+  to reload. A 48px glass circle comes with the finger and gives more the further it goes;
+  its arrow turns with it. After 128px it fills with `--primary`: letting go is enough. It
+  turns while it works, shows a check for 1.5 s and leaves; under reduced motion it comes
+  and goes without sliding, and fades instead of turning. It looks for a new version and
+  runs the screen's loaders again. Without a connection what was loaded stays, and a toast
+  says "Couldn't refresh. Are you online?". Only from the very top, with one finger, mostly
+  downwards; never from a sheet, a dialog or a toast. It is a real button, "Refresh", right
+  after the skip link: out of sight until it has the keyboard's focus, and always there for
+  a screen reader, which hears "Refreshing…" and "Up to date".
 - Switching tabs is instant; content rises in only when it arrives after a
   skeleton.
 - Contract: `session.current` (signed in or not; the shell never renders without
