@@ -111,15 +111,34 @@ describe("src/sw.ts", () => {
     vi.stubGlobal("self", {
       ...worker.global,
       __SW_MANIFEST: [{ url: "/assets/a.js", revision: null }],
-      clients: { ...worker.global.clients, matchAll: async () => [{}] },
+      clients: {
+        ...worker.global.clients,
+        matchAll: async () => [{ id: "asker" }],
+      },
       skipWaiting,
     })
     await import("./sw.ts")
     const postMessage = vi.fn<(answer: boolean) => void>()
     const data = { type: "IS_THIS_YOURS", entry: "/assets/a.js" }
-    await worker.fire("message", { data, ports: [{ postMessage }] })
+    await worker.fire("message", {
+      data,
+      ports: [{ postMessage }],
+      source: { id: "asker" },
+    })
     expect(postMessage).toHaveBeenCalledExactlyOnceWith(true)
     expect(skipWaiting).toHaveBeenCalledTimes(1)
+  })
+
+  // Without waitUntil the browser may stop the worker before it has asked
+  // which windows are open.
+  test("answering a page hands its work to waitUntil", async () => {
+    const worker = workerGlobal()
+    vi.stubGlobal("self", worker.global)
+    await import("./sw.ts")
+    const waitUntil = vi.fn<(work: Promise<unknown>) => void>()
+    const event = { data: null, ports: [], source: null, waitUntil }
+    worker.listeners.get("message")?.(event)
+    expect(waitUntil).toHaveBeenCalledExactlyOnceWith(expect.any(Promise))
   })
 
   test("a push shows its notification", async () => {

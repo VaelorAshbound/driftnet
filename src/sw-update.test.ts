@@ -6,19 +6,23 @@ const FILES = [
   "/assets/jobs-new.js",
 ]
 
-/** What a waiting worker answers a page, with this many windows open. */
-async function ask(data: unknown, windows = 1, files = FILES) {
+/** What a waiting worker answers the page "asker"; the windows open by then. */
+async function ask(data: unknown, windows = ["asker"], files = FILES) {
   const answers: unknown[] = []
   const queries: unknown[] = []
   let tookOver = false
   await answerPage(
-    { data, ports: [{ postMessage: (answer) => answers.push(answer) }] },
+    {
+      data,
+      ports: [{ postMessage: (answer) => answers.push(answer) }],
+      source: { id: "asker" },
+    },
     files,
     {
       clients: {
         matchAll: async (query) => {
           queries.push(query)
-          return Array.from({ length: windows })
+          return windows.map((id) => ({ id }))
         },
       },
       skipWaiting: async () => {
@@ -49,11 +53,16 @@ describe("answerPage", () => {
   test("with another window open, which may be older, it waits", async () => {
     const { answers, tookOver, queries } = await ask(
       is("/assets/index-new.js"),
-      2
+      ["asker", "older"]
     )
     expect([answers, tookOver]).toEqual([[true], false])
     // Windows it doesn't control yet count too.
     expect(queries).toEqual([{ type: "window", includeUncontrolled: true }])
+  })
+
+  test("the page closed meanwhile, and the one left may be older: it waits", async () => {
+    const left = await ask(is("/assets/index-new.js"), ["older"])
+    expect(left.tookOver).toBe(false)
   })
 
   test("any other message is not for it", async () => {

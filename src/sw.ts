@@ -27,7 +27,7 @@ declare const self: {
     scope: string
     showNotification(title: string, options: Shown["options"]): Promise<void>
   }
-  clients: Clients
+  clients: Clients & Parameters<typeof answerPage>[2]["clients"]
   skipWaiting(): Promise<void>
   addEventListener(type: "push", fn: (event: PushEvent) => void): void
   addEventListener(type: "message", fn: (event: MessageEvent) => void): void
