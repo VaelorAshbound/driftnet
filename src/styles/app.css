@@ -399,9 +399,10 @@
     scrollbar-color: var(--input) transparent;
   }
 
-  /* Nor under the top row. The row's own controls are always clear of it:
-     with this margin, the browser would scroll the page to show them. */
-  main :focus:not([data-slot="top-row"] *) {
+  /* Nor under the top row, on a screen that has one. The row's own controls
+     are always clear of it: with this margin, the browser would scroll the
+     page to show them. */
+  main:has([data-slot="top-row"]) :focus:not([data-slot="top-row"] *) {
     scroll-margin-top: var(--screen-top);
   }
 
