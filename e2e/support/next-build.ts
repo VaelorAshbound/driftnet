@@ -25,12 +25,17 @@ export async function appWithDeploys(upstream: string) {
   const names = new RegExp(`\\b(${files.join("|")})\\.js`, "g")
   let version = 0
   let down = false
+  let signal = Promise.resolve()
+  let signalBack = () => {}
+  let losesLook = false
   let installTakes = 0
   const suffix = () => (version === 0 ? "" : `_${version}`)
 
   const server = createServer((request, response) => {
     const answer = async () => {
       const path = request.url ?? "/"
+      await signal
+      if (losesLook && path === "/sw.js" && request.method === "GET") return
       if (down) return request.socket.destroy()
       // Only the worker's install fetches the icons.
       if (path.startsWith("/icons/"))
@@ -82,6 +87,16 @@ export async function appWithDeploys(upstream: string) {
     /** No answer to anything, or answers again. */
     setDown: (now: boolean) => {
       down = now
+    },
+    /** Takes every request and doesn't answer, until the signal is back:
+     *  then also what was asked meanwhile, as on a phone. */
+    loseSignal: () => {
+      signal = new Promise((resolve) => (signalBack = resolve))
+    },
+    signalBack: () => signalBack(),
+    /** Answers all but the browser's own look for a new version. */
+    loseLooks: () => {
+      losesLook = true
     },
     close: () => {
       server.closeAllConnections()

@@ -97,6 +97,9 @@ server changed (`src/sw-update.ts`, `src/modules/foundation/ui/update.ts`).
   in Android's recents never loads one. So the page looks when you come back
   to it, every 10 minutes at most. Refresh, the pull or the button, looks at
   once, and offers a version again whose toast you closed.
+  Refresh and Update give up after ten seconds without an answer. A look can
+  get lost while the server is there, and every later one then waits for it:
+  if `HEAD /sw.js` is answered, Refresh goes on without it.
 - The toasts are a file of their own, loaded after the page (14 kB). If it
   doesn't arrive, there is no prompt, and the app works as before.
 

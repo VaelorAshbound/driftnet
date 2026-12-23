@@ -3,6 +3,7 @@
 // files it still needs. This finds it, says so once, and changes over when
 // you say so: the page never reloads by itself.
 import { toast } from "#/components/ui/toast"
+import { inTime, TooLate } from "#/lib/in-time"
 
 type Worker = EventTarget & {
   state: string
@@ -16,8 +17,8 @@ type Registration = EventTarget & {
 }
 type Page = EventTarget & { visibilityState: string }
 type Offer = (update: () => Promise<void>) => void
-/** Resolves to whether there is a newer version than the page's. */
-type Look = () => Promise<boolean>
+/** Resolves to the version newer than the page's: offered, or on its way. */
+type Look = () => Promise<Worker | null>
 export type Router = {
   invalidate(options: { sync: boolean }): Promise<unknown>
   state: { matches: { status: string }[] }
@@ -35,6 +36,22 @@ const LOOK_AGAIN = 10 * 60_000
 const ANSWER_WITHIN = 5000
 const TAKE_OVER_WITHIN = 3000
 const RELOAD_WITHIN = 10_000
+
+/**
+ * Asks the server for a new version. Fails without a connection, or without
+ * an answer in ten seconds. A look can get lost while the server is there,
+ * and the browser makes every later one wait for it: then it is enough that
+ * the server answers something small.
+ */
+async function askServer(registration: Registration) {
+  try {
+    await inTime(registration.update(), ANSWER_WITHIN)
+  } catch (reason) {
+    if (!(reason instanceof TooLate)) throw reason
+    const small = fetch("/sw.js", { method: "HEAD", cache: "no-store" })
+    await inTime(small, ANSWER_WITHIN)
+  }
+}
 
 /** Whether the code this page runs is the worker's (src/sw-update.ts). One
  *  that doesn't know the question, from before it, doesn't answer: no. */
@@ -84,7 +101,7 @@ export function watchForUpdate(
     offer(async () => {
       // Without a connection the reload would leave you with nothing, and
       // the version you have would be gone: this fails first.
-      await registration.update()
+      await askServer(registration)
       await takeOver(registration)
     })
   }
@@ -112,14 +129,15 @@ export function watchForUpdate(
   // network just now: look for the page's own first.
   if (registration.waiting) void look()
 
-  const isOffered = () => offered !== null && offered === registration.waiting
   return async () => {
     looked = now()
     offered = null
-    await registration.update()
+    await askServer(registration)
     await check()
-    // One that is still installing says so itself, when it is ready.
-    return registration.installing !== null || isOffered()
+    const { installing, waiting } = registration
+    if (installing)
+      return (await isCurrent(installing, entry)) ? null : installing
+    return offered === waiting ? offered : null
   }
 }
 
@@ -135,13 +153,16 @@ export function takeOver({ waiting }: Registration): Promise<void> {
   })
 }
 
+/** One toast for a new version, whatever it is at. */
+const UPDATE = "update"
+
 /** The toast. It stays until you tap Update or close it. */
 export function offerUpdate(
   update: () => Promise<void>,
   toasts: Pick<typeof toast, "add" | "update"> = toast,
   page: Tapped = window
 ) {
-  const id = "update"
+  const id = UPDATE
   const ask = (title: string, action: string) => ({
     title,
     type: undefined,
@@ -173,6 +194,28 @@ export function offerUpdate(
   toasts.add({ id, ...ready })
 }
 
+/** After a look by hand: a new version takes a while to arrive on a phone.
+ *  The offer takes this toast's place. */
+function sayComing(worker: Worker, toasts: Pick<typeof toast, "add">) {
+  const say = () => {
+    if (worker.state === "installing")
+      toasts.add({
+        id: UPDATE,
+        title: "Getting a new version…",
+        type: "loading",
+      })
+    if (worker.state === "redundant")
+      toasts.add({
+        id: UPDATE,
+        title: "Couldn't get the new version.",
+        type: "error",
+      })
+  }
+  say()
+  if (worker.state === "installing")
+    worker.addEventListener("statechange", say, { once: true })
+}
+
 /** Set while the page watches: a browser without workers has none. */
 let lookNow: Look | undefined
 
@@ -180,8 +223,8 @@ let lookNow: Look | undefined
  * Refresh, by hand (components/shell/refresh.ts): looks for a new version,
  * then runs the screen's loaders again. Resolves to whether all is up to
  * date. A new version, a screen that failed and a missing connection say so
- * themselves. Without a connection what was loaded stays: looking comes
- * first, and fails.
+ * themselves. Without a connection, or an answer, what was loaded stays:
+ * looking comes first, and fails.
  */
 export async function refresh(
   router: Router,
@@ -189,10 +232,11 @@ export async function refresh(
   toasts: Pick<typeof toast, "add"> = toast
 ): Promise<boolean> {
   try {
-    const isNewer = await look?.()
-    await router.invalidate({ sync: true })
+    const newer = await look?.()
+    if (newer) sayComing(newer, toasts)
+    await inTime(router.invalidate({ sync: true }))
     const failed = router.state.matches.some(({ status }) => status === "error")
-    return !isNewer && !failed
+    return !newer && !failed
   } catch {
     toasts.add({
       id: "refresh",

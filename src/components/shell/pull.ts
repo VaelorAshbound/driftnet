@@ -9,7 +9,7 @@ export const pulled = (finger: number) =>
   finger <= 0 ? 0 : (finger * (GIVE + ENOUGH)) / (ENOUGH * (GIVE + finger))
 
 /**
- * Pulling the screen down brings the Refresh button (refresh.tsx), and
+ * Pulling the screen down brings the Refresh button (refresh-button.tsx), and
  * letting go far enough presses it: one way to refresh, for the finger and
  * the keyboard. A ref for the button; it listens on the frame around it, so
  * a sheet, a dialog or a toast, which sit outside it, never pull.

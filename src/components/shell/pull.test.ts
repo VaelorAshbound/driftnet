@@ -12,11 +12,28 @@ test("it starts with the finger, then gives, and is there after 128px", () => {
 
 type Finger = { clientX: number; clientY: number }
 
+/** Says what it listens to. */
+class Target extends EventTarget {
+  heard: string[] = []
+  override addEventListener(
+    ...[type, ...rest]: Parameters<EventTarget["addEventListener"]>
+  ) {
+    this.heard = [...this.heard.filter((other) => other !== type), type]
+    super.addEventListener(type, ...rest)
+  }
+  override removeEventListener(
+    ...[type, ...rest]: Parameters<EventTarget["removeEventListener"]>
+  ) {
+    this.heard = this.heard.filter((other) => other !== type)
+    super.removeEventListener(type, ...rest)
+  }
+}
+
 /** A frame with the circle and a list in it, on a page at its top. */
 function app() {
   const attributes = new Map<string, string>()
   const style = new Map<string, string>()
-  const frame = new EventTarget()
+  const frame = new Target()
   let presses = 0
   const circle = {
     parentElement: frame,
@@ -37,7 +54,7 @@ function app() {
     scrollTop: 0,
     parentElement: list,
   })
-  const page = Object.assign(new EventTarget(), {
+  const page = Object.assign(new Target(), {
     scrollY: 0,
     visualViewport: undefined as { pageTop: number } | undefined,
     getSelection: () => ({ type: "None" }),
@@ -56,6 +73,7 @@ function app() {
   const at = (x: number, y: number) => ({ clientX: x, clientY: y })
   return {
     circle,
+    frame,
     list,
     page,
     stop,
@@ -167,6 +185,25 @@ describe("pullToRefresh", () => {
     scrolling.down()
     scrolling.send("touchmove", [{ clientX: 200, clientY: 400 }], false)
     expect(scrolling.now()).toEqual(AWAY)
+  })
+
+  test("what can hold up a scroll is there only at the top", () => {
+    const { frame, scrollTo } = app()
+    expect(frame.heard).toEqual(["touchstart", "touchmove"])
+    scrollTo(1)
+    expect(frame.heard).toEqual(["touchstart"])
+    scrollTo(0)
+    expect(frame.heard).toEqual(["touchstart", "touchmove"])
+  })
+
+  test("gone while the finger is down: nothing is pressed, nothing is left", () => {
+    const { down, move, end, stop, now, frame, page } = app()
+    down()
+    move(0, 200)
+    stop?.()
+    end()
+    expect(now()).toEqual(AWAY)
+    expect([frame.heard, page.heard]).toEqual([[], []])
   })
 
   test("gone, it hears nothing; without a button there is nothing to do", () => {

@@ -13,7 +13,8 @@ const SAYS = { idle: "", busy: "Refreshing…", done: "Up to date" }
  * above the window. It comes with the finger that pulls the screen down
  * (pull.ts), with the keyboard's focus, and while it works. `--pulled` is
  * the part of its way it has come. Its arrow turns with the finger; the
- * circle fills when letting go is enough.
+ * circle fills, gets a rim and grows a little when letting go is enough: by
+ * day the fill alone is too close to the glass.
  */
 export function RefreshButton() {
   const router = useRouter()
@@ -32,8 +33,8 @@ export function RefreshButton() {
           "glass fixed inset-x-0 top-(--top-row) z-20 mx-auto",
           round,
           "[--away:calc(100%+var(--top-row)+--spacing(7))] [--pulled:0] focus-visible:[--pulled:1] not-data-[phase=idle]:[--pulled:1]",
-          "translate-y-[calc((var(--pulled)-1)*var(--away))] transition-[scale,translate] duration-(--duration-move) ease-out data-pulling:transition-none motion-reduce:transition-none",
-          "data-armed:bg-primary data-armed:text-primary-foreground"
+          "translate-y-[calc((var(--pulled)-1)*var(--away))] transition-[scale,translate] duration-(--duration-move) ease-out data-pulling:transition-[scale] data-pulling:duration-(--duration-fast) motion-reduce:transition-none motion-reduce:data-pulling:transition-none",
+          "data-armed:scale-110 data-armed:bg-primary data-armed:text-primary-foreground data-armed:inset-ring-3 data-armed:inset-ring-brand"
         )}
       >
         {phase === "done" ? (

@@ -1,3 +1,4 @@
+import { inTime } from "#/lib/in-time"
 import type { Router, refresh as work } from "#/modules/foundation/ui/update"
 
 /** What the circle is at: away, turning, or showing that it's done. */
@@ -33,7 +34,7 @@ export const refresh =
   async () => {
     if (phase !== "idle") return
     setPhase("busy")
-    const work = load().then(
+    const work = inTime(load()).then(
       (update) => update.refresh(router),
       () => {
         reload()

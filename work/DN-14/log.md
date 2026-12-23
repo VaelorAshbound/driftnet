@@ -93,3 +93,9 @@ T7c built (feat/dn-14-t7c-refresh): shell/pull.ts (the gesture; it ends by press
 
 ### 2026-12-23T11:12:30Z
 Review of T7a to T7c by a separate reviewer (2026-12-23): two real findings. T7b: the Today tab slid from More and Jobs, though tabs are instant. The tab bar now marks the place it opens in the history (state.tab), and a step to or from a marked place, back and forward too, is instant. T7b's box is open again until the owner has felt it. T7c: Refresh had no time limit; that and the smaller findings come in a pull request on top of #93.
+
+### 2026-12-23T11:20:40Z
+Review of T7c, the rest (fix/dn-14-refresh-review, 2026-12-23). Refresh and the toast's Update give up after ten seconds without an answer (lib/in-time.ts): before, a phone with a signal but no answer left the circle turning for good. A new version is a toast from the start ('Getting a new version…'), and a download that fails says so. By day the circle's fill was 1.2:1 on the glass: letting go is enough now also gives it a rim (3:1, measured) and a tenth more size. The gesture's clean-up is tested: six lines broken one by one, each noticed. Not taken over: running the loaders when only /sw.js fails. It is a static file beside the app; when it fails, what is loaded should stay.
+
+### 2026-12-23T11:28:57Z
+Second review round (2026-12-23): all approved. Fixed after it: a history entry without a state (a #hash typed by hand) broke the screen on the way back (slide.ts, new since the tab fix); a look for a new version that got lost kept every later Refresh failing, as the browser joins them, so after five seconds /sw.js is asked with HEAD and the loaders run if that is answered; no growing of the circle under reduced motion.

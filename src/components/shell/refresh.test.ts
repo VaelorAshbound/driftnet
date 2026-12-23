@@ -81,6 +81,19 @@ test("the file that does the work never came: the page loads again", async () =>
   expect(phases).toEqual(["busy", "idle"])
 })
 
+test("the file hangs on a server that never answers: the page loads again", async () => {
+  const { phases, reload } = press(
+    async () => true,
+    "idle",
+    () => new Promise(() => {})
+  )
+  await vi.advanceTimersByTimeAsync(9999)
+  expect(reload).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(1)
+  expect(reload).toHaveBeenCalledTimes(1)
+  expect(phases).toEqual(["busy", "idle"])
+})
+
 test("in the app: the real file, and the real reload", async () => {
   const phases: Phase[] = []
   const circle = {
