@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
+import { classTables } from "./scripts/lib/class-tables"
 import { iconWeights } from "./scripts/lib/icon-weights"
 import { serviceWorker } from "./scripts/lib/service-worker"
 
@@ -58,6 +59,7 @@ export default defineConfig({
         voidPlugin(),
         // The design tokens and utilities (src/styles/app.css, DN-13).
         tailwindcss(),
+        classTables(),
         iconWeights(),
         tanstackStart(),
         // After Start. The Rust port of React Compiler (oxc-transform-react),
@@ -75,7 +77,7 @@ export default defineConfig({
           kill: EMERGENCY,
         }),
       ]
-    : [],
+    : [classTables()],
   lint: {
     plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
