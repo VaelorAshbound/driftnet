@@ -12,6 +12,14 @@ import { describe, expect, test } from "vite-plus/test"
 const dist = join("node_modules", "void", "dist")
 const wrappers = readdirSync(dist).filter((f) => /^wrapper-.*\.mjs$/.test(f))
 
+// vite.config.ts leaves this plugin out by its name: a new name would bring
+// it back without a word.
+test("Void still calls its dev migrations void:migrations", () => {
+  expect(readFileSync(join(dist, "index.mjs"), "utf8")).toContain(
+    'name: "void:migrations"'
+  )
+})
+
 describe("the Void patch", () => {
   test("is registered for the installed Void version", () => {
     const { version } = JSON.parse(
@@ -32,5 +40,15 @@ describe("the Void patch", () => {
     expect(source).not.toContain("/__void/queue")
     expect(source).not.toContain("/__void/scheduled")
     expect(source).toContain("driftnet patch (DN-6)")
+  })
+
+  // DN-16: with the first file in db/migrations it would add POST and GET
+  // /__void/migrate…, and the code behind them. Ours run before a deploy, as
+  // the owner role (scripts/db-migrate.ts), which the Worker never is.
+  test("nor one that runs migrations", () => {
+    const source = readFileSync(join(dist, wrappers[0] ?? ""), "utf8")
+    expect(source).not.toContain("/__void/migrate")
+    expect(source).not.toContain("await bundleMigrationHandler(")
+    expect(source).toContain("driftnet patch (DN-16)")
   })
 })

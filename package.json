@@ -28,6 +28,7 @@
     "lighthouse:live": "LIGHTHOUSE_URL=https://app.runtimedrift.dev/ pnpm -s lighthouse",
     "a11y:live": "playwright test -c playwright.live.config.ts",
     "test:browser": "vp test run --config vitest.browser.config.ts",
+    "db:migrate": "node scripts/db-migrate.ts",
     "test:db": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   },
   "dependencies": {
@@ -45,10 +46,12 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "serwist": "catalog:",
+    "void": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@axe-core/playwright": "catalog:",
+    "@electric-sql/pglite": "catalog:",
     "@lhci/cli": "catalog:",
     "@orpc/client": "catalog:",
     "@playwright/test": "catalog:",
@@ -65,6 +68,7 @@
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "catalog:",
     "dependency-cruiser": "catalog:",
+    "drizzle-orm": "catalog:",
     "oxc-transform-react": "catalog:",
     "pg": "catalog:",
     "size-limit": "catalog:",
@@ -72,8 +76,7 @@
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:",
-    "void": "catalog:"
+    "vitest": "catalog:"
   },
   "engines": {
     "node": "^24.22.0"
