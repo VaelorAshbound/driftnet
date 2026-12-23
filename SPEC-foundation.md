@@ -179,14 +179,15 @@ src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no se
 
 - Other modules import only `#/modules/<id>` (the index) or `#/modules/<id>/contract`.
   Never a module's `schema.ts`, `db`, or internals. dependency-cruiser rules (see
-  `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI.
+  `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI. A `contract.ts` may
+  import only `src/lib`, other contracts, `zod` and `@orpc/contract`.
 - Cross-module foreign keys are written by hand in the migration, not with Drizzle
   `.references()` across modules (gotchas, "Void migrations").
 - Dependencies follow `CAPABILITY-MAP.md` direction; dependency-cruiser also fails on an
   import that points the wrong way (e.g. `leads` importing `outreach`).
 
 **IDs.** UUIDv7 everywhere, branded per entity, made only by the database or one
-`newId()` helper:
+`newId()` helper; `idSchema()` reads one from outside (`src/lib/ids.ts`):
 
 ```ts
 type Id<B extends string> = string & { readonly __brand: B };
@@ -221,6 +222,19 @@ export type JobRunId = Id<"JobRun">;
 | `UPSTREAM_FAILED` | 502 | A third-party service failed or answered something invalid |
 | `INTERNAL` | 500 | Anything else; details only in redacted logs |
 
+The map is `API_ERRORS` in `foundation/contract.ts`; contracts start from its
+`contractBase`. `createRpcHandler` (`foundation/api/rpc.ts`, mounted at `/api/rpc`) lets
+nothing else out (DN-15):
+
+- A thrown shared code keeps its message, and only the `data` its row declares. Input that
+  fails its schema, isn't JSON or is over 256 KiB is `VALIDATION_FAILED` with
+  `data.issues` (`path`, `message`; at most 20). All the rest, a bug or an answer that
+  breaks its own contract, is `INTERNAL` with a fixed message.
+- Calls are POST and same-origin: another site's (`Sec-Fetch-Site`) get `FORBIDDEN`.
+- Logs: `foundation.rpc.completed` (`procedure`, `durationMs`), and
+  `foundation.rpc.failed` with `code` and the wrong `fields` by name, never their values:
+  `warn`, or `error` with the redacted cause for a 5xx.
+
 Plain Hono routes (webhooks, public pages' JSON) use the same body shape:
 `{ "error": { "code": "…", "message": "…" } }`. The exceptions are the health checks,
 status documents for monitors (DN-5, split in DN-6): public `GET /api/health` answers
@@ -238,6 +252,11 @@ backward from a plain ascending index; see gotchas, Drizzle `.desc()`):
 type PageInput = { cursor?: string; limit?: number };      // limit 1–100, default 25
 type Page<T> = { items: T[]; nextCursor: string | null };  // cursor is opaque base64url
 ```
+
+In code (`src/lib/page.ts`): `.input(PageInput)`, `.output(pageSchema(Item))`, and
+`toPage(rows, limit)` over a query for `limit + 1` rows. The handler gets the cursor
+decoded; one we didn't write is `VALIDATION_FAILED`. A paged table keeps `createdAt` as
+`timestamptz(3)`: a `Date` holds milliseconds, so microseconds would skip rows.
 
 **Updates.** Partial (`patch`) with optimistic concurrency: every editable record has an
 integer `version`; an update sends `expectedVersion` and gets `CONFLICT` if it's stale.
