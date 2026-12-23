@@ -73,9 +73,10 @@ the browser's `online`/`offline` events.
 
 **Error** (a screen that failed to load): what failed in plain words ("Jobs didn't
 load"), Retry, and the request id in small type for support. The card takes the
-screen's place, so the navigation and the way back stay. The id is the error report's
-(`x-request-id` of its answer): it finds the line in the log. It comes a moment later,
-in room kept for it, so Retry doesn't move; without a connection there is none. Retry
+screen's place, so the navigation and the way back stay. The id finds the reason in
+the log: a failure on the server has its own, any other the one of its error report. It
+comes a moment later, in room kept for it, so Retry doesn't move; without a connection
+there is none. Retry
 runs the screen's loader again in place, with a spinner; when the screen's own code
 failed, it reloads the page, as it does before the page is alive. The error's text is
 never shown, nor in the page's HTML. Fed by: the C0 error codes in SPEC-foundation:

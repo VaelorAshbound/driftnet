@@ -25,16 +25,23 @@ import { keepFocus, retry } from "./retry"
  * every component (~/Projects/gotchas.md, "React style under a strict CSP").
  */
 export function RouteError({ error }: ErrorComponentProps) {
-  const { href, pathname } = useRouter().state.location
+  const { state } = useRouter()
   const { routeId, status } = useMatch({ strict: false })
-  // As it was when it failed: both move on while the card still shows.
+  // The last match is the screen that failed, or that a failed frame was to
+  // show. The router's location may be a step ahead, on the way to another.
+  const path = state.matches.at(-1)?.pathname
+  const { href, pathname } =
+    [state.location, state.resolvedLocation].find(
+      (location) => location?.pathname === path
+    ) ?? state.location
+  // As it was when it failed: all of it moves on while the card still shows.
   const [failed] = useState({
     href,
     route: pathname,
     routeId,
     inPlace: status === "error",
   })
-  const [id, setId] = useState<string>()
+  const [id, setId] = useState<string | null>()
   useEffect(() => reportScreen(error, failed, setId), [error, failed])
 
   const at = ({ to }: { to: string }) => to === failed.route
@@ -61,7 +68,7 @@ export function RouteError({ error }: ErrorComponentProps) {
 }
 
 /** Its room is kept, so nothing moves under your thumb when it comes. */
-function RequestId({ id }: { id: string | undefined }) {
+function RequestId({ id }: { id: string | null | undefined }) {
   return (
     <p className="min-h-[2lh] text-meta text-muted-foreground">
       {id ? (
@@ -90,7 +97,6 @@ function Retry({ href, inPlace }: { href: string; inPlace: boolean }) {
       data-retry
       ref={busy ? keepFocus : undefined}
       onClick={retry({ router, busy, inPlace })}
-      aria-disabled={busy || undefined}
       className={buttonVariants()}
     >
       {busy ? (

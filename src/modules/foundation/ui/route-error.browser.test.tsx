@@ -1,3 +1,4 @@
+import { useState } from "react"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -37,11 +38,14 @@ const SECRET = "password=hunter2 at src/db.ts:12"
 /** Today, and Jobs, whose loader does what `load` says and whose screen
  *  throws while `crash.now` is set. */
 async function app(load: () => Promise<unknown> | undefined, path = "/") {
-  const crash = { now: false }
+  const crash = { now: false, frame: false }
   const root = createRootRoute({ component: Outlet })
   const frame = createRoute({
     getParentRoute: () => root,
     id: "_app",
+    beforeLoad: () => {
+      if (crash.frame) throw new Error(SECRET)
+    },
     component: () => (
       <Frame>
         <Outlet />
@@ -51,11 +55,16 @@ async function app(load: () => Promise<unknown> | undefined, path = "/") {
   const today = createRoute({
     getParentRoute: () => frame,
     path: "/",
-    component: () => (
-      <TabScreen name="Today">
-        <p>All clear</p>
-      </TabScreen>
-    ),
+    component: function Today() {
+      const [broken, setBroken] = useState(false)
+      if (broken) throw new Error(SECRET)
+      return (
+        <TabScreen name="Today">
+          <p>All clear</p>
+          <button onClick={() => setBroken(true)}>Break</button>
+        </TabScreen>
+      )
+    },
   })
   const jobs = createRoute({
     getParentRoute: () => frame,
@@ -179,9 +188,7 @@ describe("a screen that fails to load", () => {
     await expect
       .element(page.getByRole("heading", { name: "Jobs didn't load" }))
       .toBeVisible()
-    await userEvent.click(page.getByRole("link", { name: /Retry/ }), {
-      force: true,
-    })
+    await userEvent.click(page.getByRole("link", { name: /Retry/ }))
     expect(load).toHaveBeenCalledTimes(2)
     finish()
     await expect.element(page.getByText("Every job")).toBeVisible()
@@ -220,16 +227,84 @@ describe("a screen that fails to load", () => {
   })
 })
 
-test("on the way to another, slow screen, Retry doesn't look busy", async () => {
+describe("on the way to another, slow screen", () => {
+  const leads = () => page.getByRole("link", { name: "Leads" })
+
+  test("Retry doesn't look busy", async () => {
+    reporting()
+    const { router, open } = await app(() => Promise.reject(new Error(SECRET)))
+    open()
+    await expect.element(retryLink()).toBeVisible()
+    await userEvent.click(leads())
+    await expect.poll(() => router.state.isLoading).toBe(true)
+    await frames(4)
+    expect(page.getByRole("status").elements()).toEqual([])
+    await expect.element(retryLink()).toBeVisible()
+  })
+
+  test("left while Retry works: still the card of the one that failed", async () => {
+    reporting()
+    const load = vi
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error(SECRET))
+      .mockReturnValue(new Promise(() => {}))
+    const { router, open } = await app(load)
+    open()
+    await expect.element(retryLink()).toBeVisible()
+    await userEvent.click(retryLink())
+    await expect.element(page.getByRole("status")).toBeVisible()
+    await userEvent.click(leads())
+    await expect.poll(() => router.state.location.pathname).toBe("/leads")
+    await frames(4)
+    await expect
+      .element(page.getByRole("heading", { name: "Jobs didn't load" }))
+      .toBeVisible()
+    expect(retryLink().element().getAttribute("href")).toBe("/more/jobs")
+    // Focus is on the link you pressed, not pulled back to Retry.
+    expect(focused()).toBe(leads().element())
+  })
+
+  test("a screen that breaks meanwhile is the one named and reported", async () => {
+    const report = reporting()
+    const { router } = await app(() => undefined)
+    await userEvent.click(leads())
+    await expect.poll(() => router.state.location.pathname).toBe("/leads")
+    await userEvent.click(page.getByRole("button", { name: "Break" }))
+    await expect
+      .element(page.getByRole("heading", { name: "Today didn't load" }))
+      .toBeVisible()
+    expect(report.mock.calls[0]?.[0]).toMatchObject({
+      route: "/",
+      routeId: "/_app/",
+    })
+  })
+})
+
+test("a frame that fails: the card alone, named after the screen", async () => {
+  const report = reporting()
+  const { crash, open } = await app(() => undefined)
+  crash.frame = true
+  open()
+  await expect
+    .element(page.getByRole("heading", { name: "Jobs didn't load" }))
+    .toBeVisible()
+  expect(document.querySelector("nav")).toBeNull()
+  expect(report.mock.calls[0]?.[0]).toMatchObject({
+    route: "/more/jobs",
+    routeId: "/_app",
+  })
+})
+
+test("a reload that isn't Retry's leaves your focus alone", async () => {
   reporting()
   const { router, open } = await app(() => Promise.reject(new Error(SECRET)))
   open()
   await expect.element(retryLink()).toBeVisible()
-  await userEvent.click(page.getByRole("link", { name: "Leads" }))
-  await expect.poll(() => router.state.isLoading).toBe(true)
+  const link = page.getByRole("link", { name: "Leads" }).element()
+  if (link instanceof HTMLElement) link.focus()
+  await router.invalidate()
   await frames(4)
-  expect(page.getByRole("status").elements()).toEqual([])
-  await expect.element(retryLink()).toBeVisible()
+  expect(focused()).toBe(link)
 })
 
 describe("a screen that crashes while drawing", () => {

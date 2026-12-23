@@ -155,10 +155,14 @@ describe("retry", () => {
     expect(await tap(["main"], { inPlace: false })).toEqual([])
   })
 
-  test("the new card's Retry keeps the focus, and the page its scroll", () => {
+  test("the new card's Retry takes over lost focus only, and scrolls nothing", () => {
     const focus = vi.fn<(options?: FocusOptions) => void>()
-    keepFocus({ focus })
-    keepFocus(null)
+    const body = {}
+    const lost = { body, activeElement: body }
+    keepFocus({ focus }, { body, activeElement: "a link" })
+    keepFocus(null, lost)
+    expect(focus).not.toHaveBeenCalled()
+    keepFocus({ focus }, lost)
     expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
   })
 

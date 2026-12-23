@@ -34,6 +34,11 @@ export const retry =
     else focusScreen(page)
   }
 
-/** A ref for the new card's Retry: it takes over the focus of the old one. */
-export const keepFocus = (link: Focusable | null) =>
-  link?.focus?.({ preventScroll: true })
+/** A ref for the new card's Retry: it takes over the focus that went with the
+ *  old one. Focus anywhere else is yours. */
+export function keepFocus(
+  link: Focusable | null,
+  page: Pick<Page, "activeElement" | "body"> = document
+) {
+  if (page.activeElement === page.body) link?.focus?.({ preventScroll: true })
+}

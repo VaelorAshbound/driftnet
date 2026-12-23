@@ -5,6 +5,7 @@ import {
   reportScreen,
   toReport,
 } from "./error-reporting.ts"
+import { ServerError } from "./hidden-error.ts"
 
 type Send = (url: string, init: RequestInit) => Promise<Response>
 const ok: Send = () => Promise.resolve(new Response(null, { status: 204 }))
@@ -70,6 +71,23 @@ describe("the id of a report (the error card shows it, DN-14)", () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
 
+  test("one that never got there goes again next time, five sends in all", async () => {
+    const send = vi
+      .fn<Send>(async () => answer(204, "id-2"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(answer(429, "refused"))
+    const reporter = createErrorReporter(send)
+    expect(await reporter.report(boom)).toBeUndefined()
+    expect(await reporter.report(boom)).toBeUndefined()
+    expect(await reporter.report(boom)).toBe("id-2")
+    expect(await reporter.report(boom)).toBe("id-2")
+    expect(send).toHaveBeenCalledTimes(3)
+    const offline = vi.fn<Send>(() => Promise.reject(new Error("offline")))
+    const stuck = createErrorReporter(offline)
+    for (let i = 0; i < 9; i += 1) await stuck.report(boom)
+    expect(offline).toHaveBeenCalledTimes(5)
+  })
+
   test("none when the server refused it, it never arrived, or it wasn't sent", async () => {
     const refused = createErrorReporter(async () => answer(429, "id"))
     expect(await refused.report(boom)).toBeUndefined()
@@ -101,6 +119,16 @@ describe("reportScreen", () => {
         routeId: "/_app/more/jobs",
       })
     )
+  })
+
+  test("an error on the server is in its log already: that line's id", async () => {
+    const report = vi.fn<typeof errorReporter.report>(async () => "id-1")
+    const shown: unknown[] = []
+    const show = (id: unknown) => shown.push(id)
+    reportScreen(new ServerError("server-id"), where, show, { report })
+    await Promise.resolve()
+    expect(shown).toEqual(["server-id"])
+    expect(report).not.toHaveBeenCalled()
   })
 
   test("not on a card that has gone", async () => {
