@@ -14,7 +14,7 @@ const SLIDES = "(width < 64rem) and (prefers-reduced-motion: no-preference)"
 
 /** --duration-slow and --duration-move with --ease-drawer (app.css): in as
  *  a sheet does, and out faster. */
-const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"
+export const EASE = "cubic-bezier(0.32, 0.72, 0, 1)"
 const IN = { duration: 450, easing: EASE }
 const OUT = { duration: 300, easing: EASE }
 
@@ -40,6 +40,15 @@ const isByTab = (from: Place, to: Place) =>
 
 /** The slide that starts when the next screen is on the page. */
 let leaving: ((next: HTMLElement) => void) | undefined
+
+/** Runs `then` in the commit that puts the next screen on the page: what
+ *  stood in for it can go without being seen twice, or missed. */
+export function whenNextArrives(then: () => void) {
+  leaving = () => {
+    leaving = undefined
+    then()
+  }
+}
 
 /**
  * A ref for the box around a screen's `<main>` (screen.tsx). React takes the
