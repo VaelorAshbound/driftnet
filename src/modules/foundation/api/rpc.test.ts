@@ -222,6 +222,9 @@ describe("who may call", () => {
       const headers = { ...init.headers, "sec-fetch-site": site }
       const response = await send("leads/fail", { ...init, headers })
       expect(response.status).toBe(403)
+      expect(await response.json()).toMatchObject({
+        json: { code: "FORBIDDEN", message: API_ERRORS.FORBIDDEN.message },
+      })
     }
   )
 

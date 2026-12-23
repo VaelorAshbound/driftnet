@@ -99,7 +99,7 @@ export function createRpcHandler(router: AnyRouter) {
       },
       (options) => {
         if (fromOtherSite(options.request.headers["sec-fetch-site"]))
-          throw new ORPCError("FORBIDDEN")
+          throw shared("FORBIDDEN", {})
         return options.next()
       },
     ],
