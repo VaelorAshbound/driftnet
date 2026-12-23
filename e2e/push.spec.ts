@@ -6,7 +6,12 @@ import { expect, test, type Browser, type Page } from "@playwright/test"
 // The tap (notificationclick) has no DevTools command: src/sw-push.test.ts
 // covers it, and the phone test proves it.
 
-/** Delivers `data` as a push to the page's worker, through DevTools. */
+/**
+ * Delivers `data` as a push to the page's worker, through DevTools, and waits
+ * until the browser says its notification is on the screen. Never by asking
+ * getNotifications() until it's there: Chromium deletes one that is saved but
+ * not shown yet when it is asked in between, for good (DN-37).
+ */
 async function deliver(page: Page, data: string): Promise<void> {
   // One session: the push command needs the domain enabled on it.
   const cdp = await page.context().newCDPSession(page)
@@ -17,11 +22,24 @@ async function deliver(page: Page, data: string): Promise<void> {
     })
   })
   await cdp.send("ServiceWorker.enable")
+  const events: string[] = []
+  cdp.on(
+    "BackgroundService.backgroundServiceEventReceived",
+    ({ backgroundServiceEvent }) =>
+      events.push(backgroundServiceEvent.eventName)
+  )
+  const service = "notifications"
+  await cdp.send("BackgroundService.startObserving", { service })
+  await cdp.send("BackgroundService.setRecording", {
+    service,
+    shouldRecord: true,
+  })
   await cdp.send("ServiceWorker.deliverPushMessage", {
     origin: new URL(page.url()).origin,
     registrationId: await registrationId,
     data,
   })
+  await expect.poll(() => events).toContain("Notification displayed")
 }
 
 /**
@@ -56,25 +74,21 @@ async function cspViolations(browser: Browser): Promise<string[]> {
   return blocked
 }
 
-/** The worker's notifications, once `count` of them are showing. */
+/** The worker's notifications: `count` of them, on the screen by now. */
 async function notifications(page: Page, count: number) {
   return page.evaluate(async (want) => {
     const registration = await navigator.serviceWorker.ready
-    for (let i = 0; i < 50; i++) {
-      const shown = await registration.getNotifications()
+    const shown = await registration.getNotifications()
+    if (shown.length !== want)
+      throw new Error(`${shown.length} notifications, not ${want}`)
+    return shown.map((n) => ({
+      title: n.title,
+      body: n.body,
+      icon: new URL(n.icon).pathname,
       // TypeScript's DOM types lack `badge` (Chromium has it).
-      if (shown.length >= want)
-        return shown.map((n) => ({
-          title: n.title,
-          body: n.body,
-          icon: new URL(n.icon).pathname,
-          badge: new URL((n as Notification & { badge: string }).badge)
-            .pathname,
-          data: n.data as unknown,
-        }))
-      await new Promise((r) => setTimeout(r, 100))
-    }
-    return []
+      badge: new URL((n as Notification & { badge: string }).badge).pathname,
+      data: n.data as unknown,
+    }))
   }, count)
 }
 

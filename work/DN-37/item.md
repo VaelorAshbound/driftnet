@@ -1,11 +1,11 @@
 ---
 id: DN-37
 title: e2e/push.spec.ts:113 (a push that can't be read) sometimes fails
-phase: backlog
+phase: done
 priority: low
 origin: DN-13
 created: 2026-12-22T12:25:47Z
-updated: 2026-12-22T12:25:47Z
+updated: 2026-12-23T06:21:31Z
 ---
 
 The e2e test "a push that can't be read still shows a notification" failed now and then
