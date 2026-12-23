@@ -28,6 +28,8 @@ describe("isUnder", () => {
   })
 })
 
+type Place = { __TSR_index: number; tab?: true | undefined }
+
 /** A window 400px wide where screens come and go. What moves is written
  *  down as "part from > to in ms". */
 function app(slides = true) {
@@ -50,7 +52,7 @@ function app(slides = true) {
   const stripped: string[] = []
   const page = {
     location: { pathname: "/" },
-    history: { state: { __TSR_index: 0, tab: undefined as true | undefined } },
+    history: { state: { __TSR_index: 0 } as Place | null },
     scrollY: 0,
     matchMedia: (query: string) => ({
       matches:
@@ -84,7 +86,8 @@ function app(slides = true) {
   let leave: (() => void) | undefined
   const entries = [page.history.state]
   /** To another address, as React does it; `native`: after the browser's
-   *  own slide; `tab`: by the tab bar; `step`: through the history. */
+   *  own slide; `tab`: by the tab bar; `step`: through the history; `known`:
+   *  not to a place the router never saw. */
   const go = async (
     path: string,
     {
@@ -92,14 +95,21 @@ function app(slides = true) {
       screen = true,
       tab,
       step,
-    }: { native?: boolean; screen?: boolean; tab?: true; step?: -1 | 1 } = {}
+      known = true,
+    }: {
+      native?: boolean
+      screen?: boolean
+      tab?: true
+      step?: -1 | 1
+      known?: boolean
+    } = {}
   ) => {
     moves.length = 0
     onNavigate?.({ hasUAVisualTransition: native })
     page.location.pathname = path
-    const at = page.history.state.__TSR_index + (step ?? 1)
+    const at = (page.history.state?.__TSR_index ?? 0) + (step ?? 1)
     if (!step) entries[at] = { __TSR_index: at, tab }
-    page.history.state = entries[at] ?? page.history.state
+    page.history.state = known ? (entries[at] ?? null) : null
     leave?.()
     const next = { ...part("box"), firstElementChild: part("new") }
     leave = slideScreen(
@@ -180,6 +190,13 @@ describe("slideScreen", () => {
     expect(await go("/", { step: 1 })).toEqual([])
     expect(await go("/more")).toHaveLength(3)
     expect(await go("/", { step: -1 })).toHaveLength(3)
+  })
+
+  test("to and from a place the router never saw (a #hash typed by hand)", async () => {
+    const { go } = app()
+    await go("/more/jobs")
+    expect(await go("/more", { known: false })).toHaveLength(3)
+    expect(await go("/more/jobs")).toHaveLength(3)
   })
 
   test("after the browser's own slide none, and the next one again", async () => {
