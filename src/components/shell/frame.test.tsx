@@ -72,7 +72,9 @@ describe("Frame", () => {
 
 describe("screens", () => {
   test("a tab's name labels its main, and is hidden", () => {
-    const html = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
+    const page = renderToString(<TabScreen name="Leads">{empty}</TabScreen>)
+    // In the box that slides (slide.ts).
+    const html = page.slice(page.indexOf("<main"))
     expect(html).toMatch(
       /^<main id="main" tabindex="-1" aria-labelledby="screen-name"/
     )
