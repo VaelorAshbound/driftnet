@@ -33,7 +33,7 @@ export function RefreshButton() {
           "glass fixed inset-x-0 top-(--top-row) z-20 mx-auto",
           round,
           "[--away:calc(100%+var(--top-row)+--spacing(7))] [--pulled:0] focus-visible:[--pulled:1] not-data-[phase=idle]:[--pulled:1]",
-          "translate-y-[calc((var(--pulled)-1)*var(--away))] transition-[scale,translate] duration-(--duration-move) ease-out data-pulling:transition-[scale] data-pulling:duration-(--duration-fast) motion-reduce:transition-none",
+          "translate-y-[calc((var(--pulled)-1)*var(--away))] transition-[scale,translate] duration-(--duration-move) ease-out data-pulling:transition-[scale] data-pulling:duration-(--duration-fast) motion-reduce:transition-none motion-reduce:data-pulling:transition-none",
           "data-armed:scale-110 data-armed:bg-primary data-armed:text-primary-foreground data-armed:inset-ring-3 data-armed:inset-ring-brand"
         )}
       >

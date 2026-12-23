@@ -27,6 +27,7 @@ export async function appWithDeploys(upstream: string) {
   let down = false
   let signal = Promise.resolve()
   let signalBack = () => {}
+  let losesLook = false
   let installTakes = 0
   const suffix = () => (version === 0 ? "" : `_${version}`)
 
@@ -34,6 +35,7 @@ export async function appWithDeploys(upstream: string) {
     const answer = async () => {
       const path = request.url ?? "/"
       await signal
+      if (losesLook && path === "/sw.js" && request.method === "GET") return
       if (down) return request.socket.destroy()
       // Only the worker's install fetches the icons.
       if (path.startsWith("/icons/"))
@@ -92,6 +94,10 @@ export async function appWithDeploys(upstream: string) {
       signal = new Promise((resolve) => (signalBack = resolve))
     },
     signalBack: () => signalBack(),
+    /** Answers all but the browser's own look for a new version. */
+    loseLooks: () => {
+      losesLook = true
+    },
     close: () => {
       server.closeAllConnections()
       server.close()

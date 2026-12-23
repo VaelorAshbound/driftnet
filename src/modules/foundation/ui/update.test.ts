@@ -53,6 +53,16 @@ class FakeRegistration extends EventTarget {
 const fakePage = () =>
   Object.assign(new EventTarget(), { visibilityState: "visible" })
 
+/** Whether the server answers something small, asked beside the look. */
+const server = (answers: boolean) => {
+  const asked = vi.fn<typeof fetch>(() =>
+    answers ? Promise.resolve(new Response()) : new Promise(() => {})
+  )
+  vi.stubGlobal("fetch", asked)
+  return asked
+}
+afterEach(() => void vi.unstubAllGlobals())
+
 /** Long enough for a message there and back. */
 const answered = () => new Promise((resolve) => setTimeout(resolve, 20))
 
@@ -278,6 +288,7 @@ describe("with a worker that doesn't answer", () => {
     await vi.advanceTimersByTimeAsync(20)
     await found
     registration.update.mockReturnValueOnce(new Promise(() => {}))
+    server(false)
     const failed = vi.fn<(reason: Error) => void>()
     void offers[0]?.().catch(failed)
     await vi.advanceTimersByTimeAsync(9999)
@@ -562,6 +573,7 @@ describe("refresh", () => {
   test("a server that never answers: it gives up, and a late answer does nothing", async () => {
     const { registration, said, stop, answers } = await watching()
     vi.useFakeTimers()
+    server(false)
     let late = () => {}
     registration.update.mockReturnValueOnce(
       new Promise((resolve) => (late = () => resolve(undefined)))
@@ -576,6 +588,30 @@ describe("refresh", () => {
     await vi.advanceTimersByTimeAsync(20)
     expect(router.invalidate).not.toHaveBeenCalled()
     expect(said).toEqual(["Couldn't refresh. Are you online?"])
+    stop()
+  })
+
+  test("a look that got lost, on a server that answers: the loaders run", async () => {
+    const { registration, said, stop, answers } = await watching()
+    vi.useFakeTimers()
+    const asked = server(true)
+    // Every later look joins the lost one.
+    registration.update.mockReturnValue(new Promise(() => {}))
+    for (let time = 1; time <= 2; time++) {
+      const router = routerWith()
+      const answer = answers(router)
+      await vi.advanceTimersByTimeAsync(4999)
+      expect(asked).toHaveBeenCalledTimes(time - 1)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(answer()).toBe(true)
+      expect(router.invalidate).toHaveBeenCalledTimes(1)
+    }
+    // Not from a cache, and not the whole file.
+    expect(asked.mock.calls[0]).toEqual([
+      "/sw.js",
+      { method: "HEAD", cache: "no-store" },
+    ])
+    expect(said).toEqual([])
     stop()
   })
 

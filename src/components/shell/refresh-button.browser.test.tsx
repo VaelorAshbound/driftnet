@@ -5,6 +5,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router"
 import { afterEach, expect, test } from "vite-plus/test"
+import { commands } from "vite-plus/test/browser"
 import {
   failuresInStates,
   finished,
@@ -20,7 +21,10 @@ import { RefreshButton } from "./refresh-button.tsx"
 // screens.md, Everywhere). What it does: pull.test.ts, refresh.test.ts,
 // e2e/refresh.spec.ts.
 
-afterEach(() => inTheme("light"))
+afterEach(async () => {
+  await commands.emulateMedia({ reducedMotion: "no-preference" })
+  await inTheme("light")
+})
 
 /** Turning, the corners of the arrow's box reach the circle's rim. */
 async function turnedStill(circle: HTMLElement) {
@@ -81,4 +85,13 @@ test("by day, a rim says that letting go is enough: 3:1 on the fill", async () =
   circle.setAttribute("data-armed", "")
   await finished(circle)
   expect(await rim()).toBeGreaterThanOrEqual(3)
+})
+
+test("under the finger only its size moves by itself; with reduced motion nothing", async () => {
+  const circle = await show()
+  const moves = () => getComputedStyle(circle).transitionProperty
+  circle.setAttribute("data-pulling", "")
+  expect(moves()).toBe("scale")
+  await commands.emulateMedia({ reducedMotion: "reduce" })
+  expect(moves()).toBe("none")
 })

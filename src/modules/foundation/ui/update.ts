@@ -3,7 +3,7 @@
 // files it still needs. This finds it, says so once, and changes over when
 // you say so: the page never reloads by itself.
 import { toast } from "#/components/ui/toast"
-import { inTime } from "#/lib/in-time"
+import { inTime, TooLate } from "#/lib/in-time"
 
 type Worker = EventTarget & {
   state: string
@@ -36,6 +36,22 @@ const LOOK_AGAIN = 10 * 60_000
 const ANSWER_WITHIN = 5000
 const TAKE_OVER_WITHIN = 3000
 const RELOAD_WITHIN = 10_000
+
+/**
+ * Asks the server for a new version. Fails without a connection, or without
+ * an answer in ten seconds. A look can get lost while the server is there,
+ * and the browser makes every later one wait for it: then it is enough that
+ * the server answers something small.
+ */
+async function askServer(registration: Registration) {
+  try {
+    await inTime(registration.update(), ANSWER_WITHIN)
+  } catch (reason) {
+    if (!(reason instanceof TooLate)) throw reason
+    const small = fetch("/sw.js", { method: "HEAD", cache: "no-store" })
+    await inTime(small, ANSWER_WITHIN)
+  }
+}
 
 /** Whether the code this page runs is the worker's (src/sw-update.ts). One
  *  that doesn't know the question, from before it, doesn't answer: no. */
@@ -85,7 +101,7 @@ export function watchForUpdate(
     offer(async () => {
       // Without a connection the reload would leave you with nothing, and
       // the version you have would be gone: this fails first.
-      await inTime(registration.update())
+      await askServer(registration)
       await takeOver(registration)
     })
   }
@@ -116,7 +132,7 @@ export function watchForUpdate(
   return async () => {
     looked = now()
     offered = null
-    await inTime(registration.update())
+    await askServer(registration)
     await check()
     const { installing, waiting } = registration
     if (installing)

@@ -309,6 +309,16 @@ test("Refresh when nothing answers gives up, and works again after", async ({
   await expect(says(page)).toHaveText("Up to date")
 })
 
+test("Refresh with the look for a new version lost: the screen is still refreshed", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.loseLooks()
+  await refresh(page).press("Enter")
+  await expect(says(page)).toHaveText("Up to date", { timeout: 8000 })
+})
+
 test("Refresh says that a new version is on its way, then offers it", async ({
   page,
   app,
