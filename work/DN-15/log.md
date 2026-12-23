@@ -18,3 +18,6 @@ phase: build -> review
 
 ### 2026-12-23T17:31:12Z
 Separate review (36741e2): 4 required, all fixed: POST only (.all ran the procedure for PUT, HEAD…), cursor times end in 5138 (Postgres refuses 5-digit years), ids branded on both sides and Id<never> for the cursor, a test for the INTERNAL guard. Also fixed: texts of issues cut at 200, record keys not logged, Origin check for browsers without Sec-Fetch-Site, router typed so a missing context won't compile, src/lib can't import Node or @orpc/server, a thrown non-Error is logged without its fields (was on main). 14 planted breaks, all caught. Not done: oRPC's default text for a raw new ORPCError(code); throw errors.CODE() instead.
+
+### 2026-12-23T17:38:27Z
+Split for the 1000-line limit: #103 (ids and pages, 243 lines, base main) and #102 (the typed API, stacked on it). Merge #103 first, then merge main into feat/dn-15-contracts and merge #102. Checked after the review's fixes: check:task 0 on both (1392 and 1461 tests, changed lines 26/26 and 86/86); vp build 0, 146.5 kB; e2e built-worker 5, observability 2, security-headers 7; built Worker: other methods 404, other sites 403.
