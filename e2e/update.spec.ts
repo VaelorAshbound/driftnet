@@ -248,6 +248,49 @@ test("Update without a connection: the app stays, and one more tap does it", asy
     .toMatchObject({ entry: app.entry(), waiting: false })
 })
 
+/** Refresh (components/shell/refresh-button.tsx), and what it says. */
+const refresh = (page: Page) =>
+  page.getByRole("button", { name: "Refresh", exact: true })
+const says = (page: Page) => page.locator("[data-slot=refresh-says]")
+
+test("Refresh finds the next version, also after its toast was closed", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  await refresh(page).press("Enter")
+  await expect(says(page)).toHaveText("Up to date")
+  await expect(refresh(page)).not.toHaveAttribute("aria-disabled")
+  app.deploy()
+  for (let time = 0; time < 2; time++) {
+    await refresh(page).press("Enter")
+    await expect(offer(page)).toBeVisible()
+    await expect(says(page)).not.toHaveText("Up to date")
+    await page.getByRole("button", { name: "Close toast" }).click()
+    await expect(offer(page)).toHaveCount(0)
+    await expect(refresh(page)).not.toHaveAttribute("aria-disabled")
+  }
+  expect(await samePage(page)).toBe(true)
+})
+
+test("Refresh without a connection says so, and the screen stays", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.setDown(true)
+  await refresh(page).press("Enter")
+  await expect(
+    page.getByText("Couldn't refresh. Are you online?")
+  ).toBeVisible()
+  await expect(says(page)).not.toHaveText("Up to date")
+  await expect(page.getByText("All clear")).toBeVisible()
+  await expect(refresh(page)).not.toHaveAttribute("aria-disabled")
+  app.setDown(false)
+  await refresh(page).press("Enter")
+  await expect(says(page)).toHaveText("Up to date")
+})
+
 test("the toasts' file doesn't arrive: the app stands without them", async ({
   page,
 }) => {

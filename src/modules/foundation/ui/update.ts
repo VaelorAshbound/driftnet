@@ -16,6 +16,12 @@ type Registration = EventTarget & {
 }
 type Page = EventTarget & { visibilityState: string }
 type Offer = (update: () => Promise<void>) => void
+/** Resolves to whether there is a newer version than the page's. */
+type Look = () => Promise<boolean>
+export type Router = {
+  invalidate(options: { sync: boolean }): Promise<unknown>
+  state: { matches: { status: string }[] }
+}
 type Tapped = {
   location: { reload(): void }
   document: {
@@ -50,6 +56,8 @@ function isCurrent(worker: Worker, entry: string): Promise<boolean> {
  * Offers each new version once: when it has installed, or when it was
  * waiting already. The browser itself looks for one only when a page loads,
  * and an app kept open never does that, so coming back to it looks too.
+ * Returns the look you ask for yourself (refresh, below): it fails without a
+ * connection, and offers a version you closed the toast of once more.
  */
 export function watchForUpdate(
   registration: Registration,
@@ -58,7 +66,7 @@ export function watchForUpdate(
   signal: AbortSignal,
   page: Page = document,
   now: () => number = Date.now
-): void {
+): Look {
   let offered: Worker | null = null
   let looked = now()
 
@@ -103,6 +111,16 @@ export function watchForUpdate(
   // One that waited already may be older than this page, which came from the
   // network just now: look for the page's own first.
   if (registration.waiting) void look()
+
+  const isOffered = () => offered !== null && offered === registration.waiting
+  return async () => {
+    looked = now()
+    offered = null
+    await registration.update()
+    await check()
+    // One that is still installing says so itself, when it is ready.
+    return registration.installing !== null || isOffered()
+  }
 }
 
 /** Lets the waiting worker take over. Resolves when it has, or after a
@@ -155,6 +173,36 @@ export function offerUpdate(
   toasts.add({ id, ...ready })
 }
 
+/** Set while the page watches: a browser without workers has none. */
+let lookNow: Look | undefined
+
+/**
+ * Refresh, by hand (components/shell/refresh.ts): looks for a new version,
+ * then runs the screen's loaders again. Resolves to whether all is up to
+ * date. A new version, a screen that failed and a missing connection say so
+ * themselves. Without a connection what was loaded stays: looking comes
+ * first, and fails.
+ */
+export async function refresh(
+  router: Router,
+  look: Look | undefined = lookNow,
+  toasts: Pick<typeof toast, "add"> = toast
+): Promise<boolean> {
+  try {
+    const isNewer = await look?.()
+    await router.invalidate({ sync: true })
+    const failed = router.state.matches.some(({ status }) => status === "error")
+    return !isNewer && !failed
+  } catch {
+    toasts.add({
+      id: "refresh",
+      title: "Couldn't refresh. Are you online?",
+      type: "error",
+    })
+    return false
+  }
+}
+
 /** Watches once the page's service worker is there, as an effect. */
 export function startWatching(
   entry: string,
@@ -165,8 +213,18 @@ export function startWatching(
   page?: Page
 ): () => void {
   const stopped = new AbortController()
-  void container?.ready.then((registration) =>
-    watchForUpdate(registration, entry, offer, stopped.signal, page)
-  )
-  return () => stopped.abort()
+  void container?.ready.then((registration) => {
+    const look = watchForUpdate(
+      registration,
+      entry,
+      offer,
+      stopped.signal,
+      page
+    )
+    if (!stopped.signal.aborted) lookNow = look
+  })
+  return () => {
+    stopped.abort()
+    lookNow = undefined
+  }
 }

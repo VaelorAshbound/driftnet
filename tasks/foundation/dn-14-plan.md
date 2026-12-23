@@ -135,7 +135,8 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   distance and stillness are measured in a browser test; focus, scroll and history are as
   before; a trace at 4x CPU slowdown shows no frame over 16 ms after the first; the owner has
   felt it on the phone.
-- [ ] **T7c The app's own pull to refresh (45 min).** On the five tabs. The browser's goes
+- [x] **T7c The app's own pull to refresh (45 min).** On the five tabs (built: on every
+  screen in the frame, or More and its pages would have none at all). The browser's goes
   (`overscroll-behavior`), in the same PR: an installed app has no other way to reload. A
   glass circle follows the finger with growing resistance, says when letting go is enough,
   and turns while it works. It runs the screen's loaders again and looks for a new version
