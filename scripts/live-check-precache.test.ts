@@ -53,6 +53,25 @@ describe("precacheCheck", () => {
     ])
   })
 
+  test("four at a time: a weak connection drops dozens at once", async () => {
+    let now = 0
+    let most = 0
+    const urls = Array.from({ length: 10 }, (_, i) => `"url":"/assets/${i}.js"`)
+    const slow: Fetch = async (url) => {
+      if (url.endsWith("/sw.js")) return new Response(urls.join())
+      now += 1
+      most = Math.max(most, now)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      now -= 1
+      return new Response("")
+    }
+    expect(await precacheCheck(slow, ORIGIN)).toEqual({
+      name: "GET every precache URL (10)",
+      ok: true,
+    })
+    expect(most).toBe(4)
+  })
+
   test("one URL not served fails, naming it and its status", async () => {
     const { fetch } = site({ "/icons/icon-192.png": 404 })
     expect(await precacheCheck(fetch, ORIGIN)).toEqual({
