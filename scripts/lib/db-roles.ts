@@ -8,6 +8,8 @@
 // statement log can hold only a dead password.
 
 export const APP_ROLE = "app"
+/** Owns the database and its tables; only migrations connect as it. */
+export const OWNER_ROLE = "driftnet_owner"
 
 export function ident(name: string): string {
   if (!/^[a-z_][a-z0-9_]*$/.test(name)) {

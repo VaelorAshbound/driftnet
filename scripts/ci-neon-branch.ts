@@ -3,9 +3,10 @@
 //   create: checks the 5-branch cap, branches `ci-<run>-<attempt>` from the
 //     default branch (Neon deletes it by itself after an hour, in case the
 //     cleanup job never runs), writes its id to GITHUB_OUTPUT at once, counts
-//     again (two runs can pass the first check together), then masks the app
-//     role's connection URL and writes it as the step output database-url,
-//     which only the test step reads.
+//     again (two runs can pass the first check together), runs our
+//     migrations as the owner role (whose URL never leaves this process),
+//     then masks the app role's connection URL and writes it as the step
+//     output database-url, which only the test step reads.
 //   delete <branch-id>: deletes it, but only a branch named ci-… that is
 //     not the default branch; one that already expired is fine. Retries a
 //     busy branch (423) and Neon errors (5xx).
@@ -16,11 +17,12 @@
 import { appendFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { z } from "zod"
+import { APP_ROLE, OWNER_ROLE } from "./lib/db-roles.ts"
+import { migrate } from "./lib/migrate.ts"
 import { MAX_BRANCHES, withinCap } from "./neon-branches.ts"
 
 const API = "https://console.neon.tech/api/v2"
 const DATABASE = "driftnet"
-const ROLE = "app"
 const LIFETIME_MS = 60 * 60 * 1000
 const BRANCH_ID = /^br-[a-z0-9-]+$/
 const TRIES = 4
@@ -115,12 +117,13 @@ export async function createCiBranch(
 export async function connectionUri(
   api: Api,
   projectId: string,
-  branchId: string
+  branchId: string,
+  role = APP_ROLE
 ): Promise<string> {
   const query = new URLSearchParams({
     branch_id: branchId,
     database_name: DATABASE,
-    role_name: ROLE,
+    role_name: role,
   })
   const { uri } = parse(
     Uri,
@@ -156,14 +159,15 @@ export type CreateRun = {
   projectId: string
   name: string
   now: Date
+  migrate: (url: string) => Promise<string[]>
   writeOutput: (line: string) => void
   log: (line: string) => void
 }
 
 /**
  * The order is the safety: the branch id is saved before anything else can
- * fail, so db-cleanup always finds the branch, and every form of the URL is
- * masked before the URL is written anywhere.
+ * fail, so db-cleanup always finds the branch, and every form of a URL is
+ * masked before the URL is used or written anywhere.
  */
 export async function runCreate(run: CreateRun): Promise<void> {
   const { api, projectId, name } = run
@@ -176,6 +180,10 @@ export async function runCreate(run: CreateRun): Promise<void> {
       `${count} of at most ${MAX_BRANCHES} branches after creating ${branch.name} (another run raced it); db-cleanup deletes it`
     )
   }
+  const ownerUri = await connectionUri(api, projectId, branch.id, OWNER_ROLE)
+  for (const line of githubCommands(ownerUri).masks) run.log(line)
+  const ran = (await run.migrate(ownerUri)).length
+  run.log(`ci-neon-branch: ${ran} migration${ran === 1 ? "" : "s"} run`)
   const { masks, output } = githubCommands(
     await connectionUri(api, projectId, branch.id)
   )
@@ -278,6 +286,7 @@ async function main(argv: string[]): Promise<number> {
         projectId: project,
         name: ciBranchName(need("GITHUB_RUN_ID"), need("GITHUB_RUN_ATTEMPT")),
         now: new Date(),
+        migrate,
         writeOutput: (line) => appendFileSync(outputFile, line),
         log: (line) => console.log(line),
       })

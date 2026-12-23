@@ -54,6 +54,8 @@ const branches = (...names: string[]) => ({
 const NOW = new Date("2026-12-12T18:00:00Z")
 const URI =
   "postgresql://app:p%40ss-word@ep-x.c-12.us-east-1.aws.neon.tech/driftnet?sslmode=require"
+const OWNER_URI =
+  "postgresql://driftnet_owner:0wner-pw@ep-x.c-12.us-east-1.aws.neon.tech/driftnet?sslmode=require"
 
 describe("ciBranchName", () => {
   test("names the branch after the run and attempt", () => {
@@ -154,6 +156,19 @@ describe("connectionUri", () => {
     )
   })
 
+  test("or for the owner role, which runs the migrations", async () => {
+    const { api, calls } = fakeApi({
+      "GET /projects/ci-proj/connection_uri": {
+        status: 200,
+        json: { uri: OWNER_URI },
+      },
+    })
+    await expect(
+      connectionUri(api, "ci-proj", "br-new", "driftnet_owner")
+    ).resolves.toBe(OWNER_URI)
+    expect(calls[0]?.path).toContain("&role_name=driftnet_owner")
+  })
+
   test.each([
     ["https://app:pw@host/driftnet"],
     ["postgresql://app@host/driftnet"],
@@ -186,9 +201,12 @@ describe("runCreate: the order that keeps cleanup and the logs safe", () => {
     status: 201,
     json: { branch: { id: "br-new", name: "ci-1-1" } },
   }
-  const uri = { status: 200, json: { uri: URI } }
+  const uri = [OWNER_URI, URI].map((u) => ({ status: 200, json: { uri: u } }))
 
-  function run(answers: Record<string, Answer | Answer[]>) {
+  function run(
+    answers: Record<string, Answer | Answer[]>,
+    migrate = async (_url: string) => ["0001_things.sql"]
+  ) {
     const events: string[] = []
     const { api: inner } = fakeApi(answers)
     const api: Api = async (method, path, body) => {
@@ -200,6 +218,10 @@ describe("runCreate: the order that keeps cleanup and the logs safe", () => {
       projectId: "ci-proj",
       name: "ci-1-1",
       now: NOW,
+      migrate: (url) => {
+        events.push(`migrate ${url}`)
+        return migrate(url)
+      },
       writeOutput: (line) => void events.push(`output ${line}`),
       log: (line) => void events.push(`log ${line}`),
     })
@@ -223,6 +245,11 @@ describe("runCreate: the order that keeps cleanup and the logs safe", () => {
       "log ci-neon-branch: created ci-1-1 (br-new)",
       "api GET /projects/ci-proj/branches",
       "api GET /projects/ci-proj/connection_uri",
+      `log ::add-mask::${OWNER_URI}`,
+      "log ::add-mask::0wner-pw",
+      `migrate ${OWNER_URI}`,
+      "log ci-neon-branch: 1 migration run",
+      "api GET /projects/ci-proj/connection_uri",
       `log ::add-mask::${URI}`,
       "log ::add-mask::p%40ss-word",
       "log ::add-mask::p@ss-word",
@@ -232,7 +259,28 @@ describe("runCreate: the order that keeps cleanup and the logs safe", () => {
     const logs = events.filter((e) => e.startsWith("log "))
     for (const line of logs.filter((l) => !l.startsWith("log ::add-mask::"))) {
       expect(line).not.toMatch(/p%40ss-word|p@ss-word|postgres/)
+      expect(line).not.toContain("0wner-pw")
     }
+    // The owner's URL stays in this process: later steps never get it.
+    const outputs = events.filter((e) => e.startsWith("output ")).join()
+    expect(outputs).not.toContain("driftnet_owner")
+  })
+
+  test("a migration that fails stops the run before the tests get a URL", async () => {
+    const { events, done } = run(
+      {
+        "GET /projects/ci-proj/branches": [
+          branches("main"),
+          branches("main", "ci-1-1"),
+        ],
+        "POST /projects/ci-proj/branches": created,
+        "GET /projects/ci-proj/connection_uri": uri,
+      },
+      () => Promise.reject(new Error("0001_things.sql failed"))
+    )
+    await expect(done).rejects.toThrow("0001_things.sql failed")
+    expect(events).toContain("output branch-id=br-new\n")
+    expect(events.some((e) => e.startsWith("output database-url"))).toBe(false)
   })
 
   test("the branch id is written even when the URL can't be fetched", async () => {

@@ -2,6 +2,7 @@ import pg from "pg"
 import { afterAll, describe, expect, test } from "vite-plus/test"
 import { timedQuery } from "#/modules/foundation"
 import { captureLogs } from "#test/support/logs.ts"
+import { migrate } from "../../scripts/lib/migrate.ts"
 
 // DN-5 acceptance, against the dev branch as the app role (setup.ts checks
 // the role): it can read and write what it is granted and nothing more,
@@ -39,6 +40,11 @@ describe("the app role", () => {
     ["create a schema", "create schema probe_s"],
     ["read password hashes", "select rolpassword from pg_authid"],
     ["create a role", "create role probe_r"],
+    ["change a table", "alter table idempotency_keys add column probe int"],
+    ["drop a table", "drop table idempotency_keys"],
+    ["empty a table at once", "truncate idempotency_keys"],
+    ["hide a migration", "delete from _void_migrations"],
+    ["invent a migration", "insert into _void_migrations values ('a', 'b')"],
   ])("cannot %s (42501, logged)", async (_, sql) => {
     const logs = captureLogs()
     await expect(run(sql)).rejects.toMatchObject({
@@ -50,6 +56,14 @@ describe("the app role", () => {
       code: "42501",
       errorName: "DatabaseError",
     })
+  })
+
+  test("may read which migrations ran, but not run any", async () => {
+    const { rows } = await run("select name from _void_migrations")
+    expect(rows.length).toBeGreaterThan(0)
+    await expect(migrate(process.env.TEST_DATABASE_URL ?? "")).rejects.toThrow(
+      "migrations run as driftnet_owner, not app"
+    )
   })
 
   test("a query of 500 ms or more logs foundation.db.slow", async () => {
