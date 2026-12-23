@@ -16,7 +16,7 @@ const config = require("../.dependency-cruiser.cjs") as {
   forbidden: {
     name: string
     from: { path?: string }
-    to: { pathNot?: string | string[] }
+    to: { path?: string; pathNot?: string | string[] }
   }[]
 }
 const map = lib.readModuleMap(readFileSync("CAPABILITY-MAP.md", "utf8"))
@@ -60,6 +60,7 @@ describe("a contract ships to the browser", () => {
   )
   const from = new RegExp(rule?.from.path ?? "$never")
   const allowed = (path: string) =>
+    !new RegExp(rule?.to.path ?? "$never").test(path) ||
     [rule?.to.pathNot ?? []]
       .flat()
       .some((pattern) => new RegExp(pattern).test(path))

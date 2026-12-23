@@ -15,3 +15,6 @@ Checked: CONSTRAINTS_BASE=origin/main pnpm check:task exit 0 (1437 tests, change
 
 ### 2026-12-23T17:11:22Z
 phase: build -> review
+
+### 2026-12-23T17:31:12Z
+Separate review (36741e2): 4 required, all fixed: POST only (.all ran the procedure for PUT, HEAD…), cursor times end in 5138 (Postgres refuses 5-digit years), ids branded on both sides and Id<never> for the cursor, a test for the INTERNAL guard. Also fixed: texts of issues cut at 200, record keys not logged, Origin check for browsers without Sec-Fetch-Site, router typed so a missing context won't compile, src/lib can't import Node or @orpc/server, a thrown non-Error is logged without its fields (was on main). 14 planted breaks, all caught. Not done: oRPC's default text for a raw new ORPCError(code); throw errors.CODE() instead.

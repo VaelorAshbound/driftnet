@@ -1,7 +1,6 @@
-import type { AnyRouter } from "@orpc/server"
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { createRpcHandler } from "#/modules/foundation"
+import { createRpcHandler, type RpcRouter } from "#/modules/foundation"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
@@ -18,7 +17,7 @@ export const apiErrorHandler: ErrorHandler = (error) => {
 }
 
 /** Every module's procedures, under its module id: none yet. */
-const appRouter: AnyRouter = {}
+const appRouter: RpcRouter = {}
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
@@ -31,7 +30,7 @@ export type ApiDeps = {
   /** Runs `select 1` as the app role (src/server.ts; tests pass a fake). */
   pingDatabase: () => Promise<void>
   /** Tests pass procedures of their own. */
-  router?: AnyRouter
+  router?: RpcRouter
 }
 
 /**
@@ -47,6 +46,6 @@ export function createApi({ pingDatabase, router = appRouter }: ApiDeps) {
     .route("/health", createHealth(pingDatabase))
     .route("/client-errors", clientErrors)
     .route("/spike/push", createPushSpike())
-    .all("/rpc/*", async (c, next) => (await answerRpc(c.req.raw)) ?? next())
+    .post("/rpc/*", async (c, next) => (await answerRpc(c.req.raw)) ?? next())
     .notFound((c) => c.json(API_NOT_FOUND, 404))
 }

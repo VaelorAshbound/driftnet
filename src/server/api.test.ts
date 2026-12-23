@@ -36,9 +36,12 @@ describe("/api", () => {
 })
 
 describe("/api/rpc", () => {
+  let runs = 0
   const withProcedure = createApi({
     pingDatabase: async () => undefined,
-    router: { leads: { count: os.handler(() => 3) } },
+    router: {
+      leads: { count: os.route({ method: "GET" }).handler(() => ++runs) },
+    },
   })
   const call = (path: string) =>
     withProcedure.request(path, { method: "POST" }, env)
@@ -47,9 +50,21 @@ describe("/api/rpc", () => {
     const logs = captureLogs()
     const response = await call("/api/rpc/leads/count")
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ json: 3 })
+    expect(await response.json()).toEqual({ json: runs })
+    expect(runs).toBe(1)
     logs.expectLogged("foundation.rpc.completed", { procedure: "leads.count" })
   })
+
+  test.each(["GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"])(
+    "%s runs nothing, not even a procedure that asks for GET",
+    async (method) => {
+      const path = "/api/rpc/leads/count"
+      const before = runs
+      const response = await withProcedure.request(path, { method }, env)
+      expect(response.status).toBe(404)
+      expect(runs).toBe(before)
+    }
+  )
 
   test.each(["/api/rpc/leads/nope", "/api/rpc/leads", "/api/rpc"])(
     "%s is no procedure: the API's own 404",

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, test } from "vite-plus/test"
 import { z } from "zod"
-import { newId } from "./ids"
+import { newId, type Id } from "./ids"
 import { PageInput, pageSchema, toPage, type Page } from "./page"
 
 const row = (ms: number) => ({ id: newId(), createdAt: new Date(ms) })
@@ -41,6 +41,12 @@ describe("PageInput", () => {
     expect(PageInput.parse({})).toEqual({ limit: 25 })
   })
 
+  test("the cursor's id fits any table's id column, without a cast", () => {
+    type Start = NonNullable<z.output<typeof PageInput>["cursor"]>
+    expectTypeOf<Start["id"]>().toExtend<Id<"Lead">>()
+    expectTypeOf<Start["id"]>().toExtend<Id<"Deal">>()
+  })
+
   test.each([1, 100])("takes a limit of %i", (limit) => {
     expect(PageInput.parse({ limit })).toEqual({ limit })
   })
@@ -56,6 +62,7 @@ describe("PageInput", () => {
     ["empty", ""],
     ["a time that isn't one", base64url(`soon.${newId()}`)],
     ["a time out of a Date's range", base64url(`9e99.${newId()}`)],
+    ["a time no database column holds", base64url(`${10 ** 14}.${newId()}`)],
     ["an id that isn't one", base64url("1780000000000.1 or 1=1")],
     ["written another way", base64url(`01780000000000.${newId()}`)],
     ["very long", "A".repeat(10_000)],

@@ -25,7 +25,7 @@ const MAX_BODY = 16 * 1024
 export const clientErrors = new Hono<ClientErrorsEnv>().post(
   "/",
   async (c, next) => {
-    if (fromOtherSite(c.req.header("sec-fetch-site"))) {
+    if (fromOtherSite(c.req.url, c.req.header())) {
       return c.json(
         apiError("FORBIDDEN", "Cross-site reports are refused."),
         403

@@ -1,15 +1,15 @@
 import { createORPCClient, isDefinedError, safe } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { ContractRouterClient } from "@orpc/contract"
-import { implement, ORPCError } from "@orpc/server"
-import { describe, expect, test } from "vite-plus/test"
+import { implement, ORPCError, os } from "@orpc/server"
+import { describe, expect, expectTypeOf, test } from "vite-plus/test"
 import { z } from "zod"
 import { newId } from "#/lib/ids"
 import { PageInput, pageSchema, toPage } from "#/lib/page"
 import { captureLogs } from "#test/support/logs.ts"
 import { API_ERRORS, contractBase, type ApiErrorCode } from "../contract"
 import { handleWithRequestContext } from "../request-id"
-import { createRpcHandler, MAX_BODY } from "./rpc"
+import { createRpcHandler, MAX_BODY, type RpcRouter } from "./rpc"
 
 // SPEC-foundation C0's table, written out: a code added to or changed in
 // API_ERRORS without it fails here.
@@ -34,6 +34,9 @@ const contract = {
       .input(z.object({ name: z.string().max(5), tags: z.array(z.string()) }))
       .output(z.object({ name: z.string() })),
     fail: contractBase.input(z.object({ how: z.string() })),
+    score: contractBase.input(
+      z.object({ scores: z.record(z.string(), z.number()) })
+    ),
   },
 }
 
@@ -47,6 +50,16 @@ const FAILURES: Record<string, () => Promise<never>> = {
       new Error("connect failed for jane@example.com: select * from lead")
     ),
   literal: () => Promise.reject("a string"),
+  "own internal": () =>
+    Promise.reject(
+      new ORPCError("INTERNAL", { message: "select * from lead" })
+    ),
+  "conflict with a cause": () =>
+    Promise.reject(
+      new ORPCError("CONFLICT", { cause: new Error("version 3 is stale") })
+    ),
+  "incomplete data": () =>
+    Promise.reject(new ORPCError("RATE_LIMITED", { data: { retry: 30 } })),
   "extra data": () =>
     Promise.reject(
       new ORPCError("NOT_FOUND", { data: { email: "jane@example.com" } })
@@ -64,6 +77,7 @@ const router = server.router({
     rename: server.leads.rename.handler(({ input }) =>
       input.name === "bad" ? ({ name: 7 } as never) : { name: input.name }
     ),
+    score: server.leads.score.handler(() => undefined),
     fail: server.leads.fail.handler(async ({ input, errors }) => {
       if (input.how === "RATE_LIMITED")
         throw errors.RATE_LIMITED({ data: { retryAfterSeconds: 30 } })
@@ -126,6 +140,12 @@ describe("the shared error codes (SPEC-foundation C0)", () => {
     expect(error.data.retryAfterSeconds).toBe(30)
   })
 
+  test("an error without the data it owes isn't passed off as typed", async () => {
+    captureLogs()
+    const [error] = await safe(client.leads.fail({ how: "incomplete data" }))
+    expect(error).toMatchObject({ code: "RATE_LIMITED", defined: false })
+  })
+
   test("data the table doesn't list stays on the server", async () => {
     captureLogs()
     const response = await send("leads/fail", json({ how: "extra data" }))
@@ -135,22 +155,26 @@ describe("the shared error codes (SPEC-foundation C0)", () => {
 })
 
 describe("anything else that goes wrong is INTERNAL", () => {
-  test.each(["bug", "literal", "TEAPOT", "INTERNAL_SERVER_ERROR", "toString"])(
-    "%s",
-    async (how) => {
-      captureLogs()
-      const response = await send("leads/fail", json({ how }))
-      expect(response.status).toBe(500)
-      expect(await response.json()).toEqual({
-        json: {
-          defined: true,
-          code: "INTERNAL",
-          status: 500,
-          message: "Something went wrong.",
-        },
-      })
-    }
-  )
+  test.each([
+    "bug",
+    "literal",
+    "own internal",
+    "TEAPOT",
+    "INTERNAL_SERVER_ERROR",
+    "toString",
+  ])("%s", async (how) => {
+    captureLogs()
+    const response = await send("leads/fail", json({ how }))
+    expect(response.status).toBe(500)
+    expect(await response.json()).toEqual({
+      json: {
+        defined: true,
+        code: "INTERNAL",
+        status: 500,
+        message: "Something went wrong.",
+      },
+    })
+  })
 
   test("an answer that breaks its own contract, and the log says where", async () => {
     const logs = captureLogs()
@@ -199,6 +223,17 @@ describe("input that doesn't fit is VALIDATION_FAILED", () => {
     expect((await response.text()).length).toBeLessThan(10_000)
   })
 
+  test("a huge key comes back short, and a person's name isn't logged", async () => {
+    const logs = captureLogs()
+    const scores = { "Jordan Sample": "x", ["k".repeat(50_000)]: "x" }
+    const response = await send("leads/score", json({ scores }))
+    expect(response.status).toBe(422)
+    expect((await response.text()).length).toBeLessThan(2_000)
+    logs.expectLogged("foundation.rpc.failed", {
+      fields: ["scores.*", "scores.*"],
+    })
+  })
+
   test.each([
     ["a body that isn't JSON", { ...json(0), body: "{nope" }],
     ["a body over the limit", json({ how: "x".repeat(MAX_BODY) })],
@@ -217,7 +252,7 @@ describe("who may call", () => {
   test.each(["cross-site", "same-site", "none"])(
     "a page elsewhere (%s) is refused before anything runs",
     async (site) => {
-      captureLogs()
+      const logs = captureLogs()
       const init = json({ how: "bug" })
       const headers = { ...init.headers, "sec-fetch-site": site }
       const response = await send("leads/fail", { ...init, headers })
@@ -225,20 +260,22 @@ describe("who may call", () => {
       expect(await response.json()).toMatchObject({
         json: { code: "FORBIDDEN", message: API_ERRORS.FORBIDDEN.message },
       })
+      logs.expectLogged("foundation.rpc.failed", { code: "FORBIDDEN" })
     }
   )
 
-  test("a link can't run a procedure: GET is NOT_FOUND", async () => {
-    const logs = captureLogs()
-    const response = await send("leads/list", { method: "GET" })
-    expect(response.status).toBe(404)
-    logs.expectLogged("foundation.rpc.failed", { level: "warn" })
-  })
-
   test("an unknown procedure is left to the API's own 404", async () => {
+    const logs = captureLogs()
     const request = new Request(`${URL_BASE}/leads/nope`, { method: "POST" })
     expect(await handler(request)).toBeUndefined()
+    expect(logs.lines).toEqual([])
   })
+})
+
+test("a procedure that needs what the handler doesn't give won't compile", () => {
+  const needy = { me: os.$context<{ headers: Headers }>().handler(() => 1) }
+  expectTypeOf(router).toExtend<RpcRouter>()
+  expectTypeOf(needy).not.toExtend<RpcRouter>()
 })
 
 describe("what the log says", () => {
@@ -256,7 +293,10 @@ describe("what the log says", () => {
 
   test("an expected failure: the code, at warn, without its cause", async () => {
     const logs = captureLogs()
-    const response = await send("leads/fail", json({ how: "CONFLICT" }))
+    const response = await send(
+      "leads/fail",
+      json({ how: "conflict with a cause" })
+    )
     logs.expectLogged("foundation.rpc.failed", {
       level: "warn",
       code: "CONFLICT",
@@ -278,6 +318,15 @@ describe("what the log says", () => {
         name: "Error",
         message: expect.stringContaining("connect failed for [email]"),
       }),
+    })
+  })
+
+  test("a code nobody declared: which one it was", async () => {
+    const logs = captureLogs()
+    await send("leads/fail", json({ how: "TEAPOT" }))
+    logs.expectLogged("foundation.rpc.failed", {
+      code: "INTERNAL",
+      error: expect.objectContaining({ message: "TEAPOT" }),
     })
   })
 })

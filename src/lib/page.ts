@@ -3,16 +3,19 @@
 // paged keep createdAt as `timestamptz(3)`: a Date holds milliseconds, and a
 // column with microseconds would lose rows between two pages.
 import { z } from "zod"
+import { isId, type Id } from "./ids.ts"
 
 export type Page<T> = { items: T[]; nextCursor: string | null }
 
-/** Where a page starts: after this item. */
-export type PageStart = { createdAt: Date; id: string }
+/** Where a page starts: after this item. Its id fits any table's column. */
+export type PageStart = { createdAt: Date; id: Id<never> }
 
-const START = /^(\d{1,15})\.(.+)$/
-const Uuid = z.uuidv7()
+type Listed = { createdAt: Date; id: string }
 
-function toCursor({ createdAt, id }: PageStart): string {
+// 14 digits end in the year 5138: Postgres refuses years of five digits.
+const START = /^(\d{1,14})\.(.+)$/
+
+function toCursor({ createdAt, id }: Listed): string {
   return btoa(`${createdAt.getTime()}.${id}`)
     .replaceAll("+", "-")
     .replaceAll("/", "_")
@@ -28,8 +31,8 @@ function fromCursor(cursor: string): PageStart | undefined {
   } catch {
     return undefined
   }
-  const [, ms = "", id = ""] = START.exec(text) ?? []
-  if (!Uuid.safeParse(id).success) return undefined
+  const [, ms, id] = START.exec(text) ?? []
+  if (!isId(id)) return undefined
   const start = { createdAt: new Date(Number(ms)), id }
   return toCursor(start) === cursor ? start : undefined
 }
@@ -54,7 +57,7 @@ export const pageSchema = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), nextCursor: z.string().nullable() })
 
 /** Query `limit + 1` rows: the extra one says that there is a next page. */
-export function toPage<T extends PageStart>(
+export function toPage<T extends Listed>(
   rows: readonly T[],
   limit: number
 ): Page<T> {

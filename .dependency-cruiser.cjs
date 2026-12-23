@@ -64,7 +64,17 @@ module.exports = {
       comment: "src/lib holds pure helpers: no modules, no database.",
       severity: "error",
       from: { path: "^src/lib/" },
-      to: { path: "^src/modules/|^void/db$|node_modules/void/" },
+      to: {
+        path: "^src/modules/|^void/db$|node_modules/(void|@orpc/server)/",
+      },
+    },
+    {
+      name: "lib-runs-in-the-browser",
+      comment:
+        "Contracts and screens import src/lib: nothing there may need Node.",
+      severity: "error",
+      from: { path: "^src/lib/", pathNot: "\\.test\\.tsx?$" },
+      to: { dependencyTypes: ["core"] },
     },
     {
       name: "contract-is-for-the-browser",

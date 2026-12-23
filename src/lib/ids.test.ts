@@ -1,4 +1,5 @@
 import { describe, expect, expectTypeOf, test } from "vite-plus/test"
+import type { z } from "zod"
 import { idSchema, newId, type Id } from "./ids"
 import { timestampOf } from "./uuidv7"
 
@@ -32,9 +33,15 @@ describe("idSchema", () => {
     expectTypeOf(read).toEqualTypeOf<LeadId>()
   })
 
+  test("a typed caller can't send another entity's id, nor any string", () => {
+    const schema = idSchema<"Lead">()
+    expectTypeOf<z.input<typeof schema>>().toEqualTypeOf<LeadId>()
+  })
+
   test.each([
     ["another version (v4)", "3f2b8c1e-5d4a-4f6b-9c3d-1a2b3c4d5e6f"],
     ["not a UUID", "lead-1"],
+    ["written in capitals", newId().toUpperCase()],
     ["nothing", ""],
   ])("refuses %s", (_, given) => {
     expect(idSchema<"Lead">().safeParse(given).success).toBe(false)

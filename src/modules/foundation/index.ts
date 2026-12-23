@@ -11,7 +11,7 @@ export {
   type LogLevel,
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
-export { createRpcHandler } from "./api/rpc.ts"
+export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
 export { timedFetch } from "./http/fetch.ts"
 export {
   isPushEndpoint,

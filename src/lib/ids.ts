@@ -8,6 +8,14 @@ export type Id<B extends string> = string & { readonly __brand: B }
 
 export const newId = <B extends string>(): Id<B> => uuidv7() as Id<B>
 
+const UUID_V7 =
+  /^[\da-f]{8}-[\da-f]{4}-7[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
+
+/** Lowercase only, as newId() and Postgres write them: one id, one spelling.
+ *  `Id<never>` fits any entity: only the caller knows which it is. */
+export const isId = (value: unknown): value is Id<never> =>
+  typeof value === "string" && UUID_V7.test(value)
+
 /** An id that comes from outside: `z.object({ leadId: idSchema<"Lead">() })` */
 export const idSchema = <B extends string>() =>
-  z.uuidv7().transform((id) => id as Id<B>)
+  z.custom<Id<B>>(isId, "This isn't an id.")

@@ -57,6 +57,14 @@ describe("structured logger", () => {
     logs.restore()
   })
 
+  test("a thrown object is logged as such, without what it holds", () => {
+    const logs = captureLogs()
+    log.error("foundation.test.done", { error: { name: "Jordan Sample" } })
+    logs.expectLogged("foundation.test.done", {
+      error: { name: "NonError", message: "[object Object]" },
+    })
+  })
+
   test("fields can't overwrite the event, level or context", () => {
     const logs = captureLogs()
     withLogContext({ requestId: "real" }, () => {
