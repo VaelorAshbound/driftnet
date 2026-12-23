@@ -120,3 +120,9 @@ T7d: not all five tabs' code as the app starts after all. GitHub's checks failed
 
 ### 2026-12-23T14:44:52Z
 Third deploy (152a79e, 2026-12-23 14:37Z): #97, #98 and #96 merged, swiping between the tabs is live. live-check passed, a11y:live 72/72, Lighthouse live 98/100/100 performance in three runs, accessibility and best practices 100. The swipe spec against the live app: 15 of 18 on a first visit, without saved files. The other three pass (2 of 2) once the worker has the files, as on a phone that opened the app before. On a first visit only: the place beside the tab can be empty for a moment until the next tab's code arrives, and a swipe that starts before a tapped tab is on the screen is dropped (the next one works; the same with and without reduced motion).
+
+### 2026-12-23T14:51:31Z
+T7d: the owner tried the swiping on the phone (2026-12-23): very good.
+
+### 2026-12-23T15:19:25Z
+T9, speed: a first visit on a slowed phone (4x processor, Slow 4G) shows its largest content after 0.75 s, no layout shift, nothing in the console. Taps on the tabs and the way into More and back answer within 64 ms at 4x; 3000 px of scrolling under the glass bar misses no frame. JavaScript per route 150.2 to 153.7 of 160 kB (111 before DN-14); how to win 7.5 kB back is in DN-41. Compared with the prototype at 360, 400, 1024 and 1280 px: same places and sizes; the values in More wait for their data (gap S1), the texts of the empty screens are larger (DN-13's type scale), and More marks no tab.
