@@ -24,6 +24,7 @@ import { Frame } from "./frame.tsx"
 import { MoreHub } from "./more-hub.tsx"
 import { TABS } from "./places.ts"
 import { PageScreen, TabScreen } from "./screen.tsx"
+import { RefreshHere } from "./refresh-button.tsx"
 import { MoreButton } from "./top-bar.tsx"
 
 // DN-14 T4: the top bar and the More page (docs/design/screens.md §1).
@@ -57,7 +58,7 @@ const today = (
   </TabScreen>
 )
 const hub = (
-  <PageScreen name="More" up={TABS[0]}>
+  <PageScreen name="More" up={TABS[0]} action={<RefreshHere />}>
     <MoreHub />
   </PageScreen>
 )
@@ -117,6 +118,40 @@ describe("the bar", () => {
       expect([arrow.width, arrow.height]).toEqual([48, 48])
     }
   )
+
+  // WCAG 2.5.7: pulling down needs a finger that can drag.
+  test("Refresh sits at the right end on a phone; from 1024px the menu has it", async () => {
+    const { row } = await show(hub)
+    const refresh = slot(row, "refresh-here")
+    await expect
+      .element(page.elementLocator(refresh))
+      .toHaveAccessibleName("Refresh")
+    const box = refresh.getBoundingClientRect()
+    expect([box.right, box.top, box.width, box.height]).toEqual([
+      384, 12, 48, 48,
+    ])
+    await page.viewport(1024, 800)
+    expect(refresh.checkVisibility()).toBe(false)
+  })
+
+  test.each([
+    { how: "360px, text at 200%", width: 360, font: "32px", lines: 1 },
+    { how: "320px, text at 200%", width: 320, font: "32px", lines: 2 },
+    { how: "a 400px phone at 200%", width: 200, font: "16px", lines: 1 },
+  ])("$how: Refresh stays beside the name", async ({ width, font, lines }) => {
+    await page.viewport(width, 740)
+    document.documentElement.style.fontSize = font
+    const { row } = await show(hub)
+    const { bar, name } = capsule(row)
+    const refresh = slot(row, "refresh-here").getBoundingClientRect()
+    expect(refresh.left).toBeGreaterThan(bar.getBoundingClientRect().right)
+    expect(refresh.right).toBeLessThanOrEqual(width)
+    expect(refresh.width).toBeGreaterThanOrEqual(24)
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+    // It leaves the name room: not "Mo" and "re" where one line can do.
+    const line = parseFloat(getComputedStyle(name).lineHeight)
+    expect(Math.round(name.clientHeight / line)).toBe(lines)
+  })
 
   // WCAG 1.4.4: larger text loses nothing.
   test.each([

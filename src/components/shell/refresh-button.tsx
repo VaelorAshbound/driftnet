@@ -3,7 +3,7 @@ import { ArrowClockwiseIcon, CheckIcon } from "@phosphor-icons/react"
 import { useRouter } from "@tanstack/react-router"
 import { cn } from "#/lib/utils"
 import { pullToRefresh } from "./pull"
-import { type Phase, refresh } from "./refresh"
+import { type Phase, pressRefresh, refresh } from "./refresh"
 import { round } from "./top-bar"
 
 const SAYS = { idle: "", busy: "Refreshing…", done: "Up to date" }
@@ -56,5 +56,25 @@ export function RefreshButton() {
         {SAYS[phase]}
       </span>
     </>
+  )
+}
+
+/** Refresh to tap, at the right end of More's bar; from 1024px the menu has
+ *  it (menu.tsx). With large text it doesn't grow past 48px on a phone: the
+ *  name needs the room. */
+export function RefreshHere() {
+  return (
+    <button
+      type="button"
+      data-slot="refresh-here"
+      aria-label="Refresh"
+      onClick={pressRefresh}
+      className={cn(
+        round,
+        "glass ml-auto size-[min(--spacing(12),13.4vw)] lg:hidden"
+      )}
+    >
+      <ArrowClockwiseIcon aria-hidden="true" />
+    </button>
   )
 }

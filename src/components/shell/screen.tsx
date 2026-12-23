@@ -73,15 +73,17 @@ export function TabScreen({
 }
 
 /** More, and the pages under it: the top bar shows their name and leads one
- *  level up, to More unless the page says otherwise. */
+ *  level up, to More unless the page says otherwise. `action` is a button
+ *  at its right end. */
 export function PageScreen({
   name,
   up = MORE,
+  action,
   children,
-}: ScreenProps & { up?: Up }) {
+}: ScreenProps & { up?: Up; action?: ReactNode }) {
   return (
     <Main>
-      <TopBar name={name} up={up} />
+      <TopBar name={name} up={up} action={action} />
       {children}
     </Main>
   )

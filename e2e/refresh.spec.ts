@@ -33,8 +33,11 @@ async function fingers(page: Page) {
   }
 }
 
-const circle = (page: Page) =>
+const named = (page: Page) =>
   page.getByRole("button", { name: "Refresh", exact: true })
+/** The one that comes with the finger, not the ones to tap (More, menu). */
+const circle = (page: Page) =>
+  named(page).and(page.locator("[data-slot=refresh]"))
 /** What it says to a screen reader. */
 const says = (page: Page) => page.locator("[data-slot=refresh-says]")
 const place = async (page: Page) => (await circle(page).boundingBox())?.y ?? NaN
@@ -132,6 +135,28 @@ test("by keyboard: it shows when focus is on it, and Enter refreshes", async ({
   await expect(says(page)).toHaveText("Up to date")
   await expect(circle(page)).toBeFocused()
 })
+
+// WCAG 2.5.7: the same without dragging, and without a keyboard.
+for (const [how, path, width] of [
+  ["one tap on More", "/more", 400],
+  ["one click in the wide menu", "/leads", 1280],
+] as const) {
+  test(`${how} refreshes too, and the circle shows it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await ready(page, path)
+    const away = await place(page)
+    const button = named(page).and(page.locator(":not([data-slot=refresh])"))
+    await expect(button).toBeInViewport({ ratio: 1 })
+    if (width < 1024) await button.tap()
+    else await button.click()
+    await expect(says(page)).toHaveText("Refreshing…")
+    await expect(circle(page)).toBeInViewport({ ratio: 1 })
+    await expect(says(page)).toHaveText("Up to date")
+    await expect.poll(() => place(page)).toBe(away)
+    await expect(page).toHaveURL(path)
+    await expect(button).toBeFocused()
+  })
+}
 
 test("the browser's own is off where ours is, and only there", async ({
   page,

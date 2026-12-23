@@ -121,6 +121,57 @@ describe("Menu", () => {
     }
   })
 
+  // WCAG 2.5.7: pulling down needs a finger that can drag.
+  test.each([
+    { width: 1024, named: 1 },
+    { width: 1280, named: 60 },
+  ])(
+    "$width px: Refresh is at its end, apart from the places",
+    async ({ width, named }) => {
+      const { menu, rows } = await at("/leads", width)
+      const refresh = slot(menu, "menu-refresh")
+      await expect
+        .element(page.elementLocator(refresh))
+        .toHaveAccessibleName("Refresh")
+      const box = refresh.getBoundingClientRect()
+      const last = rows.at(-1)?.getBoundingClientRect()
+      expect([box.left, box.width, box.height]).toEqual([
+        last?.left,
+        last?.width,
+        44,
+      ])
+      expect(box.top).toBeGreaterThan(last?.bottom ?? NaN)
+      // Its name can be read from 1280px, like those of the places.
+      const { width: wide } = label(refresh).getBoundingClientRect()
+      expect(wide > 1).toBe(named > 1)
+      // Nothing of the menu is cut in a window this high, so it isn't a
+      // scroll box, in which axe can't judge text.
+      expect(getComputedStyle(menu).overflowY).toBe("visible")
+      // As far from the end as the first row from the top.
+      const panel = menu.getBoundingClientRect()
+      const first = rows[0]?.getBoundingClientRect()
+      expect(panel.bottom - box.bottom).toBeCloseTo(
+        (first?.top ?? NaN) - panel.top,
+        1
+      )
+    }
+  )
+
+  test.each([600, 730, 783, 785])(
+    "%d px high, with a phone's safe areas: Refresh can be reached whole",
+    async (height) => {
+      const insets = { top: 40, right: 0, bottom: 30, left: 48 }
+      await commands.safeAreaInsets(insets)
+      const { menu } = await at("/leads", 1280, height)
+      const refresh = slot(menu, "menu-refresh")
+      refresh.scrollIntoView({ block: "nearest" })
+      await frames()
+      expect(refresh.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        menu.getBoundingClientRect().bottom
+      )
+    }
+  )
+
   test("ten different icons, filled for the place you're at", async () => {
     const { rows } = await at("/more/jobs", 1280)
     const icons = rows.map((row) => row.querySelector("svg")?.innerHTML)
@@ -211,6 +262,14 @@ describe("Menu", () => {
         const { outlineStyle, outlineWidth } = getComputedStyle(row)
         expect([outlineStyle, outlineWidth]).toEqual(["solid", "2px"])
       }
+      // Then Refresh, whole too.
+      await userEvent.tab()
+      const refresh = slot(menu, "menu-refresh")
+      expect(document.activeElement).toBe(refresh)
+      await finished(refresh)
+      expect(refresh.getBoundingClientRect().bottom + 4).toBeLessThanOrEqual(
+        menu.getBoundingClientRect().bottom
+      )
       await userEvent.tab()
       expect(document.activeElement?.textContent).toBe("In the screen")
     }
