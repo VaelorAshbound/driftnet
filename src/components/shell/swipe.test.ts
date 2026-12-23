@@ -113,12 +113,14 @@ function app(
       matches: query.includes("reduced-motion") ? reduced : narrow,
     }),
   }
+  const fetched: string[] = []
   let beside = "none"
   let arrive = () => {}
   let fail = () => {}
   const stop = swipeTabs(
     layer as unknown as HTMLElement,
     {
+      fetch: ({ name }) => fetched.push(name),
       show: (tab) => {
         beside = tab?.name ?? "none"
         layer.childElementCount = tab && arrived ? 1 : 0
@@ -172,6 +174,7 @@ function app(
     change,
     page,
     log,
+    fetched,
     running,
     stop,
     wait,
@@ -239,6 +242,22 @@ describe("swipeTabs", () => {
     // No further than the one beside it.
     move(-700)
     expect(now()).toEqual({ main: "-400px", beside: "Approve 0px", lens: "2" })
+  })
+
+  test("a finger coming down gets the code of the tabs beside this one", () => {
+    for (const [tab, beside] of [
+      ["/", ["Leads"]],
+      ["/leads", ["Today", "Approve"]],
+      ["/deals", ["Inbox"]],
+      ["/more", []],
+    ] as const) {
+      const { down, fetched } = app(tab)
+      down()
+      expect(fetched).toEqual(beside)
+    }
+    const { second, fetched } = app()
+    second()
+    expect(fetched).toEqual([])
   })
 
   test("sideways is kept from the browser, up and down is left to it", () => {
