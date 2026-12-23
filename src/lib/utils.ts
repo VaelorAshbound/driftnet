@@ -1,4 +1,5 @@
-import { createCn } from "cn/config"
+import { createCn } from "cn/engine"
+import tables from "../../.cn/tables"
 
 /** tokens.md's type scale: the --text-* sizes in app.css. */
 export const TYPE_SIZES = [
@@ -16,12 +17,7 @@ export const TYPE_SIZES = [
  * shadcn's `cn`, told our theme: `text-label` is a font size, so it merges
  * against `text-body`, not against `text-primary-foreground`, and
  * `ease-drawer` is a timing function (shadcn's components import it from
- * here, components.json `utils`).
+ * here, components.json `utils`). It knows both from app.css: the tables are
+ * made at build time (scripts/lib/class-tables.ts).
  */
-export const cn = createCn({
-  extend: {
-    classGroups: { "font-size": [{ text: [...TYPE_SIZES] }] },
-    // --ease-drawer (tokens.md, Motion); ease-out is tailwind-merge's own.
-    theme: { ease: ["drawer"] },
-  },
-})
+export const cn = createCn(tables)

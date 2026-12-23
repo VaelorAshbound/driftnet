@@ -88,3 +88,16 @@ test("the dev-only component kit isn't in the build", () => {
   })
   expect(found).toEqual([])
 })
+
+// DN-41: cn() merges classes with tables made at build time
+// (scripts/lib/class-tables.ts). `cn/config` would make them in the browser
+// instead, on every visit, with a compiler of 7 kB.
+test("the browser doesn't get the compiler of the class tables", () => {
+  const dir = "dist/client/assets"
+  const compilers = readdirSync(dir)
+    .filter((name) => name.endsWith(".js"))
+    .filter((name) =>
+      readFileSync(`${dir}/${name}`, "utf8").includes("conflictingClassGroups")
+    )
+  expect(compilers).toEqual([])
+})

@@ -8,7 +8,7 @@
     "#test/*": "./test/*"
   },
   "scripts": {
-    "prepare": "vp config && void prepare",
+    "prepare": "vp config && void prepare && node scripts/class-tables.ts",
     "dev": "vp dev",
     "check": "vp check",
     "test": "vp test run",

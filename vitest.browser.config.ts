@@ -11,6 +11,7 @@ import {
   safeAreaInsets,
   touchDrag,
 } from "./test/browser/commands.ts"
+import { classTables } from "./scripts/lib/class-tables.ts"
 import base from "./vite.config.ts"
 
 // pnpm test:browser (DN-13): components drawn by real Chromium with the
@@ -22,6 +23,7 @@ export default defineConfig({
   ...base,
   plugins: [
     tailwindcss(),
+    classTables(),
     react({
       compiler: { logDiagnostics: true, panicThreshold: "all_errors" },
     }),
@@ -42,7 +44,7 @@ export default defineConfig({
       "@phosphor-icons/react",
       "@tanstack/react-router",
       "class-variance-authority",
-      "cn/config",
+      "cn/engine",
     ],
   },
   test: {
