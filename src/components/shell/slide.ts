@@ -1,3 +1,4 @@
+import type { HistoryState } from "@tanstack/react-router"
 import { TABS } from "./places"
 
 // Going deeper slides, as in Instagram (the owner, DN-14; docs/adr/0004):
@@ -28,6 +29,14 @@ export function isUnder(page: string, other: string): boolean {
   return up === other || isUnder(up, other)
 }
 
+/** A place in the history, as the router keeps it. */
+type Place = HistoryState & { __TSR_index: number }
+
+/** Whether the tab bar made the step between two places. The later one keeps
+ *  it (tab-bar.tsx), so going back over it is the same. */
+const isByTab = (from: Place, to: Place) =>
+  (to.__TSR_index < from.__TSR_index ? from : to).tab === true
+
 /** The slide that starts when the next screen is on the page. */
 let leaving: ((next: HTMLElement) => void) | undefined
 
@@ -40,6 +49,7 @@ let leaving: ((next: HTMLElement) => void) | undefined
 export function slideScreen(screen: HTMLElement | null, page = window) {
   if (!screen) return
   const { pathname } = page.location
+  const place: Place = page.history.state
   // Safari's own swipe back has already slid the page. "navigate" comes
   // before every move; on "popstate" the router, which listens first, has
   // the new screen drawn by the time another listener hears of it.
@@ -56,6 +66,7 @@ export function slideScreen(screen: HTMLElement | null, page = window) {
     const to = page.location.pathname
     const deeper = isUnder(to, pathname)
     if (seen || !(deeper || isUnder(pathname, to))) return
+    if (isByTab(place, page.history.state)) return
     if (!page.matchMedia(SLIDES).matches) return
     const old = page.document.importNode(screen, true)
     const { scrollY } = page

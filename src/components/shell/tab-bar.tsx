@@ -4,6 +4,13 @@ import { cn } from "#/lib/utils"
 import { TABS } from "./places"
 import { toTop } from "./to-top"
 
+declare module "@tanstack/react-router" {
+  interface HistoryState {
+    /** Opened by the tab bar: instant, where More and Jobs slide (slide.ts). */
+    tab?: true
+  }
+}
+
 /** A tab's place in the bar: 58 x 52 (tokens.md, Space and size), or as wide
  *  as five can be on this screen (--tab, below). */
 const place = "grid h-13 w-(--tab) place-items-center rounded-full"
@@ -27,6 +34,7 @@ export function TabBar() {
           <li key={to}>
             <Link
               to={to}
+              state={{ tab: true }}
               // With a query (a push notification's link) it's still here.
               activeOptions={{ exact: true, includeSearch: false }}
               onClick={toTop}
