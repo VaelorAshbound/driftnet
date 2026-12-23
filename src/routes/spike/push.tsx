@@ -70,6 +70,7 @@ function PushPage() {
   }, [])
 
   const onEnable = () => {
+    document.querySelector<HTMLElement>("#push-status")?.focus()
     setState({ kind: "working" })
     void enablePush(browserEnv(), VAPID_PUBLIC_KEY).then(setState)
   }

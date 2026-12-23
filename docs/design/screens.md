@@ -47,7 +47,7 @@ sideways.
   run, a job, a Settings section) puts its own name there, "← Check job boards",
   and the arrow goes back one level ("Back to Jobs"). No separate back link or
   big title under the bar. A name too long for one line (large text) takes two,
-  inside the same 48px. When the page before is the one the arrow names, the arrow
+  inside the same 48px; on a narrow screen with large text the bar grows. When the page before is the one the arrow names, the arrow
   goes back to it, so the phone's back button never meets the same page twice.
 - **Way to More:** on a phone, a round button at the top right of Today. From
   1024px the menu lists the pages itself, and the button goes.

@@ -20,49 +20,23 @@ type Props = {
   onShare: () => void
 }
 
-function Status({ state }: { state: PushState }) {
+function statusOf(state: PushState): string {
   switch (state.kind) {
     case "checking":
-      return <p>Checking this browser…</p>
+      return "Checking this browser…"
     case "unsupported":
-      return (
-        <p>
-          This browser can't receive push here. Open Driftnet from its
-          home-screen icon (the installed app), then come back to this page.
-        </p>
-      )
+      return "This browser can't receive push here. Open Driftnet from its home-screen icon (the installed app), then come back to this page."
     case "waiting":
-      return (
-        <p>
-          A new version of Driftnet is waiting. Give it 10 seconds, close
-          Driftnet from your recent apps, open it again, then come back to this
-          page.
-        </p>
-      )
+      return "A new version of Driftnet is waiting. Give it 10 seconds, close Driftnet from your recent apps, open it again, then come back to this page."
     case "denied":
-      return (
-        <p>
-          Notifications are blocked for Driftnet. Allow them in the app's site
-          settings (Notifications), then reload this page.
-        </p>
-      )
+      return "Notifications are blocked for Driftnet. Allow them in the app's site settings (Notifications), then reload this page."
     case "ready":
     case "working":
-      return (
-        <p>
-          Turn on notifications for this phone. Nothing is stored: the page
-          shows a subscription for you to send to the laptop.
-        </p>
-      )
+      return "Turn on notifications for this phone. Nothing is stored: the page shows a subscription for you to send to the laptop."
     case "failed":
-      return <p>Subscribing failed: {state.message}</p>
+      return `Subscribing failed: ${state.message}`
     case "subscribed":
-      return (
-        <p>
-          Subscribed. Send this to the laptop, save it as
-          private/push-subscription.json, then run pnpm push:spike.
-        </p>
-      )
+      return "Subscribed. Send this to the laptop, save it as private/push-subscription.json, then run pnpm push:spike."
   }
 }
 
@@ -78,7 +52,11 @@ export function PushSpikeView(props: Props) {
       {props.fromPush && (
         <p>You opened this from the notification: the tap works.</p>
       )}
-      <Status state={state} />
+      {/* Said as it changes. It takes focus when Enable is pressed: that
+          button is disabled or gone from then on. */}
+      <output id="push-status" tabIndex={-1}>
+        {statusOf(state)}
+      </output>
       {canEnable && (
         <p>
           <button

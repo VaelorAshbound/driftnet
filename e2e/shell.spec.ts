@@ -50,6 +50,30 @@ for (const { path, status, name, tab } of FRAMED) {
   })
 }
 
+test("the page comes before the toasts, whichever page came first", async ({
+  page,
+}) => {
+  const order = () =>
+    page.evaluate(() => {
+      const [main, toasts] = ["main", "[data-slot=toast-viewport]"].map(
+        (part) => document.querySelector(part)
+      )
+      if (!main || !toasts) return "not there yet"
+      const after = main.compareDocumentPosition(toasts)
+      return after & Node.DOCUMENT_POSITION_FOLLOWING
+        ? "page, toasts"
+        : "toasts, page"
+    })
+  for (const path of ["/", "/no-such-page", "/spike/push", "/dev/device"]) {
+    await open(page, path)
+    await expect.poll(order, path).toBe("page, toasts")
+  }
+  await open(page, "/no-such-page")
+  await page.getByRole("link", { name: "Go to Today" }).click()
+  await expect(page).toHaveURL("/")
+  await expect.poll(order).toBe("page, toasts")
+})
+
 test("a tab opens in place, with its title, and focus on the screen", async ({
   page,
 }) => {

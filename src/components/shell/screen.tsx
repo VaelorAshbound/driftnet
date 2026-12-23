@@ -105,7 +105,11 @@ export function EmptyScreen({
     <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
       <Card>
         <Empty>
-          <EmptyHeader role={alert ? "alert" : undefined}>
+          {/* A new element when it becomes one: only that is said. */}
+          <EmptyHeader
+            key={alert ? "alert" : "quiet"}
+            role={alert ? "alert" : undefined}
+          >
             <EmptyMedia
               aria-hidden="true"
               className="text-brand [&_svg]:size-12"

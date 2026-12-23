@@ -211,6 +211,45 @@ describe("a screen that fails to load", () => {
     }
   })
 
+  test("the failure is said once each time, and never when Retry works", async () => {
+    reporting()
+    const load = vi
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error(SECRET))
+      .mockRejectedValueOnce(new Error(SECRET))
+      .mockResolvedValue(1)
+    const { open } = await app(load)
+    // Every alert that enters the page, as a screen reader hears of it, and
+    // every time the card says it's trying.
+    const said: string[] = []
+    const watcher = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes)
+          if (node instanceof Element)
+            for (const kind of ["alert", "status"] as const)
+              if (
+                node.matches(kindOf[kind]) ||
+                node.querySelector(kindOf[kind])
+              )
+                said.push(kind)
+    })
+    const kindOf = { alert: "[role=alert]", status: "[data-slot=spinner]" }
+    watcher.observe(document.body, { childList: true, subtree: true })
+    open()
+    await expect.element(retryLink()).toBeVisible()
+    await frames(4)
+    expect(said).toEqual(["alert"])
+    await userEvent.click(retryLink())
+    await expect.poll(() => load.mock.calls.length).toBe(2)
+    await expect.poll(() => said.filter((k) => k === "alert")).toHaveLength(2)
+    await expect.poll(() => page.getByRole("status").elements()).toEqual([])
+    await frames(4)
+    await userEvent.click(retryLink())
+    await expect.element(page.getByText("Every job")).toBeVisible()
+    expect(said.filter((k) => k === "alert")).toHaveLength(2)
+    watcher.disconnect()
+  })
+
   test("leaving for another screen works, and coming back tries again", async () => {
     reporting()
     const load = vi
