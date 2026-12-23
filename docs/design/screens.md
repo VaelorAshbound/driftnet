@@ -71,8 +71,13 @@ connection" beside it (`aria-describedby`). Back online: "Back online." for 3 s,
 the bar fades. Fed by: the service worker's cache (pages and the last API reads) and
 the browser's `online`/`offline` events.
 
-**Error** (a screen that failed to load): what failed in plain words, Retry, and the
-request id in small type for support. Fed by: the C0 error codes in
+**Error** (a screen that failed to load): what failed in plain words ("Jobs didn't
+load"), Retry, and the request id in small type for support. The card takes the
+screen's place, so the navigation and the way back stay. The id is the error report's:
+it finds the line in the log. It comes a moment later, in room kept for it, so Retry
+doesn't move; without a connection there is none. Retry runs the screen's loader again
+in place, with a spinner; when the screen's own code failed, it reloads the page, as it
+does before the page is alive. The error's text is never shown, nor in the page's HTML. Fed by: the C0 error codes in
 SPEC-foundation: `INTERNAL`, `UPSTREAM_FAILED` and a network failure show this card;
 `NOT_FOUND` shows Not found; `UNAUTHORIZED` goes to sign-in (run 2); `RATE_LIMITED`
 and `SPEND_CAP_REACHED` get their own wording (run 4). The id is the `x-request-id`

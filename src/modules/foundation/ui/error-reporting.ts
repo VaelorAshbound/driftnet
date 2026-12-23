@@ -23,13 +23,19 @@ export function toReport(
   kind: Kind,
   error: unknown,
   route: string,
-  where: { source?: string; line?: number; column?: number } = {}
+  where: {
+    routeId?: string
+    source?: string
+    line?: number
+    column?: number
+  } = {}
 ): ClientErrorReport {
   const isError = error instanceof Error
   return {
     kind,
     message: cut(messageOf(kind, error), 4000),
     route: cut(route, 500),
+    ...(where.routeId ? { routeId: cut(where.routeId, 500) } : {}),
     ...(where.source ? { source: cut(where.source, 1000) } : {}),
     ...(where.line !== undefined ? { line: where.line } : {}),
     ...(where.column !== undefined ? { column: where.column } : {}),
@@ -38,22 +44,31 @@ export function toReport(
 }
 
 export function createErrorReporter(send: Send) {
-  const seen = new Set<string>()
+  const seen = new Map<string, Promise<string | undefined>>()
 
-  async function report(entry: ClientErrorReport): Promise<void> {
-    const key = `${entry.kind}|${entry.message}|${entry.source ?? ""}|${entry.line ?? ""}`
-    if (seen.has(key) || seen.size >= MAX_REPORTS) return
-    seen.add(key)
+  /** Sends it, once; the id that finds it in the log, when it got there. */
+  async function report(entry: ClientErrorReport): Promise<string | undefined> {
+    const key = `${entry.kind}|${entry.message}|${entry.routeId ?? ""}|${entry.source ?? ""}|${entry.line ?? ""}`
+    const sent = seen.get(key)
+    if (sent || seen.size >= MAX_REPORTS) return sent
+    const id = post(entry)
+    seen.set(key, id)
+    return id
+  }
+
+  async function post(entry: ClientErrorReport): Promise<string | undefined> {
     try {
-      await send(ENDPOINT, {
+      const response = await send(ENDPOINT, {
         method: "POST",
         keepalive: true,
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(entry),
       })
+      if (!response.ok) return undefined
+      return response.headers.get("x-request-id") ?? undefined
     } catch {
-      return // offline or blocked: never report the reporter
+      return undefined // offline or blocked: never report the reporter
     }
   }
 
@@ -89,3 +104,24 @@ export const errorReporter = createErrorReporter((url, init) =>
     ? Promise.resolve(new Response(null))
     : fetch(url, init)
 )
+
+/**
+ * Reports a screen that failed, from its error card (route-error.tsx), as an
+ * effect: `show` gets the report's id, unless the card has gone by then.
+ */
+export function reportScreen(
+  error: unknown,
+  { route, routeId }: { route: string; routeId: string },
+  show: (id: string | undefined) => void,
+  reporter: Pick<typeof errorReporter, "report"> = errorReporter
+) {
+  let gone = false
+  void reporter
+    .report(toReport("boundary", error, route, { routeId }))
+    .then((id) => {
+      if (!gone) show(id)
+    })
+  return () => {
+    gone = true
+  }
+}

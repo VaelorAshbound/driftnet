@@ -98,7 +98,7 @@ pages under More (T1b), the tab bar (T2).
 
 ### PR 4: When things go wrong, and updates (50 min)
 
-- [ ] **T5 Not found and error (30 min).** Both screens as designed; Retry runs the
+- [x] **T5 Not found and error (30 min).** Both screens as designed; Retry runs the
   screen's loader again and, where the page never hydrated, is a plain link that reloads;
   the report with the route id. *Done when:* a browser test breaks a real screen and the
   server's log has `client.error.reported` with that route id and the id shown on the

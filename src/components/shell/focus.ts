@@ -9,24 +9,25 @@ type Router = {
     listener: (event: { fromLocation?: unknown; pathChanged: boolean }) => void
   ): () => void
 }
-type Page = {
-  querySelector(
-    selector: string
-  ): { focus?: (options?: FocusOptions) => void } | null
+export type Focusable = { focus?: (options?: FocusOptions) => void }
+type Page = { querySelector(selector: string): Focusable | null }
+
+/** Its name when the top bar shows it (`data-screen-name`), else `<main>`,
+ *  which that name labels. */
+export function focusScreen(page: Page) {
+  const screen =
+    page.querySelector("[data-screen-name]") ?? page.querySelector("main")
+  screen?.focus?.({ preventScroll: true })
 }
 
 /**
  * Once the new screen is on the page (`onRendered`, the router docs' event
- * for focus): its name when the top bar shows it (`data-screen-name`), else
- * `<main>`, which that name labels. Not on the first load. The router has
- * set the scroll by then, so focus leaves it alone.
+ * for focus). Not on the first load. The router has set the scroll by then,
+ * so focus leaves it alone.
  */
 export function focusOnNavigation(router: Router, page: Page): () => void {
   return router.subscribe("onRendered", ({ fromLocation, pathChanged }) => {
-    if (!fromLocation || !pathChanged) return
-    const screen =
-      page.querySelector("[data-screen-name]") ?? page.querySelector("main")
-    screen?.focus?.({ preventScroll: true })
+    if (fromLocation && pathChanged) focusScreen(page)
   })
 }
 
