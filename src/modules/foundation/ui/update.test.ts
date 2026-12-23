@@ -467,11 +467,16 @@ describe("refresh", () => {
   async function watching(registration = new FakeRegistration()) {
     const offer = vi.fn<(update: () => Promise<void>) => void>()
     const said: unknown[] = []
+    /** What is on the screen, by its toast's id. */
+    const shown = new Map<string, unknown>()
     const toasts = {
-      add: ({ title }: { title?: unknown }) => {
+      add: ({ id, title }: { id?: string; title?: unknown }) => {
         said.push(title)
-        return ""
+        const key = id ?? `toast-${said.length}`
+        shown.set(key, title)
+        return key
       },
+      close: (id?: string) => void shown.delete(id ?? ""),
     }
     const answers = (router: ReturnType<typeof routerWith>) => {
       let answer: boolean | undefined
@@ -486,7 +491,7 @@ describe("refresh", () => {
     )
     await answered()
     const press = (router = routerWith()) => refresh(router, undefined, toasts)
-    return { registration, offer, said, stop, press, answers }
+    return { registration, offer, said, shown, stop, press, answers }
   }
 
   test("nothing newer: the loaders have run again, and all is up to date", async () => {
@@ -632,8 +637,34 @@ describe("refresh", () => {
     const container = { ready: Promise.resolve(registration) }
     startWatching(ENTRY, () => {}, container, fakePage())()
     await answered()
-    await refresh(routerWith(), undefined, { add: () => "" })
+    const toasts = { add: () => "", close: () => {} }
+    await refresh(routerWith(), undefined, toasts)
     expect(registration.update).not.toHaveBeenCalled()
+  })
+
+  // DN-44: the same toast with the same words again is neither seen nor read
+  // out: the live region didn't change.
+  test("failing twice says so twice, and one message shows", async () => {
+    const { registration, said, shown, press, stop } = await watching()
+    registration.update.mockRejectedValue(new TypeError("offline"))
+    await press()
+    const [first] = shown.keys()
+    await press()
+    expect(said).toHaveLength(2)
+    expect(shown.size).toBe(1)
+    expect(shown.has(first ?? "")).toBe(false)
+    stop()
+  })
+
+  test("pressed again, the old message goes at once", async () => {
+    const { registration, shown, press, stop } = await watching()
+    registration.update.mockRejectedValueOnce(new TypeError("offline"))
+    await press()
+    expect([...shown.values()]).toEqual(["Couldn't refresh. Are you online?"])
+    const again = press()
+    expect(shown.size).toBe(0)
+    expect(await again).toBe(true)
+    stop()
   })
 
   test("one waits that is this page's own version: up to date", async () => {

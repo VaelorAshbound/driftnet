@@ -219,6 +219,9 @@ function sayComing(worker: Worker, toasts: Pick<typeof toast, "add">) {
 /** Set while the page watches: a browser without workers has none. */
 let lookNow: Look | undefined
 
+/** The last "Couldn't refresh", which may still show. */
+let complaint: string | undefined
+
 /**
  * Refresh, by hand (components/shell/refresh.ts): looks for a new version,
  * then runs the screen's loaders again. Resolves to whether all is up to
@@ -229,8 +232,12 @@ let lookNow: Look | undefined
 export async function refresh(
   router: Router,
   look: Look | undefined = lookNow,
-  toasts: Pick<typeof toast, "add"> = toast
+  toasts: Pick<typeof toast, "add" | "close"> = toast
 ): Promise<boolean> {
+  // It is over now. Failing again is a new toast: the same words in the same
+  // one are neither seen nor read out.
+  if (complaint) toasts.close(complaint)
+  complaint = undefined
   try {
     const newer = await look?.()
     if (newer) sayComing(newer, toasts)
@@ -238,8 +245,7 @@ export async function refresh(
     const failed = router.state.matches.some(({ status }) => status === "error")
     return !newer && !failed
   } catch {
-    toasts.add({
-      id: "refresh",
+    complaint = toasts.add({
       title: "Couldn't refresh. Are you online?",
       type: "error",
     })
