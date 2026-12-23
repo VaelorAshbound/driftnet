@@ -157,7 +157,7 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   tests drive real touch input; scrolling up and down and pull to refresh are never taken over;
   focus, title and history are as after a tap; a trace at 4x CPU slowdown shows no frame over
   16 ms after the first; the owner has felt it on the phone. Built 2026-12-23
-  (docs/adr/0005); the phone is left.
+  (docs/adr/0005, #96); the phone is left.
 
 Moved: swiping a card away came with this task as a part for later. It goes to the Approve
 module, with the first card there is to swipe, where it can be tried on something real. What a
