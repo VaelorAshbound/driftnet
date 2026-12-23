@@ -20,6 +20,7 @@ type Offer = (update: () => Promise<void>) => void
 const LOOK_AGAIN = 10 * 60_000
 const ANSWER_WITHIN = 5000
 const TAKE_OVER_WITHIN = 3000
+const RELOAD_WITHIN = 10_000
 
 /** Whether the code this page runs is the worker's (src/sw-update.ts). One
  *  that doesn't know the question, from before it, doesn't answer: no. */
@@ -54,15 +55,30 @@ export function watchForUpdate(
   let looked = now()
 
   const check = async () => {
-    const { active, waiting } = registration
-    const done = () => signal.aborted || waiting === offered
-    // Without an active one this is the first install, not an update.
-    if (!active || !waiting || done()) return
+    const { active, installing, waiting } = registration
+    // Without an active one this is the first install, not an update. One
+    // that is installing is newer than the one that waits: its turn comes.
+    // Out of sight (a tab behind others, a page drawn ahead) it can wait.
+    if (!active || installing || page.visibilityState !== "visible") return
+    const done = () =>
+      signal.aborted || waiting === offered || waiting !== registration.waiting
+    if (!waiting || done()) return
     if ((await isCurrent(waiting, entry)) || done()) return
     offered = waiting
-    offer(() => takeOver(registration))
+    offer(async () => {
+      // Without a connection the reload would leave you with nothing, and
+      // the version you have would be gone: this fails first.
+      await registration.update()
+      await takeOver(registration)
+    })
   }
-  const onUpdateFound = () => {
+  const look = async () => {
+    looked = now()
+    // Offline, or the deploy is just under way: next time.
+    await registration.update().catch(() => null)
+    await check()
+  }
+  const watchInstall = () => {
     const worker = registration.installing
     worker?.addEventListener("statechange", () => {
       if (worker.state === "installed") void check()
@@ -70,16 +86,15 @@ export function watchForUpdate(
   }
   const onVisible = () => {
     if (page.visibilityState !== "visible") return
-    void check()
-    if (now() - looked < LOOK_AGAIN) return
-    looked = now()
-    // Offline, or the deploy is just under way: next time.
-    registration.update().catch(() => null)
+    void (now() - looked < LOOK_AGAIN ? check() : look())
   }
 
-  registration.addEventListener("updatefound", onUpdateFound, { signal })
+  registration.addEventListener("updatefound", watchInstall, { signal })
   page.addEventListener("visibilitychange", onVisible, { signal })
-  void check()
+  watchInstall()
+  // One that waited already may be older than this page, which came from the
+  // network just now: look for the page's own first.
+  if (registration.waiting) void look()
 }
 
 /** Lets the waiting worker take over. Resolves when it has, or after a
@@ -101,6 +116,12 @@ export function offerUpdate(
   page: { location: { reload(): void } } = window
 ) {
   const id = "update"
+  const ask = (title: string, action: string) => ({
+    title,
+    type: undefined,
+    actionProps: { children: action, onClick: () => void onClick() },
+  })
+  const ready = ask("A new version is ready", "Update")
   const onClick = async () => {
     toasts.update(id, {
       title: "Updating…",
@@ -108,14 +129,18 @@ export function offerUpdate(
       actionProps: undefined,
       timeout: 0,
     })
-    await update()
+    try {
+      await update()
+    } catch {
+      toasts.update(id, ask("Couldn't update. Are you online?", "Try again"))
+      return
+    }
     page.location.reload()
+    // Still here? A page with something typed in it asks before it goes, and
+    // you may have said stay.
+    setTimeout(() => toasts.update(id, ready), RELOAD_WITHIN)
   }
-  toasts.add({
-    id,
-    title: "A new version is ready",
-    actionProps: { children: "Update", onClick: () => void onClick() },
-  })
+  toasts.add({ id, ...ready })
 }
 
 /** Watches once the page's service worker is there, as an effect. */

@@ -80,11 +80,16 @@ file: that name changes with any of the app's code, and stays when only the
 server changed (`src/sw-update.ts`, `src/modules/foundation/ui/update.ts`).
 
 - **The page is older:** a toast, "A new version is ready", with Update. It is
-  offered once per version and stays until it is closed. A tap lets the worker
-  take over and reloads that page, once. The page never reloads by itself, and
-  closing the toast changes nothing.
+  offered once per version and stays until it is closed. A tap checks the
+  connection first (without one the old version would be gone and the new one
+  out of reach), lets the worker take over and reloads that page, once. The
+  page never reloads by itself, and closing the toast changes nothing.
 - **The page is current:** not a word. The worker takes over at once, unless
-  another window is open, which may still need the old files; then it waits.
+  another window is open, which may still need the old files; then it waits,
+  and is asked again when you come back to the page.
+- **A worker that waited before the page opened** may be older than the page,
+  and would answer no. So the page looks for its own version first, and asks
+  nobody while one is installing.
 - **No answer in 5 seconds** (a rollback to a worker from before this): the
   toast.
 - The browser looks for a new worker only when a page loads, and an app kept
@@ -95,7 +100,7 @@ server changed (`src/sw-update.ts`, `src/modules/foundation/ui/update.ts`).
 
 Tested in `e2e/update.spec.ts` against a server that deploys a next version:
 offered, one tap, one reload; ignored; opened with the new version in it; two
-windows. And by hand with two real builds, one after the other.
+windows, old and new; two versions in a row; no connection. And by hand with two real builds, one after the other.
 
 ## Security
 
@@ -178,6 +183,11 @@ controls (DN-32 review).
 - A second window that stays on the old version, after the first one updated,
   has lost its build files on the server and in the cache. The next screen it
   opens for the first time makes the router reload that page.
+- Two windows that both run the new version (the installed app and a tab) keep
+  the old worker, its push code included, until one of them closes and you come
+  back to the other. Nothing says so.
+- If the toasts' file fails to load once, that page shows no toasts until it is
+  reloaded. A toast must never be the only way to do something.
 
 ## Caching strategy for F20 (offline, read-only)
 

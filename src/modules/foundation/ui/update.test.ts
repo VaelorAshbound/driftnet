@@ -75,7 +75,7 @@ function setup(registration = new FakeRegistration()) {
     page.dispatchEvent(new Event("visibilitychange"))
     await answered()
   }
-  return { registration, offers, stop: () => stopped.abort(), back }
+  return { registration, offers, stop: () => stopped.abort(), back, page }
 }
 
 describe("watchForUpdate", () => {
@@ -99,6 +99,79 @@ describe("watchForUpdate", () => {
     const { offers } = setup(registration)
     await answered()
     expect(offers).toHaveLength(1)
+  })
+
+  test("a newer one on its way: the one that waits is older than the page, and not asked", async () => {
+    const registration = new FakeRegistration()
+    const older = new FakeWorker()
+    const newer = new FakeWorker(true)
+    registration.waiting = older
+    // The page has just loaded: looking finds the version it runs.
+    registration.update.mockImplementation(async () => {
+      newer.state = "installing"
+      registration.installing = newer
+    })
+    const { offers } = setup(registration)
+    await answered()
+    await registration.finds(newer)
+    expect(offers).toEqual([])
+    expect(older.heard).toEqual([])
+    expect(newer.heard).toHaveLength(1)
+  })
+
+  test("one already installing when the page starts is heard too", async () => {
+    const registration = new FakeRegistration()
+    const next = new FakeWorker()
+    next.state = "installing"
+    registration.installing = next
+    const { offers } = setup(registration)
+    registration.installing = null
+    registration.waiting = next
+    next.to("installed")
+    await answered()
+    expect(offers).toHaveLength(1)
+  })
+
+  test("replaced before it has answered: not offered", async () => {
+    const { registration, offers } = setup()
+    const next = new FakeWorker()
+    const asked = registration.finds(next)
+    registration.waiting = null
+    await asked
+    expect(next.heard).toHaveLength(1)
+    expect(offers).toEqual([])
+  })
+
+  test("a page that is current asks again when you come back: the other window may be gone", async () => {
+    const { registration, back } = setup()
+    const next = new FakeWorker(true)
+    await registration.finds(next)
+    await back(1)
+    expect(next.heard).toHaveLength(2)
+  })
+
+  test("out of sight, it asks nothing until you see it", async () => {
+    const { registration, offers, back, page } = setup()
+    page.visibilityState = "hidden"
+    const next = new FakeWorker()
+    await registration.finds(next)
+    expect(next.heard).toEqual([])
+    await back(1)
+    expect(offers).toHaveLength(1)
+  })
+
+  test("a tap checks the connection before it gives up the version you have", async () => {
+    const { registration, offers } = setup()
+    const next = new FakeWorker()
+    await registration.finds(next)
+    registration.update.mockRejectedValueOnce(new TypeError("offline"))
+    await expect(offers[0]?.()).rejects.toThrow("offline")
+    expect(next.heard).toHaveLength(1)
+    const over = offers[0]?.()
+    await answered()
+    expect(next.heard.at(-1)).toEqual({ type: "SKIP_WAITING" })
+    next.to("activating")
+    await over
   })
 
   test("the very first install is no update", async () => {
@@ -215,42 +288,85 @@ describe("takeOver", () => {
 })
 
 describe("offerUpdate", () => {
-  test("a tap says it's at it, takes over, then reloads, once", async () => {
-    const steps: unknown[] = []
-    const toasts = {
-      add: vi.fn<(options: object) => string>(() => "id"),
-      update: (_id: string, options: object) => void steps.push(options),
-    }
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  type Said = {
+    title: string
+    type?: string
+    actionProps?: { children: string; onClick(): void }
+  }
+  /** The toast, as it reads now, and how often the page reloaded. */
+  function offered(update: () => Promise<void>) {
+    const said: Said[] = []
+    let reloads = 0
     offerUpdate(
-      async () => {
-        await Promise.resolve()
-        steps.push("taken over")
-      },
-      toasts,
+      update,
       {
-        location: { reload: () => void steps.push("reload") },
-      }
+        add: (toast) => {
+          expect(toast.id).toBe("update")
+          said.push(toast as Said)
+          return "update"
+        },
+        update: (id, toast) => {
+          expect(id).toBe("update")
+          // As Base UI does: what isn't named stays.
+          said.push({ ...said.at(-1), ...(toast as Said) })
+        },
+      },
+      { location: { reload: () => (reloads += 1) } }
     )
-    expect(steps).toEqual([])
-    const [offer] = toasts.add.mock.calls[0] ?? []
-    expect(offer).toMatchObject({
-      id: "update",
-      title: "A new version is ready",
-      actionProps: { children: "Update" },
-    })
-    const { actionProps } = offer as { actionProps: { onClick(): void } }
-    actionProps.onClick()
-    await answered()
-    expect(steps).toEqual([
-      {
-        title: "Updating…",
-        type: "loading",
-        actionProps: undefined,
-        timeout: 0,
+    return {
+      now: () => {
+        const { title, type, actionProps } = said.at(-1) ?? { title: "" }
+        return [title, type, actionProps?.children]
       },
-      "taken over",
-      "reload",
+      tap: async () => {
+        said.at(-1)?.actionProps?.onClick()
+        await vi.advanceTimersByTimeAsync(0)
+      },
+      reloads: () => reloads,
+    }
+  }
+  const OFFER = ["A new version is ready", undefined, "Update"]
+
+  test("a tap says it's at it, changes over, then reloads, once", async () => {
+    let done = () => {}
+    const toast = offered(() => new Promise((resolve) => (done = resolve)))
+    expect(toast.now()).toEqual(OFFER)
+    expect(toast.reloads()).toBe(0)
+    await toast.tap()
+    expect(toast.now()).toEqual(["Updating…", "loading", undefined])
+    expect(toast.reloads()).toBe(0)
+    done()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(toast.reloads()).toBe(1)
+  })
+
+  test("without a connection it says so, and you keep the app you have", async () => {
+    const update = vi
+      .fn<() => Promise<void>>(async () => undefined)
+      .mockRejectedValueOnce(new TypeError("offline"))
+    const toast = offered(update)
+    await toast.tap()
+    expect(toast.now()).toEqual([
+      "Couldn't update. Are you online?",
+      undefined,
+      "Try again",
     ])
+    expect(toast.reloads()).toBe(0)
+    await toast.tap()
+    expect(toast.reloads()).toBe(1)
+  })
+
+  test("a reload that you stopped, to keep what you typed: offered again", async () => {
+    const toast = offered(async () => undefined)
+    await toast.tap()
+    await vi.advanceTimersByTimeAsync(9999)
+    expect(toast.now()[0]).toBe("Updating…")
+    await vi.advanceTimersByTimeAsync(1)
+    expect(toast.now()).toEqual(OFFER)
+    expect(toast.reloads()).toBe(1)
   })
 })
 

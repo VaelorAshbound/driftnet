@@ -24,13 +24,20 @@ export async function appWithDeploys(upstream: string) {
   if (!entry) throw new Error("no entry file in /sw.js")
   const names = new RegExp(`\\b(${files.join("|")})\\.js`, "g")
   let version = 0
+  let down = false
+  let installTakes = 0
   const suffix = () => (version === 0 ? "" : `_${version}`)
 
   const server = createServer((request, response) => {
     const answer = async () => {
       const path = request.url ?? "/"
-      const old = /^\/assets\/[\w-]+?(_\d+)?\.js$/.exec(path)
-      if (old && (old[1] ?? "") !== suffix())
+      if (down) return request.socket.destroy()
+      // Only the worker's install fetches the icons.
+      if (path.startsWith("/icons/"))
+        await new Promise((resolve) => setTimeout(resolve, installTakes))
+      // By the list: a real name may end in _1 by chance.
+      const script = /^\/assets\/([\w-]+)\.js$/.exec(path)?.[1]
+      if (script && !files.some((file) => `${file}${suffix()}` === script))
         return response.writeHead(404).end()
       const { host: _own, ...headers } = request.headers
       const res = await fetch(
@@ -68,8 +75,13 @@ export async function appWithDeploys(upstream: string) {
     url: `http://localhost:${port}`,
     /** The entry file of the version that is live. */
     entry: () => `http://localhost:${port}/assets/${entry}${suffix()}.js`,
-    deploy: () => {
+    deploy: ({ installMs = 0 } = {}) => {
       version += 1
+      installTakes = installMs
+    },
+    /** No answer to anything, or answers again. */
+    setDown: (now: boolean) => {
+      down = now
     },
     close: () => {
       server.closeAllConnections()
