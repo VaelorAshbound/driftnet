@@ -1,10 +1,6 @@
 import { createRouter } from "@tanstack/react-router"
 import { createIsomorphicFn } from "@tanstack/react-start"
 import { newNonce } from "#/lib/csp"
-import {
-  errorReporter,
-  toReport,
-} from "#/modules/foundation/ui/error-reporting"
 import { NotFound } from "#/modules/foundation/ui/not-found"
 import { RouteError } from "#/modules/foundation/ui/route-error"
 import { routeTree } from "./routeTree.gen"
@@ -23,16 +19,10 @@ export function getRouter() {
     // A new screen opens at its top; going back returns to where you were.
     scrollRestoration: true,
     ssr: ssrOptions(),
-    // The built-in error page breaks the strict CSP (route-error.tsx).
+    // The error card, which also reports the error (route-error.tsx).
     defaultErrorComponent: RouteError,
     // Every route, nested ones included (not-found.tsx).
     defaultNotFoundComponent: NotFound,
-    // Route error boundaries report to /api/client-errors (DN-20).
-    defaultOnCatch: (error) => {
-      void errorReporter.report(
-        toReport("boundary", error, globalThis.location?.pathname ?? "")
-      )
-    },
   })
 }
 

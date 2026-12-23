@@ -34,5 +34,8 @@ type MatchState = { status: string; _notFound?: boolean }
 // inside); a loader that throws notFound() sets status "notFound".
 export function pageTitle(matches: readonly MatchState[]): string {
   const notFound = matches.some((m) => m._notFound || m.status === "notFound")
-  return notFound ? "Page not found · Driftnet" : "Driftnet"
+  if (notFound) return "Page not found · Driftnet"
+  // A loader that failed (route-error.tsx), unless the screen has a title.
+  const failed = matches.some((m) => m.status === "error")
+  return failed ? "Something went wrong · Driftnet" : "Driftnet"
 }

@@ -80,18 +80,23 @@ export function PageScreen({
 /**
  * A card that is the whole screen, under an icon, large and bare: an empty
  * screen says what will appear and when, in one sentence, with no button;
- * a page that isn't there has one way on (`action`).
+ * a page that isn't there has one way on (`action`). One that failed says so
+ * at once to a screen reader (`alert`), with small type under it (`note`).
  */
 export function EmptyScreen({
   icon,
   title,
   children,
   action,
+  note,
+  alert,
 }: {
   icon: ReactNode
   title: string
   children: ReactNode
   action?: ReactNode
+  note?: ReactNode
+  alert?: boolean
 }) {
   return (
     // In the middle between the top row and the tab bar (from 1024px, of
@@ -100,7 +105,7 @@ export function EmptyScreen({
     <div className="mb-[calc(var(--screen-bottom)-var(--toast-room))] flex flex-1 flex-col justify-center">
       <Card>
         <Empty>
-          <EmptyHeader>
+          <EmptyHeader role={alert ? "alert" : undefined}>
             <EmptyMedia
               aria-hidden="true"
               className="text-brand [&_svg]:size-12"
@@ -114,7 +119,12 @@ export function EmptyScreen({
               <p>{children}</p>
             </EmptyDescription>
           </EmptyHeader>
-          {action ? <EmptyContent>{action}</EmptyContent> : null}
+          {action ? (
+            <EmptyContent>
+              {action}
+              {note}
+            </EmptyContent>
+          ) : null}
         </Empty>
       </Card>
     </div>
