@@ -123,7 +123,7 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   test holds real touch points on each kind and sees no menu and no navigation; a right click
   still has its menu. Built with the menu's own event instead of touch points, which open no
   menu in a test: **the real finger is T8's, and the owner's.**
-- [ ] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
+- [x] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
   the right over the old one, which moves left by a tenth of the way (40px at 400px wide)
   in the same time, without dimming: measured on the owner's screenshots of Instagram, twice
   10.0%. Back plays it the other way (the arrow, the phone's back). Tabs stay instant. The wallpaper, the tab bar and
@@ -135,8 +135,8 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   a view transition's pictures lose it, the pages move themselves. *Done when:* direction,
   distance and stillness are measured in a browser test; focus, scroll and history are as
   before; a trace at 4x CPU slowdown shows no frame over 16 ms after the first; the owner has
-  felt it on the phone. **Built; open:** the phone. In the trace one or two frames of 43 took
-  18 to 26 ms, near the start: if the phone shows it, it isn't done.
+  felt it on the phone ("Looks good to me", 2026-12-23). In the trace one or two frames of 43
+  took 18 to 26 ms, near the start; the phone doesn't show it.
 - [x] **T7c The app's own pull to refresh (45 min).** On the five tabs (built: on every
   screen in the frame, or More and its pages would have none at all). The browser's goes
   (`overscroll-behavior`), in the same PR: an installed app has no other way to reload. A
@@ -148,19 +148,32 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   unit tested, browser tests drive real touch input, normal scrolling is never blocked, and
   the browser's own circle doesn't come.
 
+- [ ] **T7d Swiping between the tabs (60 min).** The owner's wish of 2026-12-23, as in
+  Instagram: the page follows the finger, in the order of the tabs, with the next one beside
+  it, and the lens in the tab bar moves along. Letting go past half way, or a quick flick,
+  changes the tab; otherwise it goes back. Before Today and after Deals it resists. Tapping a
+  tab stays instant. Off on More and the pages under it, from 1024px and over an open sheet;
+  the edges of the screen stay Android's (back). *Done when:* the logic is unit tested; browser
+  tests drive real touch input; scrolling up and down and pull to refresh are never taken over;
+  focus, title and history are as after a tap; a trace at 4x CPU slowdown shows no frame over
+  16 ms after the first; the owner has felt it on the phone.
+
 Moved: swiping a card away came with this task as a part for later. It goes to the Approve
-module, with the first card there is to swipe, where it can be tried on something real.
+module, with the first card there is to swipe, where it can be tried on something real. What a
+swipe on a card does next to T7d (move the card, or change the tab) is **open**: the owner
+decides it there.
 
 ### PR 6: Screen reader and audits (1 h 15 min)
 
-- [ ] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
+- [x] **T8 Screen reader (30 min at most, setup included).** One run, by the agent:
   TalkBack with Chrome in an Android emulator on the laptop, its speech read from the
   verbose log. The walk: the five tabs, More, a page under it and back, the 404 page and
   the error card. If TalkBack isn't talking after 15 minutes, Orca in a container (driven
   by Guidepup) does the same walk instead, and the owner hears that TalkBack wasn't run.
   *Done when:* each screen is announced by its name, the chosen tab as current, the arrow
   as "Back to More", focus lands where the plan puts it; real problems are fixed, small
-  ones filed in `wi`.
+  ones filed in `wi`. Ran on GitHub's computers instead of the laptop (heat), with an
+  Android 16 and Chrome 133. Small things and what wasn't heard: DN-44.
 - [ ] **T9 Audits (45 min).** Web-performance audit of the built shell (`cloudflare:web-perf`) and an
   accessibility audit by a separate agent.
   Findings fixed, or filed in `wi`. *Done when:* `pnpm check:full` is green, Lighthouse

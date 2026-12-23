@@ -99,3 +99,12 @@ Review of T7c, the rest (fix/dn-14-refresh-review, 2026-12-23). Refresh and the 
 
 ### 2026-12-23T11:28:57Z
 Second review round (2026-12-23): all approved. Fixed after it: a history entry without a state (a #hash typed by hand) broke the screen on the way back (slide.ts, new since the tab fix); a look for a new version that got lost kept every later Refresh failing, as the browser joins them, so after five seconds /sw.js is asked with HEAD and the loaders run if that is answered; no growing of the circle under reduced motion.
+
+### 2026-12-23T12:20:13Z
+Owner 'Merge and deploy' (2026-12-23): #90 to #95 merged in order, main c78a8d8 green, deployed 12:15Z with pnpm exec void deploy --platform cloudflare --skip-migrations (84 s). It replaces ea2bf94 (Worker version 6d2805c1, kept). Rollback: pnpm exec void project rollback 6d2805c1 --platform cloudflare. In the first seconds after the deploy four new files, one the stylesheet, answered 404: live-check and one a11y test failed for it. Within two minutes all were there: live-check all passed, a11y:live 72/72, lighthouse:live pass. On the live app at phone size: new icon files, both pages slide going deeper and back, tabs instant, a pull refreshes and says Up to date, no errors. Left for the owner's phone: how slide and pull feel, a real held link, the icon on the home screen.
+
+### 2026-12-23T12:27:36Z
+The owner on the live app (2026-12-23): 'Looks good to me' (slide, pull to refresh, held links, icon). New wish: swiping between the tabs, as in Instagram: T7d. What a swipe on an Approve card does is left open ('Idk about cards for now'); decided with that module.
+
+### 2026-12-23T13:15:23Z
+T8, 2026-12-23: the live app walked with TalkBack (built from Google's source) by touch in an Android 16 emulator on GitHub's runners, not on the laptop (heat); Chrome 133; speech read from TalkBack's log. Heard right: Today, More and its rows, Jobs, the arrow ('Back to More, link'), the 404 page, the error card (alert, then name; Retry), Refresh ('Refreshing…', 'Up to date'), the chosen tab as current page, focus on the page's name. Leads: the name only, its text skipped; Chrome's own rule, changed between 149 and 151 (stable is 159), so nothing changed in the app. A finger held for 1.5 s on the Leads tab and on the row Jobs: no menu, letting go opens nothing. Left over and not heard: DN-44. The temporary branch and its workflow are deleted.
