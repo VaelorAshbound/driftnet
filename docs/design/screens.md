@@ -51,6 +51,8 @@ sideways.
   goes back to it, so the phone's back button never meets the same page twice.
 - **Way to More:** on a phone, a round button at the top right of Today. From
   1024px the menu lists the pages itself, and the button goes.
+- A finger held on one of the app's own links opens no browser menu (the owner,
+  2026-12-23). Links that leave the app, text, and the mouse's right click keep theirs.
 - Switching screens is instant; content rises in only when it arrives after a
   skeleton.
 - Contract: `session.current` (signed in or not; the shell never renders without

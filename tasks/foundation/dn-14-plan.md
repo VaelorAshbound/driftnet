@@ -116,7 +116,7 @@ pages under More (T1b), the tab bar (T2).
 The first look at the shell on the phone, 2026-12-23: "Looks good", and four wishes. The
 fourth is the icon (DN-42, an item of its own). This replaces the first version of T7.
 
-- [ ] **T7a No browser menu on a long press (10 min).** Holding a finger on the app's own
+- [x] **T7a No browser menu on a long press (10 min).** Holding a finger on the app's own
   links (tabs, More's rows, the arrow, buttons that are links) opens nothing, and letting go
   opens nothing by accident. The mouse's right click stays, and so does holding on links to
   other sites, phone numbers, addresses and text you may want to copy. *Done when:* a browser
