@@ -274,8 +274,11 @@ takes an `idempotencyKey` derived from the intent (e.g. `notify:v1:draft-batch:2
 never from the attempt. The key is claimed with an `INSERT` into a table with a unique
 constraint on `(scope, key)`, storing a hash of the payload. Same key + same payload →
 replay the stored result; same key + different payload → `IDEMPOTENCY_KEY_REUSED`;
-same key still in flight → `CONFLICT`. Keys are kept 30 days, longer than any retry or
-dead-letter replay path (jobs give up after at most 24 h).
+same key still in flight → `CONFLICT`. Work that stopped halfway stays in flight: nobody knows
+whether it happened. Only work that surely didn't is given back (`release()`). Keys are kept
+30 days, longer than any retry or dead-letter replay path (jobs give up after at most 24 h).
+`claim()` in `#/modules/foundation` does this and logs `foundation.idempotency.replayed`,
+`.key-reused` and `.conflict` with the scope, never the key or the payload (DN-16).
 
 **Time and money.** Timestamps are `Date` in code and `timestamptz` in the DB (oRPC's RPC
 protocol carries `Date` natively); money is integer cents with a `currency` field

@@ -15,8 +15,24 @@ export default {
   vitest: { configFile: "vite.config.ts" },
   mutate: [...CRITICAL, "!**/*.test.ts"],
   coverageAnalysis: "perTest",
+  // Every run in a process leaves a test Postgres behind in its memory
+  // (test/support/database.ts). A process for each core, never restarted,
+  // took all 16 GB of a laptop.
+  concurrency: 2,
+  maxTestRunnerReuse: 6,
   reporters: ["clear-text", "progress"],
   thresholds: { high: 85, low: 70, break: 70 },
   tempDirName: ".stryker-tmp",
+  // Not copied beside the code: what a run doesn't need, and shouldn't hold.
+  ignorePatterns: [
+    ".claude",
+    ".cloudflare",
+    ".e2e",
+    ".env",
+    ".void/preview-*",
+    "coverage",
+    "dist",
+    "private",
+  ],
   cleanTempDir: "always",
 }
