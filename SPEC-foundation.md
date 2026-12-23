@@ -186,7 +186,7 @@ src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no se
   import that points the wrong way (e.g. `leads` importing `outreach`).
 
 **IDs.** UUIDv7 everywhere, branded per entity, made only by the database or one
-`newId()` helper:
+`newId()` helper; `idSchema()` reads one from outside (`src/lib/ids.ts`):
 
 ```ts
 type Id<B extends string> = string & { readonly __brand: B };
@@ -238,6 +238,11 @@ backward from a plain ascending index; see gotchas, Drizzle `.desc()`):
 type PageInput = { cursor?: string; limit?: number };      // limit 1–100, default 25
 type Page<T> = { items: T[]; nextCursor: string | null };  // cursor is opaque base64url
 ```
+
+In code (`src/lib/page.ts`): `.input(PageInput)`, `.output(pageSchema(Item))`, and
+`toPage(rows, limit)` over a query for `limit + 1` rows. The handler gets the cursor
+decoded; one we didn't write is `VALIDATION_FAILED`. A paged table keeps `createdAt` as
+`timestamptz(3)`: a `Date` holds milliseconds, so microseconds would skip rows.
 
 **Updates.** Partial (`patch`) with optimistic concurrency: every editable record has an
 integer `version`; an update sends `expectedVersion` and gets `CONFLICT` if it's stale.

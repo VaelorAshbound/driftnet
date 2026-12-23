@@ -1,12 +1,12 @@
 ---
 id: DN-46
 title: A Refresh button for tap and click
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 origin: DN-14
 created: 2026-12-23T16:13:07Z
-updated: 2026-12-23T16:19:34Z
+updated: 2026-12-23T16:56:15Z
 ---
 
 From the accessibility audit at DN-14 T9 (WCAG 2.5.7 and 2.5.1): Refresh works by pulling down, or by
