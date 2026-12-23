@@ -46,7 +46,8 @@ function workerGlobal() {
     },
     addEventListener: (type: string, fn: Listener) => {
       listeners.set(type, fn)
-      created.order.push(type)
+      // Pages' messages reach every listener: their order doesn't matter.
+      if (type !== "message") created.order.push(type)
     },
   }
   /** Fires one event and waits for what it handed to waitUntil(). */
@@ -102,6 +103,23 @@ describe("src/sw.ts", () => {
     vi.stubGlobal("self", worker.global)
     await import("./sw.ts")
     expect(created.order).toEqual(["push", "notificationclick", "serwist"])
+  })
+
+  test("answers a page that runs this build, and takes over from the old one", async () => {
+    const worker = workerGlobal()
+    const skipWaiting = vi.fn<() => Promise<void>>(async () => undefined)
+    vi.stubGlobal("self", {
+      ...worker.global,
+      __SW_MANIFEST: [{ url: "/assets/a.js", revision: null }],
+      clients: { ...worker.global.clients, matchAll: async () => [{}] },
+      skipWaiting,
+    })
+    await import("./sw.ts")
+    const postMessage = vi.fn<(answer: boolean) => void>()
+    const data = { type: "IS_THIS_YOURS", entry: "/assets/a.js" }
+    await worker.fire("message", { data, ports: [{ postMessage }] })
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith(true)
+    expect(skipWaiting).toHaveBeenCalledTimes(1)
   })
 
   test("a push shows its notification", async () => {
