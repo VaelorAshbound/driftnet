@@ -402,18 +402,24 @@ export async function precacheCheck(
     const urls = precached(await (await get("/sw.js")).text())
     if (urls.length === 0)
       return { name, ok: false, detail: "no precache list in /sw.js" }
-    const found = await Promise.all(
-      urls.map(async (url) => {
-        if (!url.startsWith("/") || url.startsWith("//"))
-          return `${url} not a path here`
+    const failed: string[] = []
+    const left = [...urls]
+    // Four at a time: each is a connection of its own here, and a weak one
+    // to the internet drops dozens at once.
+    const worker = async () => {
+      for (let url = left.shift(); url !== undefined; url = left.shift()) {
+        if (!url.startsWith("/") || url.startsWith("//")) {
+          failed.push(`${url} not a path here`)
+          continue
+        }
         const res = await get(url)
         // Only the status matters: release the body, or its connection
         // stays open until garbage collection.
         await res.body?.cancel()
-        return res.status === 200 ? null : `${url} ${res.status}`
-      })
-    )
-    const failed = found.filter((f) => f !== null)
+        if (res.status !== 200) failed.push(`${url} ${res.status}`)
+      }
+    }
+    await Promise.all([worker(), worker(), worker(), worker()])
     const counted = `${name} (${urls.length})`
     return failed.length
       ? { name: counted, ok: false, detail: failed.join("; ") }
