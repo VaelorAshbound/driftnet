@@ -6,6 +6,8 @@
 type Question = {
   data: unknown
   ports: readonly { postMessage(answer: boolean): void }[]
+  /** The window that asks. */
+  source: { id: string } | null
 }
 type Files = readonly (string | { url: string })[]
 type Worker = {
@@ -13,7 +15,7 @@ type Worker = {
     matchAll(query: {
       type: "window"
       includeUncontrolled: true
-    }): Promise<readonly unknown[]>
+    }): Promise<readonly { id: string }[]>
   }
   skipWaiting(): Promise<void>
 }
@@ -25,7 +27,7 @@ type Worker = {
  * worker takes over at once: nobody loses anything.
  */
 export async function answerPage(
-  { data, ports }: Question,
+  { data, ports, source }: Question,
   files: Files,
   worker: Worker
 ): Promise<void> {
@@ -40,5 +42,6 @@ export async function answerPage(
     type: "window",
     includeUncontrolled: true,
   })
-  if (windows.length === 1) void worker.skipWaiting()
+  // By its id: it may have closed by now, and the one left be an older one.
+  if (windows.every(({ id }) => id === source?.id)) void worker.skipWaiting()
 }
