@@ -121,8 +121,9 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   opens nothing by accident. The mouse's right click stays, and so does holding on links to
   other sites, phone numbers, addresses and text you may want to copy. *Done when:* a browser
   test holds real touch points on each kind and sees no menu and no navigation; a right click
-  still has its menu.
-- [x] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
+  still has its menu. Built with the menu's own event instead of touch points, which open no
+  menu in a test: **the real finger is T8's, and the owner's.**
+- [ ] **T7b Going deeper slides (60 min).** Today → More → Jobs: the new page comes in from
   the right over the old one, which moves left by a tenth of the way (40px at 400px wide)
   in the same time, without dimming: measured on the owner's screenshots of Instagram, twice
   10.0%. Back plays it the other way (the arrow, the phone's back). Tabs stay instant. The wallpaper, the tab bar and
@@ -134,7 +135,8 @@ fourth is the icon (DN-42, an item of its own). This replaces the first version 
   a view transition's pictures lose it, the pages move themselves. *Done when:* direction,
   distance and stillness are measured in a browser test; focus, scroll and history are as
   before; a trace at 4x CPU slowdown shows no frame over 16 ms after the first; the owner has
-  felt it on the phone.
+  felt it on the phone. **Built; open:** the phone. In the trace one or two frames of 43 took
+  18 to 26 ms, near the start: if the phone shows it, it isn't done.
 - [x] **T7c The app's own pull to refresh (45 min).** On the five tabs (built: on every
   screen in the frame, or More and its pages would have none at all). The browser's goes
   (`overscroll-behavior`), in the same PR: an installed app has no other way to reload. A

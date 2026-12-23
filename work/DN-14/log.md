@@ -90,3 +90,6 @@ T7b built (feat/dn-14-t7b-slide): shell/slide.ts, ADR 0004. Trial first: a view 
 
 ### 2026-12-23T10:54:09Z
 T7c built (feat/dn-14-t7c-refresh): shell/pull.ts (the gesture; it ends by pressing the button), refresh.ts, refresh-button.tsx, and refresh() in foundation/ui/update.ts. On every screen in the frame, not only the tabs: the browser's own is off there. Enough at 128px, then it gives. Offline: looking for a version fails first, so what was loaded stays. A closed update toast comes back when you refresh. One more Tab stop after the skip link: three browser tests press Tab once more on the way, their checks unchanged. e2e with real touches (refresh.spec.ts), a real next version and a dead server (update.spec.ts): full set 351 passed before the live region changed from status to a plain one, refresh and update 34 passed after.
+
+### 2026-12-23T11:12:30Z
+Review of T7a to T7c by a separate reviewer (2026-12-23): two real findings. T7b: the Today tab slid from More and Jobs, though tabs are instant. The tab bar now marks the place it opens in the history (state.tab), and a step to or from a marked place, back and forward too, is instant. T7b's box is open again until the owner has felt it. T7c: Refresh had no time limit; that and the smaller findings come in a pull request on top of #93.

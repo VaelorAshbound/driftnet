@@ -57,7 +57,7 @@ sideways.
   in from the right over the old one, which moves a tenth of the way to the left and
   isn't dimmed (measured on the owner's screenshots, 2026-12-23). Going back plays it
   the other way, by the arrow or the phone's back. The wallpaper and the tab bar stay
-  still. Tabs are instant; so is everything from 1024px and under reduced motion.
+  still. Tabs are instant, Today's from More too, there and back; so is everything from 1024px and under reduced motion.
 - **Pulling down refreshes**, on every screen in the frame, by the app's own circle (the
   owner, 2026-12-23): the browser's is switched off, and an installed app has no other way
   to reload. A 48px glass circle comes with the finger and gives more the further it goes;

@@ -50,6 +50,7 @@ function app(slides = true) {
   const stripped: string[] = []
   const page = {
     location: { pathname: "/" },
+    history: { state: { __TSR_index: 0, tab: undefined as true | undefined } },
     scrollY: 0,
     matchMedia: (query: string) => ({
       matches:
@@ -81,12 +82,24 @@ function app(slides = true) {
     },
   }
   let leave: (() => void) | undefined
+  const entries = [page.history.state]
   /** To another address, as React does it; `native`: after the browser's
-   *  own slide. */
-  const go = async (path: string, { native = false, screen = true } = {}) => {
+   *  own slide; `tab`: by the tab bar; `step`: through the history. */
+  const go = async (
+    path: string,
+    {
+      native = false,
+      screen = true,
+      tab,
+      step,
+    }: { native?: boolean; screen?: boolean; tab?: true; step?: -1 | 1 } = {}
+  ) => {
     moves.length = 0
     onNavigate?.({ hasUAVisualTransition: native })
     page.location.pathname = path
+    const at = page.history.state.__TSR_index + (step ?? 1)
+    if (!step) entries[at] = { __TSR_index: at, tab }
+    page.history.state = entries[at] ?? page.history.state
     leave?.()
     const next = { ...part("box"), firstElementChild: part("new") }
     leave = slideScreen(
@@ -157,6 +170,16 @@ describe("slideScreen", () => {
     const still = app(false)
     await still.go("/")
     expect(await still.go("/more")).toEqual([])
+  })
+
+  test("by the tab bar none, nor back and forward over it; around it, yes", async () => {
+    const { go } = app()
+    await go("/more/jobs")
+    expect(await go("/", { tab: true })).toEqual([])
+    expect(await go("/more/jobs", { step: -1 })).toEqual([])
+    expect(await go("/", { step: 1 })).toEqual([])
+    expect(await go("/more")).toHaveLength(3)
+    expect(await go("/", { step: -1 })).toHaveLength(3)
   })
 
   test("after the browser's own slide none, and the next one again", async () => {

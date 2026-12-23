@@ -169,6 +169,21 @@ test("tabs are instant, there and back", async ({ page }) => {
   await expect(page).toHaveURL("/more/jobs")
 })
 
+test("the tab of a page above is instant too; More from there slides", async ({
+  page,
+}) => {
+  await open(page, "/more/jobs")
+  expect(await frozen(page, { press: "nav [href='/']" })).toBeNull()
+  expect(await frozen(page, { history: "back" })).toBeNull()
+  await expect(page).toHaveURL("/more/jobs")
+  expect(await frozen(page, { history: "forward" })).toBeNull()
+  expect(await frozen(page, { press: "[aria-label=More]" })).not.toBeNull()
+  await settled(page)
+  expect(await frozen(page, { history: "back" })).not.toBeNull()
+  await settled(page)
+  await expect(page).toHaveURL("/")
+})
+
 test("none with reduced motion, beside the wide menu, or after the browser's own", async ({
   page,
 }) => {

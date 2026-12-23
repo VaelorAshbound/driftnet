@@ -34,6 +34,8 @@ has to end exactly where the new one begins, and the glass has to keep its blur 
   on the screen for 0.45 seconds at most, `inert` and hidden from screen readers.
 - The direction comes from the addresses (`isUnder`): a page is under another when its path
   is, and a tab is under nothing. A new page gets the slide by its place in the URL.
+- Today is above More, but its tab is still a tab: the tab bar marks the place it opens in
+  the history (`state.tab`), and a step to or from a marked place is instant.
 - A swipe from the phone's edge plays the slide after the finger lifts: the page only hears
   of it then. If the browser shows its own slide (`NavigateEvent.hasUAVisualTransition`),
   ours stays out.
