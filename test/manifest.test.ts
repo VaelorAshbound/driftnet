@@ -117,7 +117,7 @@ describe("scripts/lib/icons.ts", () => {
     expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(3)
   })
 
-  test("monochrome is the mark alone: no background, one opaque color", () => {
+  test("monochrome is the mark alone: no background, one color", () => {
     const svg = iconSvg("monochrome")
     expect(svg).not.toContain("<rect")
     expect(new Set(svg.match(/#[0-9a-f]{6}/g))).toEqual(new Set(["#ffffff"]))

@@ -184,8 +184,8 @@ test("maskable and monochrome icons keep the mark in the safe zone", async ({
       // Full bleed: the launcher's shape must never show a hole.
       expect(icon.minAlpha, src).toBe(255)
     } else {
-      // Android keeps only the alpha channel: the mark must be fully
-      // opaque, not faded.
+      // Android keeps only the alpha channel: the mark itself must be fully
+      // opaque. Its echo is fainter on purpose (DN-42).
       expect(icon.maxAlpha, src).toBe(255)
       expect(icon.colors, src).toEqual(["255,255,255"])
     }
