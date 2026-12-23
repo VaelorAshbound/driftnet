@@ -63,7 +63,8 @@ function Group({ name, children }: { name: string; children: ReactNode }) {
             {name}
           </h2>
         </CardHeader>
-        <ul className="divide-y">{children}</ul>
+        {/* No bullets by an empty one: for Safari, "none" ends the list. */}
+        <ul className="list-[''] divide-y">{children}</ul>
       </Card>
     </section>
   )

@@ -300,6 +300,7 @@ describe("offerUpdate", () => {
   function offered(update: () => Promise<void>) {
     const said: Said[] = []
     let reloads = 0
+    const focus = vi.fn<(options?: FocusOptions) => void>()
     offerUpdate(
       update,
       {
@@ -314,7 +315,15 @@ describe("offerUpdate", () => {
           said.push({ ...said.at(-1), ...(toast as Said) })
         },
       },
-      { location: { reload: () => (reloads += 1) } }
+      {
+        location: { reload: () => (reloads += 1) },
+        document: {
+          activeElement: {
+            closest: (selector) =>
+              (selector === "[data-slot=toast]" ? { focus } : null) as never,
+          },
+        },
+      }
     )
     return {
       now: () => {
@@ -326,6 +335,7 @@ describe("offerUpdate", () => {
         await vi.advanceTimersByTimeAsync(0)
       },
       reloads: () => reloads,
+      focus,
     }
   }
   const OFFER = ["A new version is ready", undefined, "Update"]
@@ -341,6 +351,12 @@ describe("offerUpdate", () => {
     done()
     await vi.advanceTimersByTimeAsync(0)
     expect(toast.reloads()).toBe(1)
+  })
+
+  test("the button you pressed goes: focus stays in the toast", async () => {
+    const toast = offered(async () => undefined)
+    await toast.tap()
+    expect(toast.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true })
   })
 
   test("without a connection it says so, and you keep the app you have", async () => {

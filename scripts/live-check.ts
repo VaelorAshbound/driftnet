@@ -3,7 +3,8 @@
 // their own nonce policy, no-store and no script without its nonce, the
 // build's hashed files a year-long cache, plain http redirects to https on
 // the same host, the owner's health check reaches the database through
-// Hyperdrive, and the Void trigger routes we patched out stay gone. Prints
+// Hyperdrive, the Void trigger routes we patched out stay gone, and the
+// version that is live is the one in dist/. Prints
 // one line per check, never a body or the token.
 // Usage: node scripts/live-check.ts [--origin https://app.runtimedrift.dev]
 // Token: LIVE_HEALTH_TOKEN from the shell or .env, the production
@@ -12,7 +13,7 @@
 // over https, or to this machine.
 // Exit: 0 every check passed, 1 a check failed, 2 bad arguments.
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { NO_CONTENT_CSP, pageCsp, SW_CSP } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
@@ -346,6 +347,44 @@ export async function workerCheck(
   }
 }
 
+/** The files in a worker's precache list. */
+const precached = (worker: string) =>
+  [...worker.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
+
+/**
+ * The live version is the one built here (DN-14): every other check passes
+ * on the old version too, so a deploy that changed nothing would look fine.
+ * By the names of the files, which change with the app's code. `built` is
+ * dist/client/sw.js, which the deploy itself writes.
+ */
+export async function versionCheck(
+  fetchFn: Fetch,
+  originUrl: URL,
+  built: string | null
+): Promise<Check> {
+  const name = "the live version is this build"
+  const ours = new Set(precached(built ?? ""))
+  if (ours.size === 0) {
+    const detail = "no dist/client/sw.js with a file list: run it after a build"
+    return { name, ok: false, detail }
+  }
+  try {
+    const res = await request(fetchFn, `${originUrl.origin}/sw.js`, {
+      method: "GET",
+    })
+    const live = new Set(precached(await res.text()))
+    const missing = [...ours].filter((file) => !live.has(file)).length
+    const extra = [...live].filter((file) => !ours.has(file)).length
+    if (missing + extra === 0)
+      return { name: `${name} (${ours.size} files)`, ok: true }
+    const detail = `${missing} of this build's files not live, ${extra} live files not in this build: another version, or dist/ was built again since the deploy`
+    return { name, ok: false, detail }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { name, ok: false, detail: `request failed: ${message}` }
+  }
+}
+
 /**
  * Every URL in the live precache list, fetched as the worker's install
  * would (DN-32): one the host doesn't serve fails every phone's update.
@@ -360,8 +399,7 @@ export async function precacheCheck(
   const get = (path: string) =>
     request(fetchFn, `${originUrl.origin}${path}`, { method: "GET" })
   try {
-    const worker = await (await get("/sw.js")).text()
-    const urls = [...worker.matchAll(/"url":"([^"]+)"/g)].map((m) => m[1] ?? "")
+    const urls = precached(await (await get("/sw.js")).text())
     if (urls.length === 0)
       return { name, ok: false, detail: "no precache list in /sw.js" }
     const found = await Promise.all(
@@ -403,6 +441,12 @@ export function parseOrigin(args: string[]): URL | null {
   return url.protocol === "https:" || url.protocol === "http:" ? url : null
 }
 
+/** The worker of the last build on this machine. */
+function builtWorker(): string | null {
+  const file = "dist/client/sw.js"
+  return existsSync(file) ? readFileSync(file, "utf8") : null
+}
+
 async function main(argv: string[]): Promise<number> {
   const origin = parseOrigin(argv)
   if (!origin) {
@@ -418,6 +462,7 @@ async function main(argv: string[]): Promise<number> {
     ...(await liveChecks(send, origin, process.env.LIVE_HEALTH_TOKEN)),
     await workerCheck(send, origin),
     await precacheCheck(send, origin),
+    await versionCheck(send, origin, builtWorker()),
   ]
   for (const c of checks) {
     console.log(

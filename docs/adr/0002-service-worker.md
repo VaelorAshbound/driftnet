@@ -53,8 +53,9 @@ sent `Cache-Control: private, no-store` (DN-6).
   the scope whose name contains `-precache-`: older builds' and older
   Serwist versions'. Set as `precacheOptions.cacheName`, not `cacheId`:
   Serwist 9.6 names the precache before it applies `cacheId`, so `cacheId`
-  never reaches it. Cost: each deploy downloads the precache list again
-  (about 0.5 MB).
+  never reaches it. Cost: each deploy fills a new precache, about 170 kB
+  on the wire on a first install (measured, DN-14); files whose names didn't
+  change come from the browser's own cache.
 - API calls (`/api/*`) never wake the worker: a Static Routing rule
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for
@@ -251,7 +252,7 @@ is on, which can stop notifications.
 
 **Gesture bar strip (DN-32):** in the installed app, the strip behind
 Android's gesture bar always shows the manifest's `background_color`
-(`#0b1020`, navy), in light mode too, under a white page. A Chrome
+(`#07070b`, near black; `#0b1020` until DN-13), in light mode too, under a white page. A Chrome
 regression since M155 (Chromium issue 575053132, open): the WebAPK's
 window background ignores night mode, the page isn't drawn behind the
 bar in standalone mode, and `theme-color` only colours the handle. No

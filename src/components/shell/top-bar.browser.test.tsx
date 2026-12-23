@@ -123,6 +123,7 @@ describe("the bar", () => {
     { how: "a 400px phone", width: 400, font: "16px" },
     { how: "a 400px phone, text at 200%", width: 400, font: "32px" },
     { how: "a 400px phone zoomed to 200%", width: 200, font: "16px" },
+    { how: "a 320px phone, text at 200%", width: 320, font: "32px" },
   ])("$how: the longest name shows whole", async ({ width, font }) => {
     await page.viewport(width, 740)
     document.documentElement.style.fontSize = font

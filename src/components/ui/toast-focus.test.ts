@@ -154,15 +154,24 @@ describe("giveBackFocus, as a toast closes", () => {
     expect(page.main.asked).toEqual([])
   })
 
-  test("focus is elsewhere already, or came from nowhere: left alone", () => {
+  test("focus is elsewhere already: left alone", () => {
     const page = new FakePage()
     const back = page.control()
     page.document.activeElement = page.control().el
     giveBackFocus(page.window, { current: back.el })
-    page.document.activeElement = page.control({ closing: true }).el
     giveBackFocus(page.window, { current: null })
     expect(back.asked).toEqual([])
     expect(page.main.asked).toEqual([])
+  })
+
+  // The app has just opened, the toast came, and you closed it (the audit
+  // before the shell's first deploy, WCAG 2.4.3).
+  test("it came from nowhere: the page's main, not the end of the page", () => {
+    const page = new FakePage()
+    page.document.activeElement = page.control({ closing: true }).el
+    page.document.querySelector = () => page.main.el
+    giveBackFocus(page.window, { current: null })
+    expect(page.document.activeElement).toBe(page.main.el)
   })
 
   test("that place is gone: the page's main, if it has one", () => {

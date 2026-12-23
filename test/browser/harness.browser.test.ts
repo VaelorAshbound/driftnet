@@ -463,6 +463,15 @@ describe("worstContrast and other CSS-drawn content", () => {
     expect(await worstContrast(el)).toBeCloseTo(18.72, 1)
   })
 
+  test("nor does an empty marker draw anything; one with text is refused", async () => {
+    const list = (marker: string) =>
+      mount(
+        `<ul class="p-4 bg-[#fff] text-body text-[#111216]" style="list-style-type: '${marker}'"><li>Lead</li></ul>`
+      )
+    expect(await worstContrast(list(""))).toBeCloseTo(18.72, 1)
+    await expect(worstContrast(list("-"))).rejects.toThrow(/marker/)
+  })
+
   test("::after set to display: none draws nothing", async () => {
     const el = mount(
       `<p class="p-4 bg-[#fff] text-body text-[#111216] after:hidden after:content-['*']">Name</p>`

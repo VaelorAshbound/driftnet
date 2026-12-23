@@ -52,6 +52,9 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
         () => matchMedia("(prefers-color-scheme: dark)").matches
       )
       expect(dark).toBe(colorScheme === "dark")
+      // The screen itself, not the error card in its place, which passes
+      // axe too: this also runs against the live app after a deploy.
+      await expect(page.getByText(/didn't load$/)).toHaveCount(0)
       const { violations, incomplete } = await new AxeBuilder({
         page,
       }).analyze()

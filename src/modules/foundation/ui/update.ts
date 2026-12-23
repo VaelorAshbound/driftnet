@@ -16,6 +16,14 @@ type Registration = EventTarget & {
 }
 type Page = EventTarget & { visibilityState: string }
 type Offer = (update: () => Promise<void>) => void
+type Tapped = {
+  location: { reload(): void }
+  document: {
+    activeElement: {
+      closest<E extends Pick<HTMLElement, "focus">>(selector: string): E | null
+    } | null
+  }
+}
 
 const LOOK_AGAIN = 10 * 60_000
 const ANSWER_WITHIN = 5000
@@ -113,7 +121,7 @@ export function takeOver({ waiting }: Registration): Promise<void> {
 export function offerUpdate(
   update: () => Promise<void>,
   toasts: Pick<typeof toast, "add" | "update"> = toast,
-  page: { location: { reload(): void } } = window
+  page: Tapped = window
 ) {
   const id = "update"
   const ask = (title: string, action: string) => ({
@@ -123,6 +131,10 @@ export function offerUpdate(
   })
   const ready = ask("A new version is ready", "Update")
   const onClick = async () => {
+    // The button goes now, and focus with it: it stays in the toast.
+    page.document.activeElement
+      ?.closest<HTMLElement>("[data-slot=toast]")
+      ?.focus({ preventScroll: true })
     toasts.update(id, {
       title: "Updating…",
       type: "loading",

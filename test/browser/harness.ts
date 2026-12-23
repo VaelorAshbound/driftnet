@@ -428,17 +428,19 @@ function fieldRun(field: Element): Run | null {
   return { rects: [content], color: ink(field, style) }
 }
 
+const DRAWS_NOTHING = ["none", '""', "''"]
+
 /**
  * Throws on content drawn by CSS: `content` in a drawn ::before or ::after
  * (text, quotes, counters, images), or a list marker. It has no node or
  * box to measure, so it would pass unmeasured: put it in the markup. An
- * empty `content` (a shape) is fine.
+ * empty `content` (a shape) or marker is fine.
  */
 function refuseCssContent(node: Element) {
   for (const pseudo of ["::before", "::after"]) {
     const { content, display } = getComputedStyle(node, pseudo)
     if (display === "none") continue
-    if (!["none", "normal", '""', "''"].includes(content))
+    if (!["normal", ...DRAWS_NOTHING].includes(content))
       throw new Error(
         `worstContrast: content in ${pseudo} of <${node.localName}> is not measured`
       )
@@ -446,7 +448,8 @@ function refuseCssContent(node: Element) {
   const style = getComputedStyle(node)
   if (
     style.display === "list-item" &&
-    (style.listStyleType !== "none" || style.listStyleImage !== "none")
+    (!DRAWS_NOTHING.includes(style.listStyleType) ||
+      style.listStyleImage !== "none")
   )
     throw new Error(
       `worstContrast: the list marker of <${node.localName}> is not measured`

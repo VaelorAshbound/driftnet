@@ -151,6 +151,9 @@ function RootDocument({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        {/* What a page is put in front of, also one drawn later: else it
+            lands after the toasts, which add themselves to the end. */}
+        <div hidden />
         <Scripts />
       </body>
     </html>

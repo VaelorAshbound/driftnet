@@ -1,8 +1,10 @@
+import { buttonVariants } from "#/components/ui/button"
+import { Textarea } from "#/components/ui/textarea"
 import type { PushState } from "./push-spike.ts"
+import { TestPage } from "./test-page.tsx"
 
 // DN-9: the view of /spike/push (src/routes/spike/push.tsx does the work).
-// Unstyled on purpose, like /dev/device: the design starts in DN-11, and F20
-// (DN-23) replaces this page with signed-in subscribe.
+// F20 (DN-23) replaces this page with signed-in subscribe.
 
 type Props = {
   state: PushState
@@ -18,49 +20,23 @@ type Props = {
   onShare: () => void
 }
 
-function Status({ state }: { state: PushState }) {
+function statusOf(state: PushState): string {
   switch (state.kind) {
     case "checking":
-      return <p>Checking this browser…</p>
+      return "Checking this browser…"
     case "unsupported":
-      return (
-        <p>
-          This browser can't receive push here. Open Driftnet from its
-          home-screen icon (the installed app), then come back to this page.
-        </p>
-      )
+      return "This browser can't receive push here. Open Driftnet from its home-screen icon (the installed app), then come back to this page."
     case "waiting":
-      return (
-        <p>
-          A new version of Driftnet is waiting. Give it 10 seconds, close
-          Driftnet from your recent apps, open it again, then come back to this
-          page.
-        </p>
-      )
+      return "A new version of Driftnet is waiting. Give it 10 seconds, close Driftnet from your recent apps, open it again, then come back to this page."
     case "denied":
-      return (
-        <p>
-          Notifications are blocked for Driftnet. Allow them in the app's site
-          settings (Notifications), then reload this page.
-        </p>
-      )
+      return "Notifications are blocked for Driftnet. Allow them in the app's site settings (Notifications), then reload this page."
     case "ready":
     case "working":
-      return (
-        <p>
-          Turn on notifications for this phone. Nothing is stored: the page
-          shows a subscription for you to send to the laptop.
-        </p>
-      )
+      return "Turn on notifications for this phone. Nothing is stored: the page shows a subscription for you to send to the laptop."
     case "failed":
-      return <p>Subscribing failed: {state.message}</p>
+      return `Subscribing failed: ${state.message}`
     case "subscribed":
-      return (
-        <p>
-          Subscribed. Send this to the laptop, save it as
-          private/push-subscription.json, then run pnpm push:spike.
-        </p>
-      )
+      return "Subscribed. Send this to the laptop, save it as private/push-subscription.json, then run pnpm push:spike."
   }
 }
 
@@ -71,17 +47,22 @@ export function PushSpikeView(props: Props) {
     state.kind === "working" ||
     state.kind === "failed"
   return (
-    <main>
+    <TestPage>
       <h1>Push test</h1>
       {props.fromPush && (
         <p>You opened this from the notification: the tap works.</p>
       )}
-      <Status state={state} />
+      {/* Said as it changes. It takes focus when Enable is pressed: that
+          button is disabled or gone from then on. */}
+      <output id="push-status" tabIndex={-1}>
+        {statusOf(state)}
+      </output>
       {canEnable && (
         <p>
           <button
             type="button"
             disabled={state.kind === "working"}
+            className={buttonVariants()}
             onClick={props.onEnable}
           >
             {state.kind === "working" ? "Enabling…" : "Enable notifications"}
@@ -92,29 +73,38 @@ export function PushSpikeView(props: Props) {
         <section aria-labelledby="push-subscription-heading">
           <h2 id="push-subscription-heading">Subscription</h2>
           <label htmlFor="push-subscription">Subscription (JSON)</label>
-          <textarea
+          <Textarea
             id="push-subscription"
+            className="max-h-72"
             readOnly
             rows={10}
             value={state.json}
           />
           {/* The <output> (a status live region) is there before the click,
               so screen readers announce the text that appears in it. */}
-          <p>
+          <p className="flex flex-wrap items-center gap-2">
             {props.canShare && (
-              <button type="button" onClick={props.onShare}>
+              <button
+                type="button"
+                className={buttonVariants()}
+                onClick={props.onShare}
+              >
                 Share subscription
               </button>
-            )}{" "}
+            )}
             {props.canCopy && (
-              <button type="button" onClick={props.onCopy}>
+              <button
+                type="button"
+                className={buttonVariants({ variant: "outline" })}
+                onClick={props.onCopy}
+              >
                 Copy subscription
               </button>
-            )}{" "}
+            )}
             <output>{props.sendStatus}</output>
           </p>
         </section>
       )}
-    </main>
+    </TestPage>
   )
 }

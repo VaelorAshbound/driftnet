@@ -100,8 +100,9 @@ export function watchFocus(
 
 /**
  * As a toast closes: focus still inside it goes back to where it came from,
- * or when that place is gone (a dismissed row) to the open sheet or dialog,
- * else to the page's <main>: never to a page hidden behind a sheet. An
+ * or when that place is gone (a dismissed row), or there was none (the app
+ * has just opened), to the open sheet or dialog, else to the page's <main>:
+ * never to a page hidden behind a sheet. An
  * action that moved focus itself wins, and so does Base UI, which moves the
  * keyboard on to the next toast when it can.
  */
@@ -111,10 +112,10 @@ export function giveBackFocus(
 ) {
   const focused = document.activeElement
   const back = cameFrom.current
-  if (!back || !focused?.closest(CLOSING_TOAST)) return
+  if (!focused?.closest(CLOSING_TOAST)) return
   cameFrom.current = null
   // Only the keyboard's user is scrolled there; a tap stays where it is.
-  back.focus({ preventScroll: !focused.matches(":focus-visible") })
+  back?.focus({ preventScroll: !focused.matches(":focus-visible") })
   if (document.activeElement !== focused) return
   const modals = document.querySelectorAll<HTMLElement>(OPEN_MODAL)
   const place = [...modals].at(-1) ?? document.querySelector("main")

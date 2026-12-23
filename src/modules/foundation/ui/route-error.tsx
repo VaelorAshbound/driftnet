@@ -41,6 +41,15 @@ export function RouteError({ error }: ErrorComponentProps) {
     routeId,
     inPlace: status === "error",
   })
+  // Asked of the router: it draws a new card when Retry starts, and another
+  // when that fails too, so nothing kept in here would last. A first failure
+  // isn't one: the router was at another page until now.
+  const busy = useRouterState({
+    select: ({ isLoading, location, resolvedLocation }) =>
+      isLoading &&
+      location.href === failed.href &&
+      resolvedLocation?.href === failed.href,
+  })
   const [id, setId] = useState<string | null>()
   useEffect(() => reportScreen(error, failed, setId), [error, failed])
 
@@ -49,10 +58,11 @@ export function RouteError({ error }: ErrorComponentProps) {
   const page = [MORE, ...MORE_PAGES].find(at)
   const card = (
     <EmptyScreen
-      alert
+      // Said when it fails, each time, and not again while it tries.
+      alert={!busy}
       icon={<WarningCircleIcon />}
       title={`${(tab ?? page)?.name ?? "This page"} didn't load`}
-      action={<Retry href={failed.href} inPlace={failed.inPlace} />}
+      action={<Retry {...failed} busy={busy} />}
       note={<RequestId id={id} />}
     >
       Something went wrong while opening it. Try again in a moment.
@@ -84,13 +94,16 @@ function RequestId({ id }: { id: string | null | undefined }) {
 }
 
 /** Retry: what a tap does is in retry.ts. */
-function Retry({ href, inPlace }: { href: string; inPlace: boolean }) {
+function Retry({
+  href,
+  inPlace,
+  busy,
+}: {
+  href: string
+  inPlace: boolean
+  busy: boolean
+}) {
   const router = useRouter()
-  // Asked of the router: it draws a new card when it starts, and another
-  // when that fails too, so nothing kept in here would last.
-  const busy = useRouterState({
-    select: (state) => state.isLoading && state.location.href === href,
-  })
   return (
     <a
       href={href}

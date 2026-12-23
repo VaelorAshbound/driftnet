@@ -186,6 +186,9 @@ test("a failed subscribe shows its error and offers Enable again", async ({
   await page.goto("/spike/push")
   await page.getByRole("button", { name: "Enable notifications" }).click()
   await expect(page.getByText(/^Subscribing failed: \w+Error: /)).toBeVisible()
+  // Said to a screen reader, and the keyboard isn't back at the start.
+  await expect(page.getByRole("status")).toContainText("Subscribing failed")
+  await expect(page.getByRole("status")).toBeFocused()
   await expect(
     page.getByRole("button", { name: "Enable notifications" })
   ).toBeEnabled()
