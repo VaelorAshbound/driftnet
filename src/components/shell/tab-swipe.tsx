@@ -1,29 +1,47 @@
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import {
   type AnyRouter,
   CatchBoundary,
+  type RouteComponent,
   useRouter,
 } from "@tanstack/react-router"
+import { TABS } from "./places"
 import { BesideContext } from "./screen"
 import { type Hands, swipeTabs, type Tab } from "./swipe"
 
 /** What a swipe does with the app. */
-export const hands = (
-  router: Pick<AnyRouter, "navigate" | "preloadRoute">,
+export function hands(
+  router: Pick<AnyRouter, "navigate" | "preloadRoute" | "routesByPath">,
   setTab: (tab?: Tab) => void
-): Hands => ({
-  show(tab) {
-    setTab(tab)
-    // Its code, and its data once it has some, before the finger lifts.
-    if (tab) void router.preloadRoute({ to: tab.to })
-  },
-  open: ({ to }) => router.navigate({ to, state: { tab: true } }),
-})
+): Hands {
+  let wanted: Tab | undefined
+  return {
+    show(tab) {
+      wanted = tab
+      if (!tab) return setTab()
+      const screen: RouteComponent | undefined =
+        router.routesByPath[tab.to]?.options.component
+      // Only once its code is here (it then has no `preload` any more). Drawn
+      // before that, React would keep it back for 0.3 seconds, and the router
+      // loads the whole app anew when the code can't be had.
+      const put = () => {
+        if (wanted === tab && !screen?.preload) setTab(tab)
+      }
+      if (screen?.preload) {
+        setTab()
+        void screen.preload()?.then(put)
+      } else put()
+      // Its data too, once it has some, before the finger lifts.
+      void router.preloadRoute({ to: tab.to })
+    },
+    open: ({ to }) => router.navigate({ to, state: { tab: true } }),
+  }
+}
 
 /**
  * The tab beside the one you're on, while a finger swipes to it (swipe.ts):
  * its own screen, in a window of its own over the wallpaper, at its top,
- * where a tab opens. Only to look at.
+ * where a tab opens. Only to look at. It is swipe.ts that shows and hides it.
  */
 export function TabSwipe() {
   const router = useRouter()
@@ -32,13 +50,18 @@ export function TabSwipe() {
   const [swipe] = useState(
     () => (layer: HTMLElement | null) => swipeTabs(layer, hands(router, setTab))
   )
+  // The tabs' code, before a finger needs it.
+  useEffect(() => {
+    for (const { to } of TABS)
+      void router.loadRouteChunk(router.routesByPath[to])
+  }, [router])
   return (
     <div
       ref={swipe}
       data-slot="beside"
       inert
       aria-hidden="true"
-      hidden={!tab}
+      hidden
       className="pointer-events-none fixed inset-0 z-5 overflow-hidden will-change-[translate] lg:hidden"
     >
       {tab ? <TabBeside tab={tab} /> : null}

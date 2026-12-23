@@ -54,6 +54,38 @@ const seen = (page: Page) =>
 const AT_REST = { main: 0, beside: null, twice: [], sideways: 0 }
 
 const MIDDLE = { x: 200, y: 300 }
+
+/** What each frame shows from the first touch on, each once: the pages in the
+ *  window, "over" when one covers the other, and how far it is scrolled. */
+async function filmed(page: Page) {
+  await page.evaluate(() => {
+    const film: string[] = []
+    Object.assign(window, { film })
+    const look = () => {
+      const beside = document.querySelector<HTMLElement>("[data-slot=beside]")
+      const shown = [
+        document.querySelector("#main"),
+        beside?.checkVisibility() ? beside : null,
+      ].flatMap((el) => {
+        const x = el?.getBoundingClientRect().x ?? 999
+        const name = el?.querySelector("h1")?.textContent ?? "nothing"
+        return Math.abs(x) < 399 ? [{ x, name }] : []
+      })
+      const [one, two] = shown
+      const over = one && two && Math.abs(one.x - two.x) < 399 ? " over" : ""
+      const names = shown.map(({ name }) => name).join("+")
+      film.push(`${names}${over}, at ${Math.round(scrollY)}`)
+      requestAnimationFrame(look)
+    }
+    addEventListener("touchstart", () => requestAnimationFrame(look), {
+      once: true,
+    })
+  })
+  return () =>
+    page.evaluate(() => [
+      ...new Set((window as unknown as { film: string[] }).film),
+    ])
+}
 const focused = (page: Page) =>
   page.evaluate(() => document.activeElement?.localName)
 
@@ -145,40 +177,163 @@ test("the next tab is never missing and never there twice, in any frame", async 
   page,
 }) => {
   await open(page, "/leads")
-  // What each frame shows, from the moment the finger lifts.
   await page.evaluate(() => {
-    const frames: string[] = []
-    Object.assign(window, { frames_: frames })
-    const look = () => {
-      const beside = document.querySelector<HTMLElement>("[data-slot=beside]")
-      const shown = [
-        document.querySelector("#main"),
-        beside?.checkVisibility() ? beside : null,
-      ].flatMap((el) => {
-        const x = el?.getBoundingClientRect().x ?? 999
-        const name = el?.querySelector("h1")?.textContent
-        return Math.abs(x) < 399 ? [name] : []
-      })
-      frames.push(`${shown.join("+")}, at ${Math.round(scrollY)}`)
-      requestAnimationFrame(look)
-    }
-    addEventListener("touchend", () => requestAnimationFrame(look))
     document.body.style.minHeight = "2000px"
     scrollTo(0, 120)
   })
+  const film = await filmed(page)
   const hand = await fingers(page)
-  await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 })
+  // Each tab's first time beside another, as fast as a flick is.
+  await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 }, 5)
   await hand.lift()
   await expect(page).toHaveURL("/approve")
   await expect.poll(() => seen(page)).toMatchObject(AT_REST)
-  const frames = await page.evaluate(
-    () => (window as unknown as { frames_: string[] }).frames_
-  )
-  expect([...new Set(frames)]).toEqual([
+  expect(await film()).toEqual([
+    "Leads, at 120",
     "Leads+Approve, at 120",
     "Approve, at 120",
     "Approve, at 0",
   ])
+})
+
+test("a swipe that goes back never shows the other tab over this one", async ({
+  page,
+}) => {
+  await open(page, "/leads")
+  const film = await filmed(page)
+  const hand = await fingers(page)
+  for (const x of [-120, 120]) {
+    await hand.drag(MIDDLE, { x, y: 0 })
+    await page.waitForTimeout(150)
+    await hand.lift()
+    await page.waitForTimeout(400)
+    expect(await seen(page)).toMatchObject({ ...AT_REST, at: 1 })
+  }
+  expect((await film()).sort((a, b) => a.length - b.length)).toEqual([
+    "Leads, at 0",
+    "Leads+Today, at 0",
+    "Leads+Approve, at 0",
+  ])
+})
+
+for (const [where, path, scrolled, x] of [
+  ["at the top", "/leads", 0, -270],
+  ["scrolled down", "/leads", 120, -270],
+  ["with no tab behind it", "/", 120, 270],
+] as const) {
+  test(`a tap right after a flick is heard, ${where}`, async ({ page }) => {
+    await open(page, path)
+    await page.evaluate((y) => {
+      document.body.style.minHeight = "2000px"
+      scrollTo(0, y)
+    }, scrolled)
+    const hand = await fingers(page)
+    await hand.drag({ x: x < 0 ? 330 : 70, y: 300 }, { x, y: 0 }, 6)
+    await hand.lift()
+    await page.waitForTimeout(100)
+    await page.getByRole("link", { name: "Deals" }).tap()
+    await expect(page).toHaveURL("/deals")
+    await expect.poll(() => seen(page)).toMatchObject({ ...AT_REST, at: 4 })
+  })
+}
+
+test("what moves sideways inside a tab keeps the finger to itself", async ({
+  page,
+}) => {
+  await open(page, "/leads")
+  await page.evaluate(() => {
+    const box = document.createElement("div")
+    box.style.cssText = "position:absolute;inset:100px 0 auto;display:grid"
+    box.innerHTML = `<div id="row"><p>wide</p></div><input type="range">`
+    document.querySelector("#main")?.appendChild(box)
+    const row = box.querySelector<HTMLElement>("#row")
+    if (row) row.style.cssText = "overflow-x:auto;height:60px"
+    const wide = box.querySelector("p")
+    if (wide) wide.style.cssText = "width:2000px;height:60px"
+    const range = box.querySelector("input")
+    if (range) range.style.cssText = "height:60px;width:100%"
+  })
+  const hand = await fingers(page)
+  for (const y of [130, 190]) {
+    await hand.drag({ x: 330, y }, { x: -270, y: 0 })
+    expect(await seen(page)).toMatchObject({ main: 0, beside: null })
+    await hand.lift()
+  }
+  const row = page.locator("#row")
+  expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(100)
+  await expect(page).toHaveURL("/leads")
+})
+
+test("going back with a finger on the page lets go of it", async ({ page }) => {
+  await open(page, "/leads")
+  await page.getByRole("link", { name: "Deals" }).tap()
+  await expect(page).toHaveURL("/deals")
+  const hand = await fingers(page)
+  await hand.drag({ x: 70, y: 300 }, { x: 200, y: 0 })
+  await page.evaluate(() => history.back())
+  await expect(page).toHaveURL("/leads")
+  await expect(
+    page.getByRole("heading", { name: "No leads yet" })
+  ).toBeVisible()
+  await hand.send("touchMove", [{ x: 300, y: 300 }])
+  expect(await seen(page)).toMatchObject({ ...AT_REST, at: 1 })
+  await hand.lift()
+  await page.waitForTimeout(400)
+  await expect(page).toHaveURL("/leads")
+})
+
+test.describe("a tab whose code has not arrived", () => {
+  test.use({ serviceWorkers: "block" })
+  test("is not one of the five: they load as the app starts", async ({
+    page,
+    context,
+  }) => {
+    await open(page, "/")
+    await context.setOffline(true)
+    const hand = await fingers(page)
+    for (const { path, name } of TABS.slice(1)) {
+      await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 })
+      expect((await seen(page)).beside?.name).toBe(name)
+      await hand.lift()
+      await expect(page).toHaveURL(path)
+      await expect.poll(() => seen(page)).toMatchObject(AT_REST)
+    }
+  })
+
+  test("leaves this one in its place until it has, as after a tap", async ({
+    page,
+  }) => {
+    // Lost at first, then held up.
+    let lost = true
+    let free = () => {}
+    const held = new Promise<void>((done) => (free = done))
+    await page.route(/\/assets\/approve-[^/]*\.js$/, async (route) => {
+      if (lost) return route.abort()
+      await held
+      return route.continue()
+    })
+    await open(page, "/leads")
+    await page.evaluate(() => Object.assign(window, { same: true }))
+    const hand = await fingers(page)
+    await hand.drag({ x: 330, y: 300 }, { x: -120, y: 0 })
+    await page.waitForTimeout(150)
+    await hand.lift()
+    await page.waitForTimeout(400)
+    // Only looked at: that is no reason to load the app anew.
+    expect(await seen(page)).toMatchObject({ ...AT_REST, at: 1 })
+    expect(await page.evaluate(() => "same" in window)).toBe(true)
+    lost = false
+    await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 })
+    await hand.lift()
+    await expect(page).toHaveURL("/approve")
+    await page.waitForTimeout(100)
+    expect(await seen(page)).toMatchObject(AT_REST)
+    await expect(page.getByText("No leads yet")).toBeInViewport()
+    free()
+    await expect(page.getByText("No leads yet")).toBeHidden()
+    await expect.poll(() => seen(page)).toMatchObject({ ...AT_REST, at: 2 })
+    expect(await page.evaluate(() => "same" in window)).toBe(true)
+  })
 })
 
 test("up and down stays the browser's, however far the finger goes sideways", async ({

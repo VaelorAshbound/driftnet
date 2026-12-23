@@ -22,7 +22,11 @@ test("a tab beside is fetched as it shows, and opened as the tab bar does", asyn
       return Promise.resolve(undefined)
     }
   const { show, open } = hands(
-    { navigate: call("navigate"), preloadRoute: call("preload") },
+    {
+      navigate: call("navigate"),
+      preloadRoute: call("preload"),
+      routesByPath: {},
+    },
     (tab) => calls.push(["beside", tab?.name])
   )
   show(LEADS)
@@ -34,6 +38,48 @@ test("a tab beside is fetched as it shows, and opened as the tab bar does", asyn
     ["navigate", { to: "/leads", state: { tab: true } }],
     ["beside", undefined],
   ])
+})
+
+test("a tab whose code isn't here shows once it is, if still wanted", async () => {
+  const [TODAY] = TABS
+  const shown: (string | undefined)[] = []
+  /** A screen as the router makes it: `preload` is there until its code is. */
+  const later = () => {
+    let arrive = () => {}
+    const screen: { preload?: (() => Promise<void>) | undefined } = {
+      preload: () => new Promise((done) => (arrive = done)),
+    }
+    return {
+      options: { component: screen },
+      arrives: async (how: "in full" | "broken") => {
+        if (how === "in full") screen.preload = undefined
+        arrive()
+        await Promise.resolve()
+      },
+    }
+  }
+  const today = later()
+  const leads = later()
+  const { show } = hands(
+    {
+      navigate: () => Promise.resolve(),
+      preloadRoute: () => Promise.resolve(undefined),
+      routesByPath: { "/": today, "/leads": leads } as never,
+    },
+    (tab) => shown.push(tab?.name)
+  )
+  show(LEADS)
+  // Lost on its way: drawing it would load the app anew (the router's).
+  await leads.arrives("broken")
+  expect(shown).toEqual([undefined])
+  show(LEADS)
+  await leads.arrives("in full")
+  expect(shown).toEqual([undefined, undefined, "Leads"])
+  // The finger turned round before it came.
+  show(TODAY)
+  show(LEADS)
+  await today.arrives("in full")
+  expect(shown.slice(3)).toEqual([undefined, "Leads"])
 })
 
 /** The server's HTML of `what`, in an app whose Leads has this screen. */
