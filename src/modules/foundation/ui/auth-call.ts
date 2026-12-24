@@ -9,6 +9,8 @@ export type Refused =
   | { kind: "expired" | "used-up" }
   /** Turnstile said no; nothing we know of came back. */
   | { kind: "not-human" | "failed" }
+  /** The code for asking didn't come. */
+  | { kind: "not-loaded" }
   /** Driftnet doesn't have this passkey (any more). */
   | { kind: "unknown-passkey" }
   /** Signed in too long ago for this; or not at all. */
@@ -29,6 +31,8 @@ const REFUSALS = new Map<unknown, Refused>([
   ["INVALID_BACKUP_CODE", { kind: "wrong" }],
   ["INVALID_TWO_FACTOR_COOKIE", { kind: "expired" }],
   ["CHALLENGE_NOT_FOUND", { kind: "expired" }],
+  // A reset link that was used, or is older than an hour.
+  ["INVALID_TOKEN", { kind: "expired" }],
   ["TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE", { kind: "used-up" }],
   ["MISSING_RESPONSE", { kind: "not-human" }],
   ["VERIFICATION_FAILED", { kind: "not-human" }],

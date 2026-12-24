@@ -3,11 +3,23 @@
 
 export const SIGN_IN = "/sign-in"
 
+/** The pages that links in our mails lead to: open to anyone, like the
+ *  sign-in page. What such a link may do hangs on its token. */
+const FROM_A_MAIL = ["/reset-password", "/confirm-email"]
+export const isOpenToAll = (pathname: string) =>
+  pathname === SIGN_IN || FROM_A_MAIL.includes(pathname)
+
+/** What can have brought someone to the sign-in page. */
+export const WHYS = ["signed-out", "password-saved"] as const
+
 /** For someone who wanted `page` (its path and query), if it was one, and
  *  what the sign-in page should tell them. */
-export function signInFor(page?: string, why?: "signed-out") {
-  if (!page) return SIGN_IN
-  const query = new URLSearchParams({ next: page, ...(why && { why }) })
+export function signInFor(page?: string, why?: (typeof WHYS)[number]) {
+  if (!page && !why) return SIGN_IN
+  const query = new URLSearchParams({
+    ...(page && { next: page }),
+    ...(why && { why }),
+  })
   return `${SIGN_IN}?${query.toString()}`
 }
 

@@ -41,6 +41,15 @@ describe("pages are for who is signed in", () => {
     expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/)
   })
 
+  test.each(["/sign-in", "/reset-password", "/confirm-email"])(
+    "%s is for anyone",
+    async (path) => {
+      const { response, start } = await visit(path)
+      expect(response.status).toBe(200)
+      expect(start).toHaveBeenCalledOnce()
+    }
+  )
+
   test.each(["POST", "PUT", "DELETE", "OPTIONS"])(
     "%s is no way around it, and nothing to come back to",
     async (method) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { pageAfter, signInFor } from "./sign-in-page"
+import { isOpenToAll, pageAfter, signInFor } from "./sign-in-page"
 
 const ORIGIN = "https://app.example.test"
 /** Where someone ends who wanted `page` and signs in. */
@@ -12,6 +12,19 @@ test("sign-in's address says where you were going", () => {
   )
   expect(signInFor()).toBe("/sign-in")
   expect(signInFor("/", "signed-out")).toBe("/sign-in?next=%2F&why=signed-out")
+})
+
+test("and what to tell you there", () => {
+  expect(signInFor(undefined, "password-saved")).toBe(
+    "/sign-in?why=password-saved"
+  )
+})
+
+test("open to all: the sign-in page, and where links in our mails lead", () => {
+  for (const page of ["/sign-in", "/reset-password", "/confirm-email"])
+    expect(isOpenToAll(page)).toBe(true)
+  for (const page of ["/", "/reset-password/", "/confirm-email/x", "/more"])
+    expect(isOpenToAll(page)).toBe(false)
 })
 
 describe("pageAfter", () => {

@@ -164,9 +164,11 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | Took too long | "That took too long. Sign in again." above the button, and as part of the password field, which gets the focus; the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
 | Too many wrong codes | "Too many wrong codes. Sign in again.", in the same two places; the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
 | Something else | "That didn't go through. Try again." | any other answer, or none within 20 seconds |
-| Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
-| Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
-| Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
+| Forgot password | Email (what you typed comes along), then always "Check your inbox": "If that's your email, a reset link is on its way. It works once, for 1 hour.", and Send another link | `/request-password-reset` (Resend), with Turnstile |
+| Set a new password (`/reset-password#<token>`) | New password (`new-password`, at least 12 characters, "You'll be signed out everywhere"), then Sign in with "Password saved. Sign in with it." | `/reset-password` |
+| Link expired or used | "This link doesn't work any more"; "Send a new link" opens the forgotten password | 400 `INVALID_TOKEN`, or no token behind the `#` |
+| Change your email? (`/confirm-email#<token>`) | Both links lead here. Nothing happens until "Yes, change it": mail programs open links by themselves. Then "One more step" (after the old address's yes), "Email changed", or that the link doesn't work any more | `account.followEmailLink` |
+| Next step didn't load | "The next step didn't load. Reload the page, then try again." | the later steps' code, which comes when the form is sent |
 | Signed out | "You were signed out on this device." until the first try, also as part of the email field | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
 | Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now, once per device, and only where the device checks fingers, faces or a screen lock itself | `/passkey/*-registration*` |
 | Success | Straight to Today, no splash | `session.current` |
@@ -178,10 +180,9 @@ above the button, not above the fields: they would jump when it goes. Without
 JavaScript the page says that signing in needs it.
 
 Built in DN-17: the email and password form, the code, the backup code, and
-every state of theirs above. Built in DN-18: all of the passkey's. Still to
-come: the forgotten password with its links (DN-19). A password has at least 12
-characters (`pnpm owner:create` asks for that). To settle in DN-19: the reset
-link's lifetime (1 hour in the copy).
+every state of theirs above. Built in DN-18: all of the passkey's. Built in DN-19:
+the forgotten password, and the pages that links in our mails lead to. A password
+has at least 12 characters (`pnpm owner:create` asks for that).
 
 ## 3. Settings, Sign-in and devices, Notifications (run 3, `/prototypes/account`)
 
