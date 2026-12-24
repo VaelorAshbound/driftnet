@@ -16,6 +16,7 @@ import {
   useOwner,
   wrongCode,
 } from "#test/support/sign-in.ts"
+import { rateLimits } from "../../schema.ts"
 import { ask, type Send } from "./ask.ts"
 
 // DN-17: what the sign-in screen makes of the server's answers. The first
@@ -66,6 +67,17 @@ describe("our server's answers", () => {
 
   test("a code without its password step: start again", async () => {
     expect(await screen().typeCode()).toEqual({ kind: "expired" })
+  })
+
+  test("five wrong codes use up the password step: start again", async () => {
+    const { typePassword, typeCode } = screen()
+    await typePassword()
+    for (let i = 0; i < 5; i++) await typeCode(wrongCode())
+    // A minute later: more than five in one are not even looked at.
+    await owner.db.delete(rateLimits)
+    expect(await typeCode()).toEqual({ kind: "used-up" })
+    await typePassword()
+    expect(await typeCode()).toEqual({ kind: "done" })
   })
 
   test("what isn't an email is as wrong as any other", async () => {

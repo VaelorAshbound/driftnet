@@ -152,14 +152,15 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | No passkey here | One line, then the password path | `signIn.passkey` finds no credential |
 | Password | Email (`username`), password (`current-password`, show/hide), Forgot | `signIn.email` |
 | Wrong details | "Email or password is wrong." on both fields, never says which | `signIn.email` 401 |
-| Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked**, backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
+| Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked** (each sign-in starts them again), backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
 | Wrong code | "That code didn't work. Codes change every 30 seconds." | `twoFactor.verifyTotp` error |
-| Backup code | One field; each code works once | `twoFactor.verifyBackupCode` |
+| Backup code | One field; each code works once; its dash is ours to add | `twoFactor.verifyBackupCode` |
 | Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
 | Human check | Turnstile's box in the card when it asks; buttons off until it passes | the captcha plugin (Turnstile) |
 | Offline | "Signing in needs a connection.", buttons off with that reason | `online`/`offline` events |
 | Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, or a refused token |
 | Took too long | "That took too long. Sign in again." above the password, the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
+| Too many wrong codes | "Too many wrong codes. Sign in again." above the password, the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
 | Something else | "That didn't go through. Try again." | any other answer, or none within 20 seconds |
 | Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
 | Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |

@@ -165,6 +165,17 @@ describe("the password", () => {
     await sent
   })
 
+  test("so is what was wrong with a field", async () => {
+    const { flow } = await screen()
+    server.mockResolvedValueOnce(refused("INVALID_EMAIL_OR_PASSWORD"))
+    await flow.send(PASSWORD)
+    expect(flow.state().problems).not.toBeNull()
+    server.mockResolvedValueOnce(CODE_NEXT())
+    const sent = flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({ busy: true, problems: null })
+    await sent
+  })
+
   test("and when a field turns out to be empty", async () => {
     const { flow } = await screen()
     server.mockResolvedValueOnce(new Response("", { status: 500 }))
@@ -264,6 +275,17 @@ describe("the code", () => {
     expect(onDone).toHaveBeenCalledOnce()
   })
 
+  test.each(["abcde12345", "abcde 12345", " abcde – 12345 "])(
+    "a backup code typed as %j is the same one",
+    async (typed) => {
+      const { flow } = await atCode()
+      flow.go("backup")
+      server.mockResolvedValueOnce(SIGNED_IN())
+      await flow.send(form({ code: typed }))
+      expect(server.mock.lastCall?.[1].body).toBe('{"code":"abcde-12345"}')
+    }
+  )
+
   test.each([
     ["code", "20481", "Enter the 6 digits from your authenticator app."],
     ["code", "", "Enter the 6 digits from your authenticator app."],
@@ -286,6 +308,17 @@ describe("the code", () => {
       trouble: "expired",
       busy: false,
       focus: { field: "password" },
+    })
+  })
+
+  test("too many wrong ones: back to the password, and why", async () => {
+    const { flow } = await atCode()
+    server.mockResolvedValueOnce(refused("TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE"))
+    await flow.send(form({ code: "204816" }))
+    expect(flow.state()).toMatchObject({
+      step: "password",
+      email,
+      trouble: "used-up",
     })
   })
 })
@@ -351,6 +384,14 @@ describe("what stands in the way", () => {
     stop()
     turn(true)
     expect(flow.state().offline).toBe(true)
+  })
+
+  test("the next step knows it too", async () => {
+    const { flow } = await atCode()
+    const stop = flow.watch(phone(false).host)
+    flow.go("backup")
+    expect(flow.state()).toMatchObject({ step: "backup", offline: true })
+    stop()
   })
 
   test("too many tries: the minutes count down, and tell only when they change", async () => {

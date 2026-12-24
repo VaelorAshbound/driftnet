@@ -40,6 +40,7 @@ describe("the note above the button", () => {
 
   test.each([
     ["expired", "That took too long. Sign in again."],
+    ["used-up", "Too many wrong codes. Sign in again."],
     [
       "not-human",
       "The check that you’re a person didn’t work. Try again, or reload the page.",
