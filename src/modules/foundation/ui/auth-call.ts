@@ -15,6 +15,8 @@ export type Refused =
   | { kind: "unknown-passkey" }
   /** Signed in too long ago for this; or not at all. */
   | { kind: "not-fresh" | "signed-out" }
+  /** It changed in the meantime; or it isn't there (any more). */
+  | { kind: "conflict" | "missing" }
   | { kind: "limited"; seconds: number }
 
 /** What to say while the server takes no tries. */

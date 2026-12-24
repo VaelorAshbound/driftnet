@@ -8,6 +8,7 @@ import type { Refused } from "../auth-call"
 import { onNewCookie } from "../cookie-turn"
 import { deviceMemory } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
+import { type PageHost, watchPage } from "../page-watch"
 import { callApi, type Got } from "../rpc-call"
 import { words, type Said } from "./passkeys-flow"
 
@@ -67,14 +68,8 @@ const START: AccountState = {
 /** How a form that did its work leaves. */
 export const CLOSED = { form: null, problems: null } as const
 
-/** The parts of `window` it uses (fakes in the tests). */
-type Host = Pick<EventTarget, "addEventListener" | "removeEventListener"> & {
-  navigator: { onLine: boolean }
-  location: Pick<Location, "pathname" | "search" | "replace">
-  document: Pick<
-    Document,
-    "addEventListener" | "removeEventListener" | "visibilityState"
-  > & { activeElement?: { id: string } | null }
+type Host = PageHost & {
+  document: { activeElement?: { id: string } | null }
 }
 
 export type AccountPage = ReturnType<typeof accountPage>
@@ -112,7 +107,8 @@ export function accountPage({
     leaveFor(signInFor(`${pathname}${search}`, "signed-out"))
   }
 
-  async function load() {
+  /** Whether it came. */
+  async function load(): Promise<boolean> {
     const mine = ++loads
     waiting = true
     set({ failed: false })
@@ -120,18 +116,25 @@ export function accountPage({
       api((ours) => ours.account.get()),
       api((ours) => ours.session.list()),
     ])
-    if (mine !== loads) return
+    // Another one takes over.
+    if (mine !== loads) return true
     waiting = false
-    if (account.kind === "done" && devices.kind === "done")
-      return set({
+    if (account.kind === "done" && devices.kind === "done") {
+      set({
         account: account.value,
         devices: devices.value,
         at: Date.now(),
         gone: [],
       })
-    if ([account.kind, devices.kind].includes("signed-out")) return leave()
+      return true
+    }
+    if ([account.kind, devices.kind].includes("signed-out")) {
+      leave()
+      return true
+    }
     // What is there already stays.
     set({ failed: state.account === null })
+    return false
   }
 
   const stopped = () =>
@@ -249,26 +252,19 @@ export function accountPage({
    *  you come back: a link in a mail may have changed it. */
   function watch(on: Host) {
     host = on
-    const look = () => {
-      if (on.document.visibilityState === "visible" && !stopped()) void load()
-    }
-    const connection = () => {
-      const offline = !on.navigator.onLine
-      set({ offline })
-      look()
-    }
-    connection()
-    on.addEventListener("online", connection)
-    on.addEventListener("offline", connection)
-    on.document.addEventListener("visibilitychange", look)
+    const look = async () => stopped() || load()
+    const unwatch = watchPage(on, {
+      offline: (offline) => set({ offline }),
+      look,
+    })
     // The passkeys' card may have confirmed: this device is a new one then.
-    const stop = onNewCookie(look)
+    const stop = onNewCookie(() => {
+      if (on.document.visibilityState === "visible") void look()
+    })
     return () => {
       stop()
+      unwatch()
       asking.abort()
-      on.removeEventListener("online", connection)
-      on.removeEventListener("offline", connection)
-      on.document.removeEventListener("visibilitychange", look)
     }
   }
 

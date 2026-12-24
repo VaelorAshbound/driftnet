@@ -41,6 +41,14 @@ test.each([
   expect(await ask()).toEqual(meaning)
 })
 
+test.each([
+  [no(409, "CONFLICT"), "conflict"],
+  [no(404, "NOT_FOUND"), "missing"],
+])("it changed, or is gone, case %#", async (answer, kind) => {
+  server.mockResolvedValueOnce(answer)
+  expect(await ask()).toEqual({ kind })
+})
+
 test("no connection", async () => {
   server.mockRejectedValueOnce(new TypeError("Failed to fetch"))
   expect(await ask()).toEqual({ kind: "failed" })

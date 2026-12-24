@@ -15,7 +15,6 @@ import {
   useRouter,
 } from "@tanstack/react-router"
 import { focusOnNavigation } from "#/components/shell/focus"
-import { Frame } from "#/components/shell/frame"
 import { THEME_COLOR } from "#/lib/brand"
 import { themeScript, watchTheme } from "#/lib/theme"
 import appCss from "#/styles/app.css?url"
@@ -33,6 +32,13 @@ import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
 const Toasts = lazy<ComponentType<{ entry: string }>>(() =>
   import("#/modules/foundation/ui/toasts").catch(() => ({
     default: () => null,
+  }))
+)
+
+// Without its file, offline or after a deploy, the page itself still says so.
+const NotFoundPage = lazy(() =>
+  import("#/modules/foundation/ui/not-found-page").catch(() => ({
+    default: NotFound,
   }))
 )
 
@@ -84,9 +90,9 @@ export const Route = createRootRoute({
   // An unknown path, at any depth, comes here (the router looks for the
   // deepest route that names its own), so the frame is drawn once.
   notFoundComponent: () => (
-    <Frame>
-      <NotFound />
-    </Frame>
+    <Suspense fallback={null}>
+      <NotFoundPage />
+    </Suspense>
   ),
 })
 
