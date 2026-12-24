@@ -3,6 +3,7 @@
 import { signInFor } from "#/lib/sign-in-page"
 import type { PasskeyRow } from "../../auth/passkey"
 import { callAuth, tooManyTries, type Refused, type Send } from "../auth-call"
+import { withCookie } from "../cookie-turn"
 import { deviceMemory } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
 import { sendForm } from "../form"
@@ -13,6 +14,8 @@ export const TITLE = "passkeys-title"
 export const DIALOG = "passkeys-dialog-title"
 export const OFFLINE = "Changes here need a connection."
 export const renameButton = (id: string) => `rename-${id}`
+
+export type Said = { text: string; again?: boolean }
 
 export type PasskeysState = {
   /** Null until they are here. */
@@ -31,7 +34,7 @@ export type PasskeysState = {
   renaming: string | null
   nameProblem: string | null
   /** What came of it. `again`: only a new sign-in helps. */
-  said: { text: string; again?: boolean } | null
+  said: Said | null
   /** Where the focus goes: a new object each time it has to go there. */
   focus: { field: string } | null
 }
@@ -53,7 +56,7 @@ const START: PasskeysState = {
 type Done = { kind: "done" }
 type Outcome = PasskeyAnswer | { kind: "unconfirmed" }
 
-function words(outcome: Exclude<Outcome, Done>): PasskeysState["said"] {
+export function words(outcome: Exclude<Outcome, Done>): Said {
   switch (outcome.kind) {
     case "cancelled":
       return { text: "Nothing changed." }
@@ -111,7 +114,7 @@ export function passkeysFlow({
     path: string,
     body: object
   ): Promise<Done | Refused> => {
-    const answer = await callAuth(path, body, {}, send)
+    const answer = await withCookie(() => callAuth(path, body, {}, send))
     return "refused" in answer ? answer.refused : { kind: "done" }
   }
 
@@ -124,7 +127,7 @@ export function passkeysFlow({
   async function load() {
     set({ failed: false })
     const path = "/passkey/list-user-passkeys"
-    const answer = await callAuth(path, undefined, {}, send)
+    const answer = await withCookie(() => callAuth(path, undefined, {}, send))
     if (!("refused" in answer))
       return set({ passkeys: answer.body as PasskeyRow[] })
     if (answer.refused.kind === "signed-out") return leave()
