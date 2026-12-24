@@ -13,7 +13,7 @@ import { captureLogs } from "#test/support/logs.ts"
 import { openBrowser, useOwner } from "#test/support/sign-in.ts"
 
 const DAY = 24 * 60 * 60 * 1000
-const COOKIE = "__Secure-driftnet.session_token"
+const COOKIE = "__Host-driftnet.session_token"
 
 const owner = useOwner()
 let db: PgliteDatabase
