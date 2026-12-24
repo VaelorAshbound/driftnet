@@ -6,6 +6,7 @@ import type { ContractRouterClient } from "@orpc/contract"
 import { inTime } from "#/lib/in-time"
 import type { foundationContract } from "../contract"
 import type { Refused } from "./auth-call"
+import { withCookie } from "./cookie-turn"
 
 /** The database may be asleep, and a mail goes out while we wait. */
 const PATIENCE = 30_000
@@ -29,6 +30,8 @@ function refusal(error: unknown): Refused {
       return { kind: "signed-out" }
     case "SESSION_NOT_FRESH":
       return { kind: "not-fresh" }
+    case "VALIDATION_FAILED":
+      return { kind: "wrong" }
     case "RATE_LIMITED":
       return { kind: "limited", seconds: retryAfterSeconds }
     default:
@@ -44,7 +47,10 @@ export async function callApi<T>(
   try {
     return {
       kind: "done",
-      value: await inTime(ask(client.foundation), PATIENCE),
+      value: await inTime(
+        withCookie(() => ask(client.foundation)),
+        PATIENCE
+      ),
     }
   } catch (error) {
     return refusal(error)

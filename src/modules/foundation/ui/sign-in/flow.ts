@@ -133,7 +133,7 @@ export function signInFlow({
   trouble?: Trouble | null
   load?: () => Promise<Turnstile>
   passkeys?: Omit<typeof devicePasskeys, "forget">
-  memory?: typeof deviceMemory
+  memory?: Omit<typeof deviceMemory, "hasPasskey">
   /** The code of the steps after the first (sign-in.tsx has it). */
   loadLater?: () => Promise<{ LaterStep: SignInState["Later"] }>
 }) {

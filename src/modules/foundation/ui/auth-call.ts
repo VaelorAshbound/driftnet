@@ -25,6 +25,8 @@ export const tooManyTries = (minutes: number) =>
 const REFUSALS = new Map<unknown, Refused>([
   ["INVALID_EMAIL_OR_PASSWORD", { kind: "wrong" }],
   ["INVALID_EMAIL", { kind: "wrong" }],
+  // The one of now, asked again before a change.
+  ["INVALID_PASSWORD", { kind: "wrong" }],
   // Its rules for an address are stricter than the page's.
   ["VALIDATION_ERROR", { kind: "wrong" }],
   ["INVALID_CODE", { kind: "wrong" }],

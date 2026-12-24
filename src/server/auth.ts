@@ -22,10 +22,11 @@ export type { AskAuth, AuthEnv } from "./auth-calls"
  * /api/auth/* (DN-17): the few Better Auth endpoints the sign-in screen
  * uses, and nothing else it has or gets with an update. Same-origin JSON
  * only, 4 kB at most. Cloudflare's limit per client IP answers before the
- * database is asked, and so does a call that can't succeed as it is. Two of
- * a stranger's do wake the database: a password with a made-up token, since
- * Better Auth counts the tries there before it asks Turnstile, and asking for
- * a passkey's challenge, which is a row.
+ * database is asked, and so does a call that can't succeed as it is. Four of
+ * a stranger's do wake the database: a password or a forgotten one with a
+ * made-up Turnstile token, since Better Auth counts the tries there before it
+ * asks Turnstile; a new password with a made-up link; and asking for a
+ * passkey's challenge, which is a row.
  */
 
 /** What each endpoint needs, and how the owner signs in when it is the last

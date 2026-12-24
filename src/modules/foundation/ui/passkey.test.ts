@@ -3,6 +3,7 @@ import { named, openPrompt, useDevice } from "#test/support/device.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { useOwner } from "#test/support/sign-in.ts"
 import { sessions, verifications } from "../schema.ts"
+import { withCookie } from "./cookie-turn.ts"
 import { devicePasskeys } from "./device-passkeys.ts"
 import { errorReporter } from "./error-reporting.ts"
 
@@ -23,6 +24,25 @@ const asked = () => {
 }
 
 describe("with our server", () => {
+  test("a question on its way with the old cookie is answered first", async () => {
+    await browser(true)
+    let arrive = () => {}
+    const question = withCookie(
+      () => new Promise<void>((resolve) => (arrive = resolve))
+    )
+    const signingIn = asked()
+    const going = devicePasskeys.signIn(signingIn.ask)
+    await vi.waitFor(() => expect(signingIn.onAnswered).toHaveBeenCalled())
+    const after = vi.fn<() => void>()
+    void going.then(after)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(after).not.toHaveBeenCalled()
+    arrive()
+    await question
+    await going
+    expect(after).toHaveBeenCalledOnce()
+  })
+
   test("add one, then sign in with it", async () => {
     const { post } = await browser(true)
     const adding = asked()

@@ -6,6 +6,7 @@ import {
   startRegistration,
   WebAuthnAbortService,
 } from "@simplewebauthn/browser"
+import { newCookie } from "./cookie-turn"
 import { callAuth, type Refused } from "./auth-call"
 import { errorReporter, toReport } from "./error-reporting"
 
@@ -80,7 +81,7 @@ async function ceremony(
     signal.removeEventListener("abort", stop)
   }
   onAnswered()
-  const answer = await callAuth(to, { response })
+  const answer = await newCookie(() => callAuth(to, { response }))
   if (!("refused" in answer)) return { kind: "done" }
   if (answer.refused.kind === "unknown-passkey") await forget(response.id)
   return answer.refused

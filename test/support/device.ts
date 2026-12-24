@@ -76,9 +76,16 @@ export function useDevice(owner: { db: PgliteDatabase }) {
       vi.stubGlobal(
         "fetch",
         async (
-          to: string | URL,
+          to: string | URL | Request,
           init: { method: string; body?: string }
         ): Promise<Response> => {
+          // One of our own procedures (ui/rpc-call.ts).
+          if (to instanceof Request)
+            return browser.send(
+              new URL(to.url).pathname.replace("/api/rpc", ""),
+              { body: await to.text() },
+              "/api/rpc"
+            )
           const url = String(to)
           // Turnstile's yes to the password.
           if (!url.startsWith("/api/auth"))
