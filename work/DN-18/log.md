@@ -24,3 +24,6 @@ Second look by the same reviewer at the fixes only: all six closed, code ready t
 
 ### 2026-12-24T16:55:56Z
 Split into seven stacked pull requests, #129 to #135, each under 1000 lines and checked on its own. GitHub found one spec I had not run locally: columns.spec.ts expected a lone card in the middle of Sign-in and devices, which has content now. Content screens (that one and More) have a check of their own place instead: 84px, right under the top bar.
+
+### 2026-12-24T22:57:11Z
+Merged: #129 to #135. Left: the deploy (the owner's login) and the owner's check on the Xiaomi and the desktop.

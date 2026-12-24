@@ -12,3 +12,9 @@ What libraries print goes through a guard on the Worker's console (console-guard
 
 ### 2026-12-24T17:38:23Z
 Review round 1: four required findings (SQL through a cause, a logger that could throw, 200 after a logged crash, half a password). All fixed test-first in 553808f, plus most optional ones; second round running.
+
+### 2026-12-24T22:57:11Z
+Merged: #136, 19 checks green, second review round approved. In production with the next deploy.
+
+### 2026-12-24T22:57:11Z
+phase: build -> done
