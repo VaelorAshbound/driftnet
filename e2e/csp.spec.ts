@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp"
+import { NO_CONTENT_CSP, pageCsp, signInCsp } from "../src/lib/csp"
 
 // DN-6 acceptance, in workerd: every page has a strict policy with its own
 // nonce on every script and style tag; nothing on the page breaks it; and
@@ -30,6 +30,13 @@ for (const path of ["/", "/no-such-page"]) {
     expect(html).toContain(`<meta property="csp-nonce" content="${nonce}"`)
   })
 }
+
+test("only the sign-in page lets Turnstile's frame in", async ({ request }) => {
+  const res = await request.get("/sign-in")
+  const policy = res.headers()["content-security-policy"]
+  expect(policy).toBe(signInCsp(nonceOf(policy)))
+  expect(res.headers()["cache-control"]).toBe("private, no-store")
+})
 
 test("each page load gets a new nonce", async ({ request }) => {
   const a = nonceOf(

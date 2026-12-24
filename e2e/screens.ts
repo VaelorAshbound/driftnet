@@ -48,6 +48,8 @@ export const SCREENS: Record<string, Screen> = {
   "/no-such-page": missing,
   "/leads/no-such-page": missing,
   "/more/no-such-page": missing,
+  // DN-17: outside the frame, with Turnstile.
+  "/sign-in": { status: 200, title: "Sign in · Driftnet" },
   // DN-7, in production since DN-32 (shows this device's readings only).
   "/dev/device": { status: 200, title: "Device · Driftnet" },
   // DN-13: the component kit is dev only, so the build answers 404.
