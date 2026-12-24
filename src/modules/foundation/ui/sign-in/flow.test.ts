@@ -1,0 +1,406 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vite-plus/test"
+import { TEST_SITE_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
+import { errorReporter } from "../error-reporting.ts"
+import { focusField, sendForm, signInFlow } from "./flow.ts"
+import type { Turnstile, WidgetOptions } from "./human-check.ts"
+
+// DN-17: the sign-in screen without its looks: what a press does, and what
+// each answer changes. The server's side is ask.test.ts.
+type Fetch = (
+  url: string,
+  init: { headers: Record<string, string>; body: string }
+) => Promise<Response>
+
+const email = "owner@example.com"
+const password = "correct horse battery"
+const form = (fields: Record<string, string>) => {
+  const typed = new FormData()
+  for (const [name, value] of Object.entries(fields)) typed.set(name, value)
+  return typed
+}
+const PASSWORD = form({ email: ` ${email} `, password })
+const refused = (code: string) => Response.json({ code }, { status: 401 })
+const CODE_NEXT = () => Response.json({ twoFactorRedirect: true })
+const SIGNED_IN = () => Response.json({ user: {} })
+const LIMITED = (seconds: number) =>
+  new Response("", {
+    status: 429,
+    headers: { "retry-after": String(seconds) },
+  })
+
+const server = vi.fn<Fetch>()
+beforeEach(() => {
+  server.mockReset()
+  vi.stubGlobal("fetch", server)
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+/** The screen, with a Turnstile that says yes unless told otherwise. */
+async function screen({ answers = true } = {}) {
+  const widgets: WidgetOptions[] = []
+  const reset = vi.fn<Turnstile["reset"]>(() =>
+    widgets.at(-1)?.callback("fresh")
+  )
+  const remove = vi.fn<Turnstile["remove"]>()
+  const turnstile: Turnstile = {
+    render(_box, options) {
+      widgets.push(options)
+      if (answers) options.callback("token 1")
+      return "widget"
+    },
+    reset,
+    remove,
+  }
+  const onDone = vi.fn<() => void>()
+  const flow = signInFlow({ onDone, load: async () => turnstile })
+  const box = {
+    clientWidth: 360,
+    ownerDocument: {
+      documentElement: { classList: { contains: () => true } },
+      location: { hostname: "localhost" },
+    },
+  } as unknown as HTMLElement
+  const leave = flow.humanCheckIn(box)
+  await vi.waitFor(() => expect(widgets).toHaveLength(1))
+  return { flow, widgets, reset, remove, onDone, leave }
+}
+
+/** The screen at the code step. */
+async function atCode() {
+  const all = await screen()
+  server.mockResolvedValueOnce(CODE_NEXT())
+  await all.flow.send(PASSWORD)
+  return all
+}
+
+describe("the password", () => {
+  test("right: on to the code, with the focus in its field", async () => {
+    const { flow } = await atCode()
+    expect(flow.state()).toMatchObject({
+      step: "code",
+      busy: false,
+      focus: { field: "code" },
+    })
+    const [, init] = server.mock.calls[0] ?? []
+    expect(JSON.parse(init?.body ?? "")).toEqual({ email, password })
+    expect(init?.headers[TOKEN_HEADER]).toBe("token 1")
+  })
+
+  test("on a trusted device: in, and busy until the page has gone", async () => {
+    const { flow, onDone } = await screen()
+    server.mockResolvedValueOnce(SIGNED_IN())
+    await flow.send(PASSWORD)
+    expect(onDone).toHaveBeenCalledOnce()
+    expect(flow.state().busy).toBe(true)
+  })
+
+  test("wrong: said for both fields, and the next try has a new token", async () => {
+    const { flow, reset } = await screen()
+    server.mockImplementation(async () => refused("INVALID_EMAIL_OR_PASSWORD"))
+    await flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({
+      step: "password",
+      busy: false,
+      problems: { both: "Email or password is wrong." },
+      focus: { field: "password" },
+    })
+    expect(reset).toHaveBeenCalledOnce()
+    const { focus } = flow.state()
+    await flow.send(PASSWORD)
+    expect(server.mock.lastCall?.[1].headers[TOKEN_HEADER]).toBe("fresh")
+    // A new one each time, or the field wouldn't get its focus back.
+    expect(flow.state().focus).not.toBe(focus)
+  })
+
+  test.each([
+    [{}, { email: "Enter your email.", password: "Enter your password." }],
+    [{ email }, { password: "Enter your password." }],
+    [
+      { email: "owner", password },
+      { email: "That doesn’t look like an email address." },
+    ],
+  ])("%j is asked for before anything is sent", async (typed, problems) => {
+    const { flow } = await screen()
+    await flow.send(form(typed))
+    expect(flow.state().problems).toEqual(problems)
+    expect(flow.state().focus).toEqual({
+      field: "email" in problems ? "email" : "password",
+    })
+    expect(server).not.toHaveBeenCalled()
+  })
+
+  test("goes once, however often the button is pressed", async () => {
+    const { flow } = await screen()
+    server.mockResolvedValue(CODE_NEXT())
+    await Promise.all([flow.send(PASSWORD), flow.send(PASSWORD)])
+    expect(server).toHaveBeenCalledOnce()
+  })
+
+  test("what went wrong before is gone while a new try is on its way", async () => {
+    const { flow } = await screen()
+    server.mockResolvedValueOnce(new Response("", { status: 500 }))
+    await flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "failed" })
+    server.mockResolvedValueOnce(CODE_NEXT())
+    const sent = flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({ busy: true, trouble: null })
+    await sent
+  })
+
+  test("and when a field turns out to be empty", async () => {
+    const { flow } = await screen()
+    server.mockResolvedValueOnce(new Response("", { status: 500 }))
+    await flow.send(PASSWORD)
+    await flow.send(form({ email }))
+    expect(flow.state()).toMatchObject({
+      trouble: null,
+      problems: { password: "Enter your password." },
+    })
+  })
+})
+
+describe("the check that it's a person", () => {
+  test("is started for this site, in the page's theme", async () => {
+    const { widgets } = await screen()
+    expect(widgets[0]).toMatchObject({ sitekey: TEST_SITE_KEY, theme: "dark" })
+  })
+
+  test("the try waits while it asks, then goes by itself", async () => {
+    const { flow, widgets } = await screen({ answers: false })
+    server.mockResolvedValueOnce(CODE_NEXT())
+    const sent = flow.send(PASSWORD)
+    widgets[0]?.["before-interactive-callback"]()
+    expect(flow.state()).toMatchObject({ asking: true, busy: true })
+    expect(server).not.toHaveBeenCalled()
+    widgets[0]?.["after-interactive-callback"]()
+    widgets[0]?.callback("token 1")
+    await sent
+    expect(flow.state()).toMatchObject({ step: "code", asking: false })
+  })
+
+  test("doesn't work: nothing is sent, and we hear of it", async () => {
+    const report = vi.spyOn(errorReporter, "report").mockResolvedValue("")
+    const { flow, widgets } = await screen({ answers: false })
+    const sent = flow.send(PASSWORD)
+    widgets[0]?.["error-callback"]("110200")
+    await sent
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "not-human" })
+    expect(server).not.toHaveBeenCalled()
+    expect(report.mock.calls[0]?.[0]).toMatchObject({
+      message: "Error: Turnstile: 110200",
+      route: "/sign-in",
+    })
+  })
+
+  test("goes with its step", async () => {
+    const { remove, leave } = await screen()
+    leave?.()
+    expect(remove).toHaveBeenCalledOnce()
+    // React also calls a ref with nothing.
+    expect(signInFlow({ onDone: () => {} }).humanCheckIn(null)).toBeUndefined()
+  })
+})
+
+describe("the code", () => {
+  test("right: in", async () => {
+    const { flow, onDone } = await atCode()
+    server.mockResolvedValueOnce(SIGNED_IN())
+    await flow.send(form({ code: " 204816 ", trustDevice: "on" }))
+    expect(onDone).toHaveBeenCalledOnce()
+    expect(server.mock.lastCall).toEqual([
+      "/api/auth/two-factor/verify-totp",
+      expect.objectContaining({
+        body: '{"code":"204816","trustDevice":true}',
+      }),
+    ])
+  })
+
+  test("wrong: said at the field", async () => {
+    const { flow } = await atCode()
+    server.mockResolvedValueOnce(refused("INVALID_CODE"))
+    await flow.send(form({ code: "204816" }))
+    expect(server.mock.lastCall?.[1].body).toContain('"trustDevice":false')
+    expect(flow.state()).toMatchObject({
+      step: "code",
+      problems: {
+        code: "That code didn’t work. Codes change every 30 seconds.",
+      },
+      focus: { field: "code" },
+    })
+  })
+
+  test("a backup code, wrong and then right", async () => {
+    const { flow, onDone } = await atCode()
+    flow.go("backup")
+    server.mockResolvedValueOnce(refused("INVALID_BACKUP_CODE"))
+    await flow.send(form({ code: "abcde" }))
+    expect(flow.state().problems).toEqual({
+      code: "That code didn’t work. Each one works only once.",
+    })
+    server.mockResolvedValueOnce(SIGNED_IN())
+    await flow.send(form({ code: "abcde-12345" }))
+    expect(server.mock.lastCall).toEqual([
+      "/api/auth/two-factor/verify-backup-code",
+      expect.objectContaining({ body: '{"code":"abcde-12345"}' }),
+    ])
+    expect(onDone).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    ["code", "20481", "Enter the 6 digits from your authenticator app."],
+    ["code", "", "Enter the 6 digits from your authenticator app."],
+    ["backup", " ", "Enter a backup code."],
+  ] as const)("%s %j is asked for again", async (step, code, problem) => {
+    const { flow } = await atCode()
+    flow.go(step)
+    await flow.send(form({ code }))
+    expect(flow.state().problems).toEqual({ code: problem })
+    expect(server).toHaveBeenCalledOnce()
+  })
+
+  test("too late after the password: back to it, and why", async () => {
+    const { flow } = await atCode()
+    server.mockResolvedValueOnce(refused("INVALID_TWO_FACTOR_COOKIE"))
+    await flow.send(form({ code: "204816" }))
+    expect(flow.state()).toMatchObject({
+      step: "password",
+      email,
+      trouble: "expired",
+      busy: false,
+      focus: { field: "password" },
+    })
+  })
+})
+
+describe("going back", () => {
+  test("keeps the email, and starts clean", async () => {
+    const { flow } = await atCode()
+    server.mockResolvedValueOnce(refused("INVALID_CODE"))
+    await flow.send(form({ code: "204816" }))
+    flow.go("password")
+    expect(flow.state()).toMatchObject({
+      email,
+      problems: null,
+      trouble: null,
+      focus: { field: "password" },
+    })
+  })
+
+  test("without an email yet, that is the field to fill in", () => {
+    const flow = signInFlow({ onDone: () => {} })
+    flow.go("password")
+    expect(flow.state().focus).toEqual({ field: "email" })
+  })
+
+  test("while a code is on its way: a refusal is dropped, a yes is a yes", async () => {
+    for (const [answer, times] of [
+      [refused("INVALID_CODE"), 0],
+      [SIGNED_IN(), 1],
+    ] as const) {
+      const { flow, onDone } = await atCode()
+      server.mockResolvedValueOnce(answer)
+      const sent = flow.send(form({ code: "204816" }))
+      flow.go("password")
+      const before = flow.state()
+      await sent
+      expect(flow.state()).toBe(before)
+      expect(onDone).toHaveBeenCalledTimes(times)
+    }
+  })
+})
+
+describe("what stands in the way", () => {
+  function phone(onLine = true) {
+    const host = Object.assign(new EventTarget(), { navigator: { onLine } })
+    const turn = (on: boolean) => {
+      host.navigator.onLine = on
+      host.dispatchEvent(new Event(on ? "online" : "offline"))
+    }
+    return { host, turn }
+  }
+
+  test("no connection: nothing is sent until it's back", async () => {
+    const { flow } = await screen()
+    const { host, turn } = phone(false)
+    const stop = flow.watch(host)
+    expect(flow.state().offline).toBe(true)
+    await flow.send(PASSWORD)
+    expect(server).not.toHaveBeenCalled()
+    turn(true)
+    expect(flow.state().offline).toBe(false)
+    turn(false)
+    expect(flow.state().offline).toBe(true)
+    stop()
+    turn(true)
+    expect(flow.state().offline).toBe(true)
+  })
+
+  test("too many tries: the minutes count down, and tell only when they change", async () => {
+    const { flow } = await screen()
+    vi.useFakeTimers()
+    const stop = flow.watch(phone().host)
+    server.mockResolvedValueOnce(LIMITED(90))
+    await flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({ busy: false, minutes: 2 })
+    await flow.send(PASSWORD)
+    expect(server).toHaveBeenCalledOnce()
+
+    const changed = vi.fn<() => void>()
+    const unsubscribe = flow.subscribe(changed)
+    vi.advanceTimersByTime(31_000)
+    expect(flow.state().minutes).toBe(1)
+    vi.advanceTimersByTime(60_000)
+    expect(flow.state().minutes).toBe(0)
+    expect(changed).toHaveBeenCalledTimes(2)
+    unsubscribe()
+    server.mockResolvedValueOnce(CODE_NEXT())
+    await flow.send(PASSWORD)
+    expect(flow.state().step).toBe("code")
+    expect(changed).toHaveBeenCalledTimes(2)
+    stop()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe("on the page", () => {
+  test("a form is sent by us, with what is in it, not by the browser", () => {
+    const form = {} as HTMLFormElement
+    // Node's own takes no form.
+    vi.stubGlobal(
+      "FormData",
+      class {
+        constructor(readonly of: unknown) {}
+      }
+    )
+    const event = { preventDefault: vi.fn<() => void>(), currentTarget: form }
+    const send = vi.fn<(typed: FormData) => Promise<void>>()
+    sendForm(send)(event)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(send.mock.calls).toEqual([[{ of: form }]])
+  })
+
+  test("the field gets the focus, with what it holds selected", () => {
+    const done: string[] = []
+    const page = {
+      getElementById: (id: string) => ({
+        focus: () => done.push(`focus ${id}`),
+        select: () => done.push(`select ${id}`),
+      }),
+    }
+    focusField(null, page)
+    expect(done).toEqual([])
+    focusField({ field: "code" }, page)
+    expect(done).toEqual(["focus code", "select code"])
+  })
+})
