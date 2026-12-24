@@ -75,11 +75,6 @@ async function shown(): Promise<HTMLElement> {
   return document.querySelector(POPUP) as HTMLElement
 }
 
-async function open(): Promise<void> {
-  await userEvent.click(trigger())
-  await shown()
-}
-
 async function opened(): Promise<HTMLElement> {
   const popup = await shown()
   await finished(popup)
@@ -185,7 +180,9 @@ describe("AlertDialog, a confirmation", () => {
 
   test("it arrives in 200ms on --ease-out and closes in 150ms", async () => {
     render(<Passkeys />)
-    const arriving = transitions(await started(POPUP, open))
+    const arriving = transitions(
+      await started(POPUP, () => userEvent.click(trigger()))
+    )
     const popup = await shown()
     await finished(popup)
     const leaving = transitions(
@@ -222,7 +219,7 @@ describe("AlertDialog, a confirmation", () => {
   test("under reduced motion it only fades: no scale either way", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Passkeys />)
-    const arrival = await started(POPUP, open)
+    const arrival = await started(POPUP, () => userEvent.click(trigger()))
     const popup = await shown()
     const arriving = transitions(arrival).map((t) => t.property)
     const scaleArriving = getComputedStyle(popup).scale

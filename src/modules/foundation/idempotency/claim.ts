@@ -1,4 +1,4 @@
-// (Trying the mutation test.) Work that must happen once, however often it is asked for (SPEC-foundation
+// Work that must happen once, however often it is asked for (SPEC-foundation
 // C0, "Idempotency"). The unique (scope, key) in Postgres picks the winner;
 // reading first and then writing would let two through.
 //

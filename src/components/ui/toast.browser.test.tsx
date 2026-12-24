@@ -821,9 +821,9 @@ describe("Toast", () => {
   test("under reduced motion it arrives with a fade, in its place", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Offers manager={createToastManager()} />)
-    await removeOffer()
+    const arrival = await started('[data-slot="toast"]', removeOffer)
     const toast = await shown()
-    const arriving = transitions(toast).map((t) => t.property)
+    const arriving = transitions(arrival).map((t) => t.property)
     const first = toast.getBoundingClientRect()
     await finished(toast)
     const settled = toast.getBoundingClientRect()

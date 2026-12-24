@@ -138,7 +138,10 @@ export async function started(
     subtree: true,
   })
   await act()
-  await frames()
+  // As long as it takes to begin. After a second it never will.
+  const end = performance.now() + 1000
+  do await frames()
+  while (seen.size === 0 && performance.now() < end)
   look()
   observer.disconnect()
   return [...seen.values()]

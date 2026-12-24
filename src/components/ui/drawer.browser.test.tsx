@@ -193,13 +193,14 @@ describe("Drawer, the edit sheet", () => {
   test("under reduced motion it fades and nothing moves", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Settings />)
-    await userEvent.click(trigger())
+    const arrival = await started('[data-slot="drawer-popup"]', () =>
+      userEvent.click(trigger())
+    )
     await expect
       .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
       .toBeTruthy()
     const popup = slot(document.body, "drawer-popup")
-    await frames()
-    const arriving = transitions(popup).map((t) => t.property)
+    const arriving = transitions(arrival).map((t) => t.property)
     const first = popup.getBoundingClientRect()
     await finished(popup)
     const open = popup.getBoundingClientRect()
