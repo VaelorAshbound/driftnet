@@ -18,8 +18,10 @@ export type Tried = {
 
 export type Answer =
   /** Signed in; the password was right and a code comes next; what was
-   *  typed is wrong; the password step was too long ago. */
-  | { kind: "done" | "code" | "wrong" | "expired" }
+   *  typed is wrong. */
+  | { kind: "done" | "code" | "wrong" }
+  /** The password step was too long ago; or too many codes were wrong. */
+  | { kind: "expired" | "used-up" }
   /** Turnstile said no; nothing we know of came back. */
   | { kind: "not-human" | "failed" }
   | { kind: "limited"; seconds: number }
@@ -31,6 +33,7 @@ const REFUSALS = new Map<unknown, Answer>([
   ["INVALID_CODE", { kind: "wrong" }],
   ["INVALID_BACKUP_CODE", { kind: "wrong" }],
   ["INVALID_TWO_FACTOR_COOKIE", { kind: "expired" }],
+  ["TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE", { kind: "used-up" }],
   ["MISSING_RESPONSE", { kind: "not-human" }],
   ["VERIFICATION_FAILED", { kind: "not-human" }],
 ])

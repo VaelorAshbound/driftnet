@@ -86,7 +86,8 @@ export function CodeStep({
               Trust this device for 30 days
             </label>
             <FieldDescription id="trust-hint" className="col-start-2 mt-0.5">
-              No code on this device until then.
+              No code on this device until then. Each sign-in starts the 30 days
+              again.
             </FieldDescription>
           </div>
         ) : null}

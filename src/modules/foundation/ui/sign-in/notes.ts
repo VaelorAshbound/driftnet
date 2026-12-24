@@ -3,7 +3,12 @@
 
 /** Why you are here again, or the last try didn't get in. What is wrong with
  *  a field is said there. */
-export type Trouble = "signed-out" | "expired" | "not-human" | "failed"
+export type Trouble =
+  | "signed-out"
+  | "expired"
+  | "used-up"
+  | "not-human"
+  | "failed"
 
 export type Note = {
   icon: "offline" | "wait" | "check" | "warning"
@@ -15,6 +20,7 @@ export type Note = {
 const TROUBLES = {
   "signed-out": "You were signed out on this device.",
   expired: "That took too long. Sign in again.",
+  "used-up": "Too many wrong codes. Sign in again.",
   "not-human":
     "The check that you’re a person didn’t work. Try again, or reload the page.",
   failed: "That didn’t go through. Try again.",

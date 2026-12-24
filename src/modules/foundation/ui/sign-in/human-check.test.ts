@@ -75,6 +75,19 @@ describe("a token", () => {
     expect(token).toEqual([{ got: "one" }])
   })
 
+  test("goes to the try that waits for it, not to an earlier one", async () => {
+    const { start, widget } = play()
+    const check = start()
+    const first = outcome(check.take())
+    await settled()
+    widget().callback("one")
+    check.renew()
+    // Nobody waits for this one: it is kept for the next try.
+    widget().callback("two")
+    expect(await check.take()).toBe("two")
+    expect(first).toEqual([{ got: "one" }])
+  })
+
   test("that ran out is not used", async () => {
     const { start, widget } = play()
     const check = start()

@@ -60,6 +60,10 @@ const text = (typed: FormData, name: FieldName) => {
   return typeof value === "string" ? value : ""
 }
 
+/** A backup code as it was made, `abcde-12345`, however it was typed. */
+const backupCode = (typed: string) =>
+  typed.replace(/[\s\p{Pd}]/gu, "").replace(/^.{5}(?=.)/, "$&-")
+
 export type SignInFlow = ReturnType<typeof signInFlow>
 
 export function signInFlow({
@@ -104,7 +108,8 @@ export function signInFlow({
       case "code":
         return go("code")
       case "expired":
-        return go("password", "expired")
+      case "used-up":
+        return go("password", answer.kind)
       case "wrong":
         return complain(wrong)
       case "limited":
@@ -161,7 +166,7 @@ export function signInFlow({
       () =>
         step === "code"
           ? ask("code", { code, trustDevice })
-          : ask("backup", { code }),
+          : ask("backup", { code: backupCode(code) }),
       { code: wrong }
     )
   }
