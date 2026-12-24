@@ -8,7 +8,7 @@ export const SIGN_IN_ACTION = "sign-in"
 export const LIVE_HOST = "app.runtimedrift.dev"
 
 /** Our widget's site key. Public: every visitor's browser gets it. */
-const LIVE_SITE_KEY = ""
+const LIVE_SITE_KEY = "0x4AAAAAAG_tY-cA4tMee8HK"
 
 /** Cloudflare's published test key: its widget says yes by itself. */
 export const TEST_SITE_KEY = "1x00000000000000000000AA"

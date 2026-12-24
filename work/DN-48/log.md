@@ -42,3 +42,9 @@ The mutation test runs in three parts (`pnpm check:mutation --shard`). Tried on 
 
 ### 2026-12-24T10:38:07Z
 A separate reviewer looked at PR #122. Fixed: the three mutation parts compared with `origin/<base>`, which can move while a run waits, so in a stacked pull request a file could fall between them; they now compare with the merge commit's first parent, and a test pins it. `started()` also keeps the element's place and scale, waits ten frames instead of a second, and fails when nothing starts. Proof: with a 400 ms stall in every one, 81 of 81 pass; with the sheet's reduced motion taken out as well, two fail.
+
+### 2026-12-24T12:39:19Z
+Merged; CI on main (e4dadaf) green.
+
+### 2026-12-24T12:39:19Z
+phase: ship -> done

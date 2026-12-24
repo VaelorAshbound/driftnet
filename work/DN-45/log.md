@@ -9,3 +9,9 @@ Second failure of the same kind (the confirmation dialog, CI run 51550146069), s
 
 ### 2026-12-24T10:38:07Z
 The first version of the fix still read the sheet's place after it could be gone. `started()` now reads it as it happens: with a 400 ms stall after the key (the exit takes 200) the test passes, and still fails when the sheet slides.
+
+### 2026-12-24T12:39:19Z
+Merged with #122.
+
+### 2026-12-24T12:39:19Z
+phase: ship -> done
