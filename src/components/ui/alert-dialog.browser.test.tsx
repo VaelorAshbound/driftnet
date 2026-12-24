@@ -8,9 +8,9 @@ import {
   inTheme,
   render,
   slot,
+  started,
   tabStops,
   tokenColour,
-  transitions,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -179,13 +179,14 @@ describe("AlertDialog, a confirmation", () => {
 
   test("it arrives in 200ms on --ease-out and closes in 150ms", async () => {
     render(<Passkeys />)
-    await userEvent.click(trigger())
+    const { transitions: arriving } = await started(POPUP, () =>
+      userEvent.click(trigger())
+    )
     const popup = await shown()
-    const arriving = transitions(popup)
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup)
+    const { transitions: leaving } = await started(popup, () =>
+      userEvent.keyboard("{Escape}")
+    )
     expect({ arriving, leaving }).toEqual({
       arriving: [
         {
@@ -217,22 +218,19 @@ describe("AlertDialog, a confirmation", () => {
   test("under reduced motion it only fades: no scale either way", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Passkeys />)
-    await userEvent.click(trigger())
+    const arrival = await started(POPUP, () => userEvent.click(trigger()))
     const popup = await shown()
-    const arriving = transitions(popup).map((t) => t.property)
+    const arriving = arrival.transitions.map((t) => t.property)
     const scaleArriving = getComputedStyle(popup).scale
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
-    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
-      ?.effect as KeyframeEffect | undefined
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
+    const leaving = exit.transitions.map((t) => t.property)
     expect({
       arriving,
       leaving,
       scaleArriving,
-      scaleLeaving: getComputedStyle(popup).scale,
-      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+      scaleLeaving: exit.scale,
+      fadesTo: exit.fadesTo,
     }).toEqual({
       arriving: ["opacity"],
       leaving: ["opacity"],
