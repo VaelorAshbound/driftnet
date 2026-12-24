@@ -1,4 +1,5 @@
 import { Suspense, useState } from "react"
+import { flushSync } from "react-dom"
 import {
   type AnyRouter,
   CatchBoundary,
@@ -28,10 +29,13 @@ export function hands(
       // before that, React would keep it back for 0.3 seconds, and the router
       // loads the whole app anew when the code can't be had.
       const put = () => {
-        if (wanted === tab && !screen?.preload) setTab(tab)
+        // Now, not with React's next render: swipe.ts opens its space next,
+        // and a frame could come in between, with nothing in it.
+        if (wanted === tab && !screen?.preload) flushSync(() => setTab(tab))
       }
       if (screen?.preload) {
-        setTab()
+        // Now as well: the tab on the other side may still be in there.
+        flushSync(() => setTab())
         void screen.preload()?.then(put)
       } else put()
       // Its data too, once it has some, before the finger lifts.
