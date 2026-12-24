@@ -56,7 +56,7 @@ describe("signing in", () => {
     expect(await db.select({ method: sessions.method }).from(sessions)).toEqual(
       [{ method: "password" }]
     )
-    expect([...jar.keys()]).toContain("__Secure-driftnet.session_token")
+    expect([...jar.keys()]).toContain("__Host-driftnet.session_token")
     logs.expectLogged("foundation.sign-in.succeeded", {
       method: "password",
       with: "totp",
@@ -72,6 +72,10 @@ describe("signing in", () => {
     expect(cookie).toMatch(/; HttpOnly/i)
     expect(cookie).toMatch(/; Secure/i)
     expect(cookie).toMatch(/; SameSite=Lax/i)
+    // What a browser asks of a name with "__Host-".
+    expect(cookie).toMatch(/^__Host-/)
+    expect(cookie).toMatch(/; Path=\/(;|$)/i)
+    expect(cookie).not.toMatch(/; Domain=/i)
   })
 
   test("takes a backup code in the app's place, once", async () => {
@@ -124,7 +128,7 @@ describe("signing in", () => {
     const logs = captureLogs()
     expect((await post("/sign-out")).status).toBe(200)
     expect(await db.$count(sessions)).toBe(0)
-    expect([...jar.keys()]).not.toContain("__Secure-driftnet.session_token")
+    expect([...jar.keys()]).not.toContain("__Host-driftnet.session_token")
     logs.expectLogged("foundation.sign-out.completed")
   })
 })

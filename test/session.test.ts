@@ -19,7 +19,7 @@ import {
 } from "#test/support/sign-in.ts"
 
 const DAY = 24 * 60 * 60 * 1000
-const COOKIE = "__Secure-driftnet.session_token"
+const COOKIE = "__Host-driftnet.session_token"
 
 const owner = useOwner()
 let db: PgliteDatabase
@@ -223,7 +223,7 @@ describe("hasSessionCookie: may this browser see a page", () => {
     const { signIn, jar } = visitor()
     await signIn()
     const signed = jar.get(COOKIE) ?? ""
-    const bare = COOKIE.replace("__Secure-", "")
+    const bare = COOKIE.replace("__Host-", "")
     expect(await ask("")).toBe(false)
     expect(await ask(`${COOKIE}=`)).toBe(false)
     expect(await ask(`${COOKIE}=made-up`)).toBe(false)
@@ -238,7 +238,7 @@ describe("hasSessionCookie: may this browser see a page", () => {
     const { signIn, jar } = visitor()
     await signIn()
     const signed = jar.get(COOKIE) ?? ""
-    const bare = COOKIE.replace("__Secure-", "")
+    const bare = COOKIE.replace("__Host-", "")
     const here = { origin: "http://localhost:4318" }
     expect(await ask(`${bare}=${signed}`, here)).toBe(true)
   })

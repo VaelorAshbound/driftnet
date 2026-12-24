@@ -8,7 +8,7 @@ import { SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
 import type { sessions } from "../schema.ts"
 import { authAdapter, type AuthDatabase } from "./adapter.ts"
-import { COOKIE_PREFIX } from "./cookie.ts"
+import { cookiesOf } from "./cookie.ts"
 
 export type SignInMethod = (typeof sessions.$inferSelect)["method"]
 
@@ -105,7 +105,7 @@ export function createAuth(
       },
     },
     advanced: {
-      cookiePrefix: COOKIE_PREFIX,
+      ...cookiesOf(origin),
       // Said out loud: left out, these checks are off when tests run.
       disableOriginCheck: false,
       disableCSRFCheck: false,
