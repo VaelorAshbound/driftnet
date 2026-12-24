@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { isOpenToAll } from "../src/lib/sign-in-page"
 import { SCREENS } from "./screens"
 import { SIGNED_OUT, apiFrom, owner, rightCode } from "./support/owner"
 
@@ -8,7 +9,7 @@ test.describe("nobody signed in", () => {
   test.use(SIGNED_OUT)
 
   test("every address leads to the sign-in page", async ({ request }) => {
-    for (const path of Object.keys(SCREENS).filter((p) => p !== "/sign-in")) {
+    for (const path of Object.keys(SCREENS).filter((p) => !isOpenToAll(p))) {
       const answer = await request.get(path, { maxRedirects: 0 })
       expect(answer.status(), path).toBe(303)
       expect(answer.headers()["location"]).toBe(

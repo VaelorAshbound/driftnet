@@ -343,6 +343,9 @@ importers:
       '@fontsource-variable/hanken-grotesk':
         specifier: 'catalog:'
         version: 5.3.1
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 1.17.4
       '@orpc/contract':
         specifier: 'catalog:'
         version: 1.17.4
@@ -398,9 +401,6 @@ importers:
       '@lhci/cli':
         specifier: 'catalog:'
         version: 0.17.0(@types/node@24.19.5)(supports-color@10.2.2)
-      '@orpc/client':
-        specifier: 'catalog:'
-        version: 1.17.4
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.65.2

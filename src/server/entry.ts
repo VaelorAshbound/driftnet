@@ -1,5 +1,5 @@
 import { NO_CONTENT_CSP } from "#/lib/csp"
-import { SIGN_IN, signInFor } from "#/lib/sign-in-page"
+import { isOpenToAll, signInFor } from "#/lib/sign-in-page"
 import { handleWithRequestContext } from "#/modules/foundation"
 import { setSecurityHeaders } from "./security-headers"
 
@@ -17,10 +17,11 @@ const isForAPage = (headers: Headers) =>
  * Every request the Worker answers (src/server.ts): Hono gets /api/*,
  * TanStack Start everything else, inside the request context (DN-20), and
  * every answer, a crash's 500 included, leaves with the security headers.
- * Only `signedIn` requests reach a page; any other is sent to the sign-in
- * page, a new route's too (DN-17, ADR 0008). That is for someone who opens a
- * page: a script or a file that isn't there gets a plain no, or the service
- * worker would keep the sign-in page in its place.
+ * Only `signedIn` requests reach a page, but for the few in isOpenToAll; any
+ * other is sent to the sign-in page, a new route's too (DN-17, ADR 0008).
+ * That is for someone who opens a page: a script or a file that isn't there
+ * gets a plain no, or the service worker would keep the sign-in page in its
+ * place.
  * `emergency` (a DRIFTNET_SW_KILL=1 build): pages also clear the browser's
  * caches and storage, workers included.
  */
@@ -37,7 +38,7 @@ export async function handleRequest(
   const isApi = pathname === "/api" || pathname.startsWith("/api/")
   const response = await handleWithRequestContext(request, async (req) => {
     if (isApi) return routes.api(req)
-    if (pathname === SIGN_IN || (await routes.signedIn(req)))
+    if (isOpenToAll(pathname) || (await routes.signedIn(req)))
       return routes.start(req)
     if (isForAPage(req.headers)) return new Response(null, { status: 401 })
     const page = req.method === "GET" ? `${pathname}${search}` : undefined

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { signInCsp } from "#/lib/csp"
-import { pageAfter } from "#/lib/sign-in-page"
+import { pageAfter, WHYS } from "#/lib/sign-in-page"
 import { SignIn } from "#/modules/foundation/ui/sign-in/sign-in"
 
 // DN-17 (F14). Always opened as a page of its own, never by the router from
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/sign-in")({
       ? { "Content-Security-Policy": signInCsp(ssr.nonce) }
       : undefined,
   validateSearch: ({ why }: Record<string, unknown>) => ({
-    why: why === "signed-out" ? ("signed-out" as const) : undefined,
+    why: WHYS.find((one) => one === why),
   }),
   component: SignInPage,
 })
