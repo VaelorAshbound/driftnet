@@ -8,7 +8,13 @@
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { once } from "node:events"
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { parseEnv } from "node:util"
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle } from "drizzle-orm/pglite"
@@ -69,6 +75,8 @@ await postgres.exec(`set role "${APP_ROLE}"`)
 const { url } = await openPort(postgres)
 
 mkdirSync(".e2e", { recursive: true })
+// The codes the last owner used (e2e/support/owner.ts).
+rmSync(".e2e/codes", { recursive: true, force: true })
 const leave = (name: string, what: object) =>
   writeFileSync(`.e2e/${name}.json`, JSON.stringify(what), { mode: 0o600 })
 leave("owner", { ...owner, backupCodes })

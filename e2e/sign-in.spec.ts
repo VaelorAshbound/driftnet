@@ -60,7 +60,7 @@ test("password, then code, then the app", async ({ page, baseURL }) => {
   await expect(box(page, "Code")).toBeFocused()
   expect((await session(page, baseURL)).status()).toBe(401)
 
-  await box(page, "Code").fill(rightCode())
+  await box(page, "Code").fill(await rightCode())
   await page.getByRole("button", { name: "Verify" }).click()
   await page.waitForURL("/")
   expect((await session(page, baseURL)).status()).toBe(200)

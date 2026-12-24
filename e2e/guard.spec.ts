@@ -39,7 +39,7 @@ test.describe("nobody signed in", () => {
     const elsewhere = apiFrom(request, baseURL, "192.0.2.15")
     const { email, password } = owner()
     await elsewhere("/api/auth/sign-in/email", { email, password })
-    const code = rightCode()
+    const code = await rightCode()
     await elsewhere("/api/auth/two-factor/verify-totp", { code })
     // The same sign-in, on this device too.
     const { cookies } = await request.storageState()

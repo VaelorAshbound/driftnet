@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test"
-import { SIGNED_OUT, apiFrom, owner, rightCode } from "./support/owner"
+import {
+  SIGNED_OUT,
+  apiFrom,
+  owner,
+  rightCode,
+  wrongCode,
+} from "./support/owner"
 
 // DN-17, in the built Worker with a database of its own. The rest of the
 // rules: test/sign-in.test.ts, test/session.test.ts.
@@ -18,7 +24,7 @@ test("password and code sign in, and signing out ends it", async ({
   expect(await first.json()).toMatchObject({ twoFactorRedirect: true })
   expect((await post(current)).status()).toBe(401)
 
-  const code = rightCode()
+  const code = await rightCode()
   const second = await post("/api/auth/two-factor/verify-totp", { code })
   expect(second.status()).toBe(200)
   expect(await (await post(current)).json()).toMatchObject({
@@ -33,7 +39,7 @@ test("a wrong code is refused", async ({ request, baseURL }) => {
   const post = apiFrom(request, baseURL, "192.0.2.12")
   const { email, password } = owner()
   await post("/api/auth/sign-in/email", { email, password })
-  const code = rightCode() === "000000" ? "000001" : "000000"
+  const code = wrongCode()
   const answer = await post("/api/auth/two-factor/verify-totp", { code })
   expect(answer.status()).toBe(401)
 })
