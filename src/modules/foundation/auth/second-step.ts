@@ -31,9 +31,11 @@ export function oneAtATime<T>(
 ): Promise<T | undefined> {
   return db.transaction(async (tx) => {
     // Until the transaction ends, so what a try changed counts for the next.
+    // Postgres ends it when we went away halfway, or nobody would get in.
+    const limit = sql`set_config('idle_in_transaction_session_timeout', '10s', true)`
     const free = sql<boolean>`pg_try_advisory_xact_lock(hashtextextended('foundation.sign-in.second-step', 0))`
     const [lock] = await timedQuery("foundation.auth.lock-second-step", () =>
-      tx.select({ free }).from(sql`(values (1)) as one`)
+      tx.select({ free, limit }).from(sql`(values (1)) as one`)
     )
     return lock?.free ? work(tx) : undefined
   })
@@ -71,7 +73,10 @@ async function onlyOnce(
   )
   if (used.length > 0) {
     log.warn("foundation.sign-in.code-reused")
-    return Response.json({ code: "INVALID_CODE" }, { status: 401 })
+    return Response.json(
+      { code: "INVALID_CODE", message: "Invalid code" },
+      { status: 401 }
+    )
   }
   const response = await answer()
   if (response.ok)
