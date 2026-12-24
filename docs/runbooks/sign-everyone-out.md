@@ -4,8 +4,22 @@
 (`foundation.sign-in.succeeded` in Workers Observability).
 
 A lost device that is signed in, or that you ticked "Trust this device" on, stays so: signing out
-elsewhere doesn't change it. And whoever can unlock it signs in again with its passkey. Until the
-devices screen exists (DN-19), do it in the database.
+elsewhere doesn't change it. And whoever can unlock it signs in again with its passkey.
+
+## You can still sign in
+
+On any device of yours: More, Sign-in and devices. It works on a phone.
+
+1. **Signed-in devices:** Sign out beside the lost one. That also ends "Trust this device"
+   everywhere. Not sure which one it is: Sign out all other devices.
+2. **Passkeys:** Remove the lost device's, or whoever can unlock it signs in again.
+3. **Somebody may know your password?** Change password, with "Sign out my other devices" ticked.
+4. **The lost phone had the authenticator app?** Two-factor, Make new codes, and keep them. Then
+   "Make the account again" below, soon: a new authenticator can't be added yet.
+
+## You can't, or the app is down
+
+In the database:
 
 1. Open the Neon console, project `driftnet`, branch `main`, database `driftnet`, SQL Editor. It
    works on a phone.
@@ -30,7 +44,7 @@ devices screen exists (DN-19), do it in the database.
    Otherwise sign in again on the devices you have.
 
 **If the lost phone had the authenticator app:** sign in with a backup code. A new authenticator
-can't be added yet (DN-19), so make the account again soon.
+can't be added yet, so make the account again soon.
 
 ## Make the account again
 

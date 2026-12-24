@@ -235,13 +235,13 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 
 | Card / state | What it shows | Fed by |
 |---|---|---|
-| Signed-in devices | This device first (Sign out goes to the sign-in page), then the others with when they were last active; "Sign out all other devices" when there are two or more | `session.list`, `session.revoke`, Better Auth `revokeOtherSessions` |
+| Signed-in devices (built, DN-19) | This device first (Sign out goes to the sign-in page), then the others with the day they were last active; "Sign out all other devices" when there are two or more | `session.list`, `session.revoke`, `session.revokeOthers`, Better Auth `/sign-out` |
 | Already gone | "Was already signed out" in that row, not an error | `session.revoke` → `{ revoked: false }` |
 | Only this device | "Only this device is signed in." | `session.list` |
 | Passkeys (built, DN-18) | Name, added; Rename in place; Remove asks first (the last passkey says what you lose); Add waits for the device, then opens Rename on the new one. No "last used": nothing keeps it | Better Auth `/passkey/list-user-passkeys` (trimmed to id, name, date and credential id), `update-passkey`, `delete-passkey`, `*-registration*` |
-| Password | Current, new (at least 12 characters, show/hide); "Sign out my other devices" **ticked**; wrong current password says so on that field | Better Auth `changePassword`, with our own `signOutOthers` (never its `revokeOtherSessions`: that would sign this device out too) |
-| Two-factor | "7 of 10 backup codes left"; under 4 left, a warning; Make new codes asks for the password, warns the old codes stop working, then shows the 10 codes once with Copy and Download | Better Auth `twoFactor.generateBackupCodes({ password })` |
-| Email | Current address; Change sends a link to the new one; pending: "Check the new inbox… keeps working until you open it", Send again, Cancel change | Better Auth `changeEmail` |
+| Password (built, DN-19) | A button opens the form in the card. Current, new (at least 12 characters, show/hide); "Sign out my other devices" **ticked**; wrong current password says so on that field | Better Auth `changePassword`, with our own `signOutOthers` (never its `revokeOtherSessions`: that would sign this device out too) |
+| Two-factor (built, DN-19) | "7 of 10 backup codes left"; under 4 left, a warning; Make new codes asks for the password, warns the old codes stop working, then shows the 10 codes once with Copy and Download | `account.get` (the count), Better Auth `twoFactor.generateBackupCodes({ password })` |
+| Email (built, DN-19) | Current address; Change sends a link there first, then one to the new address (ADR 0010), and the card says which inbox it waits for; Send again (once the first link was opened: Start again), Cancel change | `account.get`, `account.changeEmail`, `account.cancelEmailChange` |
 | Confirm it's you | On a sign-in older than 15 minutes, a sensitive action (sign out all others, remove a passkey, new codes, change email) first asks for the passkey, then runs. Cancel changes nothing. Without a passkey here: "You signed in a while ago, so this needs a new sign-in first.", with a link | Better Auth `freshAge` → `SESSION_NOT_FRESH` |
 | Loading / offline / load failed | Skeletons; "Changes here need a connection" with every action off for that reason; "Sign-in and devices didn't load", Retry | — |
 
@@ -262,10 +262,9 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 
 ### Contract gaps found (to settle in DN-17, before the build)
 
-1. **C1: sign out all other devices.** No procedure. Use Better Auth's
-   `revokeOtherSessions` directly, or add `session.revokeOthers`.
-2. **C1: backup codes left.** The page shows "7 of 10 left"; nothing returns
-   that count. Needs a small owner procedure (count only, never the codes).
+1. **C1: sign out all other devices.** Settled in DN-19: `session.revokeOthers`.
+2. **C1: backup codes left.** Settled in DN-19: `account.get` has the count, never the
+   codes.
 3. **C2: offers.** `OfferSchema.id` is a fixed list and has no name, so "Add
    an offer" can't make a new one, and `priceUsd` is whole dollars while the
    rest of Driftnet uses cents. Either free offers (`id` UUIDv7, `name`,

@@ -12,6 +12,7 @@ test.describe.configure({ mode: "serial" })
 const expect = soon.configure({ timeout: 20_000 })
 
 const NEW_PASSWORD = "a better horse battery"
+const LAST_PASSWORD = "the best horse battery yet"
 const NEW_EMAIL = "new-owner@example.com"
 
 /** A page in a browser of its own, and what that complains about. */
@@ -137,5 +138,98 @@ test("a new email: a yes from the old address, then from the new", async ({
   ).toBeFocused()
   const account = await call(inside.page, origin, "account/get")
   expect(await account.json()).toMatchObject({ json: { email: NEW_EMAIL } })
+  expect(complaints).toEqual([])
+})
+
+test("signing the other device out, from Sign-in and devices", async ({
+  browser,
+  app,
+}) => {
+  test.setTimeout(90_000)
+  const { origin, signedIn } = app
+  const other = await openPage(browser, origin, signedIn)
+  await open(other.page, "/")
+
+  const { page, complaints } = await openPage(
+    browser,
+    origin,
+    SIGNED_OUT.storageState
+  )
+  await page.goto("/sign-in?next=%2Fmore%2Fdevices")
+  await signIn(page, NEW_EMAIL, NEW_PASSWORD)
+  await page
+    .getByRole("textbox", { name: "Code", exact: true })
+    .fill(await app.rightCode())
+  await page.getByRole("button", { name: "Verify" }).click()
+  await page.waitForURL("/more/devices")
+
+  const devices = page.getByRole("region", { name: "Signed-in devices" })
+  await expect(devices.getByRole("listitem")).toHaveCount(2)
+  await devices.getByRole("button", { name: /^Sign out .* on / }).click()
+  await expect(devices.getByText(/ is signed out\.$/)).toBeVisible()
+  await expect(
+    devices.getByRole("heading", { name: "Signed-in devices" })
+  ).toBeFocused()
+  await expect(devices.getByRole("listitem")).toHaveCount(1)
+
+  // New backup codes, with the password again; the browser may save them.
+  await page.getByRole("button", { name: "Make new codes" }).click()
+  await page.getByLabel("Your password", { exact: true }).fill(NEW_PASSWORD)
+  await page.getByRole("button", { name: "Make new codes" }).click()
+  const codes = page.getByRole("list", { name: "New backup codes" })
+  await expect(codes).toBeFocused()
+  await expect(codes.getByRole("listitem")).toHaveCount(10)
+  const saving = page.waitForEvent("download")
+  await page.getByRole("button", { name: "Download" }).click()
+  expect((await saving).suggestedFilename()).toBe("driftnet-backup-codes.txt")
+  // Leaving now would lose them.
+  await page.getByRole("link", { name: "Inbox" }).click()
+  const leaving = page.getByRole("alertdialog", {
+    name: "Leave without your new codes?",
+  })
+  await leaving.getByRole("button", { name: "Stay" }).click()
+  await expect(codes).toBeFocused()
+  // Out of the page altogether, the browser asks.
+  const asks = page.waitForEvent("dialog")
+  await page.evaluate(() => void setTimeout(() => window.location.reload()))
+  const dialog = await asks
+  expect(dialog.type()).toBe("beforeunload")
+  await dialog.dismiss()
+  await expect(codes).toBeVisible()
+  await page.getByRole("button", { name: "I have saved them" }).click()
+  await expect(page.getByText("10 of 10 backup codes left.")).toBeVisible()
+
+  // Leaving all the same.
+  await page.getByRole("button", { name: "Make new codes" }).click()
+  await page.getByLabel("Your password", { exact: true }).fill(NEW_PASSWORD)
+  await page.getByRole("button", { name: "Make new codes" }).click()
+  await expect(codes).toBeFocused()
+  await page.getByRole("link", { name: "Inbox" }).click()
+  await leaving.getByRole("button", { name: "Leave" }).click()
+  // On the new page, not back on the tab.
+  await expect(page.getByRole("main", { name: "Inbox" })).toBeFocused()
+  await expect(leaving).toBeHidden()
+  await page.goBack()
+
+  // A new password: the one of now has to be right.
+  await page.getByRole("button", { name: "Change password" }).click()
+  const now = page.getByLabel("Current password", { exact: true })
+  await now.fill("not the password")
+  await page.getByLabel("New password", { exact: true }).fill(LAST_PASSWORD)
+  await page.getByRole("button", { name: "Save password" }).click()
+  await expect(now).toHaveAccessibleDescription(
+    "That’s not your current password."
+  )
+  await now.fill(NEW_PASSWORD)
+  await page.getByRole("button", { name: "Save password" }).click()
+  await expect(page.getByText(/^Password changed\./)).toBeVisible()
+
+  // The other one is told as soon as it is looked at again.
+  await other.page.reload()
+  await other.page.waitForURL("/sign-in?next=%2F&why=signed-out")
+  // This one stays in.
+  expect((await call(page, origin, "session/current")).status()).toBe(200)
+  await devices.getByRole("button", { name: "Sign out this device" }).click()
+  await page.waitForURL("/sign-in")
   expect(complaints).toEqual([])
 })
