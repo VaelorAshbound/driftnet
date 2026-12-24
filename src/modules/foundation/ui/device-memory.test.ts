@@ -55,3 +55,14 @@ test("a browser that keeps nothing is asked again each time", () => {
   expect(memory.last()).toBeNull()
   expect(memory.mayOffer()).toBe(true)
 })
+
+test("whether there is a passkey here, as far as it knows", () => {
+  expect(memory.hasPasskey()).toBe(false)
+  memory.passkeyAdded()
+  expect(memory.hasPasskey()).toBe(true)
+  memory.passkeyGone()
+  expect(memory.hasPasskey()).toBe(false)
+  memory.signedIn("passkey")
+  expect(memory.hasPasskey()).toBe(true)
+  memory.offerDeclined()
+})

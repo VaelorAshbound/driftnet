@@ -21,3 +21,6 @@ phase: backlog -> build
 
 ### 2026-12-24T17:32:30Z
 Step 1, sessions: session.list, revoke and revokeOthers as our own procedures (Better Auth's list hands out tokens and its revoke wants one). Signing a device out ends every device trust. revokeOthers needs a sign-in of the last 15 minutes (new shared code SESSION_NOT_FRESH). One sign-in lasts 30 days at most (owner).
+
+### 2026-12-24T20:01:36Z
+Cards on Sign-in and devices (branch feat/dn-19-cards): signed-in devices, password, backup codes, email, and Confirm it's you for all of them. Decisions: (1) TanStack Query not yet: about 13 kB in the router would break the 160 kB budget of /sign-in (159.8 now), and two reads on one lazy page don't need it; it comes with the first real list. (2) A new sign-in waits for what was asked with the old cookie and holds later questions back (ui/cookie-turn.ts), so a late 'signed out' can't clear the new cookie. (3) sign-in files cut in parts (#143) and the mutation test in eight parts (#141): the limit and the 70% stayed. (4) New backup codes are saved through a blob, never a data: link, which would stay in the list of downloads. Accepted: session.revoke one by one needs no fresh sign-in; no total limit on guesses at the current password, only a rate limit.

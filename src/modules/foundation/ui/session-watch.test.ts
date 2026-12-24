@@ -6,6 +6,7 @@ import {
   test,
   vi,
 } from "vite-plus/test"
+import { newCookie } from "./cookie-turn"
 import { sessionStatus, watchSession } from "./session-watch"
 
 const MINUTE = 60_000
@@ -98,6 +99,24 @@ describe("watchSession", () => {
 })
 
 describe("sessionStatus", () => {
+  test("is what a page asks, in turn with a new sign-in", async () => {
+    const send = vi.fn<typeof fetch>(async () => new Response("{}"))
+    vi.stubGlobal("fetch", send)
+    const document = Object.assign(new EventTarget(), {
+      visibilityState: "visible" as const,
+    })
+    const location = { pathname: "/", search: "", replace: vi.fn<() => void>() }
+    let signedIn = () => {}
+    void newCookie(() => new Promise<void>((resolve) => (signedIn = resolve)))
+    const stop = watchSession({ document, location })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(send).not.toHaveBeenCalled()
+    signedIn()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(send).toHaveBeenCalledOnce()
+    stop()
+  })
+
   test("asks our own API", async () => {
     const answer = new Response("{}")
     const send = vi.fn<typeof fetch>(async () => answer)

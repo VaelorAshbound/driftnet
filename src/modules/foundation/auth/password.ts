@@ -17,7 +17,7 @@ export const mailResetLink =
   async ({ user, token }: { user: { email: string }; token: string }) => {
     const link = `${origin}/reset-password#${token}`
     if (!(await mailer.send(user.email, MAILS.resetPassword({ link }))))
-      await giveBack(db, "reset-link")
+      await giveBack(db, "reset-link", LINKS_AN_HOUR)
   }
 
 /** Counted only once it is sure that it would go to the owner: a stranger's

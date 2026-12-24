@@ -32,6 +32,8 @@ export const deviceMemory = {
     write(LAST, how)
     if (how === "passkey") write(PASSKEY, "used")
   },
+  /** Whether this device has one, as far as it knows. */
+  hasPasskey: () => ["used", "added"].includes(read(PASSKEY) ?? ""),
   /** Whether to offer a passkey: not to who has one here, or said no. */
   mayOffer: () => read(PASSKEY) === null,
   passkeyAdded: () => write(PASSKEY, "added"),

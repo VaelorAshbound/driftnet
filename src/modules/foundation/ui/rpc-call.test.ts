@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
+import { newCookie } from "./cookie-turn.ts"
 import { callApi } from "./rpc-call.ts"
 
 // DN-19: what a screen makes of our own API's answers.
@@ -43,4 +44,20 @@ test.each([
 test("no connection", async () => {
   server.mockRejectedValueOnce(new TypeError("Failed to fetch"))
   expect(await ask()).toEqual({ kind: "failed" })
+})
+
+test("while a new sign-in is on its way it waits: its cookie is the old one", async () => {
+  server.mockResolvedValue(Response.json({ json: { cancelled: true } }))
+  let signedIn = () => {}
+  void newCookie(() => new Promise<void>((resolve) => (signedIn = resolve)))
+  const asking = ask()
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(server).not.toHaveBeenCalled()
+  signedIn()
+  expect(await asking).toMatchObject({ kind: "done" })
+})
+
+test("what our server can't take is what somebody typed", async () => {
+  server.mockResolvedValueOnce(no(422, "VALIDATION_FAILED", { issues: [] }))
+  expect(await ask()).toEqual({ kind: "wrong" })
 })

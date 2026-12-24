@@ -2,6 +2,7 @@
 // still counts is asked here, from the page: it may have been signed out from
 // another device.
 import { signInFor } from "#/lib/sign-in-page"
+import { withCookie } from "./cookie-turn"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -37,7 +38,7 @@ export async function sessionStatus(): Promise<number> {
  */
 export function watchSession(
   { document, location }: Host,
-  ask: () => Promise<number> = sessionStatus
+  ask: () => Promise<number> = () => withCookie(sessionStatus)
 ) {
   let asked = -Infinity
   async function look() {

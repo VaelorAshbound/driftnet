@@ -36,12 +36,13 @@ export async function countHourly(
   return Math.max(1, Math.ceil((row.lastRequest - now) / 1000))
 }
 
-/** One that didn't go out after all. */
-export const giveBack = (db: AuthQueries, key: Hourly) =>
+/** One that didn't go out after all: room for one more, however many were
+ *  refused meanwhile. */
+export const giveBack = (db: AuthQueries, key: Hourly, max: number) =>
   timedQuery("foundation.auth.give-back", () =>
     db
       .update(rateLimits)
-      .set({ count: sql`${rateLimits.count} - 1` })
+      .set({ count: sql`least(${rateLimits.count}, ${max}) - 1` })
       .where(eq(rateLimits.key, key))
   )
 
