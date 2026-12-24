@@ -9,3 +9,9 @@ From DN-17's reviews, to build here:
 - give the app's role back only the columns this needs: `accounts.password`, `users.email` and `users.email_verified` (DN-17 took `UPDATE` on both tables away), and narrow `two_factors` to the columns sign-in writes. A new authenticator needs `INSERT` and `DELETE` there.
 - the reset request joins Turnstile's endpoints and the endpoint list in `src/server/auth.ts`; the reset page opens in `src/server/entry.ts` without a sign-in; the link's lifetime is short.
 - `docs/runbooks/sign-everyone-out.md` points to the devices screen once it exists.
+
+### 2026-12-24T14:56:54Z
+From DN-18: (1) mail the owner when a passkey is added or removed; (2) removing a lost phone's passkey doesn't end its session: the devices card must offer that; (3) TanStack Query comes with session.list; (4) a passkey's 'last used' has no column; the design asks for it.
+
+### 2026-12-24T16:08:56Z
+From DN-18's review: session-watch.ts may ask session.current with the old cookie while 'Confirm it's you' replaces it; the late answer then clears the new cookie (server half proven). Rare: it only asks after five minutes away. Rule it out when TanStack Query comes in.

@@ -79,3 +79,18 @@ Accessibility audit of /sign-in by a separate agent (WCAG 2.2 AA, Chromium's acc
 
 ### 2026-12-24T13:31:50Z
 PR #128 reviewed by a separate agent: 1 required, 1 optional, 1 nit, all fixed. The required one was mine: after the 15 seconds the page restarted Turnstile, so on a weak connection (a check of 20 s or more) nobody would ever get in. Now only the try gives up; the check goes on and its token is for the next press. check:task 0 (1,849 tests, changed lines 42/42), browser tests 28/28, e2e sign-in 3/3, blocked frame told after 15.3 s.
+
+### 2026-12-24T13:49:17Z
+#128 merged (main e2ec416, CI green). The owner, on their phone, said 'Yes deploy' after seeing the exact SQL (sent as a file) and the plan: a temporary Cloudflare login approved from the phone and kept apart from their own, a one-time page through a quick tunnel in place of the terminal for owner:create, the four migrations on production, then the deploy and one real sign-in.
+
+### 2026-12-24T14:06:19Z
+Sixth deploy, 2026-12-24 14:04Z, with the owner's 'Yes deploy': code e2ec416, version e7f38598. Way back: 'pnpm exec void project rollback 676207fd --platform cloudflare' (the code before sign-in; its database needs nothing undone). Before it: the four migrations on production (7 tables, app role 120 connections and 10 s, users read-only for it), BETTER_AUTH_SECRET set, the owner's account made on a one-time page (same code as pnpm owner:create; 18/18 on a throwaway database, locally and through the tunnel; closed by itself, tunnel closed). After it: live-check 16/16, a11y:live 4/4, lighthouse:live passed. Waiting for: one real sign-in by the owner, which also proves the Turnstile key.
+
+### 2026-12-24T14:08:28Z
+The owner signed in on the live app from their phone, 2026-12-24 14:06Z (password-accepted, then succeeded with totp; 1 session in the database). That proves the live Turnstile key and secret with a real token; made-up tokens are refused (live-check). Not tried live: sending one real token twice, which Cloudflare's siteverify refuses by its own rules. In the log besides: 1 failed sign-in (live-check's made-up token) and 4 client.error.reported 'Turnstile: script blocked' at 14:05:15Z, all from a11y:live, which blocks that script in each of its 4 tests: expect 4 after every deploy. The temporary Cloudflare login is signed out and deleted, tunnel and page closed.
+
+### 2026-12-24T14:08:28Z
+Boxes, with evidence (CI on main for e2ec416: 14/14): e2e/auth.spec.ts 'password and code sign in', 'a wrong code is refused', 'nobody can sign up'; test/sign-in.test.ts 'five wrong passwords in a minute, then RATE_LIMITED', 'sign-up is closed: 403'; test/session.test.ts 'without a cookie: 401'; events asserted with expectLogged (foundation.sign-in.succeeded/failed/rate-limited, foundation.sign-up.refused); pnpm test:e2e and pnpm test:db (auth.test.ts, second-step.test.ts) in the e2e and db jobs. Next: DN-18 (passkey).
+
+### 2026-12-24T14:08:28Z
+phase: ship -> done
