@@ -131,6 +131,6 @@ test.each([
   ["needs-you", "a", "No failed runs of A need you."],
   ["unfinished", "a", "Nothing of A is running or waiting."],
 ] as const)("nothing under %s of %s", (only, jobId, words) => {
-  const overview = { needsYou: 0, unfinished: 0, jobs }
+  const overview = { needsYou: 0, unfinished: 0, quietForMs: 0, jobs }
   expect(none({ only, jobId, overview })).toBe(words)
 })

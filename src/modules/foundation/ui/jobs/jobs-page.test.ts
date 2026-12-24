@@ -374,12 +374,16 @@ test("away from the page it asks nothing, and keeps the list for later", async (
 
 describe("how often it asks", () => {
   /** How many calls reach our server in a minute. */
-  async function inAMinute(run: Parameters<typeof open>[0], ahead = 0) {
-    const { server, list } = await open(run ?? {})
+  async function inAMinute(
+    runs: Parameters<typeof open>,
+    { ahead = 0, only = "all" as "all" | "needs-you" } = {}
+  ) {
+    const { server, list } = await open(...runs)
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     const now = Date.now.bind(Date)
     vi.spyOn(Date, "now").mockImplementation(() => now() + ahead)
-    await list()
+    const { page } = await list()
+    await page.show({ only })
     const { asked } = server
     for (let second = 0; second < 60; second += 1) {
       await vi.advanceTimersByTimeAsync(1000)
@@ -390,15 +394,30 @@ describe("how often it asks", () => {
     return server.asked - asked
   }
   const HOUR = 60 * 60_000
+  const inHours = () => ({
+    status: "queued" as const,
+    attempt: 1,
+    dueAt: new Date(Date.now() + 6 * HOUR),
+  })
 
-  test("with a clock that runs ahead: not without end", async () => {
-    expect(await inAMinute({}, 30 * HOUR)).toBeLessThanOrEqual(24)
+  test("for a run that starts now: every few seconds", async () => {
+    expect(await inAMinute([{ status: "queued" }])).toBeGreaterThan(10)
   })
 
   test("for a run that waits for hours: when it is due", async () => {
-    const dueAt = new Date(Date.now() + 6 * HOUR)
-    const run = { status: "queued" as const, attempt: 1, dueAt }
-    expect(await inAMinute(run)).toBe(0)
+    expect(await inAMinute([inHours()])).toBe(0)
+  })
+
+  test("also when that one isn't in the list you look at", async () => {
+    const only = "needs-you"
+    expect(await inAMinute([FAILED, inHours()], { only })).toBe(0)
+  })
+
+  test("whatever the device thinks the time is", async () => {
+    const [ahead, behind] = [30 * HOUR, -HOUR]
+    expect(await inAMinute([{}], { ahead })).toBe(0)
+    const queued = { status: "queued" as const }
+    expect(await inAMinute([queued], { ahead: behind })).toBeGreaterThan(10)
   })
 })
 

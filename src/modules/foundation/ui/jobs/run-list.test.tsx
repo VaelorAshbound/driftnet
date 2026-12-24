@@ -36,6 +36,7 @@ const failed = (id: string, more: Partial<JobRun> = {}) =>
 const overview = {
   needsYou: 2,
   unfinished: 0,
+  quietForMs: 60_000,
   jobs: [
     {
       jobId: "radar.look",

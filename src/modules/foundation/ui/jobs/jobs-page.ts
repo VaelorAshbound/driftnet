@@ -68,30 +68,18 @@ const PAGE = 25
 const MOST = 100
 /** While something waits or runs. */
 export const LOOK_EVERY_MS = 5_000
-/** Those of the hour start some minutes past it (crons/tick.ts). */
-const STARTED_BY_MS = 10 * 60_000
-/** A timer can't be set for more than 24 days. */
-const DAY_MS = 24 * 60 * 60_000
 
 const isUnfinished = ({ status }: JobRun) =>
   status === "queued" || status === "running"
 
 /** When there may be something new. */
-function untilNextLook(runs: JobRun[], overview: JobsOverview, now: number) {
-  const unfinished = runs.filter(isUnfinished)
-  const isMoving =
-    overview.unfinished > unfinished.length ||
-    unfinished.some(({ status }) => status === "running")
-  if (isMoving) return LOOK_EVERY_MS
-  const next = [
-    now + DAY_MS,
-    ...unfinished.map(({ dueAt }) => dueAt.getTime()),
-    ...overview.jobs.map(
-      ({ schedule }) => (schedule?.nextAt.getTime() ?? Infinity) + STARTED_BY_MS
-    ),
-  ]
-  // By a clock that is wrong, all of it may be over.
-  return Math.max(LOOK_EVERY_MS, Math.min(...next) - now)
+function untilNextLook(runs: JobRun[], overview: JobsOverview) {
+  const shown = runs.filter(isUnfinished)
+  // The overview may be a moment newer than the runs: then ask again.
+  const isBehind =
+    shown.length > overview.unfinished ||
+    shown.some(({ status }) => status === "running")
+  return isBehind ? LOOK_EVERY_MS : Math.max(LOOK_EVERY_MS, overview.quietForMs)
 }
 
 /** From here on a new run on top wouldn't be seen. */
@@ -246,16 +234,15 @@ export function jobsPage({
       return true
     }
     if (overview.kind === "done" && runs.kind === "done") {
-      const at = Date.now()
       set({
         ...runs.value,
         overview: overview.value,
-        at,
+        at: Date.now(),
         stale: false,
         missing: false,
         unseen: above(runs.value.runs),
       })
-      const wait = untilNextLook(runs.value.runs ?? [], overview.value, at)
+      const wait = untilNextLook(runs.value.runs ?? [], overview.value)
       timer = setTimeout(() => void look(), wait)
       return true
     }
