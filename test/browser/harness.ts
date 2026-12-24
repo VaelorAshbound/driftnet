@@ -113,16 +113,46 @@ export async function finished(el: Element): Promise<void> {
   )
 }
 
-/** The CSS transitions running on `el`: property, duration and easing. */
-export function transitions(el: Element) {
-  return el
-    .getAnimations()
-    .filter((a): a is CSSTransition => a instanceof CSSTransition)
-    .map((a) => ({
-      property: a.transitionProperty,
-      duration: a.effect?.getTiming().duration,
-      easing: a.effect?.getTiming().easing,
-    }))
+const isTransition = (a: Animation): a is CSSTransition =>
+  a instanceof CSSTransition
+
+/**
+ * The CSS transitions `act` starts on `on`, each caught as it starts: on a
+ * busy machine a 150ms one is over before the next look. A selector is for an
+ * element that only `act` brings.
+ */
+export async function started(
+  on: Element | string,
+  act: () => Promise<unknown>
+) {
+  const seen = new Map<string, CSSTransition>()
+  const look = () => {
+    const el = typeof on === "string" ? document.querySelector(on) : on
+    for (const a of el?.getAnimations().filter(isTransition) ?? [])
+      seen.set(a.transitionProperty, a)
+  }
+  const observer = new MutationObserver(look)
+  observer.observe(document, {
+    attributes: true,
+    childList: true,
+    subtree: true,
+  })
+  await act()
+  await frames()
+  look()
+  observer.disconnect()
+  return [...seen.values()]
+}
+
+/** Property, duration and easing of the CSS transitions running on an
+ *  element, or of those `started` caught. */
+export function transitions(from: Element | CSSTransition[]) {
+  const all = from instanceof Element ? from.getAnimations() : from
+  return all.filter(isTransition).map((a) => ({
+    property: a.transitionProperty,
+    duration: a.effect?.getTiming().duration,
+    easing: a.effect?.getTiming().easing,
+  }))
 }
 
 /**

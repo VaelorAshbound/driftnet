@@ -8,6 +8,7 @@ import {
   inTheme,
   render,
   slot,
+  started,
   tokenColour,
   transitions,
   wallpaperReady,
@@ -183,10 +184,9 @@ describe("Drawer, the edit sheet", () => {
       easing: "cubic-bezier(0.32, 0.72, 0, 1)",
     })
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
+    const leaving = await started(popup, () => userEvent.keyboard("{Escape}"))
     expect(
-      transitions(popup).find((t) => t.property === "transform")?.duration
+      transitions(leaving).find((t) => t.property === "transform")?.duration
     ).toBe(200)
   })
 
@@ -203,11 +203,9 @@ describe("Drawer, the edit sheet", () => {
     const first = popup.getBoundingClientRect()
     await finished(popup)
     const open = popup.getBoundingClientRect()
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
-    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
-      ?.effect as KeyframeEffect | undefined
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
+    const leaving = transitions(exit).map((t) => t.property)
+    const fade = exit[0]?.effect as KeyframeEffect | undefined
     const last = popup.getBoundingClientRect()
     // Whole pixels: a slide would move it by its height.
     const moved = (a: DOMRect) => [
@@ -240,9 +238,8 @@ describe("Drawer, the edit sheet", () => {
     await commands.moveMouse(0, open.height * 0.6)
     await frames()
     const dragged = popup.getBoundingClientRect()
-    await commands.release()
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
+    const exit = await started(popup, () => commands.release())
+    const leaving = transitions(exit).map((t) => t.property)
     const released = popup.getBoundingClientRect()
     expect({
       followed: dragged.y - open.y > 100,

@@ -2,10 +2,13 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   axeBoth,
   edgeContrast,
+  frames,
   inTheme,
   mount,
   pointContrast,
   slot,
+  started,
+  transitions,
   wallpaperReady,
   worstContrast,
 } from "./harness.ts"
@@ -712,4 +715,20 @@ describe("an element below the fold", () => {
     )
     expect(await pointContrast(el, [20, 20], [140, 20])).toBeCloseTo(4.54, 1)
   })
+})
+
+test("started catches a transition that is over before anyone looks", async () => {
+  const el = mount(
+    `<p id="quick" class="transition-opacity duration-[20ms] ease-linear data-gone:opacity-0">Gone</p>`
+  )
+  // Drawn once, or there is nothing to change from.
+  await frames()
+  const caught = await started("#quick", async () => {
+    el.dataset.gone = ""
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+  expect(transitions(el)).toEqual([])
+  expect(transitions(caught)).toEqual([
+    { property: "opacity", duration: 20, easing: "linear" },
+  ])
 })

@@ -8,6 +8,7 @@ import {
   inTheme,
   render,
   slot,
+  started,
   tabStops,
   tokenColour,
   transitions,
@@ -72,6 +73,11 @@ async function shown(): Promise<HTMLElement> {
   await expect.poll(() => document.querySelector(POPUP)).toBeTruthy()
   await frames()
   return document.querySelector(POPUP) as HTMLElement
+}
+
+async function open(): Promise<void> {
+  await userEvent.click(trigger())
+  await shown()
 }
 
 async function opened(): Promise<HTMLElement> {
@@ -179,13 +185,12 @@ describe("AlertDialog, a confirmation", () => {
 
   test("it arrives in 200ms on --ease-out and closes in 150ms", async () => {
     render(<Passkeys />)
-    await userEvent.click(trigger())
+    const arriving = transitions(await started(POPUP, open))
     const popup = await shown()
-    const arriving = transitions(popup)
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup)
+    const leaving = transitions(
+      await started(popup, () => userEvent.keyboard("{Escape}"))
+    )
     expect({ arriving, leaving }).toEqual({
       arriving: [
         {
@@ -217,16 +222,14 @@ describe("AlertDialog, a confirmation", () => {
   test("under reduced motion it only fades: no scale either way", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Passkeys />)
-    await userEvent.click(trigger())
+    const arrival = await started(POPUP, open)
     const popup = await shown()
-    const arriving = transitions(popup).map((t) => t.property)
+    const arriving = transitions(arrival).map((t) => t.property)
     const scaleArriving = getComputedStyle(popup).scale
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
-    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
-      ?.effect as KeyframeEffect | undefined
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
+    const leaving = transitions(exit).map((t) => t.property)
+    const fade = exit[0]?.effect as KeyframeEffect | undefined
     expect({
       arriving,
       leaving,

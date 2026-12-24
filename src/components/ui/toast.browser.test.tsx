@@ -8,6 +8,7 @@ import {
   inTheme,
   render,
   slot,
+  started,
   transitions,
   wallpaperReady,
   worstContrast,
@@ -846,11 +847,12 @@ describe("Toast", () => {
     const behind = toastAt(1)
     await finished(behind)
     const before = behind.getBoundingClientRect()
-    await userEvent.click(slot(behind, "toast-close"))
-    await frames()
+    const exit = await started(behind, () =>
+      userEvent.click(slot(behind, "toast-close"))
+    )
     const after = behind.getBoundingClientRect()
     expect({
-      leaving: transitions(behind).map((t) => t.property),
+      leaving: transitions(exit).map((t) => t.property),
       moved: Math.round(after.y - before.y),
     }).toEqual({ leaving: ["opacity"], moved: 0 })
   })
@@ -865,12 +867,11 @@ describe("Toast", () => {
     await commands.moveMouse(0, 60)
     await frames()
     const dragged = toast.getBoundingClientRect()
-    await commands.release()
-    await frames()
+    const exit = await started(toast, () => commands.release())
     const released = toast.getBoundingClientRect()
     expect({
       followed: dragged.y - start.y > 30,
-      leaving: transitions(toast).map((t) => t.property),
+      leaving: transitions(exit).map((t) => t.property),
       stayed: Math.round(released.y - dragged.y),
     }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
   })
