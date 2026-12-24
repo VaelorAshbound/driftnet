@@ -12,3 +12,6 @@ claim() done, 14 unit tests on PGlite, 2 race tests on Neon: ten claims queued b
 
 ### 2026-12-23T19:08:33Z
 Checks: check:task 0 (1494 unit tests, changed lines 33/33), pnpm test:db 15/15, mutation 98.8% (81 of 82; the one left changes nothing), build and size-limit 0. Not deployed; production has no table yet. Next: review, merge, then DN-47 (needs the owner's approval) before DN-17.
+
+### 2026-12-24T04:29:30Z
+Separate review: #105 approved, #106 one required fix. An attempt that gave its claim back could still settle the next attempt's, so work could run twice (a release whose answer got lost, tried again). Every claim now has a claim_id, in a second migration, and only that attempt can settle it. Also: the table test compares everything, not only names; newer migrations in a database are refused; no patch for Void's migrate route, since a deploy straight to Cloudflare never adds it. Left for DN-21: a claim nobody ever settles.

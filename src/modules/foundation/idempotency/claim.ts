@@ -13,6 +13,7 @@
 import { and, eq, type SQL } from "void/db"
 import type { PgDatabase, PgQueryResultHKT } from "void/schema-pg"
 import { hex } from "#/lib/hex.ts"
+import { uuidv7 } from "#/lib/uuidv7.ts"
 import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
 import { idempotencyKeys } from "../schema.ts"
@@ -20,7 +21,9 @@ import { idempotencyKeys } from "../schema.ts"
 type Json = string | number | boolean | null | Json[] | JsonObject
 type JsonObject = { [field: string]: Json | undefined }
 
-/** `db`, or a transaction: the key is then claimed only if it commits. */
+/** `db`, or a transaction, when the work is only writes in that same
+ *  transaction: a rollback undoes the claim as well, and an email that was
+ *  sent meanwhile would be sent again. */
 type Database = Pick<
   PgDatabase<PgQueryResultHKT>,
   "insert" | "select" | "update" | "delete"
@@ -62,8 +65,8 @@ async function hashOf(payload: Json): Promise<string> {
 }
 
 /** What the winner gets: the two ways to settle its claim, once. */
-function winner(db: Database, scope: string, thisKey: SQL | undefined): Claim {
-  const inFlight = and(thisKey, eq(idempotencyKeys.state, "in-flight"))
+function winner(db: Database, scope: string, mine: SQL | undefined): Claim {
+  const inFlight = and(mine, eq(idempotencyKeys.state, "in-flight"))
   const returned = { key: idempotencyKeys.key }
   async function settle(
     how: "finish" | "release",
@@ -95,6 +98,7 @@ export async function claim(
   db: Database,
   { scope, key, payload }: Intent
 ): Promise<Claim> {
+  const claimId = uuidv7()
   const payloadHash = await hashOf(payload)
   const thisKey = and(
     eq(idempotencyKeys.scope, scope),
@@ -104,11 +108,12 @@ export async function claim(
   const inserted = await timedQuery("foundation.idempotency.claim", () =>
     db
       .insert(idempotencyKeys)
-      .values({ scope, key, payloadHash })
+      .values({ scope, key, claimId, payloadHash })
       .onConflictDoNothing()
       .returning({ key: idempotencyKeys.key })
   )
-  if (inserted.length > 0) return winner(db, scope, thisKey)
+  if (inserted.length > 0)
+    return winner(db, scope, and(thisKey, eq(idempotencyKeys.claimId, claimId)))
 
   const [earlier] = await timedQuery("foundation.idempotency.read", () =>
     db

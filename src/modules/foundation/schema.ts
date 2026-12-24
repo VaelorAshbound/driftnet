@@ -9,6 +9,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uuid,
 } from "void/schema-pg"
 
 /** Work that must happen once: each row is one intent (SPEC-foundation C0,
@@ -18,6 +19,8 @@ export const idempotencyKeys = pgTable(
   {
     scope: text("scope").notNull(),
     key: text("key").notNull(),
+    /** Which attempt holds it: no other may settle it. */
+    claimId: uuid("claim_id").notNull(),
     payloadHash: text("payload_hash").notNull(),
     state: text("state", { enum: ["in-flight", "done"] })
       .notNull()

@@ -126,6 +126,21 @@ describe("claim", () => {
     expect(await claim(db, reminder)).toMatchObject({ result: { sent: 1 } })
   })
 
+  test("an attempt that gave its claim back can't settle the next one's", async () => {
+    // A release whose answer got lost is tried again while the next attempt
+    // is at work: that must not let a third one in.
+    const db = await freshDatabase()
+    const first = won(await claim(db, reminder))
+    await first.release()
+    const second = won(await claim(db, reminder))
+    const gone = "test.notify: this claim is already finished or released"
+    await expect(first.release()).rejects.toThrow(gone)
+    await expect(first.finish({ sent: 1 })).rejects.toThrow(gone)
+    expect(await claim(db, reminder)).toMatchObject({ reason: "CONFLICT" })
+    await second.finish({ sent: 2 })
+    expect(await claim(db, reminder)).toMatchObject({ result: { sent: 2 } })
+  })
+
   test("settling one claim leaves the others alone", async () => {
     const db = await freshDatabase()
     const others = [

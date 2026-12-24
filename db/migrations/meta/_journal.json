@@ -8,6 +8,13 @@
       "when": 1798051353705,
       "tag": "20261223184233_idempotency_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798086492484,
+      "tag": "20261224042812_idempotency_claim_id",
+      "breakpoints": true
     }
   ]
 }

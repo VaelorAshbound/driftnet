@@ -16,9 +16,11 @@ changed `expect` line as a loosened test. So this needs the owner's approval
 1. `src/modules/foundation/personal-data.test.ts`, "the real inventory is valid against the real
    tables": it compares the list with no tables at all. Compare it with the ones in
    `db/schema/index.ts` (`getTableConfig`), and list `idempotency_keys.payload_hash` as not
-   personal: a one-way hash, only compared with a retry's, gone after 30 days.
+   personal: a one-way hash, only compared with a retry's, gone after 30 days. The same for
+   `claim_id`, if the check asks: a random id for one attempt.
 2. `scripts/live-check.test.ts`: 12 checks instead of 11. The new one asks the live app for
-   `POST /__void/migrate` and wants our own 404 (patched out in DN-16).
+   `POST /__void/migrate` and wants our own 404. A deploy straight to Cloudflare doesn't add that
+   route in Void 1.14; this notices if a later version does.
 
 Before the first table with personal data (DN-17).
 
