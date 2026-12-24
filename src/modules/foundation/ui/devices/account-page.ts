@@ -64,6 +64,9 @@ const START: AccountState = {
   focus: null,
 }
 
+/** How a form that did its work leaves. */
+export const CLOSED = { form: null, problems: null } as const
+
 /** The parts of `window` it uses (fakes in the tests). */
 type Host = Pick<EventTarget, "addEventListener" | "removeEventListener"> & {
   navigator: { onLine: boolean }
@@ -71,7 +74,7 @@ type Host = Pick<EventTarget, "addEventListener" | "removeEventListener"> & {
   document: Pick<
     Document,
     "addEventListener" | "removeEventListener" | "visibilityState"
-  >
+  > & { activeElement?: { id: string } | null }
 }
 
 export type AccountPage = ReturnType<typeof accountPage>
@@ -133,6 +136,41 @@ export function accountPage({
 
   const stopped = () =>
     state.busy !== null || state.offline || state.confirming !== null
+
+  /** What to change when fields are wrong: said there, and the focus goes to
+   *  the first. Nothing when none is. */
+  function wrong(
+    texts: Record<string, string | undefined>
+  ): Partial<AccountState> | undefined {
+    const said = Object.entries(texts).flatMap(([field, text]) =>
+      text ? [[field, text] as const] : []
+    )
+    const [first] = said
+    if (!first) return undefined
+    const [field] = first
+    const was = host?.document.activeElement?.id
+    return {
+      said: null,
+      problems: {
+        texts: Object.fromEntries(said),
+        nth: (state.problems?.nth ?? 0) + 1,
+        aloud: was === field ? field : undefined,
+      },
+      focus: { field },
+    }
+  }
+
+  /** One form at a time. */
+  function openForm(card: CardName, field: string) {
+    if (stopped()) return
+    set({ form: card, problems: null, said: null, focus: { field } })
+  }
+
+  /** `button`: the one that opened it is back. */
+  function closeForm(button: string) {
+    if (stopped() && !state.offline) return
+    set({ ...CLOSED, said: null, focus: { field: button } })
+  }
 
   /** Shows that it's you, with a passkey: a new sign-in. Without one on this
    *  device only the sign-in page can. */
@@ -243,6 +281,9 @@ export function accountPage({
     set,
     load,
     act,
+    wrong,
+    openForm,
+    closeForm,
     api,
     cancel,
     /** Where the focus goes when the dialog closes: where the last step
