@@ -60,7 +60,7 @@ export const PERSONAL_DATA: Inventory = {
       module: "foundation",
       columns: ["key"],
       purpose:
-        "count tries per IP address; old rows go when a new count starts",
+        "count tries per IP address; old rows go with the next count of anyone",
       erase: "delete",
     },
   ],

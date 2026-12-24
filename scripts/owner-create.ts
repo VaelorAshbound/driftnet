@@ -102,13 +102,17 @@ export async function ownerCreate(
   getAuthSecret: () => Promise<string>
 ): Promise<boolean> {
   const { say } = terminal
-  if (await hasOwner(db)) {
-    say("This database already has an owner. Nothing changed.")
-    return false
+  const isTaken = async () => {
+    const taken = await hasOwner(db)
+    if (taken) say("This database already has an owner. Nothing changed.")
+    return taken
   }
+  if (await isTaken()) return false
   const email = await askEmail(terminal)
   const password = await askPassword(terminal)
   const totpSecret = await setUpAuthenticator(terminal, email)
+  // Again: typing took a while, and from here on the old secret is gone.
+  if (await isTaken()) return false
   const authSecret = await getAuthSecret()
   const codes = await createOwner(db, {
     email,
