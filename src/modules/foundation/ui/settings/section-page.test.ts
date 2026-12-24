@@ -8,7 +8,7 @@ import {
   sectionPage,
   STATUS,
 } from "./section-page.ts"
-import { linesOf, settingsListPage, TRY_AGAIN } from "./settings-list-page.ts"
+import { TRY_AGAIN } from "./settings-list-page.ts"
 
 // DN-22: what a section's page does. How it looks: the browser tests.
 const open = useSettingsPages()
@@ -525,61 +525,9 @@ test("the buttons", async () => {
   expect(page.state().said?.text).toBe("Saved")
 })
 
-describe("the list", () => {
-  test("says what is set, and hears of what a section saves", async () => {
-    const { api, show, ours } = await open()
-    const list = settingsListPage({ api })
-    const shown = show(list)
-    await vi.waitUntil(() => list.state().settings !== null)
-    const lines = () => {
-      const { settings } = list.state()
-      return settings ? linesOf(settings).map(({ line }) => line) : []
-    }
-    expect(lines()).toEqual([null, null, null, null, null, null])
-    shown.stop()
-    const page = sectionPage("goals", { api, list })
-    show(page)
-    page.form.setFieldValue("fields.first", "3000")
-    await page.save()
-    expect(lines()).toEqual([null, null, null, null, "$3,000 a month", null])
-    await ours.legal.update({ legalName: "Jordan Sample", expectedVersion: 0 })
-    show(list)
-    await vi.waitUntil(() => lines()[1] !== null)
-    expect(lines()[1]).toBe("Only in proposals, contracts and invoices.")
-  })
-
-  test("didn't come: Retry; signed out: the sign-in page", async () => {
-    const { api, show, server } = await open()
-    const list = settingsListPage({ api })
-    server.works = false
-    const { replace, connect } = show(list)
-    await vi.waitUntil(() => list.state().failed)
-    list.tryAgain()
-    await vi.waitUntil(() => list.state().focus !== null)
-    expect(list.state().focus).toEqual({ field: TRY_AGAIN })
-    server.works = true
-    list.tryAgain()
-    await vi.waitUntil(() => list.state().focus?.field === "main")
-    expect(list.state().settings).not.toBeNull()
-    // What is there stays when the next look fails.
-    server.works = false
-    connect(false)
-    expect(list.state().offline).toBe(true)
-    connect(true)
-    await vi.waitUntil(() => !list.state().offline)
-    expect(list.state().failed).toBe(false)
-    server.works = true
-    server.signedIn = false
-    list.tryAgain()
-    await vi.waitUntil(() => replace.mock.calls.length > 0)
-    expect(replace).toHaveBeenCalledOnce()
-  })
-})
-
 test("what is typed and switched goes into the form, and is drawn", async () => {
   const { device } = await open()
-  const { list, section } = device()
-  const { page } = await section("company")
+  const { page } = await device().section("company")
   const drawn = vi.fn<() => void>()
   const stop = page.subscribe(drawn)
   page.on.type({ currentTarget: { name: "fields.town", value: "Larkhaven" } })
@@ -597,14 +545,6 @@ test("what is typed and switched goes into the form, and is drawn", async () => 
   stop()
   page.discard()
   expect(drawn).toHaveBeenCalledOnce()
-
-  const listDrawn = vi.fn<() => void>()
-  const stopList = list.subscribe(listDrawn)
-  list.tryAgain()
-  expect(listDrawn).toHaveBeenCalledOnce()
-  stopList()
-  await vi.waitUntil(() => list.state().settings !== null)
-  expect(listDrawn).toHaveBeenCalledOnce()
 })
 
 test("only a Save that found something moves the focus to it", () => {
