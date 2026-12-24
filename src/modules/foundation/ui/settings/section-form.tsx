@@ -1,5 +1,5 @@
 // One section of Settings on a page of its own (docs/design/screens.md §3).
-import { CaretDownIcon, CheckIcon, LockSimpleIcon } from "@phosphor-icons/react"
+import { CheckIcon, LockSimpleIcon } from "@phosphor-icons/react"
 import { useSelector } from "@tanstack/react-form"
 import { useBlocker } from "@tanstack/react-router"
 import { useEffect, useState, useSyncExternalStore } from "react"
@@ -13,20 +13,18 @@ import {
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog"
 import { Button } from "#/components/ui/button"
-import { Card, CardContent, CardHeader } from "#/components/ui/card"
-import { focusRing } from "#/components/ui/control-states"
+import { Card, CardContent } from "#/components/ui/card"
 import { FieldGroup } from "#/components/ui/field"
 import { LoadingStatus } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import { focusField } from "../form"
 import { hoursOf } from "./checks"
-import { type Draft, draftOf } from "./draft"
 import { SettingsField } from "./fields"
 import { OffersEditor } from "./offers-editor"
-import { Preview } from "./preview"
+import { Changed } from "./changed"
+import { Beside, Fold } from "./preview"
 import {
-  CONFLICT,
   focusInvalid,
   type SectionPage,
   sectionPage,
@@ -36,7 +34,6 @@ import {
 } from "./section-page"
 import { type SectionId, sectionOf } from "./sections"
 import { WaitingCard } from "./waiting-card"
-import { differences } from "./words"
 
 type Props = { page: SectionPage; state: SectionState }
 
@@ -186,54 +183,6 @@ function SaveBar({ page, state: { said, busy, offline, conflict } }: Props) {
   )
 }
 
-/** Another device saved this section since you opened it. */
-function Changed({ page, state: { conflict, offline } }: Props) {
-  const mine = useSelector(page.form.store, (form) => form.values)
-  if (!conflict) return null
-  const rows = differences(page.id, conflict.theirs, mine)
-  return (
-    <section
-      aria-labelledby={CONFLICT}
-      className="flex flex-col gap-4 rounded-lg border p-4"
-    >
-      <h2 id={CONFLICT} tabIndex={-1} className="text-heading outline-none">
-        This section changed on another device
-      </h2>
-      <p>Nothing is saved yet. Pick which to keep.</p>
-      <ul className="list-[''] divide-y">
-        {rows.map(({ label, theirs, mine: yours }) => (
-          <li key={label} className="flex flex-col gap-1 py-3">
-            <h3 className="text-body-strong">{label}</h3>
-            <dl className="grid grid-cols-2 gap-x-3 whitespace-pre-line [&_dt]:text-meta [&_dt]:text-muted-foreground">
-              <div>
-                <dt>Other device</dt>
-                <dd>{theirs}</dd>
-              </div>
-              <div>
-                <dt>Yours</dt>
-                <dd>{yours}</dd>
-              </div>
-            </dl>
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="button" variant="secondary" onClick={page.useTheirs}>
-          Use theirs
-        </Button>
-        <Button
-          type="button"
-          disabled={offline}
-          focusableWhenDisabled
-          onClick={page.on.keepMine}
-        >
-          Keep mine
-        </Button>
-      </div>
-    </section>
-  )
-}
-
 /** The hours in words, and whether they get in each other's way. */
 function Hours({ page }: { page: SectionPage }) {
   const values = useSelector(page.form.store, (form) => form.values)
@@ -248,71 +197,6 @@ function Hours({ page }: { page: SectionPage }) {
         </span>
       ) : null}
     </output>
-  )
-}
-
-/** The sections whose details others see, and the one they never do. */
-const SEEN: SectionId[] = ["identity", "company", "legal"]
-
-/** What is typed here, and what is saved of the other sections. */
-function useSeen(page: SectionPage) {
-  const typed = useSelector(page.form.store, (form) => form.values)
-  const { settings } = useSyncExternalStore(
-    page.list.subscribe,
-    page.list.state,
-    page.list.state
-  )
-  const of = (id: "identity" | "company"): Draft["fields"] =>
-    page.id === id
-      ? typed.fields
-      : draftOf(id, settings?.[id].value ?? null).fields
-  return { identity: of("identity"), company: of("company") }
-}
-
-/** On a phone: folded, under the fields. */
-function Fold({ page }: { page: SectionPage }) {
-  const seen = useSeen(page)
-  if (!SEEN.includes(page.id)) return null
-  return (
-    <details className="group/fold lg:hidden">
-      <summary
-        className={cn(
-          focusRing,
-          "flex min-h-11 cursor-pointer items-center justify-between rounded-lg text-body-strong text-brand"
-        )}
-      >
-        <h2>Preview</h2>
-        <CaretDownIcon
-          aria-hidden="true"
-          className="size-5 transition-transform duration-200 ease-out group-open/fold:rotate-180 motion-reduce:transition-none"
-        />
-      </summary>
-      <Preview {...seen} />
-    </details>
-  )
-}
-
-/** On a wide screen: the side column (app.css, Columns). It stays in sight
- *  as the form scrolls. */
-function Beside({ page }: { page: SectionPage }) {
-  const seen = useSeen(page)
-  if (!SEEN.includes(page.id)) return null
-  return (
-    <section
-      aria-labelledby="preview-title"
-      className="absolute top-(--screen-top) bottom-(--screen-bottom) left-full ml-(--gutter) hidden w-(--side-width) lg:block"
-    >
-      <Card className="sticky top-(--screen-top)">
-        <CardHeader>
-          <h2 id="preview-title" className="text-heading">
-            Preview
-          </h2>
-        </CardHeader>
-        <CardContent>
-          <Preview {...seen} />
-        </CardContent>
-      </Card>
-    </section>
   )
 }
 
