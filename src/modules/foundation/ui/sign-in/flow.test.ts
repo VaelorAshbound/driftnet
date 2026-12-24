@@ -601,4 +601,64 @@ describe("a forgotten password", () => {
       trouble: "not-loaded",
     })
   })
+
+  test("one that hangs: said soon, and given up", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const { flow } = await screen({ loadLater: () => new Promise(() => {}) })
+    const opened = flow.forgot()
+    expect(flow.state().trouble).toBeNull()
+    await vi.advanceTimersByTimeAsync(500)
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "loading" })
+    await vi.advanceTimersByTimeAsync(20_000)
+    await opened
+    expect(flow.state().trouble).toBe("not-loaded")
+
+    server.mockResolvedValueOnce(CODE_NEXT())
+    const sent = flow.send(PASSWORD)
+    await vi.advanceTimersByTimeAsync(1000)
+    // The button says it is at it already.
+    expect(flow.state()).toMatchObject({ busy: true, trouble: null })
+    await vi.advanceTimersByTimeAsync(20_000)
+    await sent
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "not-loaded" })
+  })
+
+  test("a step that comes late, after something else: it stays away", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const come: (() => void)[] = []
+    const { flow } = await screen({
+      loadLater: () =>
+        new Promise((resolve) =>
+          come.push(() => resolve({ LaterStep: () => null }))
+        ),
+    })
+    const opened = flow.forgot()
+    server.mockResolvedValueOnce(refused("INVALID_EMAIL_OR_PASSWORD"))
+    await flow.send(PASSWORD)
+    await vi.advanceTimersByTimeAsync(500)
+    for (const now of come) now()
+    await opened
+    expect(flow.state()).toMatchObject({ step: "password", trouble: null })
+    expect(flow.state().problems).not.toBeNull()
+  })
+
+  test("not while a try is on its way", async () => {
+    const { flow } = await screen()
+    server.mockReturnValueOnce(new Promise(() => {}))
+    void flow.send(PASSWORD)
+    await flow.forgot()
+    expect(flow.state()).toMatchObject({ step: "password", busy: true })
+  })
+
+  test("an address the server won't have is told at its field", async () => {
+    const { flow } = await screen()
+    await flow.forgot()
+    server.mockResolvedValueOnce(refused("VALIDATION_ERROR"))
+    await flow.send(form({ email: "me@example..com" }))
+    expect(flow.state()).toMatchObject({
+      step: "forgot",
+      problems: { email: "That doesn’t look like an email address." },
+      focus: { field: "email" },
+    })
+  })
 })

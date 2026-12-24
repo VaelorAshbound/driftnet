@@ -11,7 +11,13 @@ import { errorReporter, toReport } from "../error-reporting"
 import type { PasskeyAnswer } from "../passkey"
 import { ask, type Answer, type Step, type Tried } from "./ask"
 import { humanCheck, type HumanCheck, type Turnstile } from "./human-check"
-import { emailProblem, minutesUntil, noteFor, type Trouble } from "./notes"
+import {
+  emailProblem,
+  minutesUntil,
+  NOT_AN_EMAIL,
+  noteFor,
+  type Trouble,
+} from "./notes"
 import { loadTurnstile } from "./turnstile-script"
 
 /** The fields' ids. */
@@ -84,6 +90,11 @@ const AUTOFILL_FRESH = 4 * 60_000
 
 /** You are in already: nobody waits longer than this for an offer. */
 const OFFER_WITHIN = 3000
+
+/** The next step's code: said when it takes longer than the first, given up
+ *  after the second. */
+const LOADING_AFTER = 500
+const LOADED_WITHIN = 20_000
 
 /** The parts of `window` it watches (fakes in the tests). */
 type Host = Pick<Window, "addEventListener" | "removeEventListener"> & {
@@ -179,7 +190,12 @@ export function signInFlow({
 
   async function goLater(step: Step | "sent") {
     const mine = current
-    const came = await loadLater().catch(() => null)
+    // While a try is on its way, the button says so already.
+    const slow = setTimeout(() => {
+      if (mine === current && !state.busy) set({ trouble: "loading" })
+    }, LOADING_AFTER)
+    const came = await inTime(loadLater(), LOADED_WITHIN).catch(() => null)
+    clearTimeout(slow)
     if (mine !== current) return undefined
     if (!came) return set({ busy: false, trouble: "not-loaded" })
     set({ Later: came.LaterStep })
@@ -264,7 +280,9 @@ export function signInFlow({
     email = text(typed, "email").trim()
     const wrongEmail = emailProblem(email)
     if (wrongEmail) return complain({ email: wrongEmail })
-    return attempt(() => askAsPerson("forgot", { email }))
+    return attempt(() => askAsPerson("forgot", { email }), {
+      email: NOT_AN_EMAIL,
+    })
   }
 
   /** Its step comes with the press, with the email that is typed already. */

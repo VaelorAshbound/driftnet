@@ -13,6 +13,8 @@ export type Trouble =
   /** The next step's code didn't come: no connection, or an update took its
    *  place meanwhile. */
   | "not-loaded"
+  /** It is on its way, on a slow connection. */
+  | "loading"
   /** No trouble any more: the wait after too many tries is over. */
   | "waited"
   /** What came of a passkey: nobody's fault, but you're not in yet. */
@@ -38,6 +40,7 @@ const TROUBLES = {
     "The check that you’re a person didn’t work. Try again, or reload the page.",
   failed: "That didn’t go through. Try again.",
   "not-loaded": "The next step didn’t load. Reload the page, then try again.",
+  loading: "One moment, the next step is loading.",
   waited: "You can try again now.",
   cancelled: "Nothing changed. Try again, or use your password.",
   "no-passkeys": "This browser can’t use passkeys. Use your password.",
@@ -49,6 +52,7 @@ const TROUBLES = {
 
 const ICONS: Partial<Record<Trouble, Note["icon"]>> = {
   waited: "wait",
+  loading: "wait",
   "not-added": "passkey",
   "password-saved": "check",
 }
@@ -110,7 +114,7 @@ export function noteFor({
 export const minutesUntil = (until: number, now: number) =>
   Math.max(0, Math.ceil((until - now) / 60_000))
 
-const NOT_AN_EMAIL = "That doesn’t look like an email address."
+export const NOT_AN_EMAIL = "That doesn’t look like an email address."
 
 export function emailProblem(typed: string): string | undefined {
   if (!typed) return "Enter your email."
