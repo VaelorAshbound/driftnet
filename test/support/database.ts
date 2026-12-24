@@ -51,3 +51,10 @@ export async function freshDatabase(): Promise<PgliteDatabase> {
 export async function actAsApp(): Promise<void> {
   await client.query(`set role "${APP_ROLE}"`)
 }
+
+/** Prepares what the app may not change itself. */
+export async function asTableOwner(work: () => Promise<unknown>) {
+  await client.query("reset role")
+  await work()
+  await actAsApp()
+}
