@@ -9,6 +9,11 @@ import base from "./playwright.config"
 export default defineConfig({
   ...base,
   testMatch: "a11y.spec.ts",
-  use: { ...base.use, baseURL: "https://app.runtimedrift.dev" },
+  use: {
+    ...base.use,
+    baseURL: "https://app.runtimedrift.dev",
+    // The local server's made-up owner is nobody there.
+    storageState: undefined,
+  },
   webServer: undefined,
 })

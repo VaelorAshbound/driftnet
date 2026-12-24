@@ -33,4 +33,6 @@ connections mix, stops for good after a query that fails, and wants eight more p
   with the names and no values.
 - It is one Postgres session: locks, races and the connection limit are still tested on Neon
   (`test/db/`).
-- A test signs in through the real endpoints. There is no way in for tests only.
+- Tests about signing in use the real screen and endpoints. All others start in a browser that is
+  already signed in: the session is a row the script puts in this database, its cookie signed as
+  Better Auth does (`scripts/lib/test-session.ts`). The app itself has no way in for tests.

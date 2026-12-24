@@ -25,7 +25,7 @@
     "live-check": "node scripts/live-check.ts",
     "push:spike": "node scripts/push-spike.ts",
     "icons": "node scripts/make-icons.ts",
-    "lighthouse": "node scripts/lighthouse-preflight.ts && lhci autorun --config=lighthouserc.cjs",
+    "lighthouse": "node scripts/lighthouse-preflight.ts && lhci autorun --config=lighthouserc.cjs && node scripts/lighthouse-scored.ts",
     "lighthouse:live": "LIGHTHOUSE_URL=https://app.runtimedrift.dev/ pnpm -s lighthouse",
     "a11y:live": "playwright test -c playwright.live.config.ts",
     "test:browser": "vp test run --config vitest.browser.config.ts",
