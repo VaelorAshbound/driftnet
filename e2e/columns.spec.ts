@@ -11,11 +11,19 @@ const FRAMED = Object.entries(SCREENS).flatMap(([path, screen]) =>
  *  pages under one of its pages. */
 const ROWS = FRAMED.filter(
   ({ path, status }) =>
-    status === 200 && path !== "/more" && !path.startsWith("/more/jobs/")
+    status === 200 &&
+    path !== "/more" &&
+    !/^\/more\/(jobs|settings)\//.test(path)
 )
 
 /** Screens with content. The others hold one card that says what is to come. */
-const FILLED = ["/more", "/more/devices", "/more/jobs/$runId"]
+const FILLED = [
+  "/more",
+  "/more/settings",
+  "/more/settings/identity",
+  "/more/devices",
+  "/more/jobs/$runId",
+]
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
 

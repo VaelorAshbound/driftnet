@@ -118,10 +118,10 @@ function jobs(runs: JobRun[], page?: (of: typeof callApi) => ReactNode) {
   const list = jobsPage({ api })
   const first = render(
     <RouterContextProvider router={anyRouter()}>
-      <main className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-3 p-4">
         <h1>Jobs</h1>
         {page ? page(api) : <RunList page={list} />}
-      </main>
+      </div>
     </RouterContextProvider>
   )
   return { el: first.parentElement as HTMLElement, server }
@@ -136,7 +136,7 @@ test("the list, in both themes: axe, and contrast as drawn", async () => {
   const { el } = jobs(EVERY_KIND)
   await expect.element(button("Retry Find new places")).toBeVisible()
   await commands.emulateMedia({ reducedMotion: "reduce" })
-  await axeBoth(el)
+  expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
   await wallpaperReady()
   for (const theme of ["light", "dark"] as const) {
     await inTheme(theme)
@@ -152,7 +152,7 @@ test("one run, in both themes: axe, and contrast as drawn", async () => {
     <RunDetails runId={FAILED_ID} page={jobsPage({ api, runId: FAILED_ID })} />
   ))
   await expect.element(button("Copy")).toBeVisible()
-  await axeBoth(el)
+  expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
   await wallpaperReady()
   for (const theme of ["light", "dark"] as const) {
     await inTheme(theme)

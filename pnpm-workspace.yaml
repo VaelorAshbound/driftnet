@@ -31,6 +31,7 @@ catalog:
   "@size-limit/file": 14.3.0
   "@stryker-mutator/core": 10.1.1
   "@stryker-mutator/vitest-runner": 10.1.1
+  "@tanstack/react-form": 1.33.6
   "@tanstack/react-router": 1.171.0
   "@tanstack/react-start": 1.170.1
   "@tailwindcss/vite": 4.3.5
