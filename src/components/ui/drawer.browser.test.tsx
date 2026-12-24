@@ -67,7 +67,7 @@ function Settings({ handle = false }: { handle?: boolean }) {
   )
 }
 
-/** The open sheet, once it has arrived (its transitions finished). */
+/** The open sheet, once it and the scrim have arrived. */
 async function opened(): Promise<HTMLElement> {
   await expect
     .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
@@ -77,6 +77,10 @@ async function opened(): Promise<HTMLElement> {
   ) as HTMLElement
   await frames()
   await finished(popup)
+  // Until the scrim is all there, the glass is lighter than it will be.
+  await finished(
+    document.querySelector('[data-slot="drawer-overlay"]') as HTMLElement
+  )
   return popup
 }
 
