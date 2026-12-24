@@ -47,6 +47,21 @@ export default defineConfig({
     hyperdrive: [
       { binding: "HYPERDRIVE", id: "f98abb5d1e5443d2bc8c684017a9d2a2" },
     ],
+    // Background jobs (DN-21, ADR 0011): `<Worker>-<file in queues/>`, which
+    // is the name Void gives it when it deploys. Only then does it read the
+    // file: `vp dev` and `vp preview` need it said here.
+    queues: {
+      producers: [{ binding: "QUEUE_JOBS", queue: "driftnet-jobs" }],
+      consumers: [
+        {
+          queue: "driftnet-jobs",
+          max_batch_size: 1,
+          max_retries: 3,
+          max_concurrency: 5,
+          retry_delay: 30,
+        },
+      ],
+    },
     // POST /api/client-errors: 10 reports a minute per client IP.
     ratelimits: [
       {

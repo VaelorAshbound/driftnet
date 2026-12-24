@@ -1,4 +1,4 @@
-import { noMail } from "#test/support/context.ts"
+import { noJobs, noMail } from "#test/support/context.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
 import { createApi } from "./api"
@@ -10,6 +10,7 @@ const api = createApi({
   askAuth: async () => Response.json({}),
   readSession: async () => ({ cookies: [] }),
   mailer: noMail,
+  jobs: noJobs,
 })
 
 const allow: Limiter = { limit: async () => ({ success: true }) }

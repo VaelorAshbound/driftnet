@@ -39,6 +39,7 @@ export {
 } from "./push/send.ts"
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
 export { claim, type Claim, type Intent } from "./idempotency/claim.ts"
+export { cleanUp } from "./jobs/clean-up.ts"
 export {
   defineJob,
   type Job,
@@ -52,6 +53,7 @@ export {
 export { enqueue, type Enqueued } from "./jobs/enqueue.ts"
 export { runMessage } from "./jobs/run.ts"
 export type { Schedule } from "./jobs/schedule.ts"
+export { tick } from "./jobs/tick.ts"
 export {
   MODULE_IDS,
   PERSONAL_DATA,

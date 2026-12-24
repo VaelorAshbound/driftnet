@@ -20,11 +20,20 @@ export type LogContext = {
 const EVENT = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/
 const MAX_DEPTH = 3
 const MAX_ITEMS = 20
+const WRITTEN = Symbol.for("driftnet.log.written")
 
 /** Our own lines, and the errors in them with the request that logged each:
- *  console-guard.ts keeps a library from saying them again. */
-const ownLines = new WeakSet<object>()
-const loggedErrors = new WeakMap<Error, string | undefined>()
+ *  console-guard.ts keeps a library from saying them again. For the whole
+ *  Worker: the jobs' bundle has a copy of this file, but the same console. */
+type Written = {
+  ownLines: WeakSet<object>
+  loggedErrors: WeakMap<Error, string | undefined>
+}
+const everyBundle = globalThis as { [WRITTEN]?: Written }
+const { ownLines, loggedErrors } = (everyBundle[WRITTEN] ??= {
+  ownLines: new WeakSet(),
+  loggedErrors: new WeakMap(),
+})
 
 const storage = new AsyncLocalStorage<LogContext>()
 let debugOn = false
