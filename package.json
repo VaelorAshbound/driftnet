@@ -40,6 +40,7 @@
     "@phosphor-icons/react": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
+    "better-auth": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
     "hono": "catalog:",
