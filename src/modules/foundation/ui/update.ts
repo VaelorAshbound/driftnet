@@ -4,6 +4,7 @@
 // you say so: the page never reloads by itself.
 import { toast } from "#/components/ui/toast"
 import { inTime, TooLate } from "#/lib/in-time"
+import { lookAgain } from "./page-watch"
 
 type Worker = EventTarget & {
   state: string
@@ -242,6 +243,8 @@ export async function refresh(
     const newer = await look?.()
     if (newer) sayComing(newer, toasts)
     await inTime(router.invalidate({ sync: true }))
+    // What a page asked for itself: it says so when that doesn't come.
+    if (!(await inTime(lookAgain()))) throw new Error("It didn't come.")
     const failed = router.state.matches.some(({ status }) => status === "error")
     return !newer && !failed
   } catch {

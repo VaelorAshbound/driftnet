@@ -20,7 +20,7 @@ const client: Api = createORPCClient(
   })
 )
 
-function refusal(error: unknown): Refused {
+export function refusal(error: unknown): Refused {
   if (!(error instanceof ORPCError)) return { kind: "failed" }
   const { retryAfterSeconds = 60 } = {
     ...(error.data as { retryAfterSeconds?: number } | undefined),
@@ -32,6 +32,10 @@ function refusal(error: unknown): Refused {
       return { kind: "not-fresh" }
     case "VALIDATION_FAILED":
       return { kind: "wrong" }
+    case "CONFLICT":
+      return { kind: "conflict" }
+    case "NOT_FOUND":
+      return { kind: "missing" }
     case "RATE_LIMITED":
       return { kind: "limited", seconds: retryAfterSeconds }
     default:
