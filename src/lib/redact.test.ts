@@ -159,3 +159,61 @@ describe("redactMessage and redactStack (browser reports)", () => {
     expect(redactStack("no frames here")).toBeUndefined()
   })
 })
+
+describe("named secrets (DN-39)", () => {
+  test.each([
+    ["password=hunter2 at x", "password=[secret] at x"],
+    ["DB_PASSWORD: hunter2", "DB_PASSWORD: [secret]"],
+    ["api_key: abc, next", "api_key: [secret], next"],
+    ["x-api-key=abc;b=1", "x-api-key=[secret];b=1"],
+    ['{"clientSecret":"a b c","n":1}', '{"clientSecret":[secret],"n":1}'],
+    ["authorization: Digest abc", "authorization: [secret]"],
+    ["Cookie: a=1; b=2\nnext", "Cookie: [secret]\nnext"],
+    ["Bearer token=abc", "[token]"],
+  ])("%s", (text, redacted) => {
+    expect(redactText(text)).toBe(redacted)
+    expect(redactText(redacted)).toBe(redacted)
+  })
+
+  test.each(["maxTokens: 500", "the token has expired", "2 passwords", "a: b"])(
+    "%s stays",
+    (text) => {
+      expect(redactText(text)).toBe(text)
+    }
+  )
+
+  test("a long run of them is still quick", () => {
+    const started = performance.now()
+    redactText("password".repeat(25_000))
+    redactText("token=".repeat(33_000))
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+})
+
+describe("what caused an error (DN-39)", () => {
+  test("is kept, three deep, without stacks", () => {
+    const at = (depth: number): Error =>
+      new Error(`level ${depth}`, depth < 9 ? { cause: at(depth + 1) } : {})
+    const pg = Object.assign(new Error("refused jane@example.com"), {
+      code: "42501",
+    })
+    expect(redactError(new Error("query", { cause: pg })).cause).toEqual({
+      name: "Error",
+      message: "refused [email]",
+      code: "42501",
+    })
+    const { cause } = redactError(at(0))
+    expect(cause?.cause?.cause?.message).toBe("level 3")
+    expect(cause?.cause?.cause?.cause).toBeUndefined()
+    expect(redactError(new Error("a", { cause: "b" })).cause).toEqual({
+      name: "NonError",
+      message: "b",
+    })
+  })
+
+  test("an error that caused itself ends", () => {
+    const loop = new Error("loop")
+    loop.cause = loop
+    expect(redactError(loop).cause?.cause?.cause?.cause).toBeUndefined()
+  })
+})

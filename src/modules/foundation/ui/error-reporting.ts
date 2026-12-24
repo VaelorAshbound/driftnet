@@ -1,8 +1,9 @@
 // Browser error reporting (DN-20): window errors, unhandled rejections and
 // route error boundaries post to /api/client-errors, where the server logs
 // them redacted as client.error.reported. Each error arrives once, and a
-// page sends 5 times at most, failed sends included, so a broken network
-// can't turn into a report loop.
+// page sends 5 times in ten minutes at most, failed sends included, so a broken
+// network can't turn into a report loop, and an app that stays open for days
+// still reports (DN-39).
 import type { ClientErrorReport } from "../contract.ts"
 import { ServerError } from "./hidden-error.ts"
 
@@ -11,6 +12,7 @@ type Kind = ClientErrorReport["kind"]
 
 const ENDPOINT = "/api/client-errors"
 const MAX_SENDS = 5
+const WINDOW_MS = 10 * 60_000
 
 const cut = (text: string, max: number) => text.slice(0, max)
 
@@ -47,9 +49,15 @@ export function toReport(
 export function createErrorReporter(send: Send) {
   const seen = new Map<string, Promise<string | undefined>>()
   let sends = 0
+  let started = 0
 
   /** Sends it, once; the id that finds it in the log, when it got there. */
   async function report(entry: ClientErrorReport): Promise<string | undefined> {
+    if (Date.now() - started >= WINDOW_MS) {
+      started = Date.now()
+      sends = 0
+      seen.clear()
+    }
     const key = `${entry.kind}|${entry.message}|${entry.routeId ?? ""}|${entry.source ?? ""}|${entry.line ?? ""}`
     const sent = seen.get(key)
     if (sent || sends >= MAX_SENDS) return sent

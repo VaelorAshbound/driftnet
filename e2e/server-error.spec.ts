@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { expectServerLogged } from "./support/server-log"
+import { expectServerLogged, rawErrors } from "./support/server-log"
 
 // DN-14 T5: src/start.ts on the built Worker. No screen has a loader or a
 // server function yet, so this calls one that doesn't exist: Start itself
@@ -20,6 +20,17 @@ test("a server error's text stays on the server, which logs it", async ({
   expect(await answer.text()).not.toContain(reason)
   // What it says instead leads to that line.
   expect(await answer.text()).toContain(id)
+})
+
+test("Start's own print of it doesn't reach the log (DN-39)", async ({
+  request,
+}) => {
+  const answer = await request.post(NOWHERE, call("same-origin"))
+  await expectServerLogged(
+    "foundation.request.completed",
+    answer.headers()["x-request-id"] ?? "none"
+  )
+  expect(rawErrors()).toEqual([])
 })
 
 test("no other site can call a server function", async ({ request }) => {

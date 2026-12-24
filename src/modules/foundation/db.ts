@@ -4,8 +4,9 @@
 // (foundation.db.slow). Never the SQL or its params: Drizzle puts both in
 // its error message, and params can hold personal data. That is also why
 // the error it throws is a new DbQueryError: the Worker entry logs a thrown
-// error's message, so the original only travels as `cause`, which no log
-// line reads.
+// error's message. The original travels as its `cause`: a log line gets
+// that one's name, code and message up to its first quote or its params
+// (redact.ts).
 import { log } from "./log.ts"
 
 export const SLOW_QUERY_MS = 500

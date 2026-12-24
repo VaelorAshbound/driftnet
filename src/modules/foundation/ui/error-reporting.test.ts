@@ -210,6 +210,29 @@ describe("createErrorReporter", () => {
   })
 })
 
+describe("an app that stays open for days (DN-39)", () => {
+  test("may send five again later, the same error too", async () => {
+    vi.useFakeTimers()
+    let id = 0
+    const send = vi.fn<Send>(async () => {
+      id += 1
+      return new Response(null, { headers: { "x-request-id": `id-${id}` } })
+    })
+    const reporter = createErrorReporter(send)
+    const nth = (n: number) => toReport("error", new Error(`e${n}`), "/")
+    for (let n = 0; n < 9; n += 1) await reporter.report(nth(n))
+    expect(await reporter.report(nth(8))).toBeUndefined()
+    vi.advanceTimersByTime(9 * 60_000)
+    expect(await reporter.report(nth(8))).toBeUndefined()
+    vi.advanceTimersByTime(61_000)
+    expect(await reporter.report(nth(8))).toBe("id-6")
+    expect(await reporter.report(nth(0))).toBe("id-7")
+    for (let n = 1; n < 8; n += 1) await reporter.report(nth(n))
+    expect(send).toHaveBeenCalledTimes(10)
+    vi.useRealTimers()
+  })
+})
+
 describe("errorReporter (the page's instance)", () => {
   test("sends nothing on the server", async () => {
     const send = vi.spyOn(globalThis, "fetch")

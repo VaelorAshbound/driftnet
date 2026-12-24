@@ -18,3 +18,6 @@ Owner revision before approval: phase 0 reordered to scaffold → checkpoint 0 (
 
 ### 2026-12-12T13:05:57Z
 Owner approved the revised plan 2026-12-12 ("approved /agent-skills:build"); building from DN-4.
+
+### 2026-12-24T17:26:33Z
+Owner's decisions for the night of 2026-12-24: merge without them when every check is green, a separate reviewer approved and its findings are fixed; deploy waits for the morning; go on past Checkpoint B (DN-39, DN-19, DN-21, DN-22); one sign-in lasts 30 days at most, however often it is renewed.

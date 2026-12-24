@@ -26,6 +26,11 @@ const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g
 // separators; the digit count is checked in maskPhone.
 const PHONE =
   /(?<![\w+-])(?:\+\d{9,15}|(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{2,4}(?:[ -]\d{2,6}){1,4})(?![\w-])/g
+// "password=…", "api_key: …", `"clientSecret":"…"`: what comes after such a
+// name. A header's value runs to the end of its line.
+const NAMED =
+  /(password|passwd|passphrase|secret|token|api[-_ ]?key|credentials?|session[-_]?id)(["']?\s*[:=]\s*)(?:\[[a-z]+\]|"[^"]*"?|'[^']*'?|[^\s,;&"'}\])]+)/gi
+const HEADER = /(authorization|cookie)(["']?\s*[:=]\s*)[^\n]+/gi
 
 function cut(text: string, max: number): string {
   return text.length > max ? text.slice(0, max) + CUT_MARK : text
@@ -54,6 +59,8 @@ export function redactText(input: string, max = MAX_LOG_TEXT): string {
     .replace(EMAIL, "[email]")
     .replace(IBAN, "[iban]")
     .replace(PHONE, maskPhone)
+    .replace(HEADER, "$1$2[secret]")
+    .replace(NAMED, "$1$2[secret]")
   return cut(redacted.replace(/…\[cut\]$/, ""), max)
 }
 
@@ -62,9 +69,11 @@ export type RedactedError = {
   message: string
   code?: string
   stack?: string
+  cause?: RedactedError
 }
 
 const MAX_FRAMES = 5
+const MAX_CAUSES = 3
 
 /**
  * Error text up to its first quote, redacted: quoted parts are where values
@@ -91,7 +100,12 @@ export function redactStack(stack: string): string | undefined {
   return frames.length > 0 ? frames.join("\n") : undefined
 }
 
-export function redactError(error: unknown): RedactedError {
+/** What it says and what caused it, and that one's cause, three at most.
+ *  `causes`: how many more. */
+export function redactError(
+  error: unknown,
+  causes = MAX_CAUSES
+): RedactedError {
   if (!(error instanceof Error)) {
     return { name: "NonError", message: redactMessage(String(error)) }
   }
@@ -102,7 +116,10 @@ export function redactError(error: unknown): RedactedError {
   const code = (error as { code?: unknown }).code
   if (typeof code === "string" && /^[A-Z0-9_]{1,20}$/.test(code))
     out.code = code
-  const stack = redactStack(error.stack ?? "")
+  // The outer one's frames lead to our code; its causes' are libraries'.
+  const stack = causes === MAX_CAUSES && redactStack(error.stack ?? "")
   if (stack) out.stack = stack
+  if (causes > 0 && error.cause !== undefined)
+    out.cause = redactError(error.cause, causes - 1)
   return out
 }
