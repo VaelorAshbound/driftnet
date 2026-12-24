@@ -284,7 +284,7 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 
 Two More pages, inside the shell (Columns): what runs in the background and
 what it costs. Owner answers (2026-12-15Z): a push at 80% of the cap, once a
-month ("system" kind); the cap stops AI only; runs are kept 14 days, plus each
+month ("system" kind); the cap stops AI only; runs are shown for 14 days, plus each
 job's latest run and failed runs until retried or dismissed; failed runs can be
 dismissed.
 

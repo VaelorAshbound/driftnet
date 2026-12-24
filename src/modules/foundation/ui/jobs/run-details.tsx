@@ -58,7 +58,7 @@ export default function RunDetails({
             {run ? <Facts {...{ run, page, state }} /> : null}
             {missing ? (
               <p role="alert">
-                It isn’t kept any more. Runs are kept for 14 days.
+                It isn’t kept any more. Runs are kept for two months.
               </p>
             ) : null}
             {failed ? (

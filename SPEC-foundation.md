@@ -471,7 +471,7 @@ export function enqueue<P>(deps: JobsDeps, job: JobDefinition<P>, payload: P, op
 
 UI contract: `jobs.list({ only?: "needs-you" | "unfinished", jobId?, ...PageInput }) →
 Page<JobRun>`, `jobs.get({ runId })`, `jobs.overview` (how many need the owner, how many aren't
-finished, every job and when it runs next), `jobs.retry({ runId })` (only `failed` runs, from
+finished, how long nothing will move, every job and when it runs next), `jobs.retry({ runId })` (only `failed` runs, from
 their first attempt, same key; otherwise `CONFLICT`), `jobs.dismiss({ runId, isDismissed })`
 (only `failed` runs too; `false` takes it back).
 

@@ -86,6 +86,7 @@ function jobs(runs: JobRun[], page?: (of: typeof callApi) => ReactNode) {
           (one) => one.status === "failed" && !one.isDismissed
         ).length,
         unfinished: 0,
+        quietForMs: 60_000,
         jobs: [
           {
             jobId: "radar.look",
