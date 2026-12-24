@@ -70,13 +70,14 @@ describe("the app role", () => {
     const { rows } = await run(
       `select table_name as "table", string_agg(privilege_type, ' ' order by privilege_type) as rights
         from information_schema.role_table_grants
-        where grantee = 'app' and table_name in ('users', 'accounts', 'two_factors', 'sessions', 'verifications', 'rate_limits')
+        where grantee = 'app' and table_name in ('users', 'accounts', 'two_factors', 'sessions', 'verifications', 'rate_limits', 'passkeys')
         group by table_name order by table_name`
     )
     const look = "SELECT"
     const everything = "DELETE INSERT SELECT UPDATE"
     expect(rows).toEqual([
       { table: "accounts", rights: look },
+      { table: "passkeys", rights: everything },
       { table: "rate_limits", rights: everything },
       { table: "sessions", rights: everything },
       { table: "two_factors", rights: "SELECT UPDATE" },

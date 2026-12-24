@@ -1,5 +1,6 @@
 import {
   accounts,
+  passkeys,
   rateLimits,
   sessions,
   twoFactors,
@@ -14,5 +15,6 @@ export const authTables = {
   account: accounts,
   verification: verifications,
   twoFactor: twoFactors,
+  passkey: passkeys,
   rateLimit: rateLimits,
 }

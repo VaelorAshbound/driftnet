@@ -29,6 +29,13 @@
       "when": 1798092687434,
       "tag": "20261224061127_owner_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798121699110,
+      "tag": "20261224141459_passkeys",
+      "breakpoints": true
     }
   ]
 }

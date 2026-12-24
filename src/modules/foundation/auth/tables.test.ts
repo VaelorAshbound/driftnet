@@ -1,3 +1,4 @@
+import { passkey } from "@better-auth/passkey"
 import { getAuthTables } from "better-auth/db"
 import { twoFactor } from "better-auth/plugins/two-factor"
 import { getTableColumns, sql } from "drizzle-orm"
@@ -13,7 +14,7 @@ import { authTables as ours } from "./tables.ts"
 const wanted = getAuthTables({
   rateLimit: { storage: "database" },
   session: { additionalFields: { method: { type: "string" } } },
-  plugins: [twoFactor()],
+  plugins: [twoFactor(), passkey()],
 })
 
 describe("the sign-in tables", () => {
