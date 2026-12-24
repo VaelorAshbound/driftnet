@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
 } from "react"
 import { Button } from "#/components/ui/button"
-import { Card, CardContent, CardHeader } from "#/components/ui/card"
+import { CardContent } from "#/components/ui/card"
 import { Field, FieldError, FieldLabel } from "#/components/ui/field"
 import { Input } from "#/components/ui/input"
 import {
@@ -25,9 +25,9 @@ import {
 } from "#/components/ui/item"
 import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
-import { signInFor } from "#/lib/sign-in-page"
 import type { PasskeyRow } from "../../auth/passkey"
 import { focusField } from "../form"
+import { AccountCard, Outcome } from "./account-card"
 import {
   NAME,
   OFFLINE,
@@ -53,61 +53,43 @@ export function PasskeysCard(how: Parameters<typeof passkeysFlow>[0]) {
   const off = offline || busy || open
 
   return (
-    <section aria-labelledby={TITLE}>
-      <Card className="wrap-anywhere">
-        <CardHeader>
-          <h2 id={TITLE} tabIndex={-1} className="text-heading outline-none">
-            Passkeys
-          </h2>
-          <p className="text-meta text-muted-foreground">
-            Your fingerprint or screen lock signs you in. Each device keeps its
-            own.
-          </p>
-        </CardHeader>
-        <LoadingStatus>{loading ? "Loading passkeys" : ""}</LoadingStatus>
-        {loading ? <Waiting /> : null}
-        {passkeys ? <Rows {...{ passkeys, off, state, flow }} /> : null}
-        <CardContent className="flex flex-col gap-4">
-          {/* There before its words, or a screen reader misses them. */}
-          <output className="block text-body empty:sr-only">
-            {offline ? OFFLINE : said?.text}
-          </output>
-          {said?.again ? (
-            <a
-              href={signInFor("/more/devices")}
-              className="text-body-strong text-brand underline underline-offset-4"
-            >
-              Sign in again
-            </a>
-          ) : null}
-          {failed ? (
-            <>
-              <p role="alert">Your passkeys didn’t load.</p>
-              <Button type="button" variant="secondary" onClick={flow.load}>
-                Try again
-              </Button>
-            </>
-          ) : (
-            <Button
-              type="button"
-              variant="secondary"
-              className="w-full sm:w-fit"
-              disabled={off || !passkeys}
-              focusableWhenDisabled
-              onClick={flow.add}
-            >
-              <PlusIcon aria-hidden="true" data-icon="inline-start" />
-              Add a passkey on this device
+    <AccountCard
+      id={TITLE}
+      title="Passkeys"
+      hint="Your fingerprint or screen lock signs you in. Each device keeps its own."
+    >
+      <LoadingStatus>{loading ? "Loading passkeys" : ""}</LoadingStatus>
+      {loading ? <Waiting /> : null}
+      {passkeys ? <Rows {...{ passkeys, off, state, flow }} /> : null}
+      <CardContent className="flex flex-col gap-4">
+        <Outcome text={offline ? OFFLINE : said?.text} again={said?.again} />
+        {failed ? (
+          <>
+            <p role="alert">Your passkeys didn’t load.</p>
+            <Button type="button" variant="secondary" onClick={flow.load}>
+              Try again
             </Button>
-          )}
-        </CardContent>
-      </Card>
+          </>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full sm:w-fit"
+            disabled={off || !passkeys}
+            focusableWhenDisabled
+            onClick={flow.add}
+          >
+            <PlusIcon aria-hidden="true" data-icon="inline-start" />
+            Add a passkey on this device
+          </Button>
+        )}
+      </CardContent>
       {passkeys ? (
         <Suspense>
           <PasskeysDialog {...{ state, flow }} />
         </Suspense>
       ) : null}
-    </section>
+    </AccountCard>
   )
 }
 
