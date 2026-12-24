@@ -297,16 +297,17 @@ function Fold({ page }: { page: SectionPage }) {
   )
 }
 
-/** On a wide screen: the side column (app.css, Columns). */
+/** On a wide screen: the side column (app.css, Columns). It stays in sight
+ *  as the form scrolls. */
 function Beside({ page }: { page: SectionPage }) {
   const seen = useSeen(page)
   if (!SEEN.includes(page.id)) return null
   return (
     <section
       aria-labelledby="preview-title"
-      className="absolute top-(--screen-top) left-full ml-(--gutter) hidden w-(--side-width) lg:block"
+      className="absolute top-(--screen-top) bottom-(--screen-bottom) left-full ml-(--gutter) hidden w-(--side-width) lg:block"
     >
-      <Card>
+      <Card className="sticky top-(--screen-top)">
         <CardHeader>
           <h2 id="preview-title" className="text-heading">
             Preview

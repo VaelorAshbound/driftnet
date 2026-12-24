@@ -133,6 +133,22 @@ test("the legal name is on its own page, and nowhere else", async ({
   )
   await expect(page.getByText(LEGAL)).toHaveCount(0)
 
+  // Wide, the preview is in the side column, level with the form.
+  await open(page, "/more/settings/company")
+  const preview = page.getByRole("region", { name: "Preview" })
+  await expect(preview).toBeVisible()
+  expect(await preview.boundingBox()).toMatchObject({
+    x: 928,
+    y: 84,
+    width: 320,
+  })
+  // In sight for the last field too.
+  await field(page, "Team line").scrollIntoViewIfNeeded()
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+  await expect(preview.getByRole("heading", { level: 2 })).toBeInViewport()
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations).toEqual([])
+
   // And our own log.
   const folder = signedIn.slice(0, signedIn.lastIndexOf("/"))
   const log = readFileSync(`${folder}/server.log`, "utf8")

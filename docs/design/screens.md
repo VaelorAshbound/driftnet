@@ -220,12 +220,12 @@ touches another section.
 | Editing | Save and Discard appear only on a changed section; the preview follows typing | — |
 | Leave with changes | "Leave without saving?" Discard changes / Keep editing (back button, tab bar, More) | — |
 | Invalid | The message under each field, focus on the first one; messages update as you type, none before the first Save | client checks, then `VALIDATION_FAILED` |
-| Saving / saved | "Saving…" on the button, then a quiet "Saved" that fades | `settings.update` / `legal.update` |
-| Changed elsewhere | "This section changed on another device." A table: other device vs yours, only the fields that differ; Use theirs / Keep mine | `CONFLICT` |
+| Saving / saved | "Saving…" on the button, then a quiet "Saved" where the button was, with the focus on it (DN-22: it stays until you type again; a line that fades is missed by a slow reader) | `settings.update` / `legal.update` |
+| Changed elsewhere | "This section changed on another device." Only the fields that differ, other device beside yours under each name (DN-22: not a table, which is too narrow on a phone); Use theirs / Keep mine | `CONFLICT` |
 | Offline | Fields stay editable; Save is off with "Saving needs a connection. Your changes stay here until you're back online." | `online`/`offline` events |
-| Load failed | "Settings didn't load", Retry, request id | `settings.get` error |
+| Load failed | "Settings didn't load", Try again | `settings.get` error |
 | Legal name | A normal field with a lock line: "Only in proposals, contracts and invoices. Never on public pages." Never in the preview | `legal.get` / `legal.update` |
-| Offers | Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
+| Offers | They start empty: the owner types them, and no price stands in this public repository. Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
 | Schedule | Time zone with search; quiet hours may run overnight ("22:00 to 07:00, overnight"); a warning when the send window overlaps quiet hours | `settings.update({ section: "schedule" })` |
 | Preview | The end of every email (signature, team line, postal footer) and the foot of a proof page; "Your legal name never appears in either." Side column on wide, a "Preview" fold under the section on the phone | client only |
 

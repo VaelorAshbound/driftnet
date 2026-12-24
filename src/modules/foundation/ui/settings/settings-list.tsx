@@ -91,7 +91,7 @@ function HowFar({ lines }: { lines: Lines }) {
   const set = lines.filter(({ line }) => line !== null).length
   if (set === lines.length) return null
   return (
-    <Card>
+    <Card className="wrap-anywhere">
       <CardContent className="flex flex-col gap-2">
         <p id={HOW_FAR} className="text-body-strong">
           {set} of {lines.length} set

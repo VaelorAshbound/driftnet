@@ -19,7 +19,9 @@ test("every route has an axe screen", () => {
   const block = /interface FileRoutesByFullPath \{([^}]*)\}/.exec(tree)?.[1]
   const routes = [...(block ?? "").matchAll(/'([^']+)':/g)].map((m) =>
     // A folder's own page is listed as "/more/"; its address is "/more".
-    m[1]?.replace(/(.)\/$/, "$1")
+    m[1]
+      ?.replace(/(.)\/$/, "$1")
+      .replace("settings/$section", "settings/identity")
   )
   expect(routes.length).toBeGreaterThan(0)
   expect(Object.keys(SCREENS)).toEqual(expect.arrayContaining(routes))
