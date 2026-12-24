@@ -104,6 +104,24 @@ async function filmed(page: Page) {
       ...new Set((window as unknown as { film: string[] }).film),
     ])
 }
+
+/** Beside Leads: the code of Approve is here and has started, asked for by a
+ *  finger that only came down. What a film misses then is our own doing. */
+async function approveIsHere(
+  page: Page,
+  hand: Awaited<ReturnType<typeof fingers>>
+) {
+  const code = page.waitForResponse(/\/assets\/approve-/)
+  await hand.send("touchStart", [MIDDLE])
+  await hand.lift()
+  await page.evaluate(
+    async (file) => {
+      await import(file)
+    },
+    (await code).url()
+  )
+}
+
 const focused = (page: Page) =>
   page.evaluate(() => document.activeElement?.localName)
 
@@ -197,8 +215,9 @@ test("the next tab is never missing and never there twice, in any frame", async 
     document.body.style.minHeight = "2000px"
     scrollTo(0, 120)
   })
-  const film = await filmed(page)
   const hand = await fingers(page)
+  await approveIsHere(page, hand)
+  const film = await filmed(page)
   // Each tab's first time beside another, as fast as a flick is.
   await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 }, 5)
   await hand.lift()
@@ -216,8 +235,9 @@ test("a swipe that goes back never shows the other tab over this one", async ({
   page,
 }) => {
   await open(page, "/leads")
-  const film = await filmed(page)
   const hand = await fingers(page)
+  await approveIsHere(page, hand)
+  const film = await filmed(page)
   for (const x of [-120, 120]) {
     await hand.drag(MIDDLE, { x, y: 0 })
     await page.waitForTimeout(150)
