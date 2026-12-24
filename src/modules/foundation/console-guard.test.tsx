@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   notFound,
+  redirect,
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
@@ -108,11 +109,11 @@ describe("what a library prints", () => {
   })
 })
 
-// The router's own server render, so an update that prints it differently
-// fails here.
 /** Stands for a library's code, which may throw anything. */
 function* library(): Generator<never, void> {}
 
+// The router's own server render, so an update that prints it differently
+// fails here.
 async function serve(options: { head?: () => never; crash?: () => never }) {
   const root = createRootRoute({ component: Outlet })
   const page = createRoute({
@@ -226,10 +227,13 @@ describe("a page on the server", () => {
     logs.expectLogged("foundation.page.failed")
   })
 
-  test("that isn't there hasn't failed", async () => {
+  test.each([
+    ["isn't there", notFound()],
+    ["sends you elsewhere", redirect({ to: "/" })],
+  ])("that %s hasn't failed", async (_, thrown) => {
     const logs = guarded()
     const answer = await crashWith(() => {
-      throw notFound()
+      return library().throw(thrown) as never
     })
     expect(answer.status).not.toBe(500)
     expect(logs.lines.map(({ event }) => event)).not.toContain(

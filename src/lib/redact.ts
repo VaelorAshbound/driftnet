@@ -27,13 +27,13 @@ const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g
 const PHONE =
   /(?<![\w+-])(?:\+\d{9,15}|(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{2,4}(?:[ -]\d{2,6}){1,4})(?![\w-])/g
 // "postgres://user:password@host": before the at sign.
-const USERINFO = /:\/\/[^\s/]+@/g
+const USERINFO = /:\/\/[^\s/?#"'<>]+@/g
 // "password=…", "api_key: …", `"clientSecret":"…"`: what comes after such a
-// name: a list, a quoted text (its quotes can be escaped), or up to a space
-// or a stop, with what the patterns above left in it. "Unexpected token: x"
+// name: a list or an object, a quoted text, or up to a space or a stop, with
+// what the patterns above left in it. "Unexpected token: x"
 // is a parser's. A header's value runs to the end of its line.
 const NAMED =
-  /((?:password|passwd|pwd|passphrase|secret|(?<!unexpected )token|api[-_ ]?key|credentials?|session[-_]?id)(?:_\w+)?)([\\"']*\s*(?:=>|[:=])\s*)(?:\[\s*["'][^\]]*\]?|\\?"[^"]*"?|'[^']*'?|(?:\[[a-z]+\]|[^\s,;&"'}\])])+)/gi
+  /((?:password|passwd|pwd|passphrase|secret|(?<!unexpected )token|api[-_ ]?key|credentials?|session[-_]?id)(?:_?(?:hash|value|key))?)([\\"']*\s*(?:=>|[:=])\s*)(?:\[(?![a-z]+\])[^\]]*\]?|\{[^}]*\}?|(?:\\"[^"]*"?|"(?:\\.|[^"\\])*"?|'[^']*'?)[^\s,;&"'}\])]*|(?:\[[a-z]+\]|[^\s,;&"'}\])])+)/gi
 const HEADER = /(authorization|cookie)(["']?\s*[:=]\s*)[^\n]+/gi
 
 function cut(text: string, max: number): string {
@@ -131,7 +131,7 @@ const isDrizzles = (error: Error) =>
   Array.isArray(read(error, "params"))
 
 /** What it says and what caused it, and that one's cause, three at most.
- *  `causes`: how many more. Never throws. */
+ *  `causes`: how many more. No field that can't be read makes it throw. */
 export function redactError(
   error: unknown,
   causes = MAX_CAUSES

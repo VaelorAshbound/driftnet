@@ -241,6 +241,27 @@ describe("from DN-39's review", () => {
     ["Unexpected token: foo", "Unexpected token: foo"],
     ['{"password":["hunter2","b"]}', '{"password":[secret]}'],
     ["password=abc!jane@mail.com!def", "password=[secret]"],
+    ['password="a\\"tail" z', "password=[secret] z"],
+    ['password="a"b z', "password=[secret] z"],
+    [
+      '{"passwordHash":"zz9","tokenValue":1}',
+      '{"passwordHash":[secret],"tokenValue":[secret]}',
+    ],
+    ['{"password":[1,2]}', '{"password":[secret]}'],
+    ['{"password":{"hash":"zz9"}}', '{"password":[secret]}'],
+    ["token_count: 5 of 10", "token_count: 5 of 10"],
+    [
+      "https://api.example.com?email=jane@x.com&key=abc123",
+      "https://api.example.com?[query]",
+    ],
+    [
+      "https://api.example.com#to=jane@x.com&key=abc",
+      "https://api.example.com#[fragment]",
+    ],
+    [
+      '{"url":"https://x.com","to":"jane@y.com","status":500}',
+      '{"url":"https://x.com","to":"[email]","status":500}',
+    ],
   ])("%s", (text, redacted) => {
     expect(redactText(text)).toBe(redacted)
     expect(redactText(redacted)).toBe(redacted)
@@ -262,6 +283,13 @@ describe("from DN-39's review", () => {
     expect(redactError(ours).cause).toEqual(said)
   })
 
+  test("an error with only a query, or only params, keeps its words", () => {
+    for (const field of [{ query: "x.y" }, { params: ["x"] }])
+      expect(redactError(Object.assign(new Error("no"), field)).message).toBe(
+        "no"
+      )
+  })
+
   const trap = (field: string) =>
     Object.defineProperty(new Error("m"), field, {
       get() {
@@ -275,6 +303,7 @@ describe("from DN-39's review", () => {
     ],
     ["a cause that throws when read", trap("cause")],
     ["a message that throws when read", trap("message")],
+    ["a name that throws when read", trap("name")],
     ["a code that throws when read", trap("code")],
     ["a stack that throws when read", trap("stack")],
     [
