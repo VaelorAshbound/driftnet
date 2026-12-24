@@ -40,6 +40,11 @@ for (const [path, { status, title }] of Object.entries(SCREENS)) {
       page,
     }) => {
       await page.emulateMedia({ colorScheme })
+      // /sign-in: Turnstile's frame isn't ours to judge, and it keeps the
+      // network busy for good.
+      await page.route("https://challenges.cloudflare.com/**", (route) =>
+        route.abort()
+      )
       const res = await page.goto(path)
       expect(res?.status()).toBe(status)
       // Already in the server's HTML: right before any script runs.
