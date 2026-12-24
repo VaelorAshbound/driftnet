@@ -6,8 +6,6 @@ const nothing = { offline: false, minutes: 0, asking: false, trouble: null }
 describe("the note above the button", () => {
   test("none when nothing is in the way", () => {
     expect(noteFor(nothing)).toBeNull()
-    // A wrong password is said at its field.
-    expect(noteFor({ ...nothing, trouble: "wrong" })).toBeNull()
   })
 
   test("what you can't act on turns the button off, and comes first", () => {

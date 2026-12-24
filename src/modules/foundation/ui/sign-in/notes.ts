@@ -1,8 +1,8 @@
 // The words of the sign-in screen for what is in the way (DN-17,
 // docs/design/screens.md §2).
 
-/** Why the last try didn't get in. "wrong" is said at the field. */
-export type Trouble = "wrong" | "expired" | "not-human" | "failed"
+/** Why the last try didn't get in. What is wrong with a field is said there. */
+export type Trouble = "expired" | "not-human" | "failed"
 
 export type Note = {
   icon: "offline" | "wait" | "check" | "warning"
@@ -12,12 +12,11 @@ export type Note = {
 }
 
 const TROUBLES = {
-  wrong: null,
   expired: "That took too long. Sign in again.",
   "not-human":
     "The check that you’re a person didn’t work. Try again, or reload the page.",
   failed: "That didn’t go through. Try again.",
-} satisfies Record<Trouble, string | null>
+} satisfies Record<Trouble, string>
 
 const off = (icon: Note["icon"], text: string): Note => ({
   icon,
@@ -45,8 +44,7 @@ export function noteFor({
       `Too many tries. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
     )
   if (asking) return off("check", "One quick check that you’re a person.")
-  const text = trouble && TROUBLES[trouble]
-  return text ? { icon: "warning", text, off: false } : null
+  return trouble && { icon: "warning", text: TROUBLES[trouble], off: false }
 }
 
 export const minutesUntil = (until: number, now: number) =>
