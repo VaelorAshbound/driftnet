@@ -4,21 +4,30 @@
 (`foundation.sign-in.succeeded` in Workers Observability).
 
 A lost device that is signed in, or that you ticked "Trust this device" on, stays so: signing out
-elsewhere doesn't change it. Until the devices screen exists (DN-19), do it in the database.
+elsewhere doesn't change it. And whoever can unlock it signs in again with its passkey. Until the
+devices screen exists (DN-19), do it in the database.
 
 1. Open the Neon console, project `driftnet`, branch `main`, database `driftnet`, SQL Editor. It
    works on a phone.
-2. Run both lines, in this order:
+2. Run all three lines, in this order:
 
    ```sql
+   DELETE FROM passkeys;
    DELETE FROM verifications;
    DELETE FROM sessions;
    ```
 
-   The first ends "Trust this device" everywhere, so the password alone isn't enough any more.
-   The second ends every sign-in: the next request for data is refused, on every device.
-3. Was it a sign-in that wasn't yours? Then somebody knows your password: go on with "Make the
-   account again". Otherwise sign in again on the devices you have.
+   The first takes away every passkey, also the ones on the devices you still have: add those
+   again under More, Sign-in and devices. The second ends "Trust this device" everywhere, so the
+   password alone isn't enough any more. The third ends every sign-in: the next request for data is
+   refused, on every device.
+3. Was it a sign-in that wasn't yours? Look at `method` in its log line:
+   - `password`: somebody knows your password. Go on with "Make the account again".
+   - `passkey`: somebody can unlock one of your devices, or the password manager that keeps your
+     passkeys. Or they knew your password and added a passkey of their own. Change that PIN or
+     that manager's password, and go on with "Make the account again".
+
+   Otherwise sign in again on the devices you have.
 
 **If the lost phone had the authenticator app:** sign in with a backup code. A new authenticator
 can't be added yet (DN-19), so make the account again soon.
@@ -27,8 +36,8 @@ can't be added yet (DN-19), so make the account again soon.
 
 For a password somebody knows, or a new authenticator. At the laptop:
 
-1. In the same SQL Editor, as `driftnet_owner`: `DELETE FROM users;`. The sessions, the password
-   and the codes go with it, nothing else does.
+1. In the same SQL Editor, as `driftnet_owner`: `DELETE FROM users;`. The sessions, the password,
+   the codes and the passkeys go with it, nothing else does.
 2. In a normal terminal in the project. Without the first part the command works on the
    development database, and the live app stays without an account:
 

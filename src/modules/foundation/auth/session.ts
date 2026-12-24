@@ -3,6 +3,7 @@
 import { isAPIError } from "better-auth/api"
 import { OwnerSession } from "../contract.ts"
 import { createAuth, type AuthConfig } from "./auth.ts"
+import { hasSessionCookie } from "./cookie.ts"
 
 export type SessionCheck = {
   /** Nothing: nobody is signed in. */
@@ -16,6 +17,8 @@ export async function readSession(
   request: Request
 ): Promise<SessionCheck> {
   const auth = createAuth(config, new URL(request.url).origin)
+  // Better Auth would look for any value we signed (cookie.ts).
+  if (!(await hasSessionCookie(request, config.secret))) return { cookies: [] }
   try {
     const { headers, response } = await auth.api.getSession({
       headers: request.headers,

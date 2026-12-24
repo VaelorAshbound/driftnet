@@ -5,7 +5,9 @@ import { TOKEN_HEADER } from "#/lib/turnstile"
 import {
   hasSessionCookie,
   log,
+  passkeyRows,
   waitsForCode,
+  waitsForPasskey,
   type AuthConfig,
 } from "#/modules/foundation"
 import { apiError, isJson } from "./json-api"
@@ -15,9 +17,10 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
  * /api/auth/* (DN-17): the few Better Auth endpoints the sign-in screen
  * uses, and nothing else it has or gets with an update. Same-origin JSON
  * only, 4 kB at most. Cloudflare's limit per client IP answers before the
- * database is asked, and so does a call that can't succeed as it is: most
- * strangers' never wake the database. One with a made-up token does, since
- * Better Auth counts the tries there before it asks Turnstile.
+ * database is asked, and so does a call that can't succeed as it is. Two of
+ * a stranger's do wake the database: a password with a made-up token, since
+ * Better Auth counts the tries there before it asks Turnstile, and asking for
+ * a passkey's challenge, which is a row.
  */
 
 export type AuthEnv = {
@@ -50,18 +53,44 @@ const needsPasswordFirst: Early = async (c) =>
     ? undefined
     : c.json({ code: "INVALID_TWO_FACTOR_COOKIE" }, 401)
 
-const needsSession: Early = async (c) =>
-  (await hasSessionCookie(c.req.raw, c.env.BETTER_AUTH_SECRET))
+const needsChallenge: Early = async (c) =>
+  (await waitsForPasskey(c.req.raw, c.env.BETTER_AUTH_SECRET))
     ? undefined
-    : c.json({ success: true })
+    : c.json({ code: "CHALLENGE_NOT_FOUND" }, 400)
 
-/** What each endpoint needs, and the step of a password sign-in it
- *  finishes. */
+const needsNothing: Early = async () => undefined
+
+/** `otherwise`: the answer when nobody is signed in on this browser. */
+const needsSession =
+  (otherwise: (c: Call) => Response): Early =>
+  async (c) =>
+    (await hasSessionCookie(c.req.raw, c.env.BETTER_AUTH_SECRET))
+      ? undefined
+      : otherwise(c)
+
+const needsOwner = needsSession((c) => c.json({ code: "UNAUTHORIZED" }, 401))
+
+/** What each endpoint needs, and how the owner signs in when it is the last
+ *  step of that. */
 const STEPS = [
-  ["/sign-in/email", needsToken, "trusted-device"],
-  ["/two-factor/verify-totp", needsPasswordFirst, "totp"],
-  ["/two-factor/verify-backup-code", needsPasswordFirst, "backup-code"],
+  ["/sign-in/email", needsToken, "password", "trusted-device"],
+  ["/two-factor/verify-totp", needsPasswordFirst, "password", "totp"],
+  [
+    "/two-factor/verify-backup-code",
+    needsPasswordFirst,
+    "password",
+    "backup-code",
+  ],
+  ["/passkey/verify-authentication", needsChallenge, "passkey", "passkey"],
 ] as const
+
+/** What the owner does with a passkey, as the log calls it. */
+const PASSKEY_CHANGES = [
+  ["/passkey/verify-registration", "registered"],
+  ["/passkey/update-passkey", "renamed"],
+  ["/passkey/delete-passkey", "removed"],
+] as const
+type PasskeyChange = (typeof PASSKEY_CHANGES)[number][1]
 
 const MAX_BODY = 4 * 1024
 const TOO_MANY = "Too many tries. Wait a moment."
@@ -88,9 +117,9 @@ const reasonOf = (code: unknown) =>
 
 async function reportSignIn(
   response: Response,
-  step: (typeof STEPS)[number][2]
+  method: (typeof STEPS)[number][2],
+  step: (typeof STEPS)[number][3]
 ) {
-  const method = "password"
   const body = await peek(response)
   if (!response.ok)
     log.warn("foundation.sign-in.failed", {
@@ -100,6 +129,11 @@ async function reportSignIn(
   else if (body["twoFactorRedirect"])
     log.info("foundation.sign-in.password-accepted")
   else log.info("foundation.sign-in.succeeded", { method, with: step })
+}
+
+async function reportRefused(response: Response, wanted: PasskeyChange) {
+  const { code } = await peek(response)
+  log.warn("foundation.passkey.refused", { wanted, reason: reasonOf(code) })
 }
 
 export function createAuthRoutes(askAuth: AskAuth) {
@@ -143,14 +177,38 @@ export function createAuthRoutes(askAuth: AskAuth) {
     }),
   ] as const
 
-  for (const [path, early, step] of STEPS)
+  for (const [path, early, method, step] of STEPS)
     app.post(path, ...jsonOnly, async (c) => {
       const response = await ask(c, early)
-      if (response.status !== 429) await reportSignIn(response, step)
+      if (response.status !== 429) await reportSignIn(response, method, step)
+      return response
+    })
+  for (const [path, change] of PASSKEY_CHANGES)
+    app.post(path, ...jsonOnly, async (c) => {
+      const response = await ask(c, needsOwner)
+      if (response.ok) log.info(`foundation.passkey.${change}`)
+      else if (response.status !== 429) await reportRefused(response, change)
+      return response
+    })
+  app
+    .get("/passkey/generate-authenticate-options", (c) => ask(c, needsNothing))
+    .get("/passkey/list-user-passkeys", async (c) => {
+      const response = await ask(c, needsOwner)
+      if (!response.ok) return response
+      // Its headers too: they may renew the session's cookie.
+      return Response.json(passkeyRows(await response.json()), response)
+    })
+    .get("/passkey/generate-register-options", async (c) => {
+      const response = await ask(c, needsOwner)
+      if (!response.ok && response.status !== 429)
+        await reportRefused(response, "registered")
       return response
     })
   return app.post("/sign-out", ...jsonOnly, async (c) => {
-    const response = await ask(c, needsSession)
+    const response = await ask(
+      c,
+      needsSession((c) => c.json({ success: true }))
+    )
     if (response.ok) log.info("foundation.sign-out.completed")
     return response
   })

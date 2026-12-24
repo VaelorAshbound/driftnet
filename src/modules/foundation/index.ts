@@ -15,7 +15,12 @@ export { openToAll, ownerOnly, type RpcContext } from "./api/access.ts"
 export { foundationRouter } from "./api/router.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
 export { handleAuth, type AuthConfig } from "./auth/auth.ts"
-export { hasSessionCookie, waitsForCode } from "./auth/cookie.ts"
+export {
+  hasSessionCookie,
+  waitsForCode,
+  waitsForPasskey,
+} from "./auth/cookie.ts"
+export { passkeyRows } from "./auth/passkey.ts"
 export { readSession, type SessionCheck } from "./auth/session.ts"
 export { timedFetch } from "./http/fetch.ts"
 export {
