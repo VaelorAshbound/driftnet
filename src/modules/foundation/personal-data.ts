@@ -71,6 +71,14 @@ export const PERSONAL_DATA: Inventory = {
       erase: "delete",
     },
     {
+      table: "settings",
+      module: "foundation",
+      columns: ["value"],
+      purpose:
+        "the owner's names, company address, offers, goals and hours, to put in mails, contracts and proof pages",
+      erase: "delete",
+    },
+    {
       table: "rate_limits",
       module: "foundation",
       columns: ["key"],

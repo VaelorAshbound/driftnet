@@ -265,12 +265,10 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 1. **C1: sign out all other devices.** Settled in DN-19: `session.revokeOthers`.
 2. **C1: backup codes left.** Settled in DN-19: `account.get` has the count, never the
    codes.
-3. **C2: offers.** `OfferSchema.id` is a fixed list and has no name, so "Add
-   an offer" can't make a new one, and `priceUsd` is whole dollars while the
-   rest of Driftnet uses cents. Either free offers (`id` UUIDv7, `name`,
-   `priceCents`) or Add picks from the fixed list.
-4. **C2: CONFLICT carries no current value.** "Other device vs yours" needs
-   the server's `{ value, version }` in the `CONFLICT` error's data.
+3. **C2: offers.** Settled in DN-22: free offers (`offerId` UUIDv7, `name`,
+   `priceCents`, `days`).
+4. **C2: CONFLICT carries no current value.** Settled in DN-22: the page asks
+   `settings.get` again. An error stays free of what the owner typed.
 5. **C5: other devices.** No procedure lists subscriptions with their device
    labels; Remove needs `push.unsubscribe` by id, not only by this browser's
    endpoint.

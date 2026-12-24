@@ -15,7 +15,7 @@ const lib = require("../scripts/lib/module-map.cjs") as ModuleMap
 const config = require("../.dependency-cruiser.cjs") as {
   forbidden: {
     name: string
-    from: { path?: string }
+    from: { path?: string; pathNot?: string | string[] }
     to: { path?: string; pathNot?: string | string[] }
   }[]
 }
@@ -87,6 +87,44 @@ describe("a contract ships to the browser", () => {
     "node_modules/.pnpm/@orpc+server@1.17.4/node_modules/@orpc/server/dist/index.d.ts",
   ])("it may not import %s", (path) => {
     expect(allowed(path)).toBe(false)
+  })
+})
+
+describe("the legal name is for pipeline", () => {
+  const rules = config.forbidden.filter((rule) =>
+    ["legal-name-is-for-pipeline", "app-uses-module-entry-points"].includes(
+      rule.name
+    )
+  )
+  const hits = (patterns: string | string[] | undefined, path: string) =>
+    [patterns ?? []].flat().some((pattern) => new RegExp(pattern).test(path))
+  /** As dependency-cruiser reads a rule. */
+  const isRefused = (from: string) =>
+    rules.some((rule) => {
+      const legal = "src/modules/foundation/legal.ts"
+      const starts = !rule.from.path || hits(rule.from.path, from)
+      return (
+        starts &&
+        !hits(rule.from.pathNot, from) &&
+        hits(rule.to.path, legal) &&
+        !hits(rule.to.pathNot, legal)
+      )
+    })
+
+  test("pipeline may read it, and the owner's own form", () => {
+    expect(isRefused("src/modules/pipeline/contract-pdf.ts")).toBe(false)
+    expect(isRefused("src/modules/foundation/api/router.ts")).toBe(false)
+  })
+
+  test.each([
+    "src/modules/foundation/index.ts",
+    "src/modules/foundation/settings/settings.ts",
+    "src/modules/outreach/mail.ts",
+    "src/modules/proof-pages/page.ts",
+    "src/routes/_app/more/settings.tsx",
+    "src/server/api.ts",
+  ])("%s may not", (from) => {
+    expect(isRefused(from)).toBe(true)
   })
 })
 

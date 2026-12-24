@@ -4,6 +4,7 @@ import { oc, type ErrorMap } from "@orpc/contract"
 import { z } from "zod"
 import { idSchema, type Id } from "#/lib/ids.ts"
 import { PageInput, pageSchema } from "#/lib/page.ts"
+import { isTimeZone } from "#/lib/time-zone.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
  *  (SPEC-foundation C0). `data` is the only extra that reaches the client. */
@@ -142,6 +143,120 @@ export type JobsOverview = z.infer<typeof JobsOverview>
 
 const RunInput = z.object({ runId: idSchema<"JobRun">() })
 
+// What the owner sets once and every module reads (C2). These end up in
+// mails, so a line is one line: nothing in it can start a second header.
+const Line = (max: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^\P{Cc}*$/u)
+const EmptyOr = <T extends z.ZodType>(schema: T) => z.literal("").or(schema)
+const WebAddress = EmptyOr(z.url({ protocol: /^https?$/ }).max(300))
+const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const Range = (min: number, max: number) =>
+  z
+    .object({ min: z.int().min(min).max(max), max: z.int().min(min).max(max) })
+    .refine((range) => range.min <= range.max)
+/** $1 million: more is a slip of the thumb. */
+const MOST_CENTS = 100_000_000
+
+export const Offer = z.object({
+  offerId: idSchema<"Offer">(),
+  name: Line(80),
+  priceCents: Range(0, MOST_CENTS),
+  days: Range(1, 365),
+})
+export type Offer = z.infer<typeof Offer>
+
+export const SettingsSections = {
+  identity: z.object({
+    publicName: Line(80),
+    brand: Line(80),
+    portfolioUrl: WebAddress,
+    teamUrl: WebAddress,
+    signature: z
+      .string()
+      .trim()
+      .max(120)
+      .regex(/^([^\p{Cc}]*\n){0,2}[^\p{Cc}]*$/u),
+  }),
+  company: z.object({
+    registeredName: Line(120),
+    postalAddress: z.object({
+      street: Line(120),
+      town: Line(120),
+      /** Not every country has them. */
+      postcode: EmptyOr(Line(20)),
+      country: Line(80),
+    }),
+    teamLine: EmptyOr(Line(160)),
+    isPastClient: z.boolean(),
+  }),
+  offers: z.object({ items: z.array(Offer).max(30) }),
+  goals: z.object({
+    /** One per milestone. */
+    monthlyTargetsCents: z
+      .array(z.int().positive().max(MOST_CENTS))
+      .min(1)
+      .max(3),
+  }),
+  schedule: z.object({
+    timeZone: z.string().max(60).refine(isTimeZone),
+    /** May run past midnight. */
+    quietHours: z
+      .object({ start: Clock, end: Clock })
+      .refine(({ start, end }) => start !== end),
+    sendWindow: z
+      .object({ start: Clock, end: Clock })
+      .refine(({ start, end }) => start < end),
+  }),
+}
+export type SectionName = keyof typeof SettingsSections
+export type SectionValue<S extends SectionName> = z.infer<
+  (typeof SettingsSections)[S]
+>
+
+/** `value: null`: not set, or not usable any more. `version`: 0 before the
+ *  first save. */
+const stored = <T extends z.ZodType>(value: T) =>
+  z.object({ value: value.nullable(), version: z.int().nonnegative() })
+
+/** All but the legal name: only its own procedures say that one. */
+export const Settings = z.object({
+  identity: stored(SettingsSections.identity),
+  company: stored(SettingsSections.company),
+  offers: stored(SettingsSections.offers),
+  goals: stored(SettingsSections.goals),
+  schedule: stored(SettingsSections.schedule),
+  isLegalNameSet: z.boolean(),
+})
+export type Settings = z.infer<typeof Settings>
+
+export const LegalIdentity = z.object({ legalName: Line(200) })
+export type LegalIdentity = z.infer<typeof LegalIdentity>
+
+/** The version it was changed from: anything newer is a CONFLICT. */
+const expectedVersion = z.int().nonnegative()
+const change = <S extends SectionName>(section: S) =>
+  z.object({
+    section: z.literal(section),
+    /** What isn't in it stays. */
+    patch: SettingsSections[section].partial() as ReturnType<
+      (typeof SettingsSections)[S]["partial"]
+    >,
+    expectedVersion,
+  })
+export const SettingsChange = z.discriminatedUnion("section", [
+  change("identity"),
+  change("company"),
+  change("offers"),
+  change("goals"),
+  change("schedule"),
+])
+const Saved = z.object({ version: z.int().positive() })
+
 /** This module's procedures, under `foundation`. */
 export const foundationContract = {
   account: {
@@ -167,6 +282,19 @@ export const foundationContract = {
     dismiss: contractBase
       .input(RunInput.extend({ isDismissed: z.boolean() }))
       .output(JobRun),
+  },
+  settings: {
+    get: contractBase.output(Settings),
+    update: contractBase.input(SettingsChange).output(Saved),
+  },
+  /** Apart from the settings, so that no list of them can carry it. */
+  legal: {
+    get: contractBase.output(
+      z.object({ legalName: z.string().nullable(), version: z.int() })
+    ),
+    update: contractBase
+      .input(LegalIdentity.extend({ expectedVersion }))
+      .output(Saved),
   },
   session: {
     current: contractBase.output(OwnerSession),
