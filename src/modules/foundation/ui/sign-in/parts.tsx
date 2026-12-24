@@ -22,8 +22,21 @@ const ICONS = {
   warning: WarningCircleIcon,
 }
 
-export const Title = ({ children }: { children: ReactNode }) => (
-  <h1 id="sign-in-title" className="text-title text-balance">
+/** Takes the focus on a step without a field, so that it is read from the
+ *  start: `describedBy` is what comes next. No ring, it is no control. */
+export const Title = ({
+  describedBy,
+  children,
+}: {
+  describedBy?: string
+  children: ReactNode
+}) => (
+  <h1
+    id="sign-in-title"
+    tabIndex={-1}
+    aria-describedby={describedBy}
+    className="text-title text-balance outline-none"
+  >
     {children}
   </h1>
 )
@@ -49,12 +62,12 @@ export function Problem({
   return <FieldError key={nth} role={nth ? "alert" : undefined} {...props} />
 }
 
-function InTheWay({ icon, text }: Note) {
+export function InTheWay({ id, icon, text }: Note & { id: string }) {
   const Icon = ICONS[icon]
   return (
     <span
-      id="sign-in-note"
-      className="mb-4 flex gap-2.5 rounded-lg bg-secondary px-3.5 py-3 text-meta text-foreground"
+      id={id}
+      className="flex gap-2.5 rounded-lg bg-secondary px-3.5 py-3 text-meta text-foreground"
     >
       <Icon aria-hidden="true" className="size-5 shrink-0" />
       {text}
@@ -62,10 +75,22 @@ function InTheWay({ icon, text }: Note) {
   )
 }
 
+/** What is in the way. Its place is always there, so its words are heard when
+ *  they come, and so is that a try is on its way: the spinner keeps quiet. */
+export function Notice({ state }: { state: SignInState }) {
+  const note = noteFor(state)
+  return (
+    <output className="block has-[#sign-in-note]:mb-4">
+      {note ? <InTheWay id="sign-in-note" {...note} /> : null}
+      {state.busy && !note ? (
+        <span className="sr-only">Signing in…</span>
+      ) : null}
+    </output>
+  )
+}
+
 /**
  * The end of each step's form: what is in the way, then the button. The
- * note's place is always there, so its words are heard when they come, and
- * so is that a try is on its way: the spinner keeps quiet. The
  * button keeps your focus while it is off, and works only once the page
  * does: until then the browser itself would send the form.
  */
@@ -73,15 +98,15 @@ export function Submit({
   state,
   children,
   box,
+  variant,
 }: {
   state: SignInState
   children: ReactNode
   /** Between the two: Turnstile's own box. */
   box?: ReactNode
-}) {
+} & Pick<ComponentProps<typeof Button>, "variant">) {
   const hydrated = useHydrated()
   const note = noteFor(state)
-  const onItsWay = state.busy && !note
   return (
     <div>
       <noscript>
@@ -89,13 +114,11 @@ export function Submit({
           Signing in needs JavaScript. Turn it on, then reload the page.
         </p>
       </noscript>
-      <output className="block">
-        {note ? <InTheWay {...note} /> : null}
-        {onItsWay ? <span className="sr-only">Signing in…</span> : null}
-      </output>
+      <Notice state={state} />
       {box}
       <Button
         type="submit"
+        variant={variant}
         className="w-full"
         disabled={!hydrated || state.busy || note?.off === true}
         focusableWhenDisabled={hydrated}
