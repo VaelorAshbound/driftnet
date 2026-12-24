@@ -7,31 +7,18 @@ import {
   freshSessionMiddleware,
 } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
-import { captcha } from "better-auth/plugins/captcha"
 import { twoFactor } from "better-auth/plugins/two-factor"
-import { LIVE_HOST, SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
-import type { sessions } from "../schema.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
-import { cookiesOf, SESSION_MARK } from "./cookie.ts"
+import { cookiesOf } from "./cookie.ts"
 import { isOdd, passkeysFor } from "./passkey.ts"
 import { secondStep } from "./second-step.ts"
-
-export type SignInMethod = (typeof sessions.$inferSelect)["method"]
+import { sessionRules } from "./session-rules.ts"
+import { turnstile } from "./turnstile.ts"
 
 /** Ten wrong codes in all, over any number of tries at the password, lock
  *  the second step for this long. */
 const SECOND_STEP_LOCK_SECONDS = 15 * 60
-
-/** What may make a session, and how it is signed in then. A new way in
- *  makes none until it is here. */
-const METHOD_BY_PATH = new Map<string, SignInMethod>([
-  // Only for a trusted device: otherwise the plugin takes it back at once.
-  ["/sign-in/email", "password"],
-  ["/two-factor/verify-totp", "password"],
-  ["/two-factor/verify-backup-code", "password"],
-  ["/passkey/verify-authentication", "passkey"],
-])
 
 const FIVE_A_MINUTE = { window: 60, max: 5 }
 /** Nothing to guess here, but each challenge is a row in the database. */
@@ -46,24 +33,6 @@ export type AuthConfig = {
   secret: string | undefined
   /** TURNSTILE_SECRET_KEY (env.ts). Without it no password is looked at. */
   turnstileSecret?: string | undefined
-}
-
-/** Every guess at the password needs a fresh token from Turnstile, made for
- *  this step on this site. The published test key says yes to any, and its
- *  answers name neither: on the live app it counts as no key at all. */
-function turnstile(secretKey: string, origin: string) {
-  const { hostname } = new URL(origin)
-  const isTest = secretKey === TEST_SECRET_KEY
-  return captcha({
-    provider: "cloudflare-turnstile",
-    endpoints: ["/sign-in/email"],
-    secretKey:
-      isTest && hostname.replace(/\.$/, "") === LIVE_HOST ? "" : secretKey,
-    ...(!isTest && {
-      expectedAction: SIGN_IN_ACTION,
-      allowedHostnames: [hostname],
-    }),
-  })
 }
 
 /** Made anew for each request: in a Worker, a promise that one request
@@ -125,36 +94,7 @@ export function createAuth(
           },
         },
       },
-      session: {
-        create: {
-          async before(session, ctx) {
-            const method = METHOD_BY_PATH.get(ctx?.path ?? "")
-            const refuse = (reason: string) => {
-              log.error("foundation.sign-in.refused", { reason })
-              return false as const
-            }
-            if (!ctx || !method) return refuse("unknown-way-in")
-            // The plugin asks for a code only when this is on.
-            const user = await ctx.context.internalAdapter.findUserById(
-              session.userId
-            )
-            if (!user || !("twoFactorEnabled" in user && user.twoFactorEnabled))
-              return refuse("no-second-step")
-            const token = `${SESSION_MARK}${session.token}`
-            return { data: { ...session, token, method } }
-          },
-          /** A browser has one: whoever signs in again leaves the last. */
-          async after(_session, ctx) {
-            if (!ctx) return
-            const { authCookies, internalAdapter } = ctx.context
-            const last = await ctx.getSignedCookie(
-              authCookies.sessionToken.name,
-              secret
-            )
-            if (last) await internalAdapter.deleteSession(last)
-          },
-        },
-      },
+      session: sessionRules(secret),
     },
     rateLimit: {
       // Off in development by default.
