@@ -5,7 +5,7 @@
 export const SIGN_IN_ACTION = "sign-in"
 
 /** Where the app lives, the only site our own key works on. */
-const LIVE_HOST = "app.runtimedrift.dev"
+export const LIVE_HOST = "app.runtimedrift.dev"
 
 /** Our widget's site key. Public: every visitor's browser gets it. */
 const LIVE_SITE_KEY = ""

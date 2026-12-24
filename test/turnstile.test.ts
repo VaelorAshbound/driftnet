@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vite-plus/test"
-import { TOKEN_HEADER } from "#/lib/turnstile.ts"
+import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
+import { handleAuth } from "#/modules/foundation"
 import { captureLogs } from "#test/support/logs.ts"
 import {
+  authSecret,
   openBrowser,
   password,
   siteverify,
@@ -93,5 +95,27 @@ describe("Turnstile at the password step", () => {
     await typePassword()
     expect((await typeCode()).status).toBe(200)
     expect(siteverify).toHaveBeenCalledTimes(1)
+  })
+})
+
+test("the published test key doesn't work on the live app: it says yes to anybody", async () => {
+  const logs = captureLogs()
+  const live = "https://app.runtimedrift.dev"
+  const response = await handleAuth(
+    { db: owner.db, secret: authSecret, turnstileSecret: TEST_SECRET_KEY },
+    new Request(`${live}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: live,
+        [TOKEN_HEADER]: "a token",
+      },
+      body: JSON.stringify({ email: "owner@example.com", password }),
+    })
+  )
+  expect(response.status).toBe(500)
+  expect(siteverify).not.toHaveBeenCalled()
+  logs.expectLogged("foundation.auth.library-error", {
+    message: "Missing secret key",
   })
 })

@@ -8,6 +8,7 @@ import {
   vi,
 } from "vite-plus/test"
 import { z } from "zod"
+import { TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { handleAuth } from "#/modules/foundation"
 import {
   rateLimits,
@@ -259,6 +260,7 @@ test("an answer that isn't the library's own words is still reported", async () 
       headers: {
         "content-type": "application/json",
         "sec-fetch-site": "same-origin",
+        [TOKEN_HEADER]: "a token",
       },
       body: "{}",
     },

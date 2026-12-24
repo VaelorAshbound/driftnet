@@ -20,22 +20,35 @@ export function cookiesOf(address: string) {
  *  the one that waits for the code could be sent under the session's name. */
 const TOKEN = /^[A-Za-z0-9]{32}$/
 
-/**
- * Whether the request carries the cookie of a sign-in that was finished on
- * this browser: one we signed. Not whether that session still counts, so
- * never enough to show data.
- */
-export async function hasSessionCookie(
+/** What one of our cookies holds, when the signature is ours. `secret` is
+ *  BETTER_AUTH_SECRET (env.ts). */
+async function signedCookie(
   request: Request,
-  /** BETTER_AUTH_SECRET (env.ts). */
-  secret: string | undefined
-): Promise<boolean> {
-  if (!secret) return false
-  const name = `${cookiesOf(request.url).cookiePrefix}.session_token`
+  secret: string | undefined,
+  cookie: "session_token" | "two_factor"
+): Promise<string> {
+  if (!secret) return ""
+  const name = `${cookiesOf(request.url).cookiePrefix}.${cookie}`
   const cookies = await parseSigned(
     request.headers.get("cookie") ?? "",
     secret,
     name
   )
-  return TOKEN.test(String(cookies[name]))
+  return cookies[name] || ""
 }
+
+/**
+ * Whether the request carries the cookie of a sign-in that was finished on
+ * this browser: one we signed. Not whether that session still counts, so
+ * never enough to show data.
+ */
+export const hasSessionCookie = async (
+  request: Request,
+  secret: string | undefined
+) => TOKEN.test(await signedCookie(request, secret, "session_token"))
+
+/** Whether the password was right on this browser, some time ago. */
+export const waitsForCode = async (
+  request: Request,
+  secret: string | undefined
+) => (await signedCookie(request, secret, "two_factor")) !== ""

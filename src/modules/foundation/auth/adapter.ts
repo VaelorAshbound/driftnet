@@ -3,10 +3,14 @@ import type { PgDatabase, PgQueryResultHKT } from "void/schema-pg"
 import { timedQuery } from "../db.ts"
 import { authTables } from "./tables.ts"
 
-export type AuthDatabase = Pick<
+/** What Better Auth's queries run on: the database, or a transaction. */
+export type AuthQueries = Pick<
   PgDatabase<PgQueryResultHKT>,
   "insert" | "select" | "update" | "delete"
 >
+export type AuthDatabase = AuthQueries & {
+  transaction<T>(work: (tx: AuthQueries) => Promise<T>): Promise<T>
+}
 
 /** Everything of the adapter's that runs one query, and its name in the log. */
 const QUERIES = {
@@ -27,7 +31,7 @@ const QUERIES = {
  * logged with its Postgres code, and what reaches the Worker entry's log no
  * longer quotes the query's values (an email, a password's hash).
  */
-export function authAdapter(db: AuthDatabase) {
+export function authAdapter(db: AuthQueries) {
   const connect = drizzleAdapter(db, { provider: "pg", schema: authTables })
   return (options: Parameters<typeof connect>[0]) => {
     const adapter = connect(options)
@@ -41,6 +45,8 @@ export function authAdapter(db: AuthDatabase) {
           timedQuery(`foundation.auth.${name}`, () => run(...args)),
       ]
     })
-    return { ...adapter, ...Object.fromEntries(timed) } as typeof adapter
+    const all = { ...adapter, ...Object.fromEntries(timed) } as typeof adapter
+    // Its own hands out the queries as they were. It starts none by itself.
+    return { ...all, transaction: (work) => work(all) } as typeof adapter
   }
 }
