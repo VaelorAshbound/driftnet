@@ -42,8 +42,7 @@ export function SettingsField({ page, name, spec, isOptional = false }: Props) {
     value,
     "aria-invalid": error !== undefined,
     "aria-describedby": about.filter(Boolean).join(" ") || undefined,
-    onChange: ({ currentTarget }: { currentTarget: { value: string } }) =>
-      field.handleChange(currentTarget.value),
+    onChange: page.on.type,
   }
   const texts = (
     <>
@@ -65,7 +64,7 @@ export function SettingsField({ page, name, spec, isOptional = false }: Props) {
             {...props}
             value="yes"
             checked={value === "yes"}
-            onChange={() => field.handleChange(value === "yes" ? "" : "yes")}
+            onChange={page.on.flip}
           />
         </Field>
         {texts}

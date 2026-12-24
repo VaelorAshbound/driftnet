@@ -143,7 +143,9 @@ test("the legal name is on its own page, and nowhere else", async ({
     width: 320,
   })
   // In sight for the last field too.
-  await field(page, "Team line").scrollIntoViewIfNeeded()
+  await page
+    .getByRole("textbox", { name: "Team line optional" })
+    .scrollIntoViewIfNeeded()
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await expect(preview.getByRole("heading", { level: 2 })).toBeInViewport()
   const { violations } = await new AxeBuilder({ page }).analyze()

@@ -27,6 +27,7 @@ import { OffersEditor } from "./offers-editor"
 import { Preview } from "./preview"
 import {
   CONFLICT,
+  focusInvalid,
   type SectionPage,
   sectionPage,
   type SectionState,
@@ -51,9 +52,7 @@ export default function SectionForm({
   const { loaded, failed, focus, invalid } = state
   useEffect(() => page.watch(window), [page])
   useEffect(() => focusField(focus, document), [focus])
-  useEffect(() => {
-    if (invalid > 0) focusFirstInvalid(document)
-  }, [invalid])
+  useEffect(() => focusInvalid(invalid, document), [invalid])
   return (
     <>
       <LoadingStatus>{loaded || failed ? "" : "Loading"}</LoadingStatus>
@@ -86,10 +85,6 @@ export default function SectionForm({
       <LeaveQuestion page={page} />
     </>
   )
-}
-
-function focusFirstInvalid(page: Document) {
-  page.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 
 function TheForm({ page, state }: Props) {

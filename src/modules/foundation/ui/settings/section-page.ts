@@ -94,6 +94,17 @@ export type SectionPage = ReturnType<typeof sectionPage>
 
 /** A button's: its value is the offer's id. */
 type Pressed = { currentTarget: { value: string } }
+/** A field's: it is called what the form calls it. */
+type Typed = { currentTarget: { name: string; value: string } }
+type Flipped = { currentTarget: { name: string; checked: boolean } }
+
+/** After a Save that found something to change, the `nth`. */
+export function focusInvalid(
+  nth: number,
+  page: { querySelector(selector: string): { focus(): void } | null }
+) {
+  if (nth > 0) page.querySelector('[aria-invalid="true"]')?.focus()
+}
 
 export function sectionPage(
   id: SectionId,
@@ -320,6 +331,10 @@ export function sectionPage(
       event.preventDefault()
       void save()
     },
+    type: ({ currentTarget: { name, value } }: Typed) =>
+      form.setFieldValue(name as "fields.x", value),
+    flip: ({ currentTarget: { name, checked } }: Flipped) =>
+      form.setFieldValue(name as "fields.x", checked ? "yes" : ""),
     tryAgain: () => void tryAgain(),
     keepMine: () => void keepMine(),
     remove: ({ currentTarget }: Pressed) => mark(currentTarget.value, true),

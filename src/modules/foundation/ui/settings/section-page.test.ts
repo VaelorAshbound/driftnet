@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { useSettingsPages } from "#test/support/settings-page.ts"
 import {
   CONFLICT,
+  focusInvalid,
   idOf,
   type SectionPage,
   sectionPage,
@@ -484,4 +485,46 @@ describe("the list", () => {
     await vi.waitUntil(() => replace.mock.calls.length > 0)
     expect(replace).toHaveBeenCalledOnce()
   })
+})
+
+test("what is typed and switched goes into the form, and is drawn", async () => {
+  const { device } = await open()
+  const { list, section } = device()
+  const { page } = await section("company")
+  const drawn = vi.fn<() => void>()
+  const stop = page.subscribe(drawn)
+  page.on.type({ currentTarget: { name: "fields.town", value: "Larkhaven" } })
+  page.on.flip({
+    currentTarget: { name: "fields.isPastClient", checked: true },
+  })
+  const { fields } = page.form.state.values
+  expect(fields).toMatchObject({ town: "Larkhaven", isPastClient: "yes" })
+  page.on.flip({
+    currentTarget: { name: "fields.isPastClient", checked: false },
+  })
+  expect(page.form.state.values.fields.isPastClient).toBe("")
+  page.discard()
+  expect(drawn).toHaveBeenCalledOnce()
+  stop()
+  page.discard()
+  expect(drawn).toHaveBeenCalledOnce()
+
+  const listDrawn = vi.fn<() => void>()
+  const stopList = list.subscribe(listDrawn)
+  list.tryAgain()
+  expect(listDrawn).toHaveBeenCalledOnce()
+  stopList()
+  await vi.waitUntil(() => list.state().settings !== null)
+  expect(listDrawn).toHaveBeenCalledOnce()
+})
+
+test("only a Save that found something moves the focus to it", () => {
+  const focus = vi.fn<() => void>()
+  const page = { querySelector: () => ({ focus }) }
+  focusInvalid(0, page)
+  expect(focus).not.toHaveBeenCalled()
+  focusInvalid(1, page)
+  expect(focus).toHaveBeenCalledOnce()
+  focusInvalid(2, { querySelector: () => null })
+  expect(focus).toHaveBeenCalledOnce()
 })
