@@ -1,4 +1,7 @@
+import { is } from "drizzle-orm"
+import { getTableConfig, PgTable } from "drizzle-orm/pg-core"
 import { describe, expect, test } from "vite-plus/test"
+import * as schema from "../../../db/schema/index.ts"
 import {
   PERSONAL_DATA,
   checkInventory,
@@ -118,8 +121,13 @@ describe("personal-data inventory check", () => {
   })
 
   test("the real inventory is valid against the real tables", () => {
-    // DN-5 adds the Drizzle tables here (getTableConfig over every
-    // src/modules/*/schema.ts). No table exists before then.
-    expect(checkInventory([], PERSONAL_DATA)).toEqual([])
+    const tables = Object.values(schema)
+      .filter((value) => is(value, PgTable))
+      .map((table) => {
+        const { name, columns } = getTableConfig(table)
+        return { table: name, columns: columns.map((column) => column.name) }
+      })
+    expect(tables.map(({ table }) => table)).toContain("idempotency_keys")
+    expect(checkInventory(tables, PERSONAL_DATA)).toEqual([])
   })
 })

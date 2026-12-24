@@ -22,7 +22,7 @@ const more = { name: "20260102000000_more.sql", sql: "create table b ()" }
 
 describe("applyMigrations", () => {
   test("runs each file once, in order, and says which", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     expect(await applyMigrations(client, [things])).toEqual([things.name])
     expect(await applyMigrations(client, [things, more])).toEqual([more.name])
     expect(await applyMigrations(client, [things, more])).toEqual([])
@@ -31,7 +31,7 @@ describe("applyMigrations", () => {
   })
 
   test("a file that fails leaves nothing behind, and nothing after it runs", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     const broken = { ...more, sql: "create table b (); create table a ()" }
     const last = { name: "20260103000000_last.sql", sql: "create table c ()" }
     await expect(
@@ -49,7 +49,7 @@ describe("applyMigrations", () => {
   })
 
   test("a commit that gives no answer may have worked, and says so", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     const cutOff: SqlClient = {
       async query(text, values) {
         const answer = await client.query(text, values)
@@ -64,7 +64,7 @@ describe("applyMigrations", () => {
   })
 
   test("refuses a database that newer code has changed", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     await applyMigrations(client, [things, more])
     const last = { name: "20260103000000_last.sql", sql: "create table c ()" }
     await expect(applyMigrations(client, [things, last])).rejects.toThrow(
@@ -74,7 +74,7 @@ describe("applyMigrations", () => {
   })
 
   test("waits at most 5 seconds for a table in use", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     const sql = "create table l as select current_setting('lock_timeout') as t"
     await applyMigrations(client, [{ ...things, sql }])
     expect((await client.query("select t from l")).rows).toEqual([{ t: "5s" }])
@@ -126,7 +126,7 @@ describe("readMigrations", () => {
 
 describe("our own migrations", () => {
   test("build the whole database from nothing", async () => {
-    const { client } = await emptyPostgres()
+    const client = await emptyPostgres()
     const all = readMigrations()
     expect(all.length).toBeGreaterThan(0)
     expect(await applyMigrations(client, all)).toEqual(all.map((m) => m.name))

@@ -1,17 +1,17 @@
 ---
 id: DN-47
 title: "Two existing checks get stricter: the live check and the privacy list"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 origin: DN-16
 created: 2026-12-23T19:08:21Z
-updated: 2026-12-23T19:08:21Z
+updated: 2026-12-24T05:20:32Z
 ---
 
 Both checks have a line that has to change to become stricter, and the floor guard counts every
-changed `expect` line as a loosened test. So this needs the owner's approval
-(`FLOOR_CHANGE_APPROVED`, and the PR label); DN-16 left it out.
+changed `expect` line as a loosened test. So this needs an exception row in `CONSTRAINTS.md` (W5)
+and the owner's approval of it (`FLOOR_CHANGE_APPROVED`, and the PR label); DN-16 left it out.
 
 1. `src/modules/foundation/personal-data.test.ts`, "the real inventory is valid against the real
    tables": it compares the list with no tables at all. Compare it with the ones in
@@ -25,5 +25,5 @@ changed `expect` line as a loosened test. So this needs the owner's approval
 Before the first table with personal data (DN-17).
 
 ## Acceptance criteria
-- [ ] A personal-looking column that isn't in `PERSONAL_DATA` fails the unit tests.
-- [ ] `pnpm live-check` fails when `/__void/migrate` answers anything but our 404 page.
+- [x] A personal-looking column that isn't in `PERSONAL_DATA` fails the unit tests.
+- [x] `pnpm live-check` fails when `/__void/migrate` answers anything but our 404 page.
