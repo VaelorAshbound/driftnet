@@ -11,7 +11,7 @@ import {
 import { createApi } from "#/server/api.ts"
 import { createOwner, newTotpSecret } from "../../scripts/lib/owner.ts"
 import { totp } from "../../scripts/lib/totp.ts"
-import { actAsApp, freshDatabase } from "./database.ts"
+import { actAsApp, asTableOwner, freshDatabase } from "./database.ts"
 
 export const ORIGIN = "https://app.example.com"
 export const authSecret = "a secret for tests only, 0123456789"
@@ -44,7 +44,9 @@ export function useOwner() {
   beforeEach(async () => {
     for (const table of [sessions, verifications, rateLimits])
       await owner.db.delete(table)
-    await owner.db.update(users).set({ twoFactorEnabled: true })
+    await asTableOwner(() =>
+      owner.db.update(users).set({ twoFactorEnabled: true })
+    )
     await owner.db.update(twoFactors).set({ ...secondStep })
   })
   return owner
