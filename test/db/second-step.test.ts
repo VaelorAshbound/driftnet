@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres"
 import pg from "pg"
 import { afterAll, expect, test } from "vite-plus/test"
+import { withNewPassword } from "#/modules/foundation/auth/password.ts"
 import { oneAtATime } from "#/modules/foundation/auth/second-step.ts"
 
 // The lock itself, where it is real: two connections to one Postgres, as the
@@ -36,6 +37,14 @@ test(
     expect(await oneAtATime(db, async () => "third")).toBe("third")
   }
 )
+
+test("nor is a new password saved meanwhile", { timeout: 30_000 }, async () => {
+  const never = async () => {
+    throw new Error("it wasn't its turn")
+  }
+  const refused = await oneAtATime(db, () => withNewPassword(db, never, never))
+  expect(refused?.status).toBe(429)
+})
 
 test("a try that fails gives its turn back", { timeout: 30_000 }, async () => {
   await expect(

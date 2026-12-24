@@ -36,7 +36,7 @@ export async function reportSignIn(
 
 export async function reportRefused(
   response: Response,
-  what: "passkey" | "backup-codes",
+  what: "passkey" | "password" | "backup-codes",
   wanted: string
 ) {
   const { code } = await peek(response)

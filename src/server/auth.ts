@@ -58,6 +58,8 @@ const PASSKEY_NOTICES = new Map<PasskeyChange, Notice>([
 /** What else changes the account: how the log calls it, and what the owner
  *  hears of it. */
 const ACCOUNT_CHANGES = [
+  ["/reset-password", needsNothing, "password", "reset", "passwordChanged"],
+  ["/change-password", needsOwner, "password", "changed", "passwordChanged"],
   [
     "/two-factor/generate-backup-codes",
     needsOwner,
@@ -121,6 +123,12 @@ export function createAuthRoutes(
         await reportRefused(response, what, change)
       return response
     })
+  app.post("/request-password-reset", ...jsonOnly, async (c) => {
+    const response = await ask(c, needsToken)
+    // Whether it was the owner's address is nobody's business.
+    if (response.ok) log.info("foundation.password.reset-asked")
+    return response
+  })
   app
     .get("/passkey/generate-authenticate-options", (c) => ask(c, needsNothing))
     .get("/passkey/list-user-passkeys", async (c) => {

@@ -11,6 +11,9 @@ export const rateLimits = {
   storage: "database",
   customRules: {
     "/sign-in/email": FIVE_A_MINUTE,
+    "/request-password-reset": FIVE_A_MINUTE,
+    "/reset-password": FIVE_A_MINUTE,
+    "/change-password": FIVE_A_MINUTE,
     "/two-factor/*": FIVE_A_MINUTE,
     "/passkey/*": TEN_A_MINUTE,
   },

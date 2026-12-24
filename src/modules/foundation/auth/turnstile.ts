@@ -10,7 +10,7 @@ export function turnstile(secretKey: string, origin: string) {
   const isTest = secretKey === TEST_SECRET_KEY
   return captcha({
     provider: "cloudflare-turnstile",
-    endpoints: ["/sign-in/email"],
+    endpoints: ["/sign-in/email", "/request-password-reset"],
     secretKey:
       isTest && hostname.replace(/\.$/, "") === LIVE_HOST ? "" : secretKey,
     ...(!isTest && {
