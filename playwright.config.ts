@@ -12,7 +12,13 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
-  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    // Signed in from the start (scripts/e2e-server.ts leaves it). Tests about
+    // signing in start with SIGNED_OUT instead.
+    storageState: ".e2e/browser.json",
+  },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     // The owner's phone (DN-7): Chromium with its measured screen.

@@ -1,8 +1,10 @@
 // The built Worker for the end-to-end tests and Lighthouse, with a database
 // of its own (ADR 0007): empty but for a made-up owner, who can sign in.
-// Usage: node scripts/e2e-server.ts <port>
-// Leaves the owner's password and authenticator key in .e2e/owner.json
-// (git-ignored) for the tests.
+// Usage: node scripts/e2e-server.ts <port> [a session's file]
+// Leaves in .e2e/ (git-ignored) for the tests: owner.json, the owner's
+// password and authenticator key; browser.json, a browser they are already
+// signed in on. Lighthouse needs that before the server is there, so it
+// brings its own (lib/test-session.ts).
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { once } from "node:events"
@@ -15,8 +17,14 @@ import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
 import { openPort } from "./lib/postgres-port.ts"
+import {
+  addSession,
+  browserState,
+  newTestSession,
+  readTestSession,
+} from "./lib/test-session.ts"
 
-const [port = "4318"] = process.argv.slice(2)
+const [port = "4318", sessionFile] = process.argv.slice(2)
 
 /** Without a .env (in CI) it makes one, of names only. */
 function nameInEnvFile(names: string[]) {
@@ -46,24 +54,25 @@ await applyMigrations(
 )
 
 const random = () => randomBytes(32).toString("base64url")
-const authSecret = random()
+const session = sessionFile ? readTestSession(sessionFile) : newTestSession()
+const { authSecret } = session
 const owner = {
   email: "owner@example.com",
   password: random(),
   totpSecret: newTotpSecret(),
 }
-const backupCodes = await createOwner(drizzle({ client: postgres }), {
-  ...owner,
-  authSecret,
-})
+const db = drizzle({ client: postgres })
+const backupCodes = await createOwner(db, { ...owner, authSecret })
+await addSession(db, session)
 // From here on with the app's own limited rights, as in production.
 await postgres.exec(`set role "${APP_ROLE}"`)
 const { url } = await openPort(postgres)
 
 mkdirSync(".e2e", { recursive: true })
-writeFileSync(".e2e/owner.json", JSON.stringify({ ...owner, backupCodes }), {
-  mode: 0o600,
-})
+const leave = (name: string, what: object) =>
+  writeFileSync(`.e2e/${name}.json`, JSON.stringify(what), { mode: 0o600 })
+leave("owner", { ...owner, backupCodes })
+leave("browser", browserState(session))
 
 // Void hands the Worker the keys .env names; a value from here wins over the
 // one there, so a test never reaches the dev branch.

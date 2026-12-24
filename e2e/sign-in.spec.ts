@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto"
 import { expect as soon, test, type Page } from "@playwright/test"
-import { owner, rightCode } from "./support/owner"
+import { SIGNED_OUT, owner, rightCode } from "./support/owner"
 
 // DN-17: the sign-in screen with the real server, and Turnstile with
 // Cloudflare's test key: its real script and frame, which always say yes.
@@ -8,6 +8,8 @@ import { owner, rightCode } from "./support/owner"
 // Asking Cloudflare from a browser that never has takes over four seconds of
 // the usual five. The screen itself waits up to 20 (ask.ts).
 const expect = soon.configure({ timeout: 20_000 })
+
+test.use(SIGNED_OUT)
 
 /** Opens the page from an address of its own (five tries a minute count per
  *  network), and lists what the browser complains about. */

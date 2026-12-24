@@ -47,6 +47,7 @@ test("check:full still runs every check of CONSTRAINTS.md", () => {
     "playwright test",
     "node scripts/lighthouse-preflight.ts",
     "lhci autorun --config=lighthouserc.cjs",
+    "node scripts/lighthouse-scored.ts",
   ])
 })
 

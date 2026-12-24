@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test"
-import { apiFrom, owner, rightCode } from "./support/owner"
+import { SIGNED_OUT, apiFrom, owner, rightCode } from "./support/owner"
 
 // DN-17, in the built Worker with a database of its own. The rest of the
 // rules: test/sign-in.test.ts, test/session.test.ts.
+test.use(SIGNED_OUT)
 
 test("password and code sign in, and signing out ends it", async ({
   request,
@@ -45,4 +46,14 @@ test("nobody can sign up", async ({ request, baseURL }) => {
     password: "correct horse battery",
   })
   expect(answer.status()).toBe(403)
+})
+
+test.describe("the browser every other test starts with", () => {
+  test.use({ storageState: ".e2e/browser.json" })
+
+  test("is signed in", async ({ request, baseURL }) => {
+    const post = apiFrom(request, baseURL, "192.0.2.14")
+    const answer = await post("/api/rpc/foundation/session/current")
+    expect(answer.status()).toBe(200)
+  })
 })

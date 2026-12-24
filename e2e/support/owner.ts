@@ -12,6 +12,9 @@ export const owner = () =>
     backupCodes: string[]
   }
 
+/** For `test.use`: a browser where nobody is signed in. */
+export const SIGNED_OUT = { storageState: { cookies: [], origins: [] } }
+
 export const rightCode = () => totp(owner().totpSecret, Date.now())
 
 /** Calls the API as one of our own pages would. `ip`: five tries a minute
