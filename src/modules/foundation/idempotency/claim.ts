@@ -18,7 +18,7 @@ import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
 import { idempotencyKeys } from "../schema.ts"
 
-type Json = string | number | boolean | null | Json[] | JsonObject
+export type Json = string | number | boolean | null | Json[] | JsonObject
 type JsonObject = { [field: string]: Json | undefined }
 
 /** `db`, or a transaction, when the work is only writes in that same
@@ -52,7 +52,7 @@ export type Claim =
   | { ok: false; reason: "CONFLICT" | "IDEMPOTENCY_KEY_REUSED" }
 
 /** The same for the same payload, whatever the order of its fields. */
-async function hashOf(payload: Json): Promise<string> {
+export async function hashOf(payload: Json): Promise<string> {
   const text = JSON.stringify(payload, (_, value: Json) =>
     value !== null && typeof value === "object" && !Array.isArray(value)
       ? Object.fromEntries(
