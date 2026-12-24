@@ -15,6 +15,11 @@ export function cookiesOf(address: string) {
   }
 }
 
+/** A session's token, as Better Auth makes them. What it signs in its other
+ *  cookies never looks like one, and the signature doesn't say whose it is:
+ *  the one that waits for the code could be sent under the session's name. */
+const TOKEN = /^[A-Za-z0-9]{32}$/
+
 /**
  * Whether the request carries the cookie of a sign-in that was finished on
  * this browser: one we signed. Not whether that session still counts, so
@@ -32,5 +37,5 @@ export async function hasSessionCookie(
     secret,
     name
   )
-  return Boolean(cookies[name])
+  return TOKEN.test(String(cookies[name]))
 }

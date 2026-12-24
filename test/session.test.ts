@@ -234,6 +234,15 @@ describe("hasSessionCookie: may this browser see a page", () => {
     expect(await ask(sent(jar), { secret: `${authSecret}!` })).toBe(false)
   })
 
+  test("no, with another cookie of ours under its name", async () => {
+    const { typePassword, jar } = visitor()
+    await typePassword()
+    // The password alone gets this one, signed by us like any other.
+    const halfway = jar.get(COOKIE.replace("session_token", "two_factor"))
+    expect(halfway).toBeDefined()
+    expect(await ask(`${COOKIE}=${halfway}`)).toBe(false)
+  })
+
   test("on this machine, without https, its name has no prefix", async () => {
     const { signIn, jar } = visitor()
     await signIn()

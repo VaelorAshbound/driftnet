@@ -15,11 +15,11 @@ export type TestSession = {
 }
 
 const WEEK = 7 * 24 * 60 * 60 * 1000
-const random = () => randomBytes(32).toString("base64url")
 
 export const newTestSession = (): TestSession => ({
-  authSecret: random(),
-  token: random(),
+  authSecret: randomBytes(32).toString("base64url"),
+  // 32 letters and digits, like Better Auth's own (auth/cookie.ts).
+  token: randomBytes(16).toString("hex"),
 })
 
 /** Puts it in the database, for the owner who is there. */
