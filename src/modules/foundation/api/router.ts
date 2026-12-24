@@ -12,6 +12,14 @@ import {
   signOutDevice,
   signOutOthers,
 } from "../auth/devices.ts"
+import type { JobRunId } from "../jobs/define.ts"
+import {
+  dismissRun,
+  listRuns,
+  readOverview,
+  readRun,
+  retryRun,
+} from "../jobs/owner.ts"
 import { sharedError } from "./errors.ts"
 import { openToAll, ownerOnly, type RpcContext } from "./access.ts"
 
@@ -26,6 +34,14 @@ type OwnersContext = RpcContext & { owner: OwnerSession }
 /** For what a thief with an open laptop would do. */
 async function needFresh({ db, owner }: OwnersContext) {
   if (!(await isFresh(db, owner))) throw sharedError("SESSION_NOT_FRESH")
+}
+
+const jobsOf = ({ db, jobs }: RpcContext) => ({ db, ...jobs })
+
+/** Why a failed run that was asked for isn't there. */
+async function noSuchRun(context: RpcContext, runId: JobRunId) {
+  const run = await readRun(jobsOf(context), runId)
+  return sharedError(run ? "CONFLICT" : "NOT_FOUND")
 }
 
 /** This module's procedures (contract.ts). */
@@ -50,6 +66,30 @@ export const foundationRouter = {
         return followEmailLink(context, input.token)
       }
     ),
+  },
+  jobs: {
+    overview: owner.jobs.overview.handler(({ context }) =>
+      readOverview(jobsOf(context))
+    ),
+    list: owner.jobs.list.handler(({ context, input }) =>
+      listRuns(jobsOf(context), input)
+    ),
+    get: owner.jobs.get.handler(async ({ context, input }) => {
+      const run = await readRun(jobsOf(context), input.runId)
+      if (!run) throw sharedError("NOT_FOUND")
+      return run
+    }),
+    retry: owner.jobs.retry.handler(async ({ context, input: { runId } }) => {
+      const run = await retryRun(jobsOf(context), runId)
+      if (!run) throw await noSuchRun(context, runId)
+      return run
+    }),
+    dismiss: owner.jobs.dismiss.handler(async ({ context, input }) => {
+      const { runId, isDismissed } = input
+      const run = await dismissRun(jobsOf(context), runId, isDismissed)
+      if (!run) throw await noSuchRun(context, runId)
+      return run
+    }),
   },
   session: {
     current: owner.session.current.handler(({ context }) => context.owner),
