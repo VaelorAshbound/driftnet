@@ -3,14 +3,22 @@
 // "Database code").
 import { sql } from "void/db"
 import {
+  bigint,
+  boolean,
   check,
+  index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "void/schema-pg"
+
+const time = (name: string) =>
+  timestamp(name, { withTimezone: true, precision: 3 })
 
 /** Work that must happen once: each row is one intent (SPEC-foundation C0,
  *  "Idempotency"). Keys and results hold ids, never personal data. */
@@ -26,9 +34,7 @@ export const idempotencyKeys = pgTable(
       .notNull()
       .default("in-flight"),
     result: jsonb("result"),
-    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
-      .notNull()
-      .defaultNow(),
+    createdAt: time("created_at").notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.scope, table.key] }),
@@ -38,3 +44,112 @@ export const idempotencyKeys = pgTable(
     ),
   ]
 )
+
+// Sign-in (SPEC-foundation C1). Better Auth reads and writes these six: their
+// columns are its columns (auth/tables.test.ts), the rules are ours.
+
+const id = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`)
+const ownerId = () =>
+  uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" })
+const createdAndUpdated = {
+  createdAt: time("created_at").notNull().defaultNow(),
+  updatedAt: time("updated_at").notNull().defaultNow(),
+}
+
+/** The owner: one row at most. Only the setup command can add it, the app's
+ *  role has no right to (the migration). */
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    ...createdAndUpdated,
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+  },
+  () => [uniqueIndex("users_one_owner").on(sql`(true)`)]
+)
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: id(),
+    expiresAt: time("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    ...createdAndUpdated,
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: ownerId(),
+    /** How the owner signed in. Ours, not Better Auth's. */
+    method: text("method", { enum: ["passkey", "password"] }).notNull(),
+  },
+  (table) => [
+    index("sessions_user_id").on(table.userId),
+    check("sessions_method", sql`${table.method} in ('passkey', 'password')`),
+  ]
+)
+
+/** The password's hash. The tokens are for signing in with another company's
+ *  account, which Driftnet doesn't have: always empty. */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: id(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: ownerId(),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: time("access_token_expires_at"),
+    refreshTokenExpiresAt: time("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    ...createdAndUpdated,
+  },
+  (table) => [index("accounts_user_id").on(table.userId)]
+)
+
+/** Things that wait for the owner: a code to type, a device to trust, a link
+ *  to open. */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: id(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: time("expires_at").notNull(),
+    ...createdAndUpdated,
+  },
+  (table) => [index("verifications_identifier").on(table.identifier)]
+)
+
+/** The authenticator app. The secret and the backup codes are encrypted with
+ *  BETTER_AUTH_SECRET. */
+export const twoFactors = pgTable("two_factors", {
+  id: id(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: ownerId().unique(),
+  verified: boolean("verified").notNull().default(false),
+  failedVerificationCount: integer("failed_verification_count")
+    .notNull()
+    .default(0),
+  lockedUntil: time("locked_until"),
+})
+
+/** How often an address tried something lately. */
+export const rateLimits = pgTable("rate_limits", {
+  id: id(),
+  /** `<IP address>|<path>` */
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+})

@@ -66,6 +66,25 @@ describe("the app role", () => {
     )
   })
 
+  test("can't make or remove the owner's account, only use it", async () => {
+    const { rows } = await run(
+      `select table_name as "table", string_agg(privilege_type, ' ' order by privilege_type) as rights
+        from information_schema.role_table_grants
+        where grantee = 'app' and table_name in ('users', 'accounts', 'two_factors', 'sessions', 'verifications', 'rate_limits')
+        group by table_name order by table_name`
+    )
+    const look = "SELECT"
+    const everything = "DELETE INSERT SELECT UPDATE"
+    expect(rows).toEqual([
+      { table: "accounts", rights: look },
+      { table: "rate_limits", rights: everything },
+      { table: "sessions", rights: everything },
+      { table: "two_factors", rights: "SELECT UPDATE" },
+      { table: "users", rights: look },
+      { table: "verifications", rights: everything },
+    ])
+  })
+
   test("is stopped after 10 seconds, and has at most 120 connections", async () => {
     const { rows } = await run(
       "select current_setting('statement_timeout') as time, rolconnlimit as connections from pg_roles where rolname = current_user"

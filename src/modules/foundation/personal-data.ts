@@ -40,8 +40,32 @@ export type TableShape = { table: string; columns: readonly string[] }
 
 /** Tables are added by the task that creates them. */
 export const PERSONAL_DATA: Inventory = {
-  personal: [],
+  personal: [
+    {
+      table: "users",
+      module: "foundation",
+      columns: ["name", "email", "image"],
+      purpose: "the owner's account: signing in, and mail about it",
+      erase: "delete",
+    },
+    {
+      table: "sessions",
+      module: "foundation",
+      columns: ["ip_address", "user_agent"],
+      purpose: "the owner's list of signed-in devices, to spot a stranger's",
+      erase: "delete",
+    },
+    {
+      table: "rate_limits",
+      module: "foundation",
+      columns: ["key"],
+      purpose:
+        "count tries per IP address; old rows go with the next count of anyone",
+      erase: "delete",
+    },
+  ],
   notPersonal: [
+    { table: "users", column: "email_verified", why: "a yes or no" },
     {
       table: "idempotency_keys",
       column: "payload_hash",
