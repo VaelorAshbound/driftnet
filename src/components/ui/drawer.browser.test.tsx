@@ -8,6 +8,7 @@ import {
   inTheme,
   render,
   slot,
+  started,
   tokenColour,
   transitions,
   wallpaperReady,
@@ -183,32 +184,28 @@ describe("Drawer, the edit sheet", () => {
       easing: "cubic-bezier(0.32, 0.72, 0, 1)",
     })
     await finished(popup)
-    await userEvent.keyboard("{Escape}")
-    await frames()
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
     expect(
-      transitions(popup).find((t) => t.property === "transform")?.duration
+      exit.transitions.find((t) => t.property === "transform")?.duration
     ).toBe(200)
   })
 
   test("under reduced motion it fades and nothing moves", async () => {
     await commands.emulateMedia({ reducedMotion: "reduce" })
     render(<Settings />)
-    await userEvent.click(trigger())
+    const arrival = await started('[data-slot="drawer-popup"]', () =>
+      userEvent.click(trigger())
+    )
     await expect
       .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
       .toBeTruthy()
     const popup = slot(document.body, "drawer-popup")
-    await frames()
-    const arriving = transitions(popup).map((t) => t.property)
+    const arriving = arrival.transitions.map((t) => t.property)
     const first = popup.getBoundingClientRect()
     await finished(popup)
     const open = popup.getBoundingClientRect()
-    await userEvent.keyboard("{Escape}")
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
-    const fade = popup.getAnimations().find((a) => a instanceof CSSTransition)
-      ?.effect as KeyframeEffect | undefined
-    const last = popup.getBoundingClientRect()
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
+    const leaving = exit.transitions.map((t) => t.property)
     // Whole pixels: a slide would move it by its height.
     const moved = (a: DOMRect) => [
       Math.round(a.x - open.x),
@@ -217,9 +214,9 @@ describe("Drawer, the edit sheet", () => {
     expect({
       arriving,
       leaving,
-      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+      fadesTo: exit.fadesTo,
       movedArriving: moved(first),
-      movedLeaving: moved(last),
+      movedLeaving: moved(exit.box),
     }).toEqual({
       arriving: ["opacity"],
       leaving: ["opacity"],
@@ -240,14 +237,12 @@ describe("Drawer, the edit sheet", () => {
     await commands.moveMouse(0, open.height * 0.6)
     await frames()
     const dragged = popup.getBoundingClientRect()
-    await commands.release()
-    await frames()
-    const leaving = transitions(popup).map((t) => t.property)
-    const released = popup.getBoundingClientRect()
+    const exit = await started(popup, () => commands.release())
+    const leaving = exit.transitions.map((t) => t.property)
     expect({
       followed: dragged.y - open.y > 100,
       leaving,
-      stayed: Math.round(released.y - dragged.y),
+      stayed: Math.round(exit.box.y - dragged.y),
     }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
     await closed()
   })
