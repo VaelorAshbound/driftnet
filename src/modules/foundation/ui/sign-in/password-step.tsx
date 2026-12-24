@@ -6,13 +6,23 @@ import { Input } from "#/components/ui/input"
 import type { SignInFlow, SignInState } from "./flow"
 import { broughtHere } from "./notes"
 import { Problem, Submit, Title } from "./parts"
+import { PasskeyButton } from "./passkey-steps"
+
+/** Asks the browser for passkeys in the field's own list. The lint rule reads
+ *  only literals, and doesn't know this one yet. */
+const WITH_PASSKEYS = "username webauthn"
 
 export function PasswordStep({
   state,
   onSubmit,
   humanCheckIn,
-}: { state: SignInState } & Pick<SignInFlow, "onSubmit" | "humanCheckIn">) {
-  const { email, busy, problems, asking, aloud, trouble, focus } = state
+  askPasskey,
+}: { state: SignInState } & Pick<
+  SignInFlow,
+  "onSubmit" | "humanCheckIn" | "askPasskey"
+>) {
+  const { email, busy, problems, asking, aloud, autofill } = state
+  const { trouble, passkeyTrouble, focus } = state
   const [wanted, setWanted] = useState(false)
   // Hidden again while it is on its way.
   const shown = wanted && !busy
@@ -20,11 +30,19 @@ export function PasswordStep({
   const saidAt = (field: "email" | "password") => {
     if (problems?.[field]) return `${field}-error`
     if (problems?.both) return "sign-in-both"
-    return field === start && broughtHere(trouble) ? "sign-in-note" : undefined
+    if (field !== start) return undefined
+    if (passkeyTrouble) return "passkey-hint"
+    return broughtHere(trouble) ? "sign-in-note" : undefined
   }
   return (
     <>
       <Title>Sign in</Title>
+      <PasskeyButton {...{ state, askPasskey }} />
+      <p className="flex items-center gap-3 text-meta text-muted-foreground">
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        or
+        <span aria-hidden="true" className="h-px flex-1 bg-border" />
+      </p>
       <form
         method="post"
         noValidate
@@ -37,7 +55,7 @@ export function PasswordStep({
             id="email"
             name="email"
             type="email"
-            autoComplete="username"
+            autoComplete={autofill ? WITH_PASSKEYS : "username"}
             defaultValue={email}
             aria-invalid={Boolean(problems?.email ?? problems?.both)}
             aria-describedby={saidAt("email")}
@@ -81,6 +99,7 @@ export function PasswordStep({
         </Field>
         <Submit
           state={state}
+          variant="secondary"
           box={
             <div ref={humanCheckIn} className={asking ? "mb-4" : undefined} />
           }

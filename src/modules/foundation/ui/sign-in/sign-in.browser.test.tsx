@@ -8,6 +8,7 @@ import {
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
+import { deviceMemory } from "../device-memory.ts"
 import type { WidgetOptions } from "./human-check.ts"
 import type { Trouble } from "./notes.ts"
 import { SignIn } from "./sign-in.tsx"
@@ -42,6 +43,8 @@ function screen({ human = true, trouble = null as Trouble | null } = {}) {
     <SignIn
       onDone={onDone}
       trouble={trouble}
+      // Nobody signed in here before, in every test (passkey-steps.browser).
+      memory={{ ...deviceMemory, last: () => null, signedIn: () => {} }}
       load={async () => ({
         render(_box, options) {
           widgets.push(options)

@@ -1,6 +1,8 @@
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { FingerSpot } from "../finger-spot.tsx"
+import { DeviceStep, OfferStep } from "../sign-in/passkey-steps.tsx"
+import { signInFlow } from "../sign-in/flow.ts"
 import { PasskeysCard, Rows } from "./passkeys-card.tsx"
 import PasskeysDialog, { wordsFor } from "./passkeys-dialog.tsx"
 import { NAME, passkeysFlow, type PasskeysState } from "./passkeys-flow.ts"
@@ -85,7 +87,34 @@ describe("the dialog", () => {
 })
 
 describe("on the sign-in page", () => {
+  const signIn = signInFlow({ onDone: () => undefined })
+
+  test.each([
+    ["device", false, "Use your fingerprint or screen lock"],
+    ["device", true, "Signing in…"],
+    ["adding", false, "to save a passkey for Driftnet"],
+    ["adding", true, "Saving your passkey…"],
+  ] as const)("%s, answered: %s", (step, busy, words) => {
+    const html = renderToString(
+      <DeviceStep step={step} busy={busy} cancel={signIn.cancel} />
+    )
+    expect(html).toContain(words)
+    expect(html.includes('aria-disabled="true"')).toBe(busy)
+  })
+
   test("the finger's spot is a drawing, said nowhere", () => {
     expect(renderToString(<FingerSpot />)).toMatch(/^<div aria-hidden="true"/)
+  })
+
+  test("the offer can't be taken without a connection, but refused", () => {
+    const html = renderToString(
+      <OfferStep
+        state={{ ...signIn.state(), offline: true }}
+        addPasskey={signIn.addPasskey}
+        notNow={signIn.notNow}
+      />
+    )
+    expect(html.match(/aria-disabled="true"/g)).toHaveLength(1)
+    expect(html).toMatch(/aria-disabled="true"[^>]*>.*Add a passkey<.*Not now/)
   })
 })
