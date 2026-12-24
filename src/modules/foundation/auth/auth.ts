@@ -12,13 +12,17 @@ import { log } from "../log.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
 import { cookiesOf } from "./cookie.ts"
 import { isOdd, passkeysFor } from "./passkey.ts"
-import { secondStep } from "./second-step.ts"
 import { sessionRules } from "./session-rules.ts"
 import { turnstile } from "./turnstile.ts"
 
 /** Ten wrong codes in all, over any number of tries at the password, lock
  *  the second step for this long. */
 const SECOND_STEP_LOCK_SECONDS = 15 * 60
+
+const NEEDS_FRESH = new Set([
+  "/passkey/delete-passkey",
+  "/two-factor/generate-backup-codes",
+])
 
 const FIVE_A_MINUTE = { window: 60, max: 5 }
 /** Nothing to guess here, but each challenge is a row in the database. */
@@ -53,7 +57,10 @@ export function createAuth(
     baseURL: origin,
     secret,
     database: authAdapter(db),
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+    },
     plugins: [
       turnstile(turnstileSecret, origin),
       twoFactor({
@@ -65,9 +72,8 @@ export function createAuth(
       before: createAuthMiddleware(async (ctx) => {
         if (isOdd(ctx.path, ctx.body))
           throw new APIError("BAD_REQUEST", { code: "VALIDATION_ERROR" })
-        // The plugin asks for a recent sign-in only to add one.
-        if (ctx.path === "/passkey/delete-passkey")
-          await freshSessionMiddleware(ctx)
+        // The plugins ask for a recent sign-in only to add a passkey.
+        if (NEEDS_FRESH.has(ctx.path)) await freshSessionMiddleware(ctx)
       }),
     },
     session: {
@@ -128,17 +134,4 @@ export function createAuth(
     },
     telemetry: { enabled: false },
   })
-}
-
-/** Answers one request with Better Auth. */
-export async function handleAuth(
-  config: AuthConfig,
-  request: Request
-): Promise<Response> {
-  const { origin, pathname } = new URL(request.url)
-  const ask = (db: AuthQueries) =>
-    createAuth({ ...config, db }, origin).handler(request)
-  return pathname.startsWith("/api/auth/two-factor/")
-    ? secondStep(config.db, request, ask)
-    : ask(config.db)
 }

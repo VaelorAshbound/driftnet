@@ -12,6 +12,7 @@ const all = [
   MAILS.passkeyAdded(),
   MAILS.passkeyRemoved(),
   MAILS.codesChanged(),
+  MAILS.emailChanged(),
   MAILS.wrongCode(),
 ]
 

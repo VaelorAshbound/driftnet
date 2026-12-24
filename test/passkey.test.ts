@@ -1,3 +1,4 @@
+import { tellNobody } from "#test/support/context.ts"
 import { eq } from "drizzle-orm"
 import { serializeSigned } from "hono/utils/cookie"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
@@ -27,6 +28,7 @@ import {
   authSecret,
   openBrowser,
   useOwner,
+  outbox,
 } from "#test/support/sign-in.ts"
 
 // DN-18: a passkey takes the place of the password and the code together, so
@@ -355,6 +357,7 @@ describe("adding a passkey", () => {
       { credentialID: device.credentialId, transports: "internal,hybrid" },
     ])
     logs.expectLogged("foundation.passkey.registered")
+    expect(outbox).toMatchObject([{ template: "passkey-added" }])
   })
 
   test("needs the owner, before the database is asked", async () => {
@@ -519,6 +522,7 @@ describe("the owner's passkeys", () => {
     expect((await post("/passkey/delete-passkey", { id })).status).toBe(200)
     expect(await db.$count(passkeys)).toBe(0)
     logs.expectLogged("foundation.passkey.removed")
+    expect(outbox.at(-1)).toMatchObject({ template: "passkey-removed" })
   })
 
   test("the passkey itself makes a sign-in recent again", async () => {
@@ -547,7 +551,7 @@ test.each([
 
 test("another site's page gets no challenge", async () => {
   const asked = vi.fn<AskAuth>()
-  const response = await createAuthRoutes(asked).request(
+  const response = await createAuthRoutes(asked, tellNobody).request(
     "/passkey/generate-authenticate-options",
     { headers: { "sec-fetch-site": "cross-site" } }
   )

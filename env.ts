@@ -14,6 +14,13 @@ export default defineEnv({
   // Locally the published test key (src/lib/turnstile.ts). Unset, nobody can
   // sign in with a password.
   TURNSTILE_SECRET_KEY: string().optional(),
+  // Mail to the owner (DN-19, ADR 0010): a Resend key that may only send, and
+  // the sender, "Driftnet <…>", at a domain that Resend knows is ours. Unset,
+  // no mail goes out, and the log says so.
+  RESEND_API_KEY: string().optional(),
+  MAIL_FROM: string().optional(),
+  // Another Resend: end-to-end tests have their own. Never set when deployed.
+  RESEND_URL: string().optional(),
   // POST /api/spike/push (src/server/push-spike.ts, DN-9): the owner's token,
   // sent in the x-push-spike-token header. Unset, the route opens for nobody.
   PUSH_SPIKE_TOKEN: string().optional(),

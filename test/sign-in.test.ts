@@ -1,3 +1,4 @@
+import { tellNobody } from "#test/support/context.ts"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import {
   beforeAll,
@@ -229,7 +230,7 @@ describe("the rate limit", () => {
       keys.push(key)
       return { success: false }
     }
-    const response = await createAuthRoutes(asked).request(
+    const response = await createAuthRoutes(asked, tellNobody).request(
       "/sign-in/email",
       {
         method: "POST",
@@ -252,7 +253,8 @@ describe("the rate limit", () => {
 test("an answer that isn't the library's own words is still reported", async () => {
   const logs = captureLogs()
   const response = await createAuthRoutes(
-    async () => new Response("<h1>Bad gateway</h1>", { status: 502 })
+    async () => new Response("<h1>Bad gateway</h1>", { status: 502 }),
+    tellNobody
   ).request(
     "/sign-in/email",
     {
@@ -296,6 +298,7 @@ describe("what is open", () => {
       "/update-user",
       "/change-password",
       "/change-email",
+      "/verify-email",
       "/delete-user",
       "/request-password-reset",
       "/reset-password",
@@ -303,7 +306,6 @@ describe("what is open", () => {
       "/two-factor/enable",
       "/two-factor/disable",
       "/two-factor/get-totp-uri",
-      "/two-factor/generate-backup-codes",
       "/two-factor/send-otp",
       "/ok",
       "/error",
@@ -316,6 +318,18 @@ describe("what is open", () => {
           error: { code: "NOT_FOUND" },
         })
       }
+  })
+
+  test.each([
+    // Where the library's own link would lead, its token in the address.
+    "/reset-password/a-token",
+    "/verify-email?token=a-token",
+    "/two-factor/generate-backup-codes",
+  ])("no address does anything by being opened: %s", async (path) => {
+    const { send, typePassword, typeCode } = browser()
+    await typePassword()
+    await typeCode()
+    expect((await send(path, { method: "GET" })).status).toBe(404)
   })
 
   test.each([

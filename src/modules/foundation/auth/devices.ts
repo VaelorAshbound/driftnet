@@ -6,7 +6,7 @@ import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
 import { sessions, verifications } from "../schema.ts"
 import { FRESH_SECONDS } from "./auth.ts"
-import type { AuthDatabase } from "./adapter.ts"
+import type { AuthDatabase, AuthQueries } from "./adapter.ts"
 import { deviceName } from "./device-name.ts"
 
 type SessionId = Id<"Session">
@@ -42,39 +42,43 @@ export async function listDevices(
 
 /** Signs out, and ends "Trust this device" everywhere: which browser a trust
  *  belongs to isn't kept, and the password alone mustn't be enough on a lost
- *  one. The others only type a code once more. */
-function signOut(
-  db: AuthDatabase,
-  owner: OwnerSession,
-  which: "one" | "others",
-  where: SQL
+ *  one. The others only type a code once more. In a transaction. */
+async function signOut(
+  tx: AuthQueries,
+  which: "one" | "others" | "all",
+  where?: SQL
 ): Promise<number> {
-  return db.transaction(async (tx) => {
-    const gone = await timedQuery("foundation.session.delete", () =>
-      tx
-        .delete(sessions)
-        .where(and(eq(sessions.userId, owner.ownerId), where))
-        .returning({ id: sessions.id })
-    )
-    if (gone.length === 0 && which === "one") return 0
-    await timedQuery("foundation.session.end-trust", () =>
-      tx
-        .delete(verifications)
-        .where(like(verifications.identifier, "trust-device-%"))
-    )
-    log.info("foundation.session.revoked", { which, count: gone.length })
-    return gone.length
-  })
+  const gone = await timedQuery("foundation.session.delete", () =>
+    tx.delete(sessions).where(where).returning({ id: sessions.id })
+  )
+  if (gone.length === 0 && which === "one") return 0
+  await timedQuery("foundation.session.end-trust", () =>
+    tx
+      .delete(verifications)
+      .where(like(verifications.identifier, "trust-device-%"))
+  )
+  log.info("foundation.session.revoked", { which, count: gone.length })
+  return gone.length
 }
 
 export const signOutDevice = (
   db: AuthDatabase,
   owner: OwnerSession,
   id: SessionId
-) => signOut(db, owner, "one", eq(sessions.id, id))
+) =>
+  db.transaction((tx) =>
+    signOut(
+      tx,
+      "one",
+      and(eq(sessions.userId, owner.ownerId), eq(sessions.id, id))
+    )
+  )
 
-export const signOutOthers = (db: AuthDatabase, owner: OwnerSession) =>
-  signOut(db, owner, "others", ne(sessions.id, owner.sessionId))
+export const signOutOthers = (tx: AuthQueries, owner: OwnerSession) =>
+  signOut(tx, "others", ne(sessions.id, owner.sessionId))
+
+/** Driftnet has one owner: every session is theirs. */
+export const signOutEverywhere = (tx: AuthQueries) => signOut(tx, "all")
 
 /** Whether the owner signed in here just now, as what can't be undone asks. */
 export async function isFresh(

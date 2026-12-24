@@ -337,8 +337,13 @@ UI contract (`foundation/contract.ts`, all owner-only):
 Signing any other device out also ends "Trust this device" everywhere (DN-19): nothing keeps which
 browser a trust belongs to.
 
-Sign-in, passkey, TOTP and reset flows use Better Auth's own endpoints under
-`/api/auth/*`; Driftnet does not wrap them.
+Sign-in, passkey, TOTP and new backup codes use Better Auth's own endpoints under `/api/auth/*`;
+Driftnet does not wrap them.
+
+Account mail (DN-19, `foundation/mail`): the owner gets a mail when a passkey or the backup codes
+changed, and when somebody typed the right password and a wrong code (once an hour at most).
+Logged: `foundation.mail.sent` and `.failed` (template and Resend's id, never an address),
+`foundation.backup-codes.renewed`.
 
 Tables: `users`, `sessions`, `accounts`, `verifications`, `two_factors`, `rate_limits` (DN-17) and
 `passkeys` (DN-18) are Better Auth's, `sessions.method` is ours. The database itself keeps sign-up

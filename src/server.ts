@@ -1,4 +1,4 @@
-import { env } from "cloudflare:workers"
+import { env, waitUntil } from "cloudflare:workers"
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
 import { db, sql } from "void/db"
 import { env as secrets } from "void/env"
@@ -6,7 +6,9 @@ import {
   guardConsole,
   handleAuth,
   hasSessionCookie,
+  type Mailer,
   readSession,
+  sendMail,
   timedQuery,
 } from "#/modules/foundation"
 import { createApi } from "./server/api"
@@ -20,8 +22,22 @@ if (!import.meta.env.DEV) guardConsole()
 
 // The app's real dependencies are wired here, the one file tests don't load:
 // under Vitest, Void's plugin isn't loaded, so void/db has no working db.
+const mailer: Mailer = {
+  send: (to, mail) =>
+    sendMail(
+      {
+        apiKey: secrets.RESEND_API_KEY,
+        from: secrets.MAIL_FROM,
+        url: secrets.RESEND_URL,
+      },
+      to,
+      mail
+    ),
+  later: waitUntil,
+}
 const api = createApi({
   db,
+  mailer,
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },

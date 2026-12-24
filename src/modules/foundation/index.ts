@@ -15,7 +15,11 @@ export { guardConsole } from "./console-guard.ts"
 export { openToAll, ownerOnly, type RpcContext } from "./api/access.ts"
 export { foundationRouter } from "./api/router.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
-export { handleAuth, type AuthConfig } from "./auth/auth.ts"
+export type { AuthConfig } from "./auth/auth.ts"
+export { handleAuth } from "./auth/handle.ts"
+export { tellOwner } from "./auth/notice.ts"
+export type { Notice } from "./mail/messages.ts"
+export { sendMail, type Mailer } from "./mail/send.ts"
 export {
   hasSessionCookie,
   waitsForCode,

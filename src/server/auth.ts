@@ -9,6 +9,7 @@ import {
   waitsForCode,
   waitsForPasskey,
   type AuthConfig,
+  type Notice,
 } from "#/modules/foundation"
 import { apiError, isJson } from "./json-api"
 import { rateKey, rateLimited, type Limiter } from "./rate-limit"
@@ -91,6 +92,26 @@ const PASSKEY_CHANGES = [
   ["/passkey/delete-passkey", "removed"],
 ] as const
 type PasskeyChange = (typeof PASSKEY_CHANGES)[number][1]
+/** Those that a thief would make. */
+const PASSKEY_NOTICES = new Map<PasskeyChange, Notice>([
+  ["registered", "passkeyAdded"],
+  ["removed", "passkeyRemoved"],
+])
+
+/** What else changes the account: how the log calls it, and what the owner
+ *  hears of it. */
+const ACCOUNT_CHANGES = [
+  [
+    "/two-factor/generate-backup-codes",
+    needsOwner,
+    "backup-codes",
+    "renewed",
+    "codesChanged",
+  ],
+] as const
+
+/** The password's ten minutes are over: no code was looked at. */
+const EXPIRED_STEP = "INVALID_TWO_FACTOR_COOKIE"
 
 const MAX_BODY = 4 * 1024
 const TOO_MANY = "Too many tries. Wait a moment."
@@ -131,12 +152,20 @@ async function reportSignIn(
   else log.info("foundation.sign-in.succeeded", { method, with: step })
 }
 
-async function reportRefused(response: Response, wanted: PasskeyChange) {
+async function reportRefused(
+  response: Response,
+  what: "passkey" | "backup-codes",
+  wanted: string
+) {
   const { code } = await peek(response)
-  log.warn("foundation.passkey.refused", { wanted, reason: reasonOf(code) })
+  log.warn(`foundation.${what}.refused`, { wanted, reason: reasonOf(code) })
 }
 
-export function createAuthRoutes(askAuth: AskAuth) {
+export function createAuthRoutes(
+  askAuth: AskAuth,
+  /** Mails the owner about it, after the answer. */
+  tell: (notice: Notice) => Promise<void>
+) {
   const app = new Hono<AuthEnv>()
     .use(async (c, next) => {
       if (fromOtherSite(c.req.url, c.req.header()))
@@ -181,13 +210,31 @@ export function createAuthRoutes(askAuth: AskAuth) {
     app.post(path, ...jsonOnly, async (c) => {
       const response = await ask(c, early)
       if (response.status !== 429) await reportSignIn(response, method, step)
+      const isWrongCode =
+        early === needsPasswordFirst && response.status === 401
+      if (isWrongCode && (await peek(response))["code"] !== EXPIRED_STEP)
+        await tell("wrongCode")
       return response
     })
   for (const [path, change] of PASSKEY_CHANGES)
     app.post(path, ...jsonOnly, async (c) => {
       const response = await ask(c, needsOwner)
-      if (response.ok) log.info(`foundation.passkey.${change}`)
-      else if (response.status !== 429) await reportRefused(response, change)
+      const notice = PASSKEY_NOTICES.get(change)
+      if (response.ok) {
+        log.info(`foundation.passkey.${change}`)
+        if (notice) await tell(notice)
+      } else if (response.status !== 429)
+        await reportRefused(response, "passkey", change)
+      return response
+    })
+  for (const [path, early, what, change, notice] of ACCOUNT_CHANGES)
+    app.post(path, ...jsonOnly, async (c) => {
+      const response = await ask(c, early)
+      if (response.ok) {
+        log.info(`foundation.${what}.${change}`)
+        await tell(notice)
+      } else if (response.status !== 429)
+        await reportRefused(response, what, change)
       return response
     })
   app
@@ -201,7 +248,7 @@ export function createAuthRoutes(askAuth: AskAuth) {
     .get("/passkey/generate-register-options", async (c) => {
       const response = await ask(c, needsOwner)
       if (!response.ok && response.status !== 429)
-        await reportRefused(response, "registered")
+        await reportRefused(response, "passkey", "registered")
       return response
     })
   return app.post("/sign-out", ...jsonOnly, async (c) => {

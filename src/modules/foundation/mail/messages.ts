@@ -7,6 +7,8 @@ export type Mail = {
   subject: string
   lines: readonly string[]
   action?: { label: string; link: string }
+  /** Once an hour at most, however often it happens. */
+  hourly?: true
 }
 
 const NOT_YOU =
@@ -82,12 +84,21 @@ export const MAILS = {
       "New backup codes for Driftnet",
       "New backup codes were just made. The old ones don't work any more."
     ),
-  wrongCode: () =>
+  /** To the old address: the last it gets. */
+  emailChanged: () =>
     notice(
+      "email-changed",
+      "Your email for Driftnet was changed",
+      "Your email for Driftnet was just changed. This address gets no more mail about it."
+    ),
+  wrongCode: (): Mail => ({
+    ...notice(
       "wrong-code",
       "Somebody knows your Driftnet password",
       "Somebody typed your right password and then a wrong code. They didn't get in. If you mistyped the code yourself, all is well."
     ),
+    hourly: true,
+  }),
 }
 
 /** The mails that need nothing but the owner's address. */
