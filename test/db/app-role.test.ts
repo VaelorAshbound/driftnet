@@ -66,6 +66,21 @@ describe("the app role", () => {
     )
   })
 
+  test("is stopped after 10 seconds, and has at most 120 connections", async () => {
+    const { rows } = await run(
+      "select current_setting('statement_timeout') as time, rolconnlimit as connections from pg_roles where rolname = current_user"
+    )
+    expect(rows).toEqual([{ time: "10s", connections: 120 }])
+  })
+
+  test("gets no right by itself on a function a migration makes", async () => {
+    // Without a row here, Postgres lets everyone run it.
+    const { rows } = await run(
+      "select defaclacl::text as rights from pg_default_acl where defaclrole = 'driftnet_owner'::regrole and defaclobjtype = 'f'"
+    )
+    expect(rows).toEqual([{ rights: "{driftnet_owner=X/driftnet_owner}" }])
+  })
+
   test("a query of 500 ms or more logs foundation.db.slow", async () => {
     const logs = captureLogs()
     await run("select pg_sleep(0.6)")

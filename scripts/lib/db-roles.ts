@@ -5,7 +5,8 @@
 // password comes from Neon's API (reset-password). That API refuses a role
 // with no password, and Neon refuses a pre-hashed SCRAM verifier, so the role
 // first gets a random throwaway password in SQL, replaced at once: a
-// statement log can hold only a dead password.
+// statement log can hold only a dead password. Its limits (time, connections,
+// functions) are in db/migrations: every database gets the same ones.
 
 export const APP_ROLE = "app"
 /** Owns the database and its tables; only migrations connect as it. */

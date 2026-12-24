@@ -15,6 +15,13 @@
       "when": 1798086492484,
       "tag": "20261224042812_idempotency_claim_id",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798091318528,
+      "tag": "20261224054838_app_role_limits",
+      "breakpoints": true
     }
   ]
 }
