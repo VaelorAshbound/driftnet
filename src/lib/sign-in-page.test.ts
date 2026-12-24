@@ -37,6 +37,8 @@ describe("pageAfter", () => {
     "https://app.example.test:8443/",
     "https://app.example.test@evil.example/",
     "http://[",
+    // Of our origin, and still no page.
+    `blob:${ORIGIN}/x`,
   ])("not to %j", (page) => {
     expect(after(page)).toBe(`${ORIGIN}/`)
   })
