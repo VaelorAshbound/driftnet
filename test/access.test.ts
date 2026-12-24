@@ -51,6 +51,9 @@ const base = os.$context<RpcContext>()
 test("each procedure in the app is the owner's, or public on purpose", async () => {
   expect(await whoMayCall(appRouter)).toEqual({
     "foundation.session.current": "owner",
+    "foundation.session.list": "owner",
+    "foundation.session.revoke": "owner",
+    "foundation.session.revokeOthers": "owner",
   })
 })
 
@@ -97,6 +100,7 @@ describe("a stranger", () => {
       }),
       {
         requestIp: "203.0.113.7",
+        db: undefined as never,
         readSession: async () => ({ cookies: ["old=; Max-Age=0"] }),
       }
     )

@@ -8,7 +8,8 @@ import { apiErrorHandler, createApi } from "./api"
 const askAuth = async () => Response.json({})
 const readSession = async () => ({ cookies: [] })
 const pingDatabase = async () => undefined
-const api = createApi({ pingDatabase, askAuth, readSession })
+const db = undefined as never
+const api = createApi({ db, pingDatabase, askAuth, readSession })
 const allow = { limit: async () => ({ success: true }) }
 const env = { HEALTH_LIMITER: allow, PUSH_SPIKE_LIMITER: allow }
 
@@ -41,6 +42,7 @@ describe("/api", () => {
 describe("/api/rpc", () => {
   let runs = 0
   const withProcedure = createApi({
+    db,
     askAuth,
     readSession,
     pingDatabase,

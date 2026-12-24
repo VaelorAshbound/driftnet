@@ -24,8 +24,8 @@ const FIVE_A_MINUTE = { window: 60, max: 5 }
 /** Nothing to guess here, but each challenge is a row in the database. */
 const TEN_A_MINUTE = { window: 60, max: 10 }
 
-/** How long after signing in the owner may add or remove a passkey. */
-const FRESH_SECONDS = 15 * 60
+/** How long after signing in the owner may do what a thief would. */
+export const FRESH_SECONDS = 15 * 60
 
 export type AuthConfig = {
   db: AuthDatabase

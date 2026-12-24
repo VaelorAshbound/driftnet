@@ -15,3 +15,9 @@ From DN-18: (1) mail the owner when a passkey is added or removed; (2) removing 
 
 ### 2026-12-24T16:08:56Z
 From DN-18's review: session-watch.ts may ask session.current with the old cookie while 'Confirm it's you' replaces it; the late answer then clears the new cookie (server half proven). Rare: it only asks after five minutes away. Rule it out when TanStack Query comes in.
+
+### 2026-12-24T17:29:52Z
+phase: backlog -> build
+
+### 2026-12-24T17:32:30Z
+Step 1, sessions: session.list, revoke and revokeOthers as our own procedures (Better Auth's list hands out tokens and its revoke wants one). Signing a device out ends every device trust. revokeOthers needs a sign-in of the last 15 minutes (new shared code SESSION_NOT_FRESH). One sign-in lasts 30 days at most (owner).

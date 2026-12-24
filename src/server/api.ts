@@ -2,6 +2,7 @@ import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import {
   createRpcHandler,
+  type RpcContext,
   foundationRouter,
   type RpcRouter,
   type SessionCheck,
@@ -34,6 +35,8 @@ export type ApiEnv = {
 }
 
 export type ApiDeps = {
+  /** What the procedures ask. */
+  db: RpcContext["db"]
   /** Runs `select 1` as the app role (src/server.ts; tests pass a fake). */
   pingDatabase: () => Promise<void>
   /** Answers what ./auth.ts lets through. */
@@ -53,6 +56,7 @@ export type ApiDeps = {
  * SPEC-foundation.md C0: `{ "error": { "code", "message" } }`.
  */
 export function createApi({
+  db,
   pingDatabase,
   askAuth,
   readSession,
@@ -69,6 +73,7 @@ export function createApi({
     .post("/rpc/*", async (c, next) => {
       const { raw } = c.req
       const response = await answerRpc(raw, {
+        db,
         requestIp: c.req.header("cf-connecting-ip"),
         readSession: () => readSession(raw, c.env.BETTER_AUTH_SECRET),
       })
