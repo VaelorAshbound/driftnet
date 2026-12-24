@@ -124,6 +124,9 @@ export const JobsInput = PageInput.extend({
 export const JobsOverview = z.object({
   needsYou: z.int().nonnegative(),
   unfinished: z.int().nonnegative(),
+  /** How long nothing moves by itself: 0 while something waits its turn or
+   *  runs. Not a moment, because the device's clock may be wrong. */
+  quietForMs: z.int().nonnegative(),
   /** Every job there is, and when one that runs by itself does. */
   jobs: z.array(
     z.object({

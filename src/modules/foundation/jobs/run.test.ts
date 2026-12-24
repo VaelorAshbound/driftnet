@@ -494,16 +494,22 @@ describe("what the database wouldn't take", () => {
     })
   })
 
-  test("a wait that is no number: as long as after an error", async () => {
-    const { deliver, queue, row } = await asked(async () => ({
-      status: "retry",
-      afterSeconds: Number("soon"),
-      reason: "Busy",
-    }))
-    await deliver()
-    expect((await row()).status).toBe("queued")
-    expect(queue[0]?.delaySeconds).toBe(30)
-  })
+  test.each([
+    ["no number", Number("soon")],
+    ["missing", undefined as unknown as number],
+  ])(
+    "a wait that is %s: as long as after an error",
+    async (_, afterSeconds) => {
+      const { deliver, queue, row } = await asked(async () => ({
+        status: "retry",
+        afterSeconds,
+        reason: "Busy",
+      }))
+      await deliver()
+      expect((await row()).status).toBe("queued")
+      expect(queue[0]?.delaySeconds).toBe(30)
+    }
+  )
 })
 
 test("a day that not every month has is refused", () => {
