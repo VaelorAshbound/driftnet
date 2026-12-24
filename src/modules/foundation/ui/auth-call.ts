@@ -9,6 +9,8 @@ export type Refused =
   | { kind: "expired" | "used-up" }
   /** Turnstile said no; nothing we know of came back. */
   | { kind: "not-human" | "failed" }
+  /** The code for asking didn't come. */
+  | { kind: "not-loaded" }
   /** Driftnet doesn't have this passkey (any more). */
   | { kind: "unknown-passkey" }
   /** Signed in too long ago for this; or not at all. */

@@ -1,5 +1,6 @@
 // What the two pages do that links in our mails lead to (DN-19), without
 // their looks. The server's side: auth/password.ts, auth/change-email.ts.
+import { inTime } from "#/lib/in-time"
 import type { EmailLinkResult } from "../../contract"
 import { attempts } from "../attempts"
 import { callAuth, type Refused } from "../auth-call"
@@ -26,10 +27,20 @@ async function save(
 }
 
 /** A new password, with the link's token. */
-export function resetFlow(onSaved: () => void) {
+export function resetFlow(
+  onSaved: () => void,
+  /** The id of what has the focus. */
+  focused: () => string | undefined = () => undefined
+) {
   const flow = attempts("reset", {
-    /** The focus goes to its field, each time. */
-    problem: null as { text: string; nth: number; field: string } | null,
+    /** The focus goes to its field, each time. `aloud`: it was there already,
+     *  and a screen reader says nothing when that stays. */
+    problem: null as {
+      text: string
+      nth: number
+      field: string
+      aloud: boolean
+    } | null,
     /** The link that no longer works: another may be opened in this tab. */
     expired: null as string | null,
   })
@@ -39,7 +50,9 @@ export function resetFlow(onSaved: () => void) {
     const newPassword = typeof field === "string" ? field : ""
     const text = newPasswordProblem(newPassword)
     const nth = (flow.state().problem?.nth ?? 0) + 1
-    flow.set({ problem: text ? { text, nth, field: "new-password" } : null })
+    const id = "new-password"
+    const aloud = focused() === id
+    flow.set({ problem: text ? { text, nth, field: id, aloud } : null })
     if (text) return
     const answer = await flow.attempt(() => save(newPassword, token), {
       leaves: true,
@@ -52,12 +65,10 @@ export function resetFlow(onSaved: () => void) {
 
 /** The API's client comes at the press of the button: the page is light. */
 async function follow(token: string) {
-  try {
-    const { callApi } = await import("../rpc-call")
-    return await callApi((api) => api.account.followEmailLink({ token }))
-  } catch {
-    return { kind: "failed" } satisfies Refused
-  }
+  // Gone after a deploy: only the page made anew knows the new one.
+  const client = await inTime(import("../rpc-call"), 20_000).catch(() => null)
+  if (!client) return { kind: "not-loaded" } satisfies Refused
+  return client.callApi((api) => api.account.followEmailLink({ token }))
 }
 
 /** A yes to a new email, with the link's token. */

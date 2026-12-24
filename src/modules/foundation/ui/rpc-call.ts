@@ -18,7 +18,6 @@ const client: Api = createORPCClient(
     fetch: (request, init) => fetch(request, init),
   })
 )
-export const api = client.foundation
 
 function refusal(error: unknown): Refused {
   if (!(error instanceof ORPCError)) return { kind: "failed" }
@@ -43,7 +42,10 @@ export async function callApi<T>(
   ask: (api: Api["foundation"]) => Promise<T>
 ): Promise<Got<T> | Refused> {
   try {
-    return { kind: "done", value: await inTime(ask(api), PATIENCE) }
+    return {
+      kind: "done",
+      value: await inTime(ask(client.foundation), PATIENCE),
+    }
   } catch (error) {
     return refusal(error)
   }

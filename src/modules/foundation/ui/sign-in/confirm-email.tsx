@@ -17,11 +17,11 @@ const RESULTS: Record<What, { title: string; text: string }> = {
   },
   changed: {
     title: "Email changed",
-    text: "From now on you sign in with this address.",
+    text: "From now on, sign in with your new email.",
   },
   expired: {
     title: "This link doesn’t work any more",
-    text: "Each link works once, for 1 hour. To start again, open Driftnet and go to More, Sign-in and devices.",
+    text: "Each link works once, for 1 hour. If you already said yes, it counts: look for a mail at the new address, or sign in with it. To start again, open Driftnet and go to More, Sign-in and devices.",
   },
 }
 
