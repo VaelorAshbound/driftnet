@@ -67,3 +67,9 @@ phase: build -> ship
 
 ### 2026-12-24T12:46:14Z
 The live Turnstile widget exists: 'driftnet', managed, app.runtimedrift.dev only, no pre-clearance. Made through Cloudflare's API with the owner's go-ahead; in the same call its secret went into the Worker as TURNSTILE_SECRET_KEY and was never shown. The live app still answers 200. Still to prove after the deploy: one real token (the owner's sign-in) and live-check's refused one.
+
+### 2026-12-24T12:49:41Z
+Ready check before the deploy: the live database is empty (no tables; roles app and driftnet_owner exist), four migrations wait. `void secret` and `void deploy` use cf's login from the laptop's password store, which is locked: they hang until the owner unlocks it. Unlock first, then owner:create and the deploy.
+
+### 2026-12-24T12:53:49Z
+#127 merged. The owner asked for the two rounds that were still open: simplification (listed as to do, never done) and an accessibility audit of the sign-in page by a separate agent. Both go into one pull request.
