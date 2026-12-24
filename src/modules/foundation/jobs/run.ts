@@ -89,7 +89,7 @@ function endOf(outcome: JobOutcome, attempt: number, isLast: boolean): End {
   const reason = redactText(outcome.reason, MAX_REASON)
   if (isLast) return failed("GAVE_UP", reason)
   // Read from another service's answer, it may be no number at all.
-  const asked = Number.isNaN(outcome.afterSeconds)
+  const asked = Number.isNaN(Number(outcome.afterSeconds))
     ? backoffSeconds(attempt)
     : outcome.afterSeconds
   const seconds = Math.max(1, Math.ceil(asked))
