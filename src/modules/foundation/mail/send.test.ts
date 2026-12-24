@@ -103,6 +103,20 @@ describe("sendMail", () => {
     }
   )
 
+  test("one that can happen often goes out once an hour", async () => {
+    captureLogs()
+    vi.useFakeTimers({ now: new Date("2026-12-24T17:59:00Z") })
+    await sendMail(config, to, MAILS.wrongCode())
+    vi.setSystemTime(new Date("2026-12-24T18:00:00Z"))
+    await sendMail(config, to, MAILS.wrongCode())
+    vi.useRealTimers()
+    expect(
+      resend.mock.calls.map(([request]) =>
+        request.headers.get("idempotency-key")
+      )
+    ).toEqual(["wrong-code/2026-12-24T17", "wrong-code/2026-12-24T18"])
+  })
+
   test("a test's own Resend", async () => {
     captureLogs()
     await sendMail({ ...config, url: "http://localhost:4319" }, to, mail)

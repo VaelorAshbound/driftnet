@@ -27,7 +27,11 @@ export const foundationRouter = owner.router({
     revokeOthers: owner.session.revokeOthers.handler(async ({ context }) => {
       if (!(await isFresh(context.db, context.owner)))
         throw sharedError("SESSION_NOT_FRESH")
-      return { revoked: await signOutOthers(context.db, context.owner) }
+      return {
+        revoked: await context.db.transaction((tx) =>
+          signOutOthers(tx, context.owner)
+        ),
+      }
     }),
   },
 })

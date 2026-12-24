@@ -4,8 +4,10 @@ import {
   createRpcHandler,
   type RpcContext,
   foundationRouter,
+  type Mailer,
   type RpcRouter,
   type SessionCheck,
+  tellOwner,
 } from "#/modules/foundation"
 import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
@@ -46,6 +48,8 @@ export type ApiDeps = {
     request: Request,
     secret: string | undefined
   ) => Promise<SessionCheck>
+  /** Mails to the owner. */
+  mailer: Mailer
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -60,6 +64,7 @@ export function createApi({
   pingDatabase,
   askAuth,
   readSession,
+  mailer,
   router = appRouter,
 }: ApiDeps) {
   const answerRpc = createRpcHandler(router)
@@ -68,7 +73,10 @@ export function createApi({
     .onError(apiErrorHandler)
     .route("/health", createHealth(pingDatabase))
     .route("/client-errors", clientErrors)
-    .route("/auth", createAuthRoutes(askAuth))
+    .route(
+      "/auth",
+      createAuthRoutes(askAuth, (notice) => tellOwner(db, mailer, notice))
+    )
     .route("/spike/push", createPushSpike())
     .post("/rpc/*", async (c, next) => {
       const { raw } = c.req

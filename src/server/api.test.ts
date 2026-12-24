@@ -1,3 +1,4 @@
+import { noMail } from "#test/support/context.ts"
 import { os } from "@orpc/server"
 import { describe, expect, test } from "vite-plus/test"
 import { Hono } from "hono"
@@ -9,7 +10,8 @@ const askAuth = async () => Response.json({})
 const readSession = async () => ({ cookies: [] })
 const pingDatabase = async () => undefined
 const db = undefined as never
-const api = createApi({ db, pingDatabase, askAuth, readSession })
+const mailer = noMail
+const api = createApi({ db, pingDatabase, askAuth, readSession, mailer })
 const allow = { limit: async () => ({ success: true }) }
 const env = { HEALTH_LIMITER: allow, PUSH_SPIKE_LIMITER: allow }
 
@@ -45,6 +47,7 @@ describe("/api/rpc", () => {
     db,
     askAuth,
     readSession,
+    mailer,
     pingDatabase,
     router: {
       leads: { count: os.route({ method: "GET" }).handler(() => ++runs) },

@@ -1,7 +1,8 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { beforeAll, beforeEach, vi } from "vite-plus/test"
 import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
-import { handleAuth, readSession } from "#/modules/foundation"
+import { handleAuth, readSession, type Mailer } from "#/modules/foundation"
+import type { Mail } from "#/modules/foundation/mail/messages.ts"
 import {
   accounts,
   rateLimits,
@@ -53,6 +54,8 @@ export function useOwner() {
     vi.stubGlobal("fetch", siteverify)
     for (const table of [sessions, verifications, rateLimits])
       await owner.db.delete(table)
+    outbox.length = 0
+    mailWorks.now = true
     await asTableOwner(async () => {
       await owner.db.update(users).set({ email, twoFactorEnabled: true })
       await owner.db.update(accounts).set({ ...account })
@@ -64,7 +67,20 @@ export function useOwner() {
 
 /** Cloudflare's side of Turnstile: yes to any token, as its test key says. */
 export const siteverify =
-  vi.fn<(url: string, init: { body: string }) => Response>()
+  vi.fn<(url: string, init: { body: string }) => Response | Promise<Response>>()
+
+/** The mails that went out, and whether Resend takes them. */
+export const outbox: (Mail & { to: string })[] = []
+export const mailWorks = { now: true }
+/** What was left for after the answer. */
+const later: Promise<unknown>[] = []
+export const mailer: Mailer = {
+  async send(to, mail) {
+    if (mailWorks.now) outbox.push({ to, ...mail })
+    return mailWorks.now
+  },
+  later: (work) => void later.push(work),
+}
 
 type Sent = { headers?: Record<string, string>; body?: string; method?: string }
 
@@ -77,14 +93,16 @@ export function openBrowser(
   const api = createApi({
     db,
     pingDatabase: async () => undefined,
+    mailer,
     askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
     readSession: (request, secret) => readSession({ db, secret }, request),
   })
   const env = {
-    SIGN_IN_LIMITER: { limit: async () => ({ success: true }) },
+    SIGN_IN_LIMITER: { limit: async () => ({ success: limiter.allows }) },
     BETTER_AUTH_SECRET: authSecret,
     TURNSTILE_SECRET_KEY: turnstileSecret,
   }
+  const limiter = { allows: true }
   const jar = new Map<string, string>()
   const send = async (
     path: string,
@@ -108,6 +126,7 @@ export function openBrowser(
       },
       env
     )
+    await Promise.all(later.splice(0))
     for (const line of response.headers.getSetCookie()) {
       const [name = "", value = ""] = line.split(";")[0]?.split("=") ?? []
       if (/max-age=0/i.test(line)) jar.delete(name)
@@ -119,8 +138,16 @@ export function openBrowser(
     send(path, { body: JSON.stringify(body) })
   return {
     jar,
+    limiter,
     send,
     post,
+    /** One of our own procedures. */
+    call: (path: string, input?: object) =>
+      send(
+        `/foundation/${path}`,
+        { body: JSON.stringify({ json: input }) },
+        "/api/rpc"
+      ),
     typePassword: (typed = password) =>
       post("/sign-in/email", { email, password: typed }),
     typeCode: (code = rightCode(), more = {}) =>

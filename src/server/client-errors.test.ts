@@ -1,3 +1,4 @@
+import { noMail } from "#test/support/context.ts"
 import { describe, expect, test } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
 import { createApi } from "./api"
@@ -8,6 +9,7 @@ const api = createApi({
   pingDatabase: async () => undefined,
   askAuth: async () => Response.json({}),
   readSession: async () => ({ cookies: [] }),
+  mailer: noMail,
 })
 
 const allow: Limiter = { limit: async () => ({ success: true }) }
