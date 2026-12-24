@@ -3,7 +3,10 @@ import { captureLogs } from "#test/support/logs.ts"
 import { createApi } from "./api"
 import type { Limiter } from "./rate-limit"
 
-const api = createApi({ pingDatabase: async () => undefined })
+const api = createApi({
+  pingDatabase: async () => undefined,
+  askAuth: async () => Response.json({}),
+})
 
 const allow: Limiter = { limit: async () => ({ success: true }) }
 const deny: Limiter = { limit: async () => ({ success: false }) }

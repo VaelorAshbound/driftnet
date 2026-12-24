@@ -62,6 +62,13 @@ export default defineConfig({
         namespace_id: "7342",
         simple: { limit: 30, period: 60 },
       },
+      // POST /api/auth/* (DN-17): 20 a minute per client IP, before the
+      // database counts the tries (5 a minute).
+      {
+        name: "SIGN_IN_LIMITER",
+        namespace_id: "7344",
+        simple: { limit: 20, period: 60 },
+      },
       // POST /api/spike/push (DN-9): 10 a minute per client IP, checked
       // before the owner's token.
       {

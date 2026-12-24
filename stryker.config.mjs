@@ -3,9 +3,11 @@
 // when a changed file matches CRITICAL; the score must be at least 70%.
 export const CRITICAL = [
   "src/modules/foundation/ai-spend/**/*.ts",
+  "src/modules/foundation/auth/**/*.ts",
   "src/modules/foundation/idempotency/**/*.ts",
   "src/modules/outreach/send/**/*.ts",
   "src/modules/pipeline/money/**/*.ts",
+  "src/server/auth.ts",
 ]
 
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
