@@ -253,6 +253,32 @@ describe("changed on another device", () => {
     })
   })
 
+  test.each([
+    ["didn't come through", true],
+    ["found something to change", false],
+  ])("mine %s, then Discard: it is as they saved it", async (_, isLost) => {
+    const { page, type, server, ours } = await both()
+    await page.save()
+    if (isLost) server.works = false
+    else type("publicName", "")
+    await page.keepMine()
+    expect(page.form.state.values.fields.signature).toBe("Mine")
+    server.works = true
+    page.discard()
+    expect(page.form.state.values.fields).toMatchObject({
+      publicName: "Vaelor Ashbound",
+      brand: "Theirs",
+      signature: "",
+    })
+    type("teamUrl", "https://example.com")
+    await page.save()
+    const { value } = (await ours.settings.get()).identity
+    expect(value).toMatchObject({
+      brand: "Theirs",
+      teamUrl: "https://example.com",
+    })
+  })
+
   test("mine, by now typed as theirs: there is nothing to save", async () => {
     const { page, server } = await both()
     await page.save()
@@ -296,6 +322,47 @@ describe("changed on another device", () => {
     await Promise.resolve()
     expect(server.asked).toBe(asked)
     expect(page.form.state.values.fields.brand).toBe("RuntimeDrift")
+  })
+})
+
+describe("an answer that takes its time", () => {
+  /** Coming back asks; the answer waits until `come()`. */
+  async function late() {
+    const all = await saved()
+    let come = () => undefined as void
+    all.server.holds = new Promise((resolve) => (come = resolve))
+    const { asked } = all.server
+    all.comeBack()
+    await vi.waitUntil(() => all.server.asked > asked)
+    return {
+      ...all,
+      come: async () => {
+        come()
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      },
+    }
+  }
+
+  test("doesn't replace what you typed meanwhile", async () => {
+    const { page, type, come } = await late()
+    type("brand", "Drift")
+    await come()
+    expect(page.form.state.values.fields.brand).toBe("Drift")
+    expect(page.isDirty()).toBe(true)
+  })
+
+  test("doesn't bring back what was there before a save", async () => {
+    const { page, type, come, server, list, ours } = await late()
+    await ours.settings.get().then(list.put)
+    type("brand", "Drift")
+    server.holds = Promise.resolve()
+    await page.save()
+    await come()
+    expect(page.form.state.values.fields.brand).toBe("Drift")
+    expect(list.state().settings?.identity).toMatchObject({
+      version: 2,
+      value: { brand: "Drift" },
+    })
   })
 })
 
