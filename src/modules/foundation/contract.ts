@@ -32,6 +32,11 @@ export const API_ERRORS = {
     message: "Too many tries. Wait a moment.",
     data: z.object({ retryAfterSeconds: z.int().positive() }),
   },
+  /** Signed in, but too long ago for this. */
+  SESSION_NOT_FRESH: {
+    status: 403,
+    message: "You signed in a while ago. Confirm it's you first.",
+  },
   SPEND_CAP_REACHED: {
     status: 402,
     message: "This month's budget is used up.",
@@ -57,9 +62,30 @@ export const OwnerSession = z.object({
 })
 export type OwnerSession = z.infer<typeof OwnerSession>
 
+/** One device the owner is signed in on (DN-19). */
+export const SignedInDevice = z.object({
+  sessionId: idSchema<"Session">(),
+  /** "Chrome on Android" */
+  device: z.string(),
+  /** To the day: a session in use is renewed once a day. */
+  lastSeenAt: z.date(),
+  isCurrent: z.boolean(),
+})
+export type SignedInDevice = z.infer<typeof SignedInDevice>
+
 /** This module's procedures, under `foundation`. */
 export const foundationContract = {
-  session: { current: contractBase.output(OwnerSession) },
+  session: {
+    current: contractBase.output(OwnerSession),
+    /** This device first. */
+    list: contractBase.output(z.array(SignedInDevice)),
+    /** `revoked: false`: it was signed out already. */
+    revoke: contractBase
+      .input(z.object({ sessionId: idSchema<"Session">() }))
+      .output(z.object({ revoked: z.boolean() })),
+    /** All but this device, and how many that were. */
+    revokeOthers: contractBase.output(z.object({ revoked: z.int() })),
+  },
 }
 
 /** What the browser may send to POST /api/client-errors: no lead data. */

@@ -21,6 +21,7 @@ if (!import.meta.env.DEV) guardConsole()
 // The app's real dependencies are wired here, the one file tests don't load:
 // under Vitest, Void's plugin isn't loaded, so void/db has no working db.
 const api = createApi({
+  db,
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },

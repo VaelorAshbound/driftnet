@@ -37,8 +37,12 @@ const FIVE_A_MINUTE = { window: 60, max: 5 }
 /** Nothing to guess here, but each challenge is a row in the database. */
 const TEN_A_MINUTE = { window: 60, max: 10 }
 
-/** How long after signing in the owner may add or remove a passkey. */
-const FRESH_SECONDS = 15 * 60
+/** One sign-in lasts this long at most, however often it is renewed (the
+ *  owner, 2026-12-24). */
+const LONGEST_MS = 30 * 24 * 60 * 60 * 1000
+
+/** How long after signing in the owner may do what a thief would. */
+export const FRESH_SECONDS = 15 * 60
 
 export type AuthConfig = {
   db: AuthDatabase
@@ -126,6 +130,16 @@ export function createAuth(
         },
       },
       session: {
+        update: {
+          /** A renewal: a week more, but not past the longest. */
+          async before(changes, ctx) {
+            const signedInAt = ctx?.context.session?.session.createdAt
+            const { expiresAt } = changes
+            if (!signedInAt || !expiresAt) return
+            const end = new Date(signedInAt.getTime() + LONGEST_MS)
+            if (expiresAt > end) return { data: { ...changes, expiresAt: end } }
+          },
+        },
         create: {
           async before(session, ctx) {
             const method = METHOD_BY_PATH.get(ctx?.path ?? "")

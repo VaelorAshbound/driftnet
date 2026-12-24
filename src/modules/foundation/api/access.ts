@@ -4,6 +4,7 @@
 // test/access.test.ts fails for a procedure in the app that has neither.
 import { os } from "@orpc/server"
 import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
+import type { AuthDatabase } from "../auth/adapter.ts"
 import type { SessionCheck } from "../auth/session.ts"
 import { sharedError } from "./errors.ts"
 
@@ -11,6 +12,7 @@ import { sharedError } from "./errors.ts"
 export type RpcContext = ResponseHeadersPluginContext & {
   /** To count a stranger's calls by; never logged. */
   requestIp: string | undefined
+  db: AuthDatabase
   readSession: () => Promise<SessionCheck>
 }
 

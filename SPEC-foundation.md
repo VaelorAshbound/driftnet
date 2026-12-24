@@ -223,6 +223,7 @@ export type JobRunId = Id<"JobRun">;
 | `IDEMPOTENCY_KEY_REUSED` | 422 | Same key, different payload |
 | `VALIDATION_FAILED` | 422 | Input failed its schema (`data` = field issues) |
 | `RATE_LIMITED` | 429 | `data.retryAfterSeconds` |
+| `SESSION_NOT_FRESH` | 403 | Signed in more than 15 minutes ago, for what needs a recent sign-in |
 | `SPEND_CAP_REACHED` | 402 | AI/service budget for the month is used up |
 | `UPSTREAM_FAILED` | 502 | A third-party service failed or answered something invalid |
 | `INTERNAL` | 500 | Anything else; details only in redacted logs |
@@ -307,7 +308,7 @@ export type OwnerSession = {
 export const ownerOnly: /* oRPC middleware */;
 /** For public routes (proof pages, public audit): on purpose, no owner in the context. */
 export const openToAll: /* oRPC middleware */;
-/** What every call brings: { requestIp, readSession }. */
+/** What every call brings: { requestIp, db, readSession }. */
 export type RpcContext;
 
 /** For TanStack Start server functions: same check, as Start middleware. Comes with the first
@@ -319,7 +320,7 @@ export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(.
   starts with neither `ownerOnly` nor `openToAll` (no third, unchecked kind).
 - Session is checked on the server on every call (Better Auth cookie session, looked up in
   the database: signing out counts at once); nothing in the client decides access. A session
-  lasts 7 days and is renewed when used, at most once a day.
+  lasts 7 days and is renewed when used, at most once a day, for 30 days in all (DN-19).
 - Pages hold no data: for those the cookie's signature and its shape (`auth/cookie.ts`) are enough,
   checked in the Worker's entry.
   Without it, any address leads to `/sign-in` (ADR 0008).
@@ -331,6 +332,10 @@ UI contract (`foundation/contract.ts`, all owner-only):
 | `session.current` | — | `OwnerSession` |
 | `session.list` | — | `{ sessionId, device, lastSeenAt, isCurrent }[]` |
 | `session.revoke` | `{ sessionId }` | `{ revoked: boolean }` (idempotent: already gone → `false`) |
+| `session.revokeOthers` | — | `{ revoked: number }`; `SESSION_NOT_FRESH` on a sign-in older than 15 minutes |
+
+Signing any other device out also ends "Trust this device" everywhere (DN-19): nothing keeps which
+browser a trust belongs to.
 
 Sign-in, passkey, TOTP and reset flows use Better Auth's own endpoints under
 `/api/auth/*`; Driftnet does not wrap them.

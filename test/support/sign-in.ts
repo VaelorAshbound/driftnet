@@ -71,6 +71,7 @@ export function openBrowser(
   turnstileSecret: string | undefined = TEST_SECRET_KEY
 ) {
   const api = createApi({
+    db,
     pingDatabase: async () => undefined,
     askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
     readSession: (request, secret) => readSession({ db, secret }, request),

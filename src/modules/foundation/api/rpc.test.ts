@@ -21,6 +21,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   IDEMPOTENCY_KEY_REUSED: 422,
   VALIDATION_FAILED: 422,
   RATE_LIMITED: 429,
+  SESSION_NOT_FRESH: 403,
   SPEND_CAP_REACHED: 402,
   UPSTREAM_FAILED: 502,
   INTERNAL: 500,
@@ -92,6 +93,7 @@ const answer = createRpcHandler(router)
 const handler = (request: Request) =>
   answer(request, {
     requestIp: undefined,
+    db: undefined as never,
     readSession: async () => ({ cookies: [] }),
   })
 

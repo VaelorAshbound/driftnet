@@ -1,11 +1,11 @@
 ---
 id: DN-19
 title: "F16: Account mail and sessions: verify, reset, change email/password, devices (C1)"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-24T17:29:52Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
