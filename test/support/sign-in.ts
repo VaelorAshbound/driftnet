@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, vi } from "vite-plus/test"
 import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { handleAuth, readSession } from "#/modules/foundation"
 import {
+  accounts,
   rateLimits,
   sessions,
   twoFactors,
@@ -31,6 +32,7 @@ export const wrongCode = () => (rightCode() === "000000" ? "000001" : "000000")
 export function useOwner() {
   const owner = {} as { db: PgliteDatabase; backupCodes: string[] }
   let secondStep: typeof twoFactors.$inferSelect | undefined
+  let account: typeof accounts.$inferSelect | undefined
   beforeAll(async () => {
     owner.db = await freshDatabase()
     owner.backupCodes = await createOwner(owner.db, {
@@ -40,6 +42,7 @@ export function useOwner() {
       authSecret,
     })
     secondStep = (await owner.db.select().from(twoFactors))[0]
+    account = (await owner.db.select().from(accounts))[0]
     await actAsApp()
   })
   beforeEach(async () => {
@@ -50,10 +53,11 @@ export function useOwner() {
     vi.stubGlobal("fetch", siteverify)
     for (const table of [sessions, verifications, rateLimits])
       await owner.db.delete(table)
-    await asTableOwner(() =>
-      owner.db.update(users).set({ twoFactorEnabled: true })
-    )
-    await owner.db.update(twoFactors).set({ ...secondStep })
+    await asTableOwner(async () => {
+      await owner.db.update(users).set({ email, twoFactorEnabled: true })
+      await owner.db.update(accounts).set({ ...account })
+      await owner.db.update(twoFactors).set({ ...secondStep })
+    })
   })
   return owner
 }

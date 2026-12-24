@@ -80,9 +80,26 @@ describe("the app role", () => {
       { table: "passkeys", rights: everything },
       { table: "rate_limits", rights: everything },
       { table: "sessions", rights: everything },
-      { table: "two_factors", rights: "SELECT UPDATE" },
+      { table: "two_factors", rights: look },
       { table: "users", rights: look },
       { table: "verifications", rights: everything },
+    ])
+  })
+
+  test("changes only these columns of the account", async () => {
+    const { rows } = await run(
+      `select table_name as "table", string_agg(column_name, ' ' order by column_name) as columns
+        from information_schema.role_column_grants
+        where grantee = 'app' and privilege_type = 'UPDATE' and table_name in ('users', 'accounts', 'two_factors')
+        group by table_name order by table_name`
+    )
+    expect(rows).toEqual([
+      { table: "accounts", columns: "password updated_at" },
+      {
+        table: "two_factors",
+        columns: "backup_codes failed_verification_count locked_until",
+      },
+      { table: "users", columns: "email updated_at" },
     ])
   })
 

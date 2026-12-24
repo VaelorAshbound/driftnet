@@ -343,7 +343,8 @@ Sign-in, passkey, TOTP and reset flows use Better Auth's own endpoints under
 Tables: `users`, `sessions`, `accounts`, `verifications`, `two_factors`, `rate_limits` (DN-17) and
 `passkeys` (DN-18) are Better Auth's, `sessions.method` is ours. The database itself keeps sign-up
 closed: `users` holds one row at most, and the app's role can't add or remove a user, a password
-or an authenticator. Only `pnpm owner:create`, as the owner role, can.
+or an authenticator. Only `pnpm owner:create`, as the owner role, can. The app may change the
+password, the email, the backup codes and the count of wrong codes, no other column (DN-19).
 
 Reachable (DN-17, `src/server/auth.ts`): only the endpoints on a list, `POST` as same-origin JSON;
 the three passkey endpoints that only read or start something are `GET`. `/sign-up/*` is 403, the
