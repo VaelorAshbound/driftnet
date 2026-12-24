@@ -68,6 +68,7 @@
     "@vitest/coverage-v8": "catalog:",
     "axe-core": "catalog:",
     "dependency-cruiser": "catalog:",
+    "drizzle-kit": "catalog:",
     "drizzle-orm": "catalog:",
     "oxc-transform-react": "catalog:",
     "pg": "catalog:",

@@ -41,14 +41,18 @@ describe("the Void patch", () => {
     expect(source).not.toContain("/__void/scheduled")
     expect(source).toContain("driftnet patch (DN-6)")
   })
+})
 
-  // DN-16: with the first file in db/migrations it would add POST and GET
-  // /__void/migrate…, and the code behind them. Ours run before a deploy, as
-  // the owner role (scripts/db-migrate.ts), which the Worker never is.
-  test("nor one that runs migrations", () => {
-    const source = readFileSync(join(dist, wrappers[0] ?? ""), "utf8")
-    expect(source).not.toContain("/__void/migrate")
-    expect(source).not.toContain("await bundleMigrationHandler(")
-    expect(source).toContain("driftnet patch (DN-16)")
-  })
+// DN-16: on Void's own platform the wrapper also gets POST /__void/migrate
+// once db/migrations has files. Not patched out, since a deploy straight to
+// Cloudflare, which ours is, never asks for it. Ours run before the deploy, as
+// the owner role (scripts/db-migrate.ts), which the Worker must never be.
+test("our kind of deploy adds no route that runs migrations", () => {
+  const start = "\nasync function prepareCloudflareFrameworkArtifact("
+  const found = readdirSync(dist)
+    .filter((f) => /^deploy-.*\.mjs$/.test(f))
+    .map((f) => readFileSync(join(dist, f), "utf8").split(start)[1])
+    .filter((body) => body !== undefined)
+  expect(found).toHaveLength(1)
+  expect(found[0]?.split("\n}\n")[0]).toContain("hasMigrations: false,")
 })

@@ -1,8 +1,8 @@
 // pnpm db:migrate: runs the files in db/migrations a database hasn't had
 // yet, as the owner role: the dev branch (DATABASE_URL_OWNER in .env), or
 // the one MIGRATE_DATABASE_URL names. For production that is part of a
-// deploy, with the owner's yes (AGENTS.md, "Database code"). Prints names,
-// never a URL. Exit: 0 done, 2 failed.
+// deploy, with the owner's yes (AGENTS.md, "Database code"). Prints names
+// and the host, never a URL. Exit: 0 done, 2 failed.
 import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { parseEnv } from "node:util"
@@ -18,10 +18,13 @@ export function migrationTarget(
   envFile: string
 ): Target | undefined {
   const named = env["MIGRATE_DATABASE_URL"]
-  if (named !== undefined)
-    return named ? { url: named, name: "MIGRATE_DATABASE_URL" } : undefined
-  const dev = parseEnv(envFile)["DATABASE_URL_OWNER"]
-  return dev ? { url: dev, name: "the dev branch (.env)" } : undefined
+  const [url, from] =
+    named === undefined
+      ? [parseEnv(envFile)["DATABASE_URL_OWNER"], "the dev branch from .env"]
+      : [named, "MIGRATE_DATABASE_URL"]
+  if (!url) return undefined
+  const host = URL.parse(url)?.hostname || "not a valid URL"
+  return { url, name: `${from} (${host})` }
 }
 
 async function main(): Promise<number> {

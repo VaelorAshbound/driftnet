@@ -8,7 +8,7 @@ describe("migrationTarget: which database pnpm db:migrate changes", () => {
   test("the dev branch in .env, as the owner", () => {
     expect(migrationTarget({}, envFile)).toEqual({
       url: "postgres://owner@dev/x",
-      name: "the dev branch (.env)",
+      name: "the dev branch from .env (dev)",
     })
   })
 
@@ -16,8 +16,15 @@ describe("migrationTarget: which database pnpm db:migrate changes", () => {
     const env = { MIGRATE_DATABASE_URL: "postgres://owner@main/x" }
     expect(migrationTarget(env, envFile)).toEqual({
       url: "postgres://owner@main/x",
-      name: "MIGRATE_DATABASE_URL",
+      name: "MIGRATE_DATABASE_URL (main)",
     })
+  })
+
+  test("says which database by its host, never by its URL", () => {
+    const env = { MIGRATE_DATABASE_URL: "owner:pw@main/x" }
+    expect(migrationTarget(env, envFile)?.name).toBe(
+      "MIGRATE_DATABASE_URL (not a valid URL)"
+    )
   })
 
   test("an empty MIGRATE_DATABASE_URL is never the dev branch instead", () => {

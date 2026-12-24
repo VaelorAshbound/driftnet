@@ -1,9 +1,20 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { describe, expect, onTestFinished, test } from "vite-plus/test"
 import { emptyPostgres } from "#test/support/database.ts"
-import { applyMigrations, readMigrations } from "./migrations.ts"
+import {
+  applyMigrations,
+  readMigrations,
+  type Migration,
+  type SqlClient,
+} from "./migrations.ts"
 
 const applied = "select name from _void_migrations order by name"
 const things = { name: "20260101000000_things.sql", sql: "create table a ()" }
@@ -35,6 +46,31 @@ describe("applyMigrations", () => {
     expect((await client.query(applied)).rows).toEqual([{ name: things.name }])
     // The transaction is over: the fixed file runs on the same connection.
     expect(await applyMigrations(client, [things, more])).toEqual([more.name])
+  })
+
+  test("a commit that gives no answer may have worked, and says so", async () => {
+    const { client } = await emptyPostgres()
+    const cutOff: SqlClient = {
+      async query(text, values) {
+        const answer = await client.query(text, values)
+        if (text === "commit") throw new Error("connection lost")
+        return answer
+      },
+    }
+    await expect(applyMigrations(cutOff, [things])).rejects.toThrow(
+      `${things.name} may have run, its commit got no answer (run this again to see): connection lost`
+    )
+    expect(await applyMigrations(client, [things])).toEqual([])
+  })
+
+  test("refuses a database that newer code has changed", async () => {
+    const { client } = await emptyPostgres()
+    await applyMigrations(client, [things, more])
+    const last = { name: "20260103000000_last.sql", sql: "create table c ()" }
+    await expect(applyMigrations(client, [things, last])).rejects.toThrow(
+      `this database has had ${more.name}, which isn't in db/migrations here`
+    )
+    expect((await client.query(applied)).rows).toHaveLength(2)
   })
 
   test("waits at most 5 seconds for a table in use", async () => {
@@ -94,5 +130,24 @@ describe("our own migrations", () => {
     const all = readMigrations()
     expect(all.length).toBeGreaterThan(0)
     expect(await applyMigrations(client, all)).toEqual(all.map((m) => m.name))
+  })
+
+  test("are ones Void's deploy accepts", async () => {
+    // It refuses a DROP, a rename or an UPDATE of every row in a file without
+    // the line `-- void:allow-destructive`, but only after ours have run on
+    // production. So its own check runs here too.
+    const dist = resolve("node_modules/void/dist")
+    const chunks = readdirSync(dist).filter((f) => /^validate-.*mjs$/.test(f))
+    const loaded = (await Promise.all(
+      chunks.map((file) => import(join(dist, file)))
+    )) as { validateMigrations?: (all: Migration[]) => unknown }[]
+    const validate = loaded.find(
+      (m) => m.validateMigrations
+    )?.validateMigrations
+    if (!validate) throw new Error("Void's check has moved: find it again")
+    expect(() => validate([{ ...things, sql: "drop table a" }])).toThrow(
+      "void:allow-destructive"
+    )
+    expect(() => validate(readMigrations())).not.toThrow()
   })
 })

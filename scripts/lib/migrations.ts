@@ -33,6 +33,9 @@ export function readMigrations(dir = "db/migrations"): Migration[] {
   }))
 }
 
+const reason = (error: unknown) =>
+  error instanceof Error ? error.message : "unknown error"
+
 /** Runs what this database hasn't had yet, as the owner role; gives the
  *  names. */
 export async function applyMigrations(
@@ -43,8 +46,14 @@ export async function applyMigrations(
     "create table if not exists _void_migrations (name text primary key, applied_at text not null)"
   )
   const { rows } = await client.query("select name from _void_migrations")
-  const applied = new Set(rows.map((row) => (row as { name: string }).name))
-  const pending = migrations.filter(({ name }) => !applied.has(name))
+  const applied = rows.map((row) => (row as { name: string }).name)
+  const ours = migrations.map(({ name }) => name)
+  const unknown = applied.filter((name) => !ours.includes(name))
+  if (unknown.length > 0)
+    throw new Error(
+      `this database has had ${unknown.join(", ")}, which isn't in db/migrations here`
+    )
+  const pending = migrations.filter(({ name }) => !applied.includes(name))
   for (const { name, sql } of pending) {
     await client.query("begin")
     try {
@@ -55,15 +64,19 @@ export async function applyMigrations(
         name,
         new Date().toISOString(),
       ])
-      await client.query("commit")
     } catch (error) {
       // A rollback on a dead connection would hide the error that matters.
       await client.query("rollback").catch(() => undefined)
-      const why = error instanceof Error ? error.message : "unknown error"
-      throw new Error(`${name} failed, nothing of it stays: ${why}`, {
+      throw new Error(`${name} failed, nothing of it stays: ${reason(error)}`, {
         cause: error,
       })
     }
+    await client.query("commit").catch((error: unknown) => {
+      throw new Error(
+        `${name} may have run, its commit got no answer (run this again to see): ${reason(error)}`,
+        { cause: error }
+      )
+    })
   }
   return pending.map(({ name }) => name)
 }

@@ -500,7 +500,7 @@ Preview build:  vp build && vp preview
 DB migration:   void db generate   (then rename the file and its journal tag)
 Migrate:        pnpm db:migrate
 Owner setup:    pnpm owner:create   (one-time, prompts in a normal terminal)
-Deploy:         void deploy --platform cloudflare
+Deploy:         void deploy --platform cloudflare --skip-migrations   (after Migrate)
 ```
 
 ## Project Structure
