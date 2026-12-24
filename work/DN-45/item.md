@@ -1,11 +1,11 @@
 ---
 id: DN-45
 title: The edit sheet's reduced motion test failed once on GitHub
-phase: backlog
+phase: ship
 priority: low
 origin: DN-14
 created: 2026-12-23T14:31:05Z
-updated: 2026-12-23T14:31:05Z
+updated: 2026-12-24T09:36:02Z
 ---
 
 `src/components/ui/drawer.browser.test.tsx`, "under reduced motion it fades and nothing moves", failed
