@@ -36,3 +36,25 @@ Decisions: the sign-in screen is a state machine outside React (flow.ts); the ca
 
 ### 2026-12-24T08:03:14Z
 Mutation test: 80.2% (at least 70). Test files run in processes (forks) and start their database from a saved copy: checks job 8 min 40 s on #115 (9 min 22 s before), 8 min 12 s on #120, limit 10. Local: check:task 0 (1,776 tests, changed lines 100%), e2e guard, sign-in, auth, csp, headers, push, install, service-worker, refresh. Lighthouse 100/100/100 for Today and /sign-in. Still to do: simplify, code review and security audit of the stack (both running), the real Turnstile widget and a live check that a made-up token is refused, owner:create on production, merge, deploy.
+
+### 2026-12-24T09:24:45Z
+Both reviews (code review, security audit) and a second security look at the fixes: all findings fixed or accepted. 0 critical, 0 high in all three.
+
+Fixed after the first two:
+- medium: guesses at the second step sent at the same moment got past "ten wrong codes lock it". One try at a time now (a transaction-level advisory lock), proved on Neon with two connections.
+- low: a TOTP code counts once; calls that can't succeed don't wake the database (one with a made-up token still does: Better Auth counts it there first); the published Turnstile test key counts as none on the live app; `%` in an address is a 404; signed-out requests for a page's files get 401; the app's role can't update `users` or `accounts`; the runbook and the screen say what "Trust this device" really does.
+- the screen goes back to the password after five wrong codes, and takes a backup code without its dash.
+
+Fixed after the second look:
+- the runbook's "make the account again" would have worked on the development database: it now carries the whole command for the live one, and deletes in the safe order.
+- `live-check` fails while `LIVE_SITE_KEY` is empty, and says that only a real sign-in proves the secret key right.
+- a sign-in that dies halfway gives its turn back after ten seconds; the test key counts as none with a dot after the live host too; tests for how long a used code is remembered and for the library's log lines.
+
+Accepted: the app's role can still update every column of `two_factors` (DN-19 needs most of them; narrow it there); a guess isn't counted when the write after it fails (nobody gets in, and an attacker can't cause it).
+
+Checked on the top branch: `check:task` exit 0 (1,819 tests), `test:db` 21/21 on Neon, `pnpm -s live-check` against the built Worker (Turnstile line fails with the test key, as it should), e2e on the built Worker: auth 4/4, sign-in 3/3 on desktop and phone size, guard 4/4. `/sign-in` 155.9 kB of 160.
+
+Before the deploy, the owner's part: the real Turnstile widget (site key into `LIVE_SITE_KEY`, secret as `TURNSTILE_SECRET_KEY`), `pnpm owner:create` for the live database, one real sign-in afterwards.
+
+### 2026-12-24T12:22:58Z
+PR #125's checks failed once: 'ten wrong ones are ten' expected the first two of five simultaneous guesses to be the ones looked at, but they overtake each other (401, 429, 401, 429, 429). The app was right: two looked at, three refused. The test now counts, and tries the right code after them (429). Shuffled on purpose: the old one fails, the new one passes 15 of 15; with the one-at-a-time lock taken out it fails (five looked at).

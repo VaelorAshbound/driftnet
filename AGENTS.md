@@ -87,7 +87,8 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
                         headers, caching, the https redirect, robots, the
                         service worker (not the emergency one) and every
                         URL in its precache list, that the live version is
-                        the build in dist/ (run it right after the deploy), the
+                        the build in dist/ (run it right after the deploy),
+                        that Turnstile refuses a made-up token, the
                         owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
                         .env: the production HEALTH_TOKEN, sent only to
                         https://app.runtimedrift.dev or this machine), scripts
