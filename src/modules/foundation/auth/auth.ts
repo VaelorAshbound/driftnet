@@ -12,11 +12,13 @@ import { log } from "../log.ts"
 import type { Mailer } from "../mail/send.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
 import { cookiesOf } from "./cookie.ts"
+import { rateLimits } from "./limits.ts"
 import { isOdd, passkeysFor } from "./passkey.ts"
 import { resetLinkMark } from "./links.ts"
-import { linkIsTooMany, mailResetLink } from "./password.ts"
+import { mailResetLink } from "./password.ts"
 import { sessionRules } from "./session-rules.ts"
 import { turnstile } from "./turnstile.ts"
+import { verificationRules } from "./verification-rules.ts"
 
 /** Ten wrong codes in all, over any number of tries at the password, lock
  *  the second step for this long. */
@@ -26,10 +28,6 @@ const NEEDS_FRESH = new Set([
   "/passkey/delete-passkey",
   "/two-factor/generate-backup-codes",
 ])
-
-const FIVE_A_MINUTE = { window: 60, max: 5 }
-/** Nothing to guess here, but each challenge is a row in the database. */
-const TEN_A_MINUTE = { window: 60, max: 10 }
 
 /** How long after signing in the owner may do what a thief would. */
 export const FRESH_SECONDS = 15 * 60
@@ -99,45 +97,10 @@ export function createAuth(
       },
     },
     databaseHooks: {
-      verification: {
-        create: {
-          /** One that isn't kept isn't mailed, and the answer is the same. */
-          async before(_verification, ctx) {
-            if (ctx?.path !== "/request-password-reset") return
-            if (!(await linkIsTooMany(db))) return
-            log.warn("foundation.mail.held-back")
-            return false
-          },
-          /** The old ones go. Better Auth clears them after a password only,
-           *  and anybody may ask for a passkey's challenge. It is no reason
-           *  to fail: adapter.ts has logged it. */
-          async after(_verification, ctx) {
-            await ctx?.context.adapter
-              .deleteMany({
-                model: "verification",
-                where: [
-                  { field: "expiresAt", operator: "lt", value: new Date() },
-                ],
-              })
-              .catch(() => undefined)
-          },
-        },
-      },
+      verification: verificationRules(db),
       session: sessionRules(secret),
     },
-    rateLimit: {
-      // Off in development by default.
-      enabled: true,
-      storage: "database",
-      customRules: {
-        "/sign-in/email": FIVE_A_MINUTE,
-        "/request-password-reset": FIVE_A_MINUTE,
-        "/reset-password": FIVE_A_MINUTE,
-        "/change-password": FIVE_A_MINUTE,
-        "/two-factor/*": FIVE_A_MINUTE,
-        "/passkey/*": TEN_A_MINUTE,
-      },
-    },
+    rateLimit: rateLimits,
     advanced: {
       ...cookiesOf(origin),
       // A mail takes a moment: waiting for it would tell the owner's address.
