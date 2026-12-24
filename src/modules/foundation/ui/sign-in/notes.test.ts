@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { emailProblem, minutesUntil, noteFor } from "./notes.ts"
+import { broughtHere, emailProblem, minutesUntil, noteFor } from "./notes.ts"
 
 const nothing = { offline: false, minutes: 0, asking: false, trouble: null }
 
@@ -54,6 +54,21 @@ describe("the note above the button", () => {
       off: false,
     })
   })
+})
+
+test("the end of a wait is good news", () => {
+  expect(noteFor({ ...nothing, trouble: "waited" })).toEqual({
+    icon: "wait",
+    text: "You can try again now.",
+    off: false,
+  })
+})
+
+test("what brought you here, and what only went wrong here", () => {
+  for (const why of ["signed-out", "expired", "used-up"] as const)
+    expect(broughtHere(why)).toBe(true)
+  for (const other of ["not-human", "failed", "waited", null] as const)
+    expect(broughtHere(other)).toBe(false)
 })
 
 test("minutes left, rounded up, and never below none", () => {

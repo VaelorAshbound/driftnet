@@ -8,8 +8,9 @@ import {
 import { useHydrated } from "@tanstack/react-router"
 import type { ComponentProps, ReactNode } from "react"
 import { Button } from "#/components/ui/button"
+import { FieldError } from "#/components/ui/field"
 import { Spinner } from "#/components/ui/spinner"
-import type { SignInState } from "./flow"
+import type { FieldName, SignInState } from "./flow"
 import { type Note, noteFor } from "./notes"
 
 const ICONS = {
@@ -30,6 +31,22 @@ export const StepLink = (
   props: Pick<ComponentProps<typeof Button>, "onClick" | "children">
 ) => <Button type="button" variant="link" size="sm" {...props} />
 
+/**
+ * What is wrong with a field, said once: as its description when the focus
+ * gets there, or as an alert when it is there already.
+ */
+export function Problem({
+  field,
+  aloud,
+  ...props
+}: {
+  field: FieldName
+  aloud: SignInState["aloud"]
+} & Pick<ComponentProps<typeof FieldError>, "id" | "children">) {
+  const nth = aloud?.field === field ? aloud.nth : undefined
+  return <FieldError key={nth} role={nth ? "alert" : undefined} {...props} />
+}
+
 function InTheWay({ icon, text }: Note) {
   const Icon = ICONS[icon]
   return (
@@ -45,7 +62,8 @@ function InTheWay({ icon, text }: Note) {
 
 /**
  * The end of each step's form: what is in the way, then the button. The
- * note's place is always there, so its words are heard when they come. The
+ * note's place is always there, so its words are heard when they come, and
+ * so is that a try is on its way: the spinner keeps quiet. The
  * button keeps your focus while it is off, and works only once the page
  * does: until then the browser itself would send the form.
  */
@@ -61,9 +79,18 @@ export function Submit({
 }) {
   const hydrated = useHydrated()
   const note = noteFor(state)
+  const onItsWay = state.busy && !note
   return (
     <div>
-      <output className="block">{note ? <InTheWay {...note} /> : null}</output>
+      <noscript>
+        <p className="mb-4 text-meta">
+          Signing in needs JavaScript. Turn it on, then reload the page.
+        </p>
+      </noscript>
+      <output className="block">
+        {note ? <InTheWay {...note} /> : null}
+        {onItsWay ? <span className="sr-only">Signing in…</span> : null}
+      </output>
       {box}
       <Button
         type="submit"
@@ -72,7 +99,9 @@ export function Submit({
         focusableWhenDisabled={hydrated}
         aria-describedby={note ? "sign-in-note" : undefined}
       >
-        {state.busy ? <Spinner aria-label="Signing in" /> : null}
+        {state.busy ? (
+          <Spinner aria-live="off" aria-label="Signing in" />
+        ) : null}
         {children}
       </Button>
     </div>

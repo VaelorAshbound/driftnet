@@ -59,12 +59,11 @@ await applyMigrations(
   readMigrations()
 )
 
-const random = () => randomBytes(32).toString("base64url")
 const session = sessionFile ? readTestSession(sessionFile) : newTestSession()
 const { authSecret } = session
 const owner = {
   email: "owner@example.com",
-  password: random(),
+  password: randomBytes(32).toString("base64url"),
   totpSecret: newTotpSecret(),
 }
 const db = drizzle({ client: postgres })

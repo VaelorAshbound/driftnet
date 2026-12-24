@@ -42,6 +42,13 @@ test("someone who was signed out is told so from the start", () => {
   ).toContain(words)
 })
 
+test("without JavaScript it says what it needs", () => {
+  const html = renderToString(<SignIn onDone={nothing} />)
+  expect(/<noscript>(.*?)<\/noscript>/.exec(html)?.[1]).toContain(
+    "Signing in needs JavaScript."
+  )
+})
+
 test.each([
   ["code", 'inputMode="numeric"', "Trust this device for 30 days", true],
   ["backup", 'autoCapitalize="none"', "Each works once", false],

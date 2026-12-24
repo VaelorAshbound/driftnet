@@ -26,6 +26,10 @@ export type Turnstile = {
   remove(widget: string): void
 }
 
+/** How long a try waits for a token: a frame that never loads tells nobody
+ *  for three quarters of a minute. */
+const PATIENCE = 15_000
+
 /** The wide widget needs this much room, or it spills out of the card. */
 const WIDE = 300
 
@@ -59,8 +63,10 @@ export function humanCheck({
   let failed = false
   let stopped = false
   let waiting: ((token?: string) => void)[] = []
+  let patience: ReturnType<typeof setTimeout> | undefined
 
   const letGo = (got?: string) => {
+    clearTimeout(patience)
     for (const go of waiting) go(got)
     waiting = []
   }
@@ -70,6 +76,16 @@ export function humanCheck({
     onAsking(false)
     onFailed(why)
     letGo()
+  }
+  const limitTheWait = () => {
+    clearTimeout(patience)
+    if (waiting.length === 0) return
+    // Only this try gives up. The check goes on: on a weak connection its
+    // token is there for the next one.
+    patience = setTimeout(() => {
+      onFailed("no answer")
+      letGo()
+    }, PATIENCE)
   }
   const options: WidgetOptions = {
     sitekey: siteKey,
@@ -85,8 +101,15 @@ export function humanCheck({
     "expired-callback"() {
       token = undefined
     },
-    "before-interactive-callback": () => onAsking(true),
-    "after-interactive-callback": () => onAsking(false),
+    "before-interactive-callback"() {
+      // A person takes the time they need.
+      clearTimeout(patience)
+      onAsking(true)
+    },
+    "after-interactive-callback"() {
+      limitTheWait()
+      onAsking(false)
+    },
     "unsupported-callback": () => fail("unsupported"),
     "error-callback"(code) {
       fail(code)
@@ -120,7 +143,10 @@ export function humanCheck({
         return Promise.resolve(taken)
       }
       if (failed) renew()
-      return new Promise((resolve) => waiting.push(resolve))
+      return new Promise((resolve) => {
+        waiting.push(resolve)
+        limitTheWait()
+      })
     },
     renew,
     stop() {

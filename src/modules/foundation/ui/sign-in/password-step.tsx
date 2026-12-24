@@ -1,21 +1,27 @@
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react"
 import { useState } from "react"
 import { Button } from "#/components/ui/button"
-import { Field, FieldError, FieldLabel } from "#/components/ui/field"
+import { Field, FieldLabel } from "#/components/ui/field"
 import { Input } from "#/components/ui/input"
 import type { SignInFlow, SignInState } from "./flow"
-import { Submit, Title } from "./parts"
+import { broughtHere } from "./notes"
+import { Problem, Submit, Title } from "./parts"
 
 export function PasswordStep({
   state,
   onSubmit,
   humanCheckIn,
 }: { state: SignInState } & Pick<SignInFlow, "onSubmit" | "humanCheckIn">) {
-  const { email, busy, problems, asking } = state
+  const { email, busy, problems, asking, aloud, trouble, focus } = state
   const [wanted, setWanted] = useState(false)
   // Hidden again while it is on its way.
   const shown = wanted && !busy
-  const both = problems?.both ? "sign-in-both" : undefined
+  const start = focus?.field ?? "email"
+  const saidAt = (field: "email" | "password") => {
+    if (problems?.[field]) return `${field}-error`
+    if (problems?.both) return "sign-in-both"
+    return field === start && broughtHere(trouble) ? "sign-in-note" : undefined
+  }
   return (
     <>
       <Title>Sign in</Title>
@@ -33,12 +39,12 @@ export function PasswordStep({
             type="email"
             autoComplete="username"
             defaultValue={email}
-            aria-invalid={Boolean(problems?.email ?? both)}
-            aria-describedby={problems?.email ? "email-error" : both}
+            aria-invalid={Boolean(problems?.email ?? problems?.both)}
+            aria-describedby={saidAt("email")}
           />
-          <FieldError id="email-error" role={undefined}>
+          <Problem id="email-error" field="email" aloud={aloud}>
             {problems?.email}
-          </FieldError>
+          </Problem>
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -50,8 +56,8 @@ export function PasswordStep({
               autoComplete="current-password"
               autoCapitalize="none"
               spellCheck={false}
-              aria-invalid={Boolean(problems?.password ?? both)}
-              aria-describedby={problems?.password ? "password-error" : both}
+              aria-invalid={Boolean(problems?.password ?? problems?.both)}
+              aria-describedby={saidAt("password")}
               className="pr-14 [&::-ms-reveal]:hidden"
             />
             <Button
@@ -66,12 +72,12 @@ export function PasswordStep({
               {shown ? <EyeSlashIcon /> : <EyeIcon />}
             </Button>
           </div>
-          <FieldError id="password-error" role={undefined}>
+          <Problem id="password-error" field="password" aloud={aloud}>
             {problems?.password}
-          </FieldError>
-          <FieldError id="sign-in-both" role={undefined}>
+          </Problem>
+          <Problem id="sign-in-both" field="password" aloud={aloud}>
             {problems?.both}
-          </FieldError>
+          </Problem>
         </Field>
         <Submit
           state={state}

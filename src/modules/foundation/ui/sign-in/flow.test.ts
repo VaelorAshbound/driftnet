@@ -47,7 +47,10 @@ afterEach(() => {
 })
 
 /** The screen, with a Turnstile that says yes unless told otherwise. */
-async function screen({ answers = true } = {}) {
+async function screen({
+  answers = true,
+  focused = (): string | undefined => undefined,
+} = {}) {
   const widgets: WidgetOptions[] = []
   const reset = vi.fn<Turnstile["reset"]>(() =>
     widgets.at(-1)?.callback("fresh")
@@ -63,7 +66,7 @@ async function screen({ answers = true } = {}) {
     remove,
   }
   const onDone = vi.fn<() => void>()
-  const flow = signInFlow({ onDone, load: async () => turnstile })
+  const flow = signInFlow({ onDone, load: async () => turnstile, focused })
   const box = {
     clientWidth: 360,
     ownerDocument: {
@@ -77,8 +80,8 @@ async function screen({ answers = true } = {}) {
 }
 
 /** The screen at the code step. */
-async function atCode() {
-  const all = await screen()
+async function atCode(how: Parameters<typeof screen>[0] = {}) {
+  const all = await screen(how)
   server.mockResolvedValueOnce(CODE_NEXT())
   await all.flow.send(PASSWORD)
   return all
@@ -221,6 +224,23 @@ describe("the check that it's a person", () => {
     })
   })
 
+  test("takes too long: it goes on, and what it finds is for the next try", async () => {
+    vi.spyOn(errorReporter, "report").mockResolvedValue("")
+    const { flow, widgets, reset } = await screen({ answers: false })
+    vi.useFakeTimers()
+    const sent = flow.send(PASSWORD)
+    await vi.advanceTimersByTimeAsync(15_000)
+    await sent
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "not-human" })
+    // Started again, it would never get there on a weak connection.
+    expect(reset).not.toHaveBeenCalled()
+    widgets[0]?.callback("slow")
+    server.mockResolvedValueOnce(CODE_NEXT())
+    await flow.send(PASSWORD)
+    expect(server.mock.lastCall?.[1].headers[TOKEN_HEADER]).toBe("slow")
+    expect(flow.state().step).toBe("code")
+  })
+
   test("goes with its step", async () => {
     const { remove, leave } = await screen()
     leave?.()
@@ -323,6 +343,36 @@ describe("the code", () => {
   })
 })
 
+describe("a problem speaks up by itself", () => {
+  test("only when its field has the focus already", async () => {
+    let field = "email"
+    const { flow } = await screen({ focused: () => field })
+    server.mockImplementation(async () => refused("INVALID_EMAIL_OR_PASSWORD"))
+    await flow.send(PASSWORD)
+    // The focus goes to the password, and is told there.
+    expect(flow.state().aloud).toBeNull()
+    field = "password"
+    await flow.send(PASSWORD)
+    expect(flow.state().aloud).toMatchObject({ field: "password" })
+  })
+
+  test("again when it is the same one again", async () => {
+    const { flow } = await atCode({ focused: () => "code" })
+    await flow.send(form({ code: "" }))
+    const first = flow.state().aloud
+    await flow.send(form({ code: "" }))
+    expect(first).toMatchObject({ field: "code" })
+    expect(flow.state().aloud?.nth).not.toBe(first?.nth)
+  })
+
+  test("and is over with the next step", async () => {
+    const { flow } = await atCode({ focused: () => "code" })
+    await flow.send(form({ code: "" }))
+    flow.go("backup")
+    expect(flow.state().aloud).toBeNull()
+  })
+})
+
 describe("going back", () => {
   test("keeps the email, and starts clean", async () => {
     const { flow } = await atCode()
@@ -419,6 +469,25 @@ describe("what stands in the way", () => {
     stop()
     expect(vi.getTimerCount()).toBe(0)
   })
+})
+
+test("the wait is over: said, until the next try", async () => {
+  const { flow } = await screen()
+  vi.useFakeTimers()
+  const host = Object.assign(new EventTarget(), { navigator: { onLine: true } })
+  const stop = flow.watch(host)
+  vi.advanceTimersByTime(2_000)
+  expect(flow.state().trouble).toBeNull()
+  server.mockResolvedValueOnce(LIMITED(30))
+  await flow.send(PASSWORD)
+  vi.advanceTimersByTime(29_000)
+  expect(flow.state()).toMatchObject({ minutes: 1, trouble: null })
+  vi.advanceTimersByTime(2_000)
+  expect(flow.state()).toMatchObject({ minutes: 0, trouble: "waited" })
+  server.mockResolvedValueOnce(CODE_NEXT())
+  await flow.send(PASSWORD)
+  expect(flow.state().trouble).toBeNull()
+  stop()
 })
 
 describe("on the page", () => {

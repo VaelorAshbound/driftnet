@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import {
   humanCheck,
+  type HumanCheck,
   type Turnstile,
   type WidgetOptions,
 } from "./human-check.ts"
@@ -42,6 +43,8 @@ function play(more: { box?: HTMLElement; dark?: boolean } = {}) {
   }
   return { start, widget, turnstile, load, onAsking, onFailed }
 }
+
+type Played = ReturnType<typeof play> & { check: HumanCheck }
 
 /** What a waiting try has got so far. */
 function outcome(token: Promise<string | undefined>) {
@@ -186,6 +189,71 @@ describe("when it doesn't work", () => {
     widget().callback("one")
     expect(await check.take()).toBe("one")
     expect(turnstile.reset).not.toHaveBeenCalled()
+  })
+
+  test("no answer at all: a try waits fifteen seconds, not for good", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    const check = start()
+    const token = outcome(check.take())
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(token).toEqual([])
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(token).toEqual([{ got: undefined }])
+    expect(onFailed.mock.calls).toEqual([["no answer"]])
+    // It came after all: good for the next one.
+    widget().callback("late")
+    expect(await check.take()).toBe("late")
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test("but as long as it takes while a person is asked", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    const token = outcome(start().take())
+    await vi.advanceTimersByTimeAsync(1_000)
+    widget()["before-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(token).toEqual([])
+    widget()["after-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(token).toEqual([{ got: undefined }])
+    expect(onFailed).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    ["has its token", (it: Played) => it.widget().callback("one")],
+    ["went with its page", (it: Played) => it.check.stop()],
+  ])("a try that %s is timed no more", async (_, end) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const played = play()
+    const check = played.start()
+    await vi.advanceTimersByTimeAsync(1)
+    const token = check.take()
+    expect(vi.getTimerCount()).toBe(1)
+    end({ ...played, check })
+    await token
+    const left = vi.getTimerCount()
+    vi.useRealTimers()
+    expect(left).toBe(0)
+  })
+
+  test("nothing is timed when no try waits", async ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    start()
+    await vi.advanceTimersByTimeAsync(1)
+    widget()["before-interactive-callback"]()
+    widget()["after-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(onFailed).not.toHaveBeenCalled()
   })
 
   test("a browser it can't run in", async () => {

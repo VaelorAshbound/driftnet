@@ -56,22 +56,24 @@ async function askEmail({ say, ask }: Terminal): Promise<string> {
   }
 }
 
+function lengthProblem({ length }: string): string | undefined {
+  if (length < PASSWORD_MIN)
+    return `That's shorter than ${PASSWORD_MIN} characters. Try again.`
+  if (length > PASSWORD_MAX)
+    return `That's longer than ${PASSWORD_MAX} characters. Try again.`
+  return undefined
+}
+
 async function askPassword({ say, askHidden }: Terminal): Promise<string> {
   for (;;) {
     const password = await askHidden(
       `Password (${PASSWORD_MIN} characters or more, it doesn't show): `
     )
-    if (password.length < PASSWORD_MIN) {
-      say(`That's shorter than ${PASSWORD_MIN} characters. Try again.`)
-      continue
-    }
-    if (password.length > PASSWORD_MAX) {
-      say(`That's longer than ${PASSWORD_MAX} characters. Try again.`)
-      continue
-    }
-    if ((await askHidden("The same password again: ")) === password)
+    const problem = lengthProblem(password)
+    if (problem) say(problem)
+    else if ((await askHidden("The same password again: ")) === password)
       return password
-    say("Those two weren't the same. Try again.")
+    else say("Those two weren't the same. Try again.")
   }
 }
 

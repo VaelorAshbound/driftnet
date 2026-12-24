@@ -9,6 +9,7 @@ import {
   worstContrast,
 } from "#test/browser/harness.ts"
 import type { WidgetOptions } from "./human-check.ts"
+import type { Trouble } from "./notes.ts"
 import { SignIn } from "./sign-in.tsx"
 
 // DN-17: how the sign-in screen looks, and where the focus goes. What each
@@ -19,6 +20,11 @@ const ANSWERS = {
   code: () => Response.json({ twoFactorRedirect: true }),
   in: () => Response.json({ user: {} }),
   wrong: () => Response.json({ code: "INVALID_CODE" }, { status: 401 }),
+  usedUp: () =>
+    Response.json(
+      { code: "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE" },
+      { status: 400 }
+    ),
   limited: () =>
     new Response("", { status: 429, headers: { "retry-after": "600" } }),
 }
@@ -28,13 +34,14 @@ afterEach(async () => {
   await inTheme("light")
 })
 
-function screen({ human = true } = {}) {
+function screen({ human = true, trouble = null as Trouble | null } = {}) {
   const server = vi.spyOn(window, "fetch")
   const onDone = vi.fn<() => void>()
   const widgets: WidgetOptions[] = []
   const el = render(
     <SignIn
       onDone={onDone}
+      trouble={trouble}
       load={async () => ({
         render(_box, options) {
           widgets.push(options)
@@ -147,6 +154,88 @@ test("a wrong password is said at both fields, and selected", async () => {
   await expect.element(password()).toHaveFocus()
   await userEvent.keyboard("x")
   await expect.element(password()).toHaveValue("x")
+})
+
+/** What a screen reader hears by itself, wherever the focus is. */
+const alerts = () => page.getByRole("alert")
+const heard = () => expect.poll(() => alerts().query()?.textContent)
+
+test("sent from the field itself, a wrong code speaks up, each time", async () => {
+  const { answer } = await atCode()
+  answer("wrong")
+  await userEvent.keyboard("111111{Enter}")
+  await heard().toMatch(/That code didn’t work/)
+  const first = alerts().element()
+  answer("wrong")
+  await userEvent.keyboard("222222{Enter}")
+  await expect.poll(() => alerts().query() === first).toBe(false)
+  await heard().toMatch(/That code didn’t work/)
+  // The same words for a field that is still empty.
+  await userEvent.keyboard("{Backspace}{Enter}")
+  await heard().toMatch(/Enter the 6 digits/)
+  const empty = alerts().element()
+  await userEvent.keyboard("{Enter}")
+  await expect.poll(() => alerts().query() === empty).toBe(false)
+  await expect.element(alerts()).toBeVisible()
+})
+
+test("sent with the button, it is told once, where the focus goes", async () => {
+  const { answer } = await atCode()
+  answer("wrong")
+  await box("Code").fill("111111")
+  await button("Verify").click()
+  await expect.element(box("Code")).toHaveFocus()
+  await expect
+    .element(box("Code"))
+    .toHaveAccessibleDescription(/That code didn’t work/)
+  expect(alerts().query()).toBeNull()
+})
+
+test("back at the password after too many codes, its field says why", async () => {
+  const { answer } = await atCode()
+  answer("usedUp")
+  await userEvent.keyboard("111111{Enter}")
+  await expect.element(password()).toHaveFocus()
+  await expect
+    .element(password())
+    .toHaveAccessibleDescription("Too many wrong codes. Sign in again.")
+  await expect.element(box("Email")).not.toHaveAccessibleDescription()
+})
+
+test("signed out elsewhere: the first field says so, before the last", async () => {
+  screen({ trouble: "signed-out" })
+  await expect
+    .element(box("Email"))
+    .toHaveAccessibleDescription("You were signed out on this device.")
+  await expect.element(password()).not.toHaveAccessibleDescription()
+})
+
+test("that it is on its way is heard too, and nothing moves for it", async () => {
+  const { el, server } = screen()
+  const top = () => button("Show password").element().getBoundingClientRect()
+  const submit = () =>
+    el.querySelector("[type=submit]")?.getBoundingClientRect().top
+  const before = [top().top, submit()]
+  server.mockReturnValueOnce(new Promise(() => {}))
+  await sendPassword()
+  await expect
+    .poll(() => el.querySelector("output")?.textContent)
+    .toBe("Signing in…")
+  // Not a second time by the spinner.
+  expect(el.querySelectorAll("output:not([aria-live=off])")).toHaveLength(1)
+  expect([top().top, submit()]).toEqual(before)
+})
+
+test("the whole code is in sight with text at twice its size", async ({
+  onTestFinished,
+}) => {
+  // What a 400 px phone has left at 200 %.
+  await page.viewport(200, 800)
+  onTestFinished(() => page.viewport(400, 869))
+  await atCode()
+  await box("Code").fill("204816")
+  const field = box("Code").element()
+  expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth)
 })
 
 test("back from the code: the email is still there, the password isn't", async () => {

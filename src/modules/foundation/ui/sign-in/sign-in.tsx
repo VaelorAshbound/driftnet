@@ -13,7 +13,9 @@ import { PasswordStep } from "./password-step"
  * does is flow.ts's.
  */
 export function SignIn(how: Parameters<typeof signInFlow>[0]) {
-  const [flow] = useState(() => signInFlow(how))
+  const [flow] = useState(() =>
+    signInFlow({ focused: () => document.activeElement?.id, ...how })
+  )
   const state = useSyncExternalStore(flow.subscribe, flow.state, flow.state)
   const { step, focus } = state
   const { go, onSubmit, humanCheckIn } = flow
