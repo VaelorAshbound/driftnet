@@ -73,14 +73,14 @@ describe("the app role", () => {
         where grantee = 'app' and table_name in ('users', 'accounts', 'two_factors', 'sessions', 'verifications', 'rate_limits')
         group by table_name order by table_name`
     )
-    const use = "SELECT UPDATE"
+    const look = "SELECT"
     const everything = "DELETE INSERT SELECT UPDATE"
     expect(rows).toEqual([
-      { table: "accounts", rights: use },
+      { table: "accounts", rights: look },
       { table: "rate_limits", rights: everything },
       { table: "sessions", rights: everything },
-      { table: "two_factors", rights: use },
-      { table: "users", rights: use },
+      { table: "two_factors", rights: "SELECT UPDATE" },
+      { table: "users", rights: look },
       { table: "verifications", rights: everything },
     ])
   })
