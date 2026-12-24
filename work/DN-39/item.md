@@ -1,11 +1,11 @@
 ---
 id: DN-39
 title: "Server log: no raw errors, better redaction, reports for a long-open app"
-phase: build
+phase: done
 priority: high
 origin: DN-14
 created: 2026-12-23T07:13:15Z
-updated: 2026-12-24T17:26:33Z
+updated: 2026-12-24T22:57:11Z
 ---
 
 Found by the review of DN-14 T5, already there before it:

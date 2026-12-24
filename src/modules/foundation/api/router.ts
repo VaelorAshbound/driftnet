@@ -20,6 +20,8 @@ import {
   readRun,
   retryRun,
 } from "../jobs/owner.ts"
+import { readLegalName, saveLegalName } from "../legal.ts"
+import { readAllSettings, saveSettings } from "../settings/settings.ts"
 import { sharedError } from "./errors.ts"
 import { openToAll, ownerOnly, type RpcContext } from "./access.ts"
 
@@ -90,6 +92,20 @@ export const foundationRouter = {
       if (!run) throw await noSuchRun(context, runId)
       return run
     }),
+  },
+  settings: {
+    get: owner.settings.get.handler(({ context }) =>
+      readAllSettings(context.db)
+    ),
+    update: owner.settings.update.handler(({ context, input }) =>
+      saveSettings(context.db, input)
+    ),
+  },
+  legal: {
+    get: owner.legal.get.handler(({ context }) => readLegalName(context.db)),
+    update: owner.legal.update.handler(({ context, input }) =>
+      saveLegalName(context.db, input)
+    ),
   },
   session: {
     current: owner.session.current.handler(({ context }) => context.owner),

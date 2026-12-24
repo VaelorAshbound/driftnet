@@ -28,6 +28,9 @@ function directionRules(map) {
   })
 }
 
+/** Who may read it: the rule "legal-name-is-for-pipeline". */
+const LEGAL_NAME = "^src/modules/foundation/legal\\.ts$"
+
 const moduleMap = readModuleMap(
   readFileSync(join(__dirname, "CAPABILITY-MAP.md"), "utf8")
 )
@@ -45,8 +48,23 @@ module.exports = {
         pathNot: [
           "^src/modules/$1/",
           "^src/modules/[^/]+/(index|contract)\\.tsx?$",
+          LEGAL_NAME,
         ],
       },
+    },
+    {
+      name: "legal-name-is-for-pipeline",
+      comment:
+        "The owner's legal name goes into proposals, contracts and invoices, which `pipeline` makes, and nowhere else (SPEC-foundation C2).",
+      severity: "error",
+      from: {
+        pathNot: [
+          "^src/modules/pipeline/",
+          "^src/modules/foundation/api/router\\.ts$",
+          "\\.test\\.tsx?$",
+        ],
+      },
+      to: { path: LEGAL_NAME },
     },
     {
       name: "app-uses-module-entry-points",

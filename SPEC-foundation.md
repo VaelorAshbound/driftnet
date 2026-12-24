@@ -99,8 +99,8 @@ touching auth, layout, jobs or spend control.
   invoices. Never rendered on proof pages, public audit, logs or analytics.
 - **Company footer:** the registered company's name and postal address, the
   "RuntimeDrift is a team within <company>" line, past-client flag (off by default).
-- **Offers:** the catalogue (speed fix, fix-it sprint, AI assistant, small rebuild, care
-  plan, contract hourly, MVP) with price ranges and day ranges. Editable.
+- **Offers:** the owner's own list, each with a name, a price range and a range of days.
+  It starts empty: this repository is public, so the prices are typed in, never seeded.
 - **Goals:** monthly income goals for the pipeline view.
 - **Working hours and time zone:** quiet hours for notifications and send windows.
 
@@ -386,33 +386,39 @@ and its own visibility. Private data lives in a section only one module can read
 type SettingsSections = {
   identity:   { publicName: string; brand: string; portfolioUrl: string; teamUrl: string; signature: string };
   company:    { registeredName: string; postalAddress: PostalAddress; teamLine: string; isPastClient: boolean };
-  offers:     { items: Offer[] };                 // Offer as in Code Style
+  offers:     { items: Offer[] };                 // { offerId, name, priceCents, days }: the owner's own list
   goals:      { monthlyTargetsCents: number[] };  // cents, one per milestone
   schedule:   { timeZone: string; quietHours: { start: string; end: string }; sendWindow: { start: string; end: string } };
-  // V1 legal identity is a separate section with its own reader, below
+  // The legal name is a section too, with its own reader and procedures, below
 };
+type PostalAddress = { street: string; town: string; postcode: string; country: string };
 type SectionName = keyof SettingsSections;
 
 /** Server API for other modules. A missing or invalid section returns its reason,
  *  never a silent default. */
-export function readSettings<S extends SectionName>(section: S):
+export function readSettings<S extends SectionName>(db: AuthDatabase, section: S):
   Promise<{ ok: true; value: SettingsSections[S]; version: number }
         | { ok: false; reason: "NOT_SET" | "INVALID" }>;
 
-/** Legal identity: only `pipeline` may import this (dependency-cruiser enforces). */
-export function readLegalIdentity():
-  Promise<{ ok: true; value: { legalName: string; note: string } } | { ok: false; reason: "NOT_SET" }>;
+/** `#/modules/foundation/legal`: only `pipeline` may import it (dependency-cruiser
+ *  enforces), so it is never exported from index.ts. */
+export function readLegalIdentity(db: AuthDatabase):
+  Promise<{ ok: true; value: { legalName: string } } | { ok: false; reason: "NOT_SET" }>;
 ```
 
 UI contract:
 
 | Procedure | Input | Output | Errors |
 |---|---|---|---|
-| `settings.get` | `{ section }` | `{ value \| null, version }` | — |
-| `settings.update` | `{ section, patch, expectedVersion }` | `{ value, version }` | `CONFLICT`, `VALIDATION_FAILED` |
+| `settings.get` | — | per section `{ value \| null, version }`, and `isLegalNameSet` | — |
+| `settings.update` | `{ section, patch, expectedVersion }` | `{ version }` | `CONFLICT`, `VALIDATION_FAILED` |
 | `legal.get` | — | `{ legalName \| null, version }` | — |
 | `legal.update` | `{ legalName, expectedVersion }` | `{ version }` | `CONFLICT`, `VALIDATION_FAILED` |
 
+- A version is 0 before the first save. After a `CONFLICT` the screen asks `settings.get`
+  again: an error carries no values.
+- Events: `foundation.settings.updated`, `foundation.settings.conflict`,
+  `foundation.settings.invalid`, with the section and version, never the values.
 - An `openToAll` procedure's context has no access to `readSettings("company")` beyond the footer
   fields, and none to `readLegalIdentity`. A test renders every public route with a
   sentinel legal name stored and greps every response for it.
@@ -610,8 +616,9 @@ Module boundary rule: a module imports another module only through that module's
 import { z } from "zod";
 
 const OfferSchema = z.object({
-  id: z.enum(["speed-fix", "fix-sprint", "ai-assistant", "rebuild", "care-plan", "hourly", "mvp"]),
-  priceUsd: z.object({ min: z.int().nonnegative(), max: z.int().nonnegative() }),
+  offerId: idSchema<"Offer">(),
+  name: z.string().min(1).max(80),
+  priceCents: z.object({ min: z.int().nonnegative(), max: z.int().nonnegative() }),
   days: z.object({ min: z.int().positive(), max: z.int().positive() }),
 });
 export type Offer = z.infer<typeof OfferSchema>;
