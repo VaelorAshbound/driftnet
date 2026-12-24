@@ -1,2 +1,35 @@
 ### 2026-12-24T08:38:27Z
 Created.
+
+### 2026-12-24T09:36:02Z
+phase: backlog -> ship
+
+### 2026-12-24T09:36:02Z
+title: CI faster: app tests in 3 parts on 4 workers, mutation on 4 processors, no 90 s wait for a stuck download -> CI faster: e2e in three parts, no 90 s wait for a stuck download, no test that fails by chance
+
+### 2026-12-24T09:36:02Z
+A CI run took about 4 minutes. It now takes a little over 3, and no longer fails by chance on a
+short animation. No test, threshold or limit was removed or loosened.
+
+| | Before (three runs on `main`) | Now (three runs) |
+|---|---|---|
+| Whole run | 3 min 45 s to 4 min 3 s | 3 min 0 s to 3 min 19 s |
+| Slowest e2e part | 3 min 40 s to 3 min 57 s | 2 min 54 s to 3 min 12 s |
+
+- **e2e in three parts** instead of two, as `CONSTRAINTS.md` says to do when they grow.
+- **A Chromium download that hangs** is stopped after 30 s, then 60, then 120, instead of 90 each
+  time. It normally takes 4 s, and one that hung cost a run 90.
+- **A test that failed by chance** (also DN-45): the dialog's 150 ms exit was over before the test
+  looked. Reproduced with a 200 ms stall. The tests now read an animation the moment it starts, and
+  still check the same durations and curves. The sheet and the toast get the same fix; a sheet that
+  slides under reduced motion still fails.
+
+**Tried and left out**
+- Four browsers on a machine instead of two: about 30 s faster, but one swipe test then saw an empty
+  screen for a frame. The machine was starved, and a result has to be trustworthy.
+- More processes for the mutation test: ten runs, no difference.
+- A third part for the component tests: one file alone takes 1 min 53 s, so nothing gets shorter.
+
+**What makes runs take 10 minutes** is something else: GitHub runs 20 jobs at a time for us, and ten
+stacked pull requests pushed together are about 100. The remedy is to push a stack once, when it is
+finished, and one branch after another.

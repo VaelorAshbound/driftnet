@@ -83,7 +83,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-13, or the da
 | check:task | 6 s | local |
 | Tests | 1186 in 78 files; 531 browser in 22 files; 289 e2e | 2026-12-23, in CI, PR #80: `vp test run`; `pnpm test:browser`; `playwright test` |
 | Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
-| CI run | 2 min 41 s | 2026-12-22, PR #80 (DN-38), its parts side by side; 7.5 to 9 min in one job that day. The longest: browser 2 (2 min 32 s), e2e 2 (2 min 20 s), lighthouse (1 min 54 s). When one grows past 5 min, add a shard to its matrix |
+| CI run | 3 min 17 s | 2026-12-24, PR #122 (DN-48), the middle of three runs; 3 min 45 s to 4 min 3 s before it, with e2e in two parts. The longest: e2e 2 (3 min 10 s), browser 2 (2 min 36 s, one file is 1 min 53 s of it). The mutation test adds 2 to 7 min to `checks` when a file it guards changes. When one grows past 5 min, add a shard to its matrix |
 | Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
 | Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
