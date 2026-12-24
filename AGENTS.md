@@ -56,7 +56,7 @@ pnpm test:browser       every component in real Chromium, both themes: axe,
 pnpm check:base         check:task + build, size, security, PR size
 pnpm check:mutation     breaks changed money-and-safety code on purpose and
                         counts what the tests notice. Hot and hungry: leave it
-                        to CI, which runs it in three parts
+                        to CI, which runs it in parts
 pnpm check:full         everything CI runs: check:base, mutation, browser
                         tests, e2e, Lighthouse. CI runs those parts side by
                         side; a new check goes into one of them

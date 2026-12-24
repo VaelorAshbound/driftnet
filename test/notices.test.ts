@@ -40,6 +40,23 @@ describe("backup codes", () => {
   const renew = (browser: Browser, typed = password) =>
     browser.post("/two-factor/generate-backup-codes", { password: typed })
 
+  test("the page says how many are left, never which", async () => {
+    captureLogs()
+    const browser = openBrowser(db)
+    await browser.typePassword()
+    await browser.post("/two-factor/verify-backup-code", {
+      code: owner.backupCodes[0],
+    })
+    const answer = z
+      .object({ json: z.unknown() })
+      .parse(await (await browser.call("account/get")).json())
+    expect(answer.json).toEqual({
+      email,
+      backupCodesLeft: 9,
+      emailChange: null,
+    })
+  })
+
   test("new ones end the old ones, and the owner hears of it", async () => {
     const logs = captureLogs()
     const here = await signedIn()
@@ -47,6 +64,8 @@ describe("backup codes", () => {
       .object({ backupCodes: z.array(z.string()) })
       .parse(await (await renew(here)).json())
     expect(backupCodes).toHaveLength(10)
+    const page = await (await here.call("account/get")).text()
+    expect(page).toContain('"backupCodesLeft":10')
     logs.expectLogged("foundation.backup-codes.renewed")
     expect(told()).toEqual(["backup-codes-changed"])
     expect(JSON.stringify(logs.lines)).not.toContain(backupCodes[0])

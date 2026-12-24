@@ -308,7 +308,7 @@ export type OwnerSession = {
 export const ownerOnly: /* oRPC middleware */;
 /** For public routes (proof pages, public audit): on purpose, no owner in the context. */
 export const openToAll: /* oRPC middleware */;
-/** What every call brings: { requestIp, db, readSession }. */
+/** What every call brings: { requestIp, db, readSession, mailer, origin, secret, mayTry }. */
 export type RpcContext;
 
 /** For TanStack Start server functions: same check, as Start middleware. Comes with the first
@@ -325,7 +325,7 @@ export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(.
   checked in the Worker's entry.
   Without it, any address leads to `/sign-in` (ADR 0008).
 
-UI contract (`foundation/contract.ts`, all owner-only):
+UI contract (`foundation/contract.ts`, all owner-only but `account.followEmailLink`):
 
 | Procedure | Input | Output |
 |---|---|---|
@@ -334,20 +334,26 @@ UI contract (`foundation/contract.ts`, all owner-only):
 | `session.revoke` | `{ sessionId }` | `{ revoked: boolean }` (idempotent: already gone → `false`) |
 | `session.revokeOthers` | — | `{ revoked: number }`; `SESSION_NOT_FRESH` on a sign-in older than 15 minutes |
 
+| `account.get` | — | `{ email, backupCodesLeft, emailChange: { newEmail, waitsFor: "old" \| "new" } \| null }` |
+| `account.changeEmail` | `{ newEmail }` | `{ sent: true }`; `SESSION_NOT_FRESH`, `UPSTREAM_FAILED` when the mail didn't go out |
+| `account.cancelEmailChange` | — | `{ cancelled: boolean }` |
+| `account.followEmailLink` (public) | `{ token }` | `{ result: "sent-to-new" \| "changed" \| "expired" }` |
+
 Signing any other device out also ends "Trust this device" everywhere (DN-19): nothing keeps which
 browser a trust belongs to.
 
 Sign-in, passkey, TOTP, a forgotten or new password and new backup codes use Better Auth's own
-endpoints under `/api/auth/*`; Driftnet does not wrap them.
+endpoints under `/api/auth/*`; Driftnet does not wrap them. Another email is ours (ADR 0010).
 
 Account mail (DN-19, `foundation/mail`): every link works once, for 1 hour, and carries its token
 behind the `#`, where no server, log or referrer sees it; the database keeps only a hash. A reset
 link asks Turnstile first, answers the same for any address, and three an hour are mailed. A new
-password has at least 12 characters and ends every waiting link; after a reset every sign-in and
-trusted device ends too, and the second step is still asked. The owner gets a mail when the
+password has at least 12 characters and ends every waiting link and half sign-in, and so does a
+new email; after a reset every sign-in and trusted device ends too, and the second step is still
+asked. Five changes of the email an hour may be asked for. The owner gets a mail when the
 password, the email, a passkey or the backup codes changed, and when somebody typed the right
 password and a wrong code (once an hour at most). Logged: `foundation.mail.sent` and `.failed`
-(template and Resend's id, never an address), `foundation.password.*`,
+(template and Resend's id, never an address), `foundation.password.*`, `foundation.email.*`,
 `foundation.backup-codes.renewed`.
 
 Tables: `users`, `sessions`, `accounts`, `verifications`, `two_factors`, `rate_limits` (DN-17) and
@@ -360,7 +366,7 @@ Reachable (DN-17, `src/server/auth.ts`): only the endpoints on a list, `POST` as
 the three passkey endpoints that only read or start something are `GET`. `/sign-up/*` is 403, the
 rest of Better Auth 404, so an update opens nothing by itself. Its answers pass through as they
 are, except 429, which is C0's `RATE_LIMITED`. A session is made only on a path that
-`METHOD_BY_PATH` (`foundation/auth/auth.ts`) names, and never for an account without a second
+`METHOD_BY_PATH` (`foundation/auth/session-rules.ts`) names, and never for an account without a second
 step. Tries: 5 a minute per client IP and endpoint, in the database, 10 for the passkey ones; ten
 wrong codes lock the second step for 15 minutes.
 

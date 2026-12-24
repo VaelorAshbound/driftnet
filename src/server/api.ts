@@ -13,6 +13,7 @@ import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
+import { rateKey } from "./rate-limit"
 import { createPushSpike, type PushSpikeEnv } from "./push-spike"
 
 /**
@@ -80,9 +81,17 @@ export function createApi({
     .route("/spike/push", createPushSpike())
     .post("/rpc/*", async (c, next) => {
       const { raw } = c.req
+      const requestIp = c.req.header("cf-connecting-ip")
       const response = await answerRpc(raw, {
         db,
-        requestIp: c.req.header("cf-connecting-ip"),
+        requestIp,
+        mailer,
+        origin: new URL(raw.url).origin,
+        secret: c.env.BETTER_AUTH_SECRET,
+        async mayTry() {
+          const key = rateKey(requestIp)
+          return (await c.env.SIGN_IN_LIMITER.limit({ key })).success
+        },
         readSession: () => readSession(raw, c.env.BETTER_AUTH_SECRET),
       })
       return response ?? next()

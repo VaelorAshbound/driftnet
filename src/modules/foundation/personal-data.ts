@@ -67,7 +67,7 @@ export const PERSONAL_DATA: Inventory = {
       module: "foundation",
       columns: ["value"],
       purpose:
-        "the owner's email while they make a passkey; an unfinished one's row goes with the next sign-in",
+        "the owner's email while they make a passkey, and the new one while they change it; an unfinished one's row goes with the next sign-in",
       erase: "delete",
     },
     {

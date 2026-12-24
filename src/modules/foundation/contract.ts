@@ -73,8 +73,41 @@ export const SignedInDevice = z.object({
 })
 export type SignedInDevice = z.infer<typeof SignedInDevice>
 
+const Email = z.email().max(254).toLowerCase()
+
+/** What the owner signs in with (DN-19). */
+export const Account = z.object({
+  email: z.string(),
+  backupCodesLeft: z.int().nonnegative(),
+  /** Asked for, and which inbox has the link that takes it further. */
+  emailChange: z
+    .object({ newEmail: z.string(), waitsFor: z.enum(["old", "new"]) })
+    .nullable(),
+})
+export type Account = z.infer<typeof Account>
+
+/** What a link about another email did. */
+export const EmailLinkResult = z.object({
+  result: z.enum(["sent-to-new", "changed", "expired"]),
+})
+export type EmailLinkResult = z.infer<typeof EmailLinkResult>
+
 /** This module's procedures, under `foundation`. */
 export const foundationContract = {
+  account: {
+    get: contractBase.output(Account),
+    /** Mails a link to the address of now, whose link mails the new one's. */
+    changeEmail: contractBase
+      .input(z.object({ newEmail: Email }))
+      .output(z.object({ sent: z.literal(true) })),
+    cancelEmailChange: contractBase.output(
+      z.object({ cancelled: z.boolean() })
+    ),
+    /** Public: the mail may be read where nobody is signed in. */
+    followEmailLink: contractBase
+      .input(z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }))
+      .output(EmailLinkResult),
+  },
   session: {
     current: contractBase.output(OwnerSession),
     /** This device first. */

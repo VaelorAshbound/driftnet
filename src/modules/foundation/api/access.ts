@@ -6,6 +6,7 @@ import { os } from "@orpc/server"
 import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
 import type { AuthDatabase } from "../auth/adapter.ts"
 import type { SessionCheck } from "../auth/session.ts"
+import type { Mailer } from "../mail/send.ts"
 import { sharedError } from "./errors.ts"
 
 /** What each call brings along (src/server/api.ts). */
@@ -14,6 +15,13 @@ export type RpcContext = ResponseHeadersPluginContext & {
   requestIp: string | undefined
   db: AuthDatabase
   readSession: () => Promise<SessionCheck>
+  mailer: Mailer
+  /** Where the app is, for the links in its mails. */
+  origin: string
+  /** BETTER_AUTH_SECRET: opens what the sign-in's tables keep locked. */
+  secret: string | undefined
+  /** Whether this caller may go on: a few calls a minute per address. */
+  mayTry: () => Promise<boolean>
 }
 
 const base = os.$context<RpcContext>()

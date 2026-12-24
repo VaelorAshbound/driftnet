@@ -8,7 +8,7 @@ import type { AuthQueries } from "./adapter.ts"
 const HOUR_MS = 60 * 60_000
 
 /** Better Auth's own keys are an address and a path. */
-type Hourly = "reset-link"
+type Hourly = "reset-link" | "email-change"
 
 /** One more. The seconds to wait when that is too many, or 0. */
 export async function countHourly(
