@@ -11,9 +11,11 @@ import { twoFactor } from "better-auth/plugins/two-factor"
 import { log } from "../log.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
 import { cookiesOf } from "./cookie.ts"
+import { rateLimits } from "./limits.ts"
 import { isOdd, passkeysFor } from "./passkey.ts"
 import { sessionRules } from "./session-rules.ts"
 import { turnstile } from "./turnstile.ts"
+import { verificationRules } from "./verification-rules.ts"
 
 /** Ten wrong codes in all, over any number of tries at the password, lock
  *  the second step for this long. */
@@ -23,10 +25,6 @@ const NEEDS_FRESH = new Set([
   "/passkey/delete-passkey",
   "/two-factor/generate-backup-codes",
 ])
-
-const FIVE_A_MINUTE = { window: 60, max: 5 }
-/** Nothing to guess here, but each challenge is a row in the database. */
-const TEN_A_MINUTE = { window: 60, max: 10 }
 
 /** How long after signing in the owner may do what a thief would. */
 export const FRESH_SECONDS = 15 * 60
@@ -83,35 +81,10 @@ export function createAuth(
       },
     },
     databaseHooks: {
-      verification: {
-        create: {
-          /** The old ones go. Better Auth clears them after a password only,
-           *  and anybody may ask for a passkey's challenge. It is no reason
-           *  to fail: adapter.ts has logged it. */
-          async after(_verification, ctx) {
-            await ctx?.context.adapter
-              .deleteMany({
-                model: "verification",
-                where: [
-                  { field: "expiresAt", operator: "lt", value: new Date() },
-                ],
-              })
-              .catch(() => undefined)
-          },
-        },
-      },
+      verification: verificationRules,
       session: sessionRules(secret),
     },
-    rateLimit: {
-      // Off in development by default.
-      enabled: true,
-      storage: "database",
-      customRules: {
-        "/sign-in/email": FIVE_A_MINUTE,
-        "/two-factor/*": FIVE_A_MINUTE,
-        "/passkey/*": TEN_A_MINUTE,
-      },
-    },
+    rateLimit: rateLimits,
     advanced: {
       ...cookiesOf(origin),
       // Said out loud: left out, these checks are off when tests run.
