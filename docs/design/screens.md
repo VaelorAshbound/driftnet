@@ -284,7 +284,7 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 
 Two More pages, inside the shell (Columns): what runs in the background and
 what it costs. Owner answers (2026-12-15Z): a push at 80% of the cap, once a
-month ("system" kind); the cap stops AI only; runs are kept 14 days, plus each
+month ("system" kind); the cap stops AI only; runs are shown for 14 days, plus each
 job's latest run and failed runs until retried or dismissed; failed runs can be
 dismissed.
 
@@ -306,11 +306,11 @@ quietly in the Runs card's header. No separate note.
 |---|---|---|
 | Loading | Skeleton cards | `jobs.list` |
 | Ready | Runs with icon and word per status: done (its summary), running ("attempt 2 of 5 · started 42 s ago", ticking), waiting ("Tries again in 5 min: …"), queued, skipped (why), failed ("Failed after 5 of 5 attempts: …") | `jobs.list` |
-| Needs you | Each failed run with Retry and Dismiss; Dismiss leaves "… dismissed. Undo" | `jobs.retry`, (gap: dismiss) |
-| Filtered, nothing | "No failed runs for Find new places in the last 14 days." Clear filter | `jobs.list({ status, jobId })` |
-| Nothing ran yet | What starts the jobs, and when they run | `jobs.list` → empty |
+| Needs you | Each failed run with Retry and Dismiss; Dismiss leaves "… dismissed. Undo" | `jobs.retry`, `jobs.dismiss` |
+| Filtered, nothing | "No failed runs of Find new places need you." Clear filter | `jobs.list({ only, jobId })` |
+| Nothing ran yet | "No jobs yet", which job comes first and when; no filters | `jobs.list` → empty, `jobs.overview` |
 | Live | A running run finishes in place; a new run joins the top, or "1 new run · Show" when you've scrolled down | refetch on focus / interval |
-| Run details | Job name, status line, Retry and Dismiss (failed only), started, ended, took, attempts, error code and text, job id and schedule, run id with Copy; "What the job was given isn't stored, only a fingerprint of it" | `jobs.get` |
+| Run details | Job name, status line, Retry and Dismiss (failed only), started, ended, took, attempts, error code and text, job id and schedule, run id with Copy | `jobs.get` |
 | From the push | Run details with "Opened from the 'job failed' notification." | C5 `job-failed` push → `/more/jobs/<runId>` |
 | Retried elsewhere | "This run already started again, from another device." | `jobs.retry` → `CONFLICT` |
 | Offline | "Offline. Showing runs as of 14:02. Changes need a connection."; Retry and Dismiss off for that reason | `online`/`offline` events |
@@ -335,14 +335,12 @@ quietly in the Runs card's header. No separate note.
 
 ### Contract gaps found (to settle before the build)
 
-1. **C3: next run.** `jobs.list` has no schedule or next run time for
-   scheduled jobs. Per job, Engine and Next up need `{ jobId, every, nextAt }`.
-2. **C3: per-job summary.** Per job needs each job's latest run and failure
-   count without paging through every run (`jobs.summary`).
-3. **C3: dismiss.** No procedure marks a failed run as no longer needing
-   the owner (`jobs.dismiss`, with undo); retention keeps undismissed failures.
-4. **C3: retention.** 14 days, plus each job's latest run and undismissed
-   failures (owner answer 3).
+1. **C3: next run.** Settled (DN-21): `jobs.overview` has each job's
+   `{ every, nextAt }`, and how many runs failed or aren't finished.
+2. **C3: per-job summary.** Not needed: only the Per job variant asked for it.
+3. **C3: dismiss.** Settled (DN-21): `jobs.dismiss({ runId, isDismissed })`.
+4. **C3: retention.** Settled (DN-21): the page shows 14 days, plus
+   each job's latest run and undismissed failures (owner answer 3).
 5. **C4: per-day series.** `spend.summary` has no spend by day for the chart
    and forecast.
 6. **C4: call counts and unknown amount.** `byTask` has no call count, and

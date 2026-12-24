@@ -6,7 +6,8 @@
 // owner.json, the owner's
 // password and authenticator key; browser.json, a browser they are already
 // signed in on. Lighthouse needs that before the server is there, so it
-// brings its own (lib/test-session.ts).
+// brings its own (lib/test-session.ts). E2E_FAILED_RUN: with a job's run that
+// failed (e2e/jobs.spec.ts).
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
 import { once } from "node:events"
@@ -24,6 +25,7 @@ import { TEST_SECRET_KEY } from "../src/lib/turnstile.ts"
 import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
+import { addFailedRun } from "./lib/test-runs.ts"
 import { catchMail } from "./lib/mail-catcher.ts"
 import { openPort } from "./lib/postgres-port.ts"
 import {
@@ -73,6 +75,7 @@ const owner = {
 const db = drizzle({ client: postgres })
 const backupCodes = await createOwner(db, { ...owner, authSecret })
 await addSession(db, session)
+if (process.env["E2E_FAILED_RUN"]) await addFailedRun(db)
 // From here on with the app's own limited rights, as in production.
 await postgres.exec(`set role "${APP_ROLE}"`)
 const { url } = await openPort(postgres)
@@ -103,7 +106,9 @@ const beside = process.env["E2E_DIR"] ? ["--bypass-lock"] : []
 const command = ["preview", "--port", port, "--strictPort", ...beside]
 const worker = spawn("vp", command, {
   stdio: "inherit",
-  env: { ...process.env, ...settings },
+  // No debugger. Two servers that start at the same moment both find its port
+  // free, and the slower one ends with EADDRINUSE.
+  env: { ...process.env, ...settings, VOID_INSPECTOR_PORT: "false" },
 })
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => worker.kill(signal))
