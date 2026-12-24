@@ -296,12 +296,9 @@ describe("what is open", () => {
       "/get-session",
       "/list-sessions",
       "/update-user",
-      "/change-password",
       "/change-email",
       "/verify-email",
       "/delete-user",
-      "/request-password-reset",
-      "/reset-password",
       "/sign-in/social",
       "/two-factor/enable",
       "/two-factor/disable",
@@ -321,6 +318,9 @@ describe("what is open", () => {
   })
 
   test.each([
+    "/change-password",
+    "/request-password-reset",
+    "/reset-password",
     // Where the library's own link would lead, its token in the address.
     "/reset-password/a-token",
     "/verify-email?token=a-token",

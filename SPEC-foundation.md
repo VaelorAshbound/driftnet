@@ -337,12 +337,17 @@ UI contract (`foundation/contract.ts`, all owner-only):
 Signing any other device out also ends "Trust this device" everywhere (DN-19): nothing keeps which
 browser a trust belongs to.
 
-Sign-in, passkey, TOTP and new backup codes use Better Auth's own endpoints under `/api/auth/*`;
-Driftnet does not wrap them.
+Sign-in, passkey, TOTP, a forgotten or new password and new backup codes use Better Auth's own
+endpoints under `/api/auth/*`; Driftnet does not wrap them.
 
-Account mail (DN-19, `foundation/mail`): the owner gets a mail when a passkey or the backup codes
-changed, and when somebody typed the right password and a wrong code (once an hour at most).
-Logged: `foundation.mail.sent` and `.failed` (template and Resend's id, never an address),
+Account mail (DN-19, `foundation/mail`): every link works once, for 1 hour, and carries its token
+behind the `#`, where no server, log or referrer sees it; the database keeps only a hash. A reset
+link asks Turnstile first, answers the same for any address, and three an hour are mailed. A new
+password has at least 12 characters and ends every waiting link; after a reset every sign-in and
+trusted device ends too, and the second step is still asked. The owner gets a mail when the
+password, the email, a passkey or the backup codes changed, and when somebody typed the right
+password and a wrong code (once an hour at most). Logged: `foundation.mail.sent` and `.failed`
+(template and Resend's id, never an address), `foundation.password.*`,
 `foundation.backup-codes.renewed`.
 
 Tables: `users`, `sessions`, `accounts`, `verifications`, `two_factors`, `rate_limits` (DN-17) and

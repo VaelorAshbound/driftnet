@@ -94,7 +94,8 @@ export function openBrowser(
     db,
     pingDatabase: async () => undefined,
     mailer,
-    askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
+    askAuth: (request, secrets) =>
+      handleAuth({ db, mailer, ...secrets }, request),
     readSession: (request, secret) => readSession({ db, secret }, request),
   })
   const env = {

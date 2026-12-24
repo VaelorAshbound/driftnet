@@ -12,7 +12,7 @@ const REMEMBERED_MS = 2 * 60_000
 const USED = "used"
 
 /** 429, with the seconds as Better Auth's own rate limit gives them. */
-const tooMany = (seconds: number) =>
+export const tooMany = (seconds: number) =>
   new Response(null, {
     status: 429,
     headers: { "x-retry-after": String(seconds) },
@@ -23,7 +23,8 @@ const tooMany = (seconds: number) =>
  * locked before it looks at the code: forty sent at the same moment would all
  * be looked at. So there is one at a time, whoever asks: Driftnet has one
  * owner. The rest is refused unread and doesn't wait, or each would hold a
- * connection. Nothing when it was refused.
+ * connection. Nothing when it was refused. A new password takes its
+ * turn among them: it ends the tries that wait for a code.
  */
 export function oneAtATime<T>(
   db: AuthDatabase,

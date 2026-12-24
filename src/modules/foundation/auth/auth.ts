@@ -9,9 +9,12 @@ import {
 import { betterAuth } from "better-auth/minimal"
 import { twoFactor } from "better-auth/plugins/two-factor"
 import { log } from "../log.ts"
+import type { Mailer } from "../mail/send.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
 import { cookiesOf } from "./cookie.ts"
 import { isOdd, passkeysFor } from "./passkey.ts"
+import { resetLinkMark } from "./links.ts"
+import { linkIsTooMany, mailResetLink } from "./password.ts"
 import { sessionRules } from "./session-rules.ts"
 import { turnstile } from "./turnstile.ts"
 
@@ -37,6 +40,8 @@ export type AuthConfig = {
   secret: string | undefined
   /** TURNSTILE_SECRET_KEY (env.ts). Without it no password is looked at. */
   turnstileSecret?: string | undefined
+  /** Without it a forgotten password stays forgotten. */
+  mailer?: Mailer | undefined
 }
 
 /** Made anew for each request: in a Worker, a promise that one request
@@ -46,6 +51,7 @@ export function createAuth(
     db,
     secret,
     turnstileSecret = "",
+    mailer,
   }: Omit<AuthConfig, "db"> & { db: AuthQueries },
   origin: string
 ) {
@@ -60,6 +66,16 @@ export function createAuth(
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
+      minPasswordLength: 12,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      ...(mailer && { sendResetPassword: mailResetLink(db, mailer, origin) }),
+    },
+    // A link's token is as good as the password: what is kept isn't it.
+    verification: {
+      storeIdentifier: {
+        default: "plain",
+        overrides: { "reset-password": { hash: resetLinkMark } },
+      },
     },
     plugins: [
       turnstile(turnstileSecret, origin),
@@ -85,6 +101,13 @@ export function createAuth(
     databaseHooks: {
       verification: {
         create: {
+          /** One that isn't kept isn't mailed, and the answer is the same. */
+          async before(_verification, ctx) {
+            if (ctx?.path !== "/request-password-reset") return
+            if (!(await linkIsTooMany(db))) return
+            log.warn("foundation.mail.held-back")
+            return false
+          },
           /** The old ones go. Better Auth clears them after a password only,
            *  and anybody may ask for a passkey's challenge. It is no reason
            *  to fail: adapter.ts has logged it. */
@@ -108,12 +131,17 @@ export function createAuth(
       storage: "database",
       customRules: {
         "/sign-in/email": FIVE_A_MINUTE,
+        "/request-password-reset": FIVE_A_MINUTE,
+        "/reset-password": FIVE_A_MINUTE,
+        "/change-password": FIVE_A_MINUTE,
         "/two-factor/*": FIVE_A_MINUTE,
         "/passkey/*": TEN_A_MINUTE,
       },
     },
     advanced: {
       ...cookiesOf(origin),
+      // A mail takes a moment: waiting for it would tell the owner's address.
+      ...(mailer && { backgroundTasks: { handler: mailer.later } }),
       // Said out loud: left out, these checks are off when tests run.
       disableOriginCheck: false,
       disableCSRFCheck: false,
