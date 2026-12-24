@@ -55,8 +55,10 @@ export default defineConfig({
   plugins: app
     ? [
         // Void must come before the framework plugin (Void's TanStack Start
-        // guide, node_modules/void/docs/integrations/frameworks).
-        voidPlugin(),
+        // guide, node_modules/void/docs/integrations/frameworks). Without
+        // its migrations at every dev start: they would run as the app role
+        // in .env, which may not change tables (pnpm db:migrate does).
+        voidPlugin().filter((plugin) => plugin.name !== "void:migrations"),
         // The design tokens and utilities (src/styles/app.css, DN-13).
         tailwindcss(),
         classTables(),

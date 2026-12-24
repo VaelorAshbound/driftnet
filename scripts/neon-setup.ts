@@ -40,6 +40,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net"
 import pg from "pg"
 import {
   APP_ROLE,
+  OWNER_ROLE,
   appGrantsSql,
   appRoleSql,
   throwawayPasswordSql,
@@ -51,7 +52,7 @@ export const SETUP = {
   pgVersion: 18,
   computeUnits: "0.25-1",
   database: "driftnet",
-  owner: "driftnet_owner",
+  owner: OWNER_ROLE,
   main: "main",
   dev: "dev",
   hyperdrive: "driftnet",

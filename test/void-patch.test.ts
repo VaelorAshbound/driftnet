@@ -12,6 +12,14 @@ import { describe, expect, test } from "vite-plus/test"
 const dist = join("node_modules", "void", "dist")
 const wrappers = readdirSync(dist).filter((f) => /^wrapper-.*\.mjs$/.test(f))
 
+// vite.config.ts leaves this plugin out by its name: a new name would bring
+// it back without a word.
+test("Void still calls its dev migrations void:migrations", () => {
+  expect(readFileSync(join(dist, "index.mjs"), "utf8")).toContain(
+    'name: "void:migrations"'
+  )
+})
+
 describe("the Void patch", () => {
   test("is registered for the installed Void version", () => {
     const { version } = JSON.parse(
@@ -33,4 +41,18 @@ describe("the Void patch", () => {
     expect(source).not.toContain("/__void/scheduled")
     expect(source).toContain("driftnet patch (DN-6)")
   })
+})
+
+// DN-16: on Void's own platform the wrapper also gets POST /__void/migrate
+// once db/migrations has files. Not patched out, since a deploy straight to
+// Cloudflare, which ours is, never asks for it. Ours run before the deploy, as
+// the owner role (scripts/db-migrate.ts), which the Worker must never be.
+test("our kind of deploy adds no route that runs migrations", () => {
+  const start = "\nasync function prepareCloudflareFrameworkArtifact("
+  const found = readdirSync(dist)
+    .filter((f) => /^deploy-.*\.mjs$/.test(f))
+    .map((f) => readFileSync(join(dist, f), "utf8").split(start)[1])
+    .filter((body) => body !== undefined)
+  expect(found).toHaveLength(1)
+  expect(found[0]?.split("\n}\n")[0]).toContain("hasMigrations: false,")
 })
