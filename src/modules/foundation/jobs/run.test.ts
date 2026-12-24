@@ -6,6 +6,7 @@ import { captureLogs } from "#test/support/logs.ts"
 import { jobRuns } from "../schema.ts"
 import { defineJob, type JobContext, type JobOutcome } from "./define.ts"
 import { enqueue } from "./enqueue.ts"
+import { retryRun } from "./owner.ts"
 import { backoffSeconds, endLost, runMessage } from "./run.ts"
 
 type Work = (
@@ -411,6 +412,50 @@ test.each([
   ).toThrow(message)
 })
 
+describe("only the attempt that is at it ends a run", () => {
+  test("the first message again, while it waits for the second", async () => {
+    let started = 0
+    const { queue, row, db, jobs, send } = await asked(async () => {
+      started++
+      return { status: "retry", afterSeconds: 60, reason: "Busy" }
+    })
+    const deps = { db, jobs, send }
+    const first = queue[0]?.message
+    await runMessage(deps, first)
+    await runMessage(deps, first)
+    expect(started).toBe(1)
+    expect(await row()).toMatchObject({ status: "queued", attempt: 1 })
+  })
+
+  test("one that was given up on, and comes back while another runs", async () => {
+    const goOn: ((outcome: JobOutcome) => void)[] = []
+    const { db, queue, row, runId, ...rest } = await asked(
+      () => new Promise((resolve) => void goOn.push(resolve))
+    )
+    const deps = { db, ...rest }
+    const logs = captureLogs()
+    const old = runMessage(deps, queue[0]?.message)
+    await vi.waitUntil(() => goOn.length === 1)
+    await db
+      .update(jobRuns)
+      .set({ startedAt: new Date(Date.now() - 20 * 60_000) })
+    await endLost(db)
+    await retryRun(deps, runId)
+    const second = runMessage(deps, { runId, attempt: 1 })
+    await vi.waitUntil(() => goOn.length === 2)
+    goOn[0]?.({ status: "done", summary: "The old one" })
+    await old
+    expect((await row()).status).toBe("running")
+    logs.expectLogged("job.run.ended-elsewhere")
+    goOn[1]?.({ status: "done", summary: "The new one" })
+    await second
+    expect(await row()).toMatchObject({
+      status: "done",
+      summary: "The new one",
+    })
+  })
+})
+
 test("when how it went can't be written down, it tries once more", async () => {
   const { db, queue, row, jobs, send } = await asked(done)
   let failures = 1
@@ -426,4 +471,60 @@ test("when how it went can't be written down, it tries once more", async () => {
   await runMessage({ db: shaky, jobs, send }, queue[0]?.message)
   expect(updates).toBe(3)
   expect((await row()).status).toBe("done")
+})
+
+describe("what the database wouldn't take", () => {
+  test("a NUL in a scraped text", async () => {
+    const { deliver, row } = await asked(async () => ({
+      status: "done",
+      summary: "a\0b",
+    }))
+    await deliver()
+    expect(await row()).toMatchObject({ status: "done", summary: "ab" })
+  })
+
+  test("one in an error", async () => {
+    const { deliver, row } = await asked(async () => {
+      throw new Error("bad page a\0b")
+    })
+    await deliver()
+    expect(await row()).toMatchObject({
+      status: "queued",
+      errorText: "bad page ab",
+    })
+  })
+
+  test.each([
+    ["no number", Number("soon")],
+    ["missing", undefined as unknown as number],
+  ])(
+    "a wait that is %s: as long as after an error",
+    async (_, afterSeconds) => {
+      const { deliver, queue, row } = await asked(async () => ({
+        status: "retry",
+        afterSeconds,
+        reason: "Busy",
+      }))
+      await deliver()
+      expect((await row()).status).toBe("queued")
+      expect(queue[0]?.delaySeconds).toBe(30)
+    }
+  )
+})
+
+test("a day that not every month has is refused", () => {
+  const at = (day: number, hour: number) => () =>
+    defineJob({
+      id: "audit.look",
+      title: "Look",
+      payload: z.object({}),
+      maxAttempts: 1,
+      timeoutSeconds: 1,
+      schedule: { every: "month", day, hour },
+      run: async () => ({ status: "done" }),
+    })
+  expect(at(31, 3)).toThrow("audit.look: no such day or hour")
+  expect(at(0, 3)).toThrow("audit.look: no such day or hour")
+  expect(at(1, 24)).toThrow("audit.look: no such day or hour")
+  expect(at(28, 23)().id).toBe("audit.look")
 })

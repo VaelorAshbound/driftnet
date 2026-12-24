@@ -3,6 +3,7 @@
 import { oc, type ErrorMap } from "@orpc/contract"
 import { z } from "zod"
 import { idSchema, type Id } from "#/lib/ids.ts"
+import { PageInput, pageSchema } from "#/lib/page.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
  *  (SPEC-foundation C0). `data` is the only extra that reaches the client. */
@@ -92,6 +93,55 @@ export const EmailLinkResult = z.object({
 })
 export type EmailLinkResult = z.infer<typeof EmailLinkResult>
 
+/** Each time a background job was asked for (C3). */
+export const JobRun = z.object({
+  runId: idSchema<"JobRun">(),
+  jobId: z.string(),
+  title: z.string(),
+  /** "queued" with an attempt behind it waits to try again. */
+  status: z.enum(["queued", "running", "done", "skipped", "failed"]),
+  attempt: z.int().nonnegative(),
+  maxAttempts: z.int().nonnegative(),
+  createdAt: z.date(),
+  dueAt: z.date(),
+  startedAt: z.date().nullable(),
+  endedAt: z.date().nullable(),
+  /** What it did, or why there was nothing to do. */
+  summary: z.string().nullable(),
+  errorCode: z.string().nullable(),
+  errorText: z.string().nullable(),
+  /** The owner has seen that it failed. */
+  isDismissed: z.boolean(),
+})
+export type JobRun = z.infer<typeof JobRun>
+
+export const JobsInput = PageInput.extend({
+  /** Failed ones nobody dismissed, or those that wait or run. */
+  only: z.enum(["needs-you", "unfinished"]).optional(),
+  jobId: z.string().max(100).optional(),
+})
+
+export const JobsOverview = z.object({
+  needsYou: z.int().nonnegative(),
+  unfinished: z.int().nonnegative(),
+  /** How long nothing moves by itself: 0 while something waits its turn or
+   *  runs. Not a moment, because the device's clock may be wrong. */
+  quietForMs: z.int().nonnegative(),
+  /** Every job there is, and when one that runs by itself does. */
+  jobs: z.array(
+    z.object({
+      jobId: z.string(),
+      title: z.string(),
+      schedule: z
+        .object({ every: z.enum(["hour", "day", "month"]), nextAt: z.date() })
+        .nullable(),
+    })
+  ),
+})
+export type JobsOverview = z.infer<typeof JobsOverview>
+
+const RunInput = z.object({ runId: idSchema<"JobRun">() })
+
 /** This module's procedures, under `foundation`. */
 export const foundationContract = {
   account: {
@@ -107,6 +157,16 @@ export const foundationContract = {
     followEmailLink: contractBase
       .input(z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }))
       .output(EmailLinkResult),
+  },
+  jobs: {
+    overview: contractBase.output(JobsOverview),
+    list: contractBase.input(JobsInput).output(pageSchema(JobRun)),
+    get: contractBase.input(RunInput).output(JobRun),
+    /** Failed runs only: any other is a CONFLICT. */
+    retry: contractBase.input(RunInput).output(JobRun),
+    dismiss: contractBase
+      .input(RunInput.extend({ isDismissed: z.boolean() }))
+      .output(JobRun),
   },
   session: {
     current: contractBase.output(OwnerSession),
