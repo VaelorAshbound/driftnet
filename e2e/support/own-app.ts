@@ -32,9 +32,13 @@ async function stop(server: ChildProcess) {
   await ended
 }
 
-export const test = base.extend<object, { app: OwnApp }>({
+type Mine = { app: OwnApp; hasFailedRun: boolean }
+
+export const test = base.extend<object, Mine>({
+  // Another worker, so another app, for the files that want one.
+  hasFailedRun: [false, { option: true, scope: "worker" }],
   app: [
-    async ({ playwright }, use, { parallelIndex }) => {
+    async ({ playwright, hasFailedRun }, use, { parallelIndex }) => {
       const port = String(4330 + parallelIndex)
       const folder = `.e2e/own-${port}`
       rmSync(folder, { recursive: true, force: true })
@@ -51,7 +55,11 @@ export const test = base.extend<object, { app: OwnApp }>({
       const log = openSync(`${folder}/server.log`, "w")
       const server = spawn("node", ["scripts/e2e-server.ts", port], {
         stdio: ["ignore", log, log],
-        env: { ...process.env, E2E_DIR: folder },
+        env: {
+          ...process.env,
+          E2E_DIR: folder,
+          ...(hasFailedRun && { E2E_FAILED_RUN: "yes" }),
+        },
         // A group of its own: Vite and workerd have to go with it.
         detached: true,
       })
