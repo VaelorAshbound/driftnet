@@ -22,7 +22,7 @@ module.exports = {
       ...(live
         ? {}
         : {
-            startServerCommand: `vp preview --port ${PORT} --strictPort`,
+            startServerCommand: `node scripts/e2e-server.ts ${PORT}`,
             // The "Local: http://localhost:4320/" line vp preview prints once ready.
             startServerReadyPattern: "Local:\\s+http",
             startServerReadyTimeout: 60_000,
