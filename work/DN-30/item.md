@@ -1,11 +1,11 @@
 ---
 id: DN-30
 title: "F2b: Role hardening: revoke default function EXECUTE, app statement_timeout and connection limit"
-phase: build
+phase: done
 priority: medium
 origin: DN-5
 created: 2026-12-12T19:25:27Z
-updated: 2026-12-24T05:47:49Z
+updated: 2026-12-24T06:03:27Z
 ---
 
 Deferred from DN-5 (PR 2 review). Role-level SQL, run as the owner role.

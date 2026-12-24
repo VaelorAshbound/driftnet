@@ -13,6 +13,7 @@ catalog:
   "@axe-core/playwright": 4.14.1
   "@base-ui/react": 1.9.0
   "@phosphor-icons/react": 2.1.10
+  better-auth: 1.7.31
   class-variance-authority: 0.7.1
   cn: 0.5.2
   axe-core: 4.14.1
