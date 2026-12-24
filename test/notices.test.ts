@@ -1,8 +1,10 @@
-import { like } from "drizzle-orm"
+import { like, sql } from "drizzle-orm"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { beforeAll, describe, expect, test } from "vite-plus/test"
 import { z } from "zod"
+import { tellOwner } from "#/modules/foundation/auth/notice.ts"
 import { sessions, verifications } from "#/modules/foundation/schema.ts"
+import { freshDatabase } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import {
   email,
@@ -115,4 +117,18 @@ describe("the owner hears of", () => {
     await signedIn()
     expect(outbox).toEqual([])
   })
+})
+
+test("a database that fails meanwhile fails no change that is done", async () => {
+  const logs = captureLogs()
+  const broken = await freshDatabase()
+  await broken.execute(sql`drop table "users" cascade`)
+  const sent: string[] = []
+  const mailer = {
+    send: async (to: string) => sent.push(to) > 0,
+    later: () => {},
+  }
+  await tellOwner(broken, mailer, "passkeyAdded")
+  expect(sent).toEqual([])
+  expect(JSON.stringify(logs)).toContain("foundation.db.failed")
 })

@@ -446,3 +446,15 @@ describe("changing the password", () => {
     expect(outbox).toEqual([])
   })
 })
+
+test("what isn't JSON is refused before anything is asked", async () => {
+  captureLogs()
+  const browser = await signedIn()
+  for (const path of ["/reset-password", "/change-password"]) {
+    const answer = await browser.send(path, { body: "{" })
+    expect([answer.status, await codeOf(answer)]).toEqual([
+      400,
+      "VALIDATION_ERROR",
+    ])
+  }
+})

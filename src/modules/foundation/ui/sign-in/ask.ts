@@ -7,6 +7,7 @@ const PATHS = {
   password: "/sign-in/email",
   code: "/two-factor/verify-totp",
   backup: "/two-factor/verify-backup-code",
+  forgot: "/request-password-reset",
 }
 export type Step = keyof typeof PATHS
 
@@ -14,10 +15,12 @@ export type Tried = {
   password: { email: string; password: string }
   code: { code: string; trustDevice: boolean }
   backup: { code: string }
+  forgot: { email: string }
 }
 
-/** Signed in; the password was right and a code comes next. */
-export type Answer = { kind: "done" | "code" } | Refused
+/** Signed in; the password was right and a code comes next; a link goes out,
+ *  if that was the owner's email. */
+export type Answer = { kind: "done" | "code" | "sent" } | Refused
 
 export async function ask<S extends Step>(
   step: S,
@@ -34,5 +37,6 @@ export async function ask<S extends Step>(
   if ("refused" in answer) return answer.refused
   const body = { ...(answer.body as object | null) }
   if ("twoFactorRedirect" in body) return { kind: "code" }
-  return { kind: "user" in body ? "done" : "failed" }
+  if ("user" in body) return { kind: "done" }
+  return { kind: step === "forgot" && "status" in body ? "sent" : "failed" }
 }

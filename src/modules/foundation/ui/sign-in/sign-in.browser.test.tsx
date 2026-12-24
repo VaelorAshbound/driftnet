@@ -20,6 +20,7 @@ const PASSWORD = "correct horse battery"
 const ANSWERS = {
   code: () => Response.json({ twoFactorRedirect: true }),
   in: () => Response.json({ user: {} }),
+  link: () => Response.json({ status: true }),
   wrong: () => Response.json({ code: "INVALID_CODE" }, { status: 401 }),
   usedUp: () =>
     Response.json(
@@ -97,6 +98,21 @@ const LOOKS = {
     return all
   },
   "the code": atCode,
+  "a forgotten password": async () => {
+    const all = screen()
+    await box("Email").fill(EMAIL)
+    await button("Forgot your password?").click()
+    await expect.element(box("Email")).toHaveFocus()
+    await expect.element(box("Email")).toHaveValue(EMAIL)
+    return all
+  },
+  "the link is on its way": async () => {
+    const all = await LOOKS["a forgotten password"]()
+    all.answer("link")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(heading("Check your inbox")).toHaveFocus()
+    return all
+  },
   "a wrong backup code": async () => {
     const all = await atCode()
     await button("Use a backup code instead").click()

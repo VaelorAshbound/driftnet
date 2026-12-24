@@ -51,6 +51,9 @@ afterEach(() => {
 async function screen({
   answers = true,
   focused = (): string | undefined => undefined,
+  loadLater = undefined as
+    | Parameters<typeof signInFlow>[0]["loadLater"]
+    | undefined,
 } = {}) {
   const widgets: WidgetOptions[] = []
   const reset = vi.fn<Turnstile["reset"]>(() =>
@@ -67,7 +70,12 @@ async function screen({
     remove,
   }
   const onDone = vi.fn<() => void>()
-  const flow = signInFlow({ onDone, load: async () => turnstile, focused })
+  const flow = signInFlow({
+    onDone,
+    load: async () => turnstile,
+    focused,
+    ...(loadLater && { loadLater }),
+  })
   const box = {
     clientWidth: 360,
     ownerDocument: {
@@ -520,5 +528,77 @@ describe("on the page", () => {
     expect(done).toEqual([])
     focusField({ field: "code" }, page)
     expect(done).toEqual(["focus code", "select code"])
+  })
+})
+
+describe("a forgotten password", () => {
+  const LINK_SENT = () => Response.json({ status: true, message: "If …" })
+
+  test("the email you typed comes along, and the link is asked for", async () => {
+    const LaterStep = () => null
+    const { flow } = await screen({ loadLater: async () => ({ LaterStep }) })
+    await flow.forgot(form({ email: ` ${email} `, password: "" }))
+    expect(flow.state()).toMatchObject({
+      step: "forgot",
+      email,
+      focus: { field: "email" },
+    })
+    expect(flow.state().Later).toBe(LaterStep)
+    server.mockResolvedValueOnce(LINK_SENT())
+    await flow.send(form({ email }))
+    expect(flow.state()).toMatchObject({
+      step: "sent",
+      busy: false,
+      focus: { field: "sign-in-title" },
+    })
+    const [url, init] = server.mock.calls[0] ?? []
+    expect(url).toBe("/api/auth/request-password-reset")
+    expect(JSON.parse(init?.body ?? "")).toEqual({ email })
+    expect(init?.headers[TOKEN_HEADER]).toBe("token 1")
+  })
+
+  test("its button has the form it is part of", async () => {
+    const { flow } = await screen()
+    await flow.onForgot({ currentTarget: new EventTarget() })
+    expect(flow.state()).toMatchObject({ step: "forgot", email: "" })
+  })
+
+  test("no email: asked for before anything is sent", async () => {
+    const { flow } = await screen()
+    await flow.forgot()
+    await flow.send(form({ email: "" }))
+    expect(flow.state().problems).toEqual({ email: "Enter your email." })
+    expect(server).not.toHaveBeenCalled()
+  })
+
+  test("the address can ask for it: a link that no longer works leads here", async () => {
+    const { flow } = await screen()
+    const host = Object.assign(new EventTarget(), {
+      navigator: { onLine: true },
+      location: { hash: "#forgot" },
+    })
+    const stop = flow.watch(host)
+    await vi.waitFor(() => expect(flow.state().step).toBe("forgot"))
+    stop()
+  })
+
+  test("a step whose code never comes is said, and nothing hangs", async () => {
+    const { flow } = await screen({
+      loadLater: async () => {
+        throw new TypeError("Failed to fetch dynamically imported module")
+      },
+    })
+    await flow.forgot()
+    expect(flow.state()).toMatchObject({
+      step: "password",
+      trouble: "not-loaded",
+    })
+    server.mockResolvedValueOnce(CODE_NEXT())
+    await flow.send(PASSWORD)
+    expect(flow.state()).toMatchObject({
+      step: "password",
+      busy: false,
+      trouble: "not-loaded",
+    })
   })
 })
