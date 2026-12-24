@@ -36,6 +36,13 @@
       "when": 1798121699110,
       "tag": "20261224141459_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798135200000,
+      "tag": "20261224180000_app_role_account",
+      "breakpoints": true
     }
   ]
 }
