@@ -2,8 +2,7 @@
 // sort by creation time. Used for request ids now and record ids later
 // (SPEC-foundation C0). Web Crypto only: runs in the Worker and the browser.
 
-const hex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")
+import { hex } from "./hex.ts"
 
 export function uuidv7(now: () => number = Date.now): string {
   const bytes = new Uint8Array(16)

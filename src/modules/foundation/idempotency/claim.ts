@@ -10,8 +10,9 @@
 //
 // Work that stops halfway stays claimed, so a retry gets CONFLICT: nobody
 // knows whether it happened, and doing it twice is what this prevents.
-import { and, eq } from "void/db"
+import { and, eq, type SQL } from "void/db"
 import type { PgDatabase, PgQueryResultHKT } from "void/schema-pg"
+import { hex } from "#/lib/hex.ts"
 import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
 import { idempotencyKeys } from "../schema.ts"
@@ -57,10 +58,37 @@ async function hashOf(payload: Json): Promise<string> {
       : value
   )
   const bytes = new TextEncoder().encode(text)
-  const hash = await crypto.subtle.digest("SHA-256", bytes)
-  return Array.from(new Uint8Array(hash), (byte) =>
-    byte.toString(16).padStart(2, "0")
-  ).join("")
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
+}
+
+/** What the winner gets: the two ways to settle its claim, once. */
+function winner(db: Database, scope: string, thisKey: SQL | undefined): Claim {
+  const inFlight = and(thisKey, eq(idempotencyKeys.state, "in-flight"))
+  const returned = { key: idempotencyKeys.key }
+  async function settle(
+    how: "finish" | "release",
+    run: () => Promise<unknown[]>
+  ) {
+    const settled = await timedQuery(`foundation.idempotency.${how}`, run)
+    if (settled.length === 0)
+      throw new Error(`${scope}: this claim is already finished or released`)
+  }
+  return {
+    ok: true,
+    replayed: false,
+    finish: (result) =>
+      settle("finish", async () =>
+        db
+          .update(idempotencyKeys)
+          .set({ state: "done", result })
+          .where(inFlight)
+          .returning(returned)
+      ),
+    release: () =>
+      settle("release", async () =>
+        db.delete(idempotencyKeys).where(inFlight).returning(returned)
+      ),
+  }
 }
 
 export async function claim(
@@ -80,36 +108,7 @@ export async function claim(
       .onConflictDoNothing()
       .returning({ key: idempotencyKeys.key })
   )
-  if (inserted.length > 0) {
-    const inFlight = and(thisKey, eq(idempotencyKeys.state, "in-flight"))
-    const settled = (rows: unknown[]) => {
-      if (rows.length === 0)
-        throw new Error(`${scope}: this claim is already finished or released`)
-    }
-    return {
-      ok: true,
-      replayed: false,
-      finish: async (result) =>
-        settled(
-          await timedQuery("foundation.idempotency.finish", () =>
-            db
-              .update(idempotencyKeys)
-              .set({ state: "done", result })
-              .where(inFlight)
-              .returning({ key: idempotencyKeys.key })
-          )
-        ),
-      release: async () =>
-        settled(
-          await timedQuery("foundation.idempotency.release", () =>
-            db
-              .delete(idempotencyKeys)
-              .where(inFlight)
-              .returning({ key: idempotencyKeys.key })
-          )
-        ),
-    }
-  }
+  if (inserted.length > 0) return winner(db, scope, thisKey)
 
   const [earlier] = await timedQuery("foundation.idempotency.read", () =>
     db

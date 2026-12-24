@@ -1,5 +1,5 @@
 // Mutation testing (CONSTRAINTS.md, "Assertion quality"): only on the code
-// where a weak test costs money or safety. scripts/mutation.sh runs it in CI
+// where a weak test costs money or safety. scripts/mutation.ts runs it in CI
 // when a changed file matches CRITICAL; the score must be at least 70%.
 export const CRITICAL = [
   "src/modules/foundation/ai-spend/**/*.ts",
