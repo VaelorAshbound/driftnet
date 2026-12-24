@@ -1,4 +1,5 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
+import { noJobs } from "./context.ts"
 import { beforeAll, beforeEach, vi } from "vite-plus/test"
 import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { handleAuth, readSession, type Mailer } from "#/modules/foundation"
@@ -94,6 +95,7 @@ export function openBrowser(
     db,
     pingDatabase: async () => undefined,
     mailer,
+    jobs: noJobs,
     askAuth: (request, secrets) =>
       handleAuth({ db, mailer, ...secrets }, request),
     readSession: (request, secret) => readSession({ db, secret }, request),

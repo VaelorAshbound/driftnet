@@ -8,12 +8,21 @@ export const noMail: Mailer = {
   later: () => undefined,
 }
 
+/** For tests that start none. */
+export const noJobs: RpcContext["jobs"] = {
+  jobs: [],
+  send: async () => {
+    throw new Error("a job in a test that expects none")
+  },
+}
+
 /** What a call brings, when the test is about something else. */
 export const callOf = (more: Partial<RpcContext> = {}): RpcContext => ({
   requestIp: undefined,
   db: undefined as never,
   readSession: async () => ({ cookies: [] }),
   mailer: noMail,
+  jobs: noJobs,
   origin: "https://app.example.com",
   secret: undefined,
   mayTry: async () => true,

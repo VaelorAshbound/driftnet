@@ -1,0 +1,47 @@
+import {
+  cleanUp,
+  type Job,
+  type JobsDeps,
+  log,
+  runMessage,
+  tick,
+  withLogContext,
+} from "#/modules/foundation"
+
+/** Every module's jobs. */
+export const JOBS: readonly Job[] = [cleanUp]
+
+/** What a queue brings. A message whose run is settled is done with; one
+ *  that throws, the queue brings again. */
+export async function consume(
+  deps: JobsDeps,
+  batch: { messages: readonly { body: unknown; ack: () => void }[] }
+): Promise<void> {
+  for (const message of batch.messages) {
+    try {
+      await runMessage(deps, message.body)
+    } catch (error) {
+      // Void doesn't say what went wrong, and Cloudflare only that it did.
+      withLogContext({ entryPoint: "queue" }, () =>
+        log.error("job.message.failed", { error })
+      )
+      throw error
+    }
+    message.ack()
+  }
+}
+
+/** Once an hour. */
+export const onTick = (deps: JobsDeps, scheduledTime: number): Promise<void> =>
+  withLogContext(
+    // No runId: the lines about a run have its own.
+    { entryPoint: "cron", requestId: crypto.randomUUID() },
+    async () => {
+      try {
+        await tick(deps, new Date(scheduledTime))
+      } catch (error) {
+        log.error("job.schedule.failed", { error })
+        throw error
+      }
+    }
+  )

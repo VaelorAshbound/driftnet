@@ -24,6 +24,6 @@
       "@schema/*": ["./db/schema/*"]
     }
   },
-  "include": ["src", "test", "scripts", "e2e", "*.ts"],
+  "include": ["src", "test", "scripts", "e2e", "queues", "crons", "*.ts"],
   "files": ["./.void/bindings.d.ts", "./.void/db.d.ts", "./.void/env.d.ts"]
 }

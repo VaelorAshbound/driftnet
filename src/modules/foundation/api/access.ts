@@ -6,6 +6,7 @@ import { os } from "@orpc/server"
 import type { ResponseHeadersPluginContext } from "@orpc/server/plugins"
 import type { AuthDatabase } from "../auth/adapter.ts"
 import type { SessionCheck } from "../auth/session.ts"
+import type { JobsDeps } from "../jobs/define.ts"
 import type { Mailer } from "../mail/send.ts"
 import { sharedError } from "./errors.ts"
 
@@ -20,6 +21,7 @@ export type RpcContext = ResponseHeadersPluginContext & {
   origin: string
   /** BETTER_AUTH_SECRET: opens what the sign-in's tables keep locked. */
   secret: string | undefined
+  jobs: Pick<JobsDeps, "jobs" | "send">
   /** Whether this caller may go on: a few calls a minute per address. */
   mayTry: () => Promise<boolean>
 }

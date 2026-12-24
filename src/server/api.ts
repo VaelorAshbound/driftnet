@@ -51,6 +51,8 @@ export type ApiDeps = {
   ) => Promise<SessionCheck>
   /** Mails to the owner. */
   mailer: Mailer
+  /** The background jobs, and their queue. */
+  jobs: RpcContext["jobs"]
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -66,6 +68,7 @@ export function createApi({
   askAuth,
   readSession,
   mailer,
+  jobs,
   router = appRouter,
 }: ApiDeps) {
   const answerRpc = createRpcHandler(router)
@@ -86,6 +89,7 @@ export function createApi({
         db,
         requestIp,
         mailer,
+        jobs,
         origin: new URL(raw.url).origin,
         secret: c.env.BETTER_AUTH_SECRET,
         async mayTry() {

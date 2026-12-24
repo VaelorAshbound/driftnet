@@ -11,6 +11,9 @@ import {
   sendMail,
   timedQuery,
 } from "#/modules/foundation"
+import tick from "../crons/tick"
+import { jobsDeps } from "../queues/_deps"
+import consumeJobs from "../queues/jobs"
 import { createApi } from "./server/api"
 import { handleRequest } from "./server/entry"
 
@@ -38,6 +41,7 @@ const mailer: Mailer = {
 const api = createApi({
   db,
   mailer,
+  jobs: jobsDeps,
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },
@@ -52,17 +56,23 @@ const api = createApi({
  * (DN-20), and adds the security headers (DN-6). Without `cloudflare.main`,
  * Void uses Start's default entry and this file is ignored (gotchas,
  * "Void + TypeScript").
+ * `queue` and `scheduled` are for this machine: when Void deploys it puts
+ * its own in their place, made from the same files (ADR 0011).
  */
-export default createServerEntry({
-  fetch(request, opts) {
-    return handleRequest(
-      request,
-      {
-        api: (req) => api.fetch(req, env),
-        start: (req) => handler.fetch(req, opts),
-        signedIn: (req) => hasSessionCookie(req, secrets.BETTER_AUTH_SECRET),
-      },
-      { emergency: __DRIFTNET_SW_KILL__ }
-    )
-  },
-})
+export default {
+  ...createServerEntry({
+    fetch(request, opts) {
+      return handleRequest(
+        request,
+        {
+          api: (req) => api.fetch(req, env),
+          start: (req) => handler.fetch(req, opts),
+          signedIn: (req) => hasSessionCookie(req, secrets.BETTER_AUTH_SECRET),
+        },
+        { emergency: __DRIFTNET_SW_KILL__ }
+      )
+    },
+  }),
+  queue: consumeJobs,
+  scheduled: tick,
+}

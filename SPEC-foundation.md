@@ -429,37 +429,51 @@ type JobContext = {
   runId: JobRunId;
   attempt: number;                 // 1-based
   isLastAttempt: boolean;
-  log: RedactingLogger;            // never logs raw payloads
   idempotencyKey: string;
+  db: AuthDatabase;
+  signal: AbortSignal;             // aborted when its time is up
 };
 
 export function defineJob<P>(def: {
+  title: string;                   // what the owner reads
   id: `${ModuleId}.${string}`;     // ModuleId = the 14 ids in CAPABILITY-MAP.md; e.g. "sources-places.import-month"
   payload: z.ZodType<P>;           // parsed before run(); a bad payload fails at once, no retries
   maxAttempts: number;             // 1–10
-  timeoutSeconds: number;
-  schedule?: string;               // cron; no more often than every 15 minutes
+  timeoutSeconds: number;          // 1–600
+  schedule?: { every: "hour" } | { every: "day", hour } | { every: "month", day, hour }; // UTC
   run: (payload: P, ctx: JobContext) => Promise<JobOutcome>;
 }): JobDefinition<P>;
 
-export function enqueue<P>(job: JobDefinition<P>, payload: P, opts: {
+export function enqueue<P>(deps: JobsDeps, job: JobDefinition<P>, payload: P, opts: {
   idempotencyKey: string;          // from the intent, e.g. "audit:v1:lead:<leadId>:<auditVersion>"
   delaySeconds?: number;
-}): Promise<{ ok: true; runId: JobRunId; isDuplicate: boolean }>;
+}): Promise<{ ok: true; runId: JobRunId; isDuplicate: boolean }
+  | { ok: false; reason: "IDEMPOTENCY_KEY_REUSED" }>; // same key, another payload
 ```
 
 - Delivery is **at-least-once**; `run` must be safe to repeat. `enqueue` with a key that
   already has a run returns that run (`isDuplicate: true`), it never starts a second one.
 - A throw counts as a failed attempt. After the last attempt the run is `failed`, the
   error is stored redacted (cut first, text up to the first quote), and a `job-failed`
-  push goes out (deduped per job per hour).
-- `job_runs` row per run: `id, jobId, idempotencyKey, payloadHash, status
-  (queued|running|done|skipped|failed), attempt, startedAt, endedAt, summary, errorCode,
-  errorText`. Unique `(jobId, idempotencyKey)`.
+  push goes out (deduped per job per hour; built with C5, in DN-23).
+- `job_runs` row per run: `id, jobId, idempotencyKey, payloadHash, payload (ids; gone once done),
+  status (queued|running|done|skipped|failed), attempt, dueAt, startedAt, endedAt, summary,
+  errorCode, errorText, dismissedAt, createdAt`. Unique `(jobId, idempotencyKey)`.
+- The row is the truth, a queue message only says that an attempt may start (ADR 0011). A run
+  still `running` after 16 minutes has failed: `OUTCOME_UNKNOWN`, nobody knows whether it happened.
+- One cron an hour starts what is due and picks up lost messages. Every night `foundation.clean-up`
+  deletes runs older than 62 days, except each job's latest and failed ones not yet retried or
+  dismissed; idempotency keys older than 30 days; codes, links and rate-limit counts that are over.
+  The Jobs screen shows 14 days, with the same exceptions.
+- So a key keeps a job from running twice for 62 days (a monthly job's slot is a key), and what a
+  job claimed for 30. A job that may never repeat its work, such as a send, needs a note of its own.
+- Logged: `job.run.started`, `.finished`, `.retrying`, `.failed`, `job.schedule.ticked`.
 
-UI contract: `jobs.list({ status?, jobId?, ...PageInput }) → Page<JobRun>`,
-`jobs.get({ runId })`, `jobs.retry({ runId })` (only `failed` runs; new attempt, same
-key; otherwise `CONFLICT`).
+UI contract: `jobs.list({ only?: "needs-you" | "unfinished", jobId?, ...PageInput }) →
+Page<JobRun>`, `jobs.get({ runId })`, `jobs.overview` (how many need the owner, how many aren't
+finished, how long nothing will move, every job and when it runs next), `jobs.retry({ runId })` (only `failed` runs, from
+their first attempt, same key; otherwise `CONFLICT`), `jobs.dismiss({ runId, isDismissed })`
+(only `failed` runs too; `false` takes it back).
 
 ### C4. AI and spend control
 
