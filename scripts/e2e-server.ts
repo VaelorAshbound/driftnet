@@ -106,7 +106,9 @@ const beside = process.env["E2E_DIR"] ? ["--bypass-lock"] : []
 const command = ["preview", "--port", port, "--strictPort", ...beside]
 const worker = spawn("vp", command, {
   stdio: "inherit",
-  env: { ...process.env, ...settings },
+  // No debugger. Two servers that start at the same moment both find its port
+  // free, and the slower one ends with EADDRINUSE.
+  env: { ...process.env, ...settings, VOID_INSPECTOR_PORT: "false" },
 })
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => worker.kill(signal))
