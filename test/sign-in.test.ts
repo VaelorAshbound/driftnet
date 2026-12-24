@@ -16,7 +16,7 @@ import {
   users,
 } from "#/modules/foundation/schema.ts"
 import { createAuthRoutes, type AskAuth } from "#/server/auth.ts"
-import { actAsApp } from "#test/support/database.ts"
+import { actAsApp, asTableOwner } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import {
   ORIGIN,
@@ -166,7 +166,7 @@ describe("staying out", () => {
 
   test("the password alone is never enough, even with the second step off", async () => {
     const logs = captureLogs()
-    await db.update(users).set({ twoFactorEnabled: false })
+    await asTableOwner(() => db.update(users).set({ twoFactorEnabled: false }))
     expect((await browser().typePassword()).status).toBe(401)
     expect(await db.$count(sessions)).toBe(0)
     logs.expectLogged("foundation.sign-in.refused", {
