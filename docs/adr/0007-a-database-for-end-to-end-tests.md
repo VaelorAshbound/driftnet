@@ -28,7 +28,9 @@ connections mix, stops for good after a query that fails, and wants eight more p
 
 - `scripts/e2e-server.ts` starts the database and the Worker together, for Playwright and for
   Lighthouse. Its password and keys are made anew each time and stay in `.e2e/` (git-ignored).
-- The settings it passes win over `.env`, so an end-to-end test can't reach the dev branch.
+- The settings it passes win over `.env`, so an end-to-end test can't reach the dev branch. Void
+  hands a previewed Worker only the keys `.env` names: without that file (CI) the script makes one
+  with the names and no values.
 - It is one Postgres session: locks, races and the connection limit are still tested on Neon
   (`test/db/`).
 - A test signs in through the real endpoints. There is no way in for tests only.

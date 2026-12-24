@@ -5,8 +5,9 @@
 // (git-ignored) for the tests.
 import { spawn } from "node:child_process"
 import { randomBytes } from "node:crypto"
-import { mkdirSync, writeFileSync } from "node:fs"
 import { once } from "node:events"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { parseEnv } from "node:util"
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle } from "drizzle-orm/pglite"
 import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
@@ -15,6 +16,19 @@ import { createOwner, newTotpSecret } from "./lib/owner.ts"
 import { openPort } from "./lib/postgres-port.ts"
 
 const [port = "4318"] = process.argv.slice(2)
+
+/** Without a .env (in CI) it makes one, of names only. */
+function nameInEnvFile(names: string[]) {
+  if (!existsSync(".env")) {
+    const lines = names.map((name) => `${name}=\n`)
+    writeFileSync(".env", `# Made by scripts/e2e-server.ts\n${lines.join("")}`)
+    return
+  }
+  const named = parseEnv(readFileSync(".env", "utf8"))
+  const missing = names.filter((name) => !(name in named))
+  if (missing.length > 0)
+    throw new Error(`.env has no ${missing.join(", ")}: see env.ts`)
+}
 
 const postgres = await PGlite.create()
 await postgres.exec(`create role "${APP_ROLE}"`)
@@ -50,16 +64,14 @@ writeFileSync(".e2e/owner.json", JSON.stringify({ ...owner, backupCodes }), {
   mode: 0o600,
 })
 
+// Void hands the Worker the keys .env names; a value from here wins over the
+// one there, so a test never reaches the dev branch.
+const settings = { BETTER_AUTH_SECRET: authSecret, DATABASE_URL: url }
+nameInEnvFile(Object.keys(settings))
+
 const worker = spawn("vp", ["preview", "--port", port, "--strictPort"], {
   stdio: "inherit",
-  env: {
-    ...process.env,
-    BETTER_AUTH_SECRET: authSecret,
-    // Both win over .env, so a test never reaches the dev branch. void/db
-    // takes the first; without a .env (in CI) Void passes on the second only.
-    DATABASE_URL: url,
-    CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: url,
-  },
+  env: { ...process.env, ...settings },
 })
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => worker.kill(signal))
