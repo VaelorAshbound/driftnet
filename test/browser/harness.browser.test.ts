@@ -2,10 +2,13 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   axeBoth,
   edgeContrast,
+  frames,
   inTheme,
   mount,
   pointContrast,
   slot,
+  started,
+  transitions,
   wallpaperReady,
   worstContrast,
 } from "./harness.ts"
@@ -711,5 +714,50 @@ describe("an element below the fold", () => {
       `<div class="h-10 w-40 bg-[linear-gradient(to_right,#fff_50%,#767676_50%)]"></div>`
     )
     expect(await pointContrast(el, [20, 20], [140, 20])).toBeCloseTo(4.54, 1)
+  })
+})
+
+describe("started", () => {
+  const quick = async () => {
+    const el = mount(
+      `<p id="quick" class="transition-opacity duration-[20ms] ease-linear data-gone:opacity-0">Gone</p>`
+    )
+    // Drawn once, or there is nothing to change from.
+    await frames()
+    return el
+  }
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+  test("catches a transition that is over before anyone looks", async () => {
+    const el = await quick()
+    const exit = await started("#quick", async () => {
+      el.dataset.gone = ""
+      await wait(100)
+    })
+    expect(transitions(el)).toEqual([])
+    expect(exit.transitions).toEqual([
+      { property: "opacity", duration: 20, easing: "linear" },
+    ])
+    expect(exit.fadesTo).toBe("0")
+  })
+
+  test("still knows where an element was that is gone since", async () => {
+    const el = await quick()
+    const { x, y, width } = el.getBoundingClientRect()
+    const exit = await started(el, async () => {
+      el.dataset.gone = ""
+      await wait(50)
+      el.remove()
+      await wait(50)
+    })
+    expect(exit.box).toMatchObject({ x, y, width })
+    expect(exit.scale).toBe("none")
+  })
+
+  test("says so when nothing starts", async () => {
+    await quick()
+    await expect(started("#quick", async () => {})).rejects.toThrow(
+      "no transition"
+    )
   })
 })

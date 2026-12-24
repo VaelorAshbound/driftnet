@@ -53,10 +53,14 @@ pnpm test:browser       every component in real Chromium, both themes: axe,
                         contrast measured on the drawn pixels, focus, motion
                         (*.browser.test.tsx; 2-3 min, so not in check:task:
                         run the files you touched, and all before a PR)
-pnpm check:base         check:task + build, size, security, mutation, PR size
-pnpm check:full         everything CI runs: check:base, browser tests, e2e,
-                        Lighthouse. CI runs those parts side by side; a new
-                        check goes into one of them (scripts/ci-jobs.test.ts)
+pnpm check:base         check:task + build, size, security, PR size
+pnpm check:mutation     breaks changed money-and-safety code on purpose and
+                        counts what the tests notice. Hot and hungry: leave it
+                        to CI, which runs it in three parts
+pnpm check:full         everything CI runs: check:base, mutation, browser
+                        tests, e2e, Lighthouse. CI runs those parts side by
+                        side; a new check goes into one of them
+                        (scripts/ci-jobs.test.ts)
 pnpm test:db            DB tests as the app role (test/db/): locally against the
                         dev branch (TEST_DATABASE_URL, or DATABASE_URL from .env,
                         never the shell's DATABASE_URL; not part of check:task);
