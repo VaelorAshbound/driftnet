@@ -7,6 +7,7 @@ import {
   inArray,
   isNull,
   lt,
+  min,
   not,
   or,
   sql,
@@ -60,6 +61,10 @@ const ONLY = {
 
 type Deps = Pick<JobsDeps, "db" | "jobs">
 
+/** Those of the hour start some minutes past it (crons/tick.ts). */
+const STARTED_BY_MS = 10 * 60_000
+const DAY_MS = 24 * 60 * 60_000
+
 export async function listRuns(
   { db, jobs }: Deps,
   { only, jobId, cursor, limit }: z.output<typeof JobsInput>
@@ -106,25 +111,39 @@ export async function readRun(
 export async function readOverview({ db, jobs }: Deps): Promise<JobsOverview> {
   const countOf = async (only: keyof typeof ONLY) => {
     const [row] = await timedQuery("foundation.jobs.count", () =>
-      db.select({ runs: count() }).from(jobRuns).where(ONLY[only])
+      db
+        .select({ runs: count(), firstDueAt: min(jobRuns.dueAt) })
+        .from(jobRuns)
+        .where(ONLY[only])
     )
-    return row?.runs ?? 0
+    return { runs: row?.runs ?? 0, firstDueAt: row?.firstDueAt?.getTime() }
   }
   const [needsYou, unfinished] = await Promise.all([
     countOf("needs-you"),
     countOf("unfinished"),
   ])
   const now = new Date()
+  const all = jobs.map(({ id, title, schedule }) => ({
+    jobId: id,
+    title,
+    schedule: schedule
+      ? { every: schedule.every, nextAt: nextSlot(schedule, now) }
+      : null,
+  }))
+  const starts = all.flatMap(({ schedule }) =>
+    schedule ? [schedule.nextAt.getTime() + STARTED_BY_MS] : []
+  )
+  const nextMove = Math.min(
+    now.getTime() + DAY_MS,
+    // One that runs was due before it started.
+    unfinished.firstDueAt ?? Infinity,
+    ...starts
+  )
   return {
-    needsYou,
-    unfinished,
-    jobs: jobs.map(({ id, title, schedule }) => ({
-      jobId: id,
-      title,
-      schedule: schedule
-        ? { every: schedule.every, nextAt: nextSlot(schedule, now) }
-        : null,
-    })),
+    needsYou: needsYou.runs,
+    unfinished: unfinished.runs,
+    quietForMs: Math.max(0, nextMove - now.getTime()),
+    jobs: all,
   }
 }
 

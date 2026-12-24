@@ -189,12 +189,13 @@ test("the overview counts, and says when a job runs next", async () => {
   const { as } = await owned(
     FAILED,
     { ...FAILED, dismissedAt: NOW },
-    { status: "running", startedAt: NOW },
-    {}
+    { status: "running", startedAt: NOW, dueAt: NOW },
+    { dueAt: new Date("2026-12-25T01:00:00Z") }
   )
   expect(await call(procedures.overview, undefined, as)).toEqual({
     needsYou: 1,
     unfinished: 2,
+    quietForMs: 0,
     jobs: [
       {
         jobId: "radar.look",
@@ -204,6 +205,15 @@ test("the overview counts, and says when a job runs next", async () => {
       { jobId: "outreach.send", title: "Send", schedule: null },
     ],
   })
+})
+
+test.each([
+  ["a run that waits is due", "2026-12-25T01:00:00Z", 233],
+  ["the next one of the clock has started", "2026-12-25T09:00:00Z", 363],
+])("nothing moves until %s", async (_, dueAt, minutes) => {
+  const { as } = await owned(FAILED, { attempt: 1, dueAt: new Date(dueAt) })
+  const { quietForMs } = await call(procedures.overview, undefined, as)
+  expect(quietForMs).toBe(minutes * 60_000)
 })
 
 describe("one run", () => {
