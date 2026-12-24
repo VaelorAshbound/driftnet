@@ -27,3 +27,12 @@ test("takes what the app sends, in order, and says it went out", async () => {
   expect(mails[0]?.to).toEqual([to])
   expect(mails[0]?.text).toContain(link)
 })
+
+test("what isn't a mail is refused, and the next one still comes", async () => {
+  const url = await catchMail(folder)
+  const send = (body: string) => fetch(url, { method: "POST", body })
+  expect((await send("not JSON")).status).toBe(400)
+  expect(caughtMail(folder)).toEqual([])
+  expect((await send('{"subject":"Hello"}')).status).toBe(200)
+  expect(caughtMail(folder)).toEqual([{ subject: "Hello" }])
+})

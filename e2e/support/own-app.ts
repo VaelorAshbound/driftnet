@@ -1,6 +1,6 @@
 // An app and a database of a test file's own (DN-19): for what would sign the
 // owner out everywhere, or change their password under every other test.
-import { spawn } from "node:child_process"
+import { spawn, type ChildProcess } from "node:child_process"
 import { once } from "node:events"
 import { mkdirSync, openSync, rmSync } from "node:fs"
 import { test as base, expect } from "@playwright/test"
@@ -15,6 +15,21 @@ type OwnApp = {
   signedIn: string
   /** The link in the next mail with this subject. */
   linkIn: (subject: string, to?: string) => Promise<string>
+}
+
+/** With all it started: they outlive a server that ended by itself, and
+ *  would keep the port. */
+async function stop(server: ChildProcess) {
+  if (!server.pid) return
+  const runs = server.exitCode === null && server.signalCode === null
+  const ended = runs ? once(server, "exit") : undefined
+  try {
+    process.kill(-server.pid, "SIGTERM")
+  } catch (error) {
+    // Nobody left in the group.
+    if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error
+  }
+  await ended
 }
 
 export const test = base.extend<object, { app: OwnApp }>({
@@ -77,10 +92,7 @@ export const test = base.extend<object, { app: OwnApp }>({
         })
       } finally {
         await visitor.dispose()
-        if (server.pid && server.exitCode === null) {
-          process.kill(-server.pid, "SIGTERM")
-          await once(server, "exit")
-        }
+        await stop(server)
       }
     },
     { scope: "worker", timeout: 60_000 },

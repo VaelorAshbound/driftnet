@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs"
@@ -20,10 +21,16 @@ export async function catchMail(folder: string): Promise<string> {
   mkdirSync(folder, { recursive: true })
   let caught = 0
   const server = createServer(async (request, response) => {
-    const mail = await json(request)
+    const mail = await json(request).catch(() => undefined)
+    if (mail === undefined) {
+      response.statusCode = 400
+      return response.end()
+    }
     caught += 1
     const name = String(caught).padStart(4, "0")
-    writeFileSync(`${folder}/${name}.json`, JSON.stringify(mail))
+    // Under its name only once it is whole: somebody may be reading.
+    writeFileSync(`${folder}/${name}.part`, JSON.stringify(mail))
+    renameSync(`${folder}/${name}.part`, `${folder}/${name}.json`)
     response.setHeader("content-type", "application/json")
     response.end(JSON.stringify({ id: `caught-${name}` }))
   })
@@ -36,6 +43,7 @@ export async function catchMail(folder: string): Promise<string> {
 /** All so far, the oldest first. */
 export const caughtMail = (folder: string): CaughtMail[] =>
   readdirSync(folder)
+    .filter((name) => name.endsWith(".json"))
     .toSorted()
     .map(
       (name) =>
