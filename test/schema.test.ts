@@ -37,14 +37,14 @@ async function everything(client: SqlClient) {
 }
 
 test("the migrations build exactly the tables the code describes", async () => {
-  const { client } = await emptyPostgres()
+  const client = await emptyPostgres()
   await applyMigrations(client, readMigrations())
   const migrated = await everything(client)
 
   // And once more from nothing, straight from the code. A rule written by
   // hand in a migration (a key between two modules' tables) goes in here by
   // hand too.
-  await client.query("drop schema public cascade; create schema public")
+  await emptyPostgres()
   const nothing = generateDrizzleJson({})
   for (const statement of await generateMigration(nothing, described))
     await client.query(statement)
