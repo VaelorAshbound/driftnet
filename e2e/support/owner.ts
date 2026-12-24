@@ -4,9 +4,10 @@ import { test, type APIRequestContext } from "@playwright/test"
 import { TOKEN_HEADER } from "../../src/lib/turnstile"
 import { totp } from "../../scripts/lib/totp"
 
-/** The made-up owner of this run (scripts/e2e-server.ts). */
-export const owner = () =>
-  JSON.parse(readFileSync(".e2e/owner.json", "utf8")) as {
+/** The made-up owner of this run (scripts/e2e-server.ts). `folder`: of an app
+ *  of its own (own-app.ts). */
+export const owner = (folder = ".e2e") =>
+  JSON.parse(readFileSync(`${folder}/owner.json`, "utf8")) as {
     email: string
     password: string
     totpSecret: string
@@ -18,10 +19,10 @@ export const SIGNED_OUT = { storageState: { cookies: [], origins: [] } }
 
 /** Whether this code is still free, for every test of this run: each counts
  *  once (src/modules/foundation/auth/second-step.ts). */
-function take(code: string): boolean {
-  mkdirSync(".e2e/codes", { recursive: true })
+function take(code: string, folder: string): boolean {
+  mkdirSync(`${folder}/codes`, { recursive: true })
   try {
-    writeFileSync(`.e2e/codes/${code}`, "", { flag: "wx" })
+    writeFileSync(`${folder}/codes/${code}`, "", { flag: "wx" })
     return true
   } catch {
     return false
@@ -29,14 +30,18 @@ function take(code: string): boolean {
 }
 
 /** The codes the server takes now: the last one, this one and the next. */
-const codes = () =>
-  [-30_000, 0, 30_000].map((ms) => totp(owner().totpSecret, Date.now() + ms))
+const codes = (folder?: string) =>
+  [-30_000, 0, 30_000].map((ms) =>
+    totp(owner(folder).totpSecret, Date.now() + ms)
+  )
 
 /** The app's code of now, or the next one, or it waits for one, which
  *  doesn't count as the test's own time. */
-export async function rightCode(): Promise<string> {
+export async function rightCode(folder = ".e2e"): Promise<string> {
   for (;;) {
-    const code = codes().slice(1).find(take)
+    const code = codes(folder)
+      .slice(1)
+      .find((free) => take(free, folder))
     if (code) return code
     test.info().setTimeout(test.info().timeout + 1000)
     await setTimeout(1000)

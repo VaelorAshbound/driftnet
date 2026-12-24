@@ -1,7 +1,9 @@
 // The built Worker for the end-to-end tests and Lighthouse, with a database
 // of its own (ADR 0007): empty but for a made-up owner, who can sign in.
 // Usage: node scripts/e2e-server.ts <port> [a session's file]
-// Leaves in .e2e/ (git-ignored) for the tests: owner.json, the owner's
+// Leaves in .e2e/ (git-ignored), or in the folder E2E_DIR names, for the
+// tests: mails/, every mail the app sent (scripts/lib/mail-catcher.ts),
+// owner.json, the owner's
 // password and authenticator key; browser.json, a browser they are already
 // signed in on. Lighthouse needs that before the server is there, so it
 // brings its own (lib/test-session.ts).
@@ -22,6 +24,7 @@ import { TEST_SECRET_KEY } from "../src/lib/turnstile.ts"
 import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
+import { catchMail } from "./lib/mail-catcher.ts"
 import { openPort } from "./lib/postgres-port.ts"
 import {
   addSession,
@@ -31,6 +34,7 @@ import {
 } from "./lib/test-session.ts"
 
 const [port = "4318", sessionFile] = process.argv.slice(2)
+const folder = process.env["E2E_DIR"] ?? ".e2e"
 
 /** Without a .env (in CI) it makes one, of names only. */
 function nameInEnvFile(names: string[]) {
@@ -73,11 +77,11 @@ await addSession(db, session)
 await postgres.exec(`set role "${APP_ROLE}"`)
 const { url } = await openPort(postgres)
 
-mkdirSync(".e2e", { recursive: true })
+mkdirSync(folder, { recursive: true })
 // The codes the last owner used (e2e/support/owner.ts).
-rmSync(".e2e/codes", { recursive: true, force: true })
+rmSync(`${folder}/codes`, { recursive: true, force: true })
 const leave = (name: string, what: object) =>
-  writeFileSync(`.e2e/${name}.json`, JSON.stringify(what), { mode: 0o600 })
+  writeFileSync(`${folder}/${name}.json`, JSON.stringify(what), { mode: 0o600 })
 leave("owner", { ...owner, backupCodes })
 leave("browser", browserState(session))
 
@@ -87,10 +91,17 @@ const settings = {
   BETTER_AUTH_SECRET: authSecret,
   DATABASE_URL: url,
   TURNSTILE_SECRET_KEY: TEST_SECRET_KEY,
+  RESEND_API_KEY: "made-up",
+  MAIL_FROM: "Driftnet <driftnet@example.com>",
+  RESEND_URL: await catchMail(`${folder}/mails`),
 }
 nameInEnvFile(Object.keys(settings))
 
-const worker = spawn("vp", ["preview", "--port", port, "--strictPort"], {
+// One in a folder of its own runs beside the tests' first one on purpose
+// (e2e/support/own-app.ts): Vite wants to hear that.
+const beside = process.env["E2E_DIR"] ? ["--bypass-lock"] : []
+const command = ["preview", "--port", port, "--strictPort", ...beside]
+const worker = spawn("vp", command, {
   stdio: "inherit",
   env: { ...process.env, ...settings },
 })
