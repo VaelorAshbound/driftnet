@@ -17,7 +17,11 @@ import {
   users,
   verifications,
 } from "#/modules/foundation/schema.ts"
-import { actAsApp, freshDatabase } from "#test/support/database.ts"
+import {
+  actAsApp,
+  asTableOwner,
+  freshDatabase,
+} from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { createOwner, newTotpSecret } from "../scripts/lib/owner.ts"
 import { totp } from "../scripts/lib/totp.ts"
@@ -51,7 +55,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const table of [sessions, verifications, rateLimits])
     await db.delete(table)
-  await db.update(users).set({ twoFactorEnabled: true })
+  await asTableOwner(() => db.update(users).set({ twoFactorEnabled: true }))
   await db.update(twoFactors).set({ ...secondStep })
 })
 
@@ -240,7 +244,7 @@ describe("staying out", () => {
 
   test("the password alone is never enough, even with the second step off", async () => {
     const logs = captureLogs()
-    await db.update(users).set({ twoFactorEnabled: false })
+    await asTableOwner(() => db.update(users).set({ twoFactorEnabled: false }))
     expect((await browser().typePassword()).status).toBe(401)
     expect(await db.$count(sessions)).toBe(0)
     logs.expectLogged("foundation.sign-in.refused", {
