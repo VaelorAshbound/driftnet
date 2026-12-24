@@ -84,6 +84,7 @@ test.each([
       state={{ ...flow.state(), ...now }}
       onSubmit={flow.onSubmit}
       humanCheckIn={flow.humanCheckIn}
+      askPasskey={flow.askPasskey}
     />
   )
   expect(html).toMatch(

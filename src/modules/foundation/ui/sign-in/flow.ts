@@ -1,9 +1,13 @@
-// The sign-in screen without its looks (DN-17): one state for its three
+// The sign-in screen without its looks (DN-17, DN-18): one state for all its
 // steps, what a press does, and what each answer changes. sign-in.tsx draws
 // it.
+import { inTime } from "#/lib/in-time"
 import { siteKeyFor } from "#/lib/turnstile"
-import { errorReporter, toReport } from "../error-reporting"
+import { deviceMemory, type LastSignIn } from "../device-memory"
+import { devicePasskeys } from "../device-passkeys"
 import { sendForm } from "../form"
+import { errorReporter, toReport } from "../error-reporting"
+import type { PasskeyAnswer } from "../passkey"
 import { ask, type Answer, type Step } from "./ask"
 import { humanCheck, type HumanCheck, type Turnstile } from "./human-check"
 import { emailProblem, minutesUntil, noteFor, type Trouble } from "./notes"
@@ -11,11 +15,16 @@ import { loadTurnstile } from "./turnstile-script"
 
 /** The fields' ids. */
 export type FieldName = "email" | "password" | "code"
+/** Where the focus can go: a field, the passkey's button or the title. */
+type FocusId = FieldName | "passkey" | "sign-in-title"
+/** Waiting for the device to sign you in; once you are in, the offer of a
+ *  passkey, and waiting for the device to make it. */
+type Screen = Step | "device" | "offer" | "adding"
 /** What is wrong with a field, or with email and password together. */
 type Problems = { [name in FieldName | "both"]?: string }
 
 export type SignInState = {
-  step: Step
+  step: Screen
   /** The one sent, for when you come back to the password. */
   email: string
   busy: boolean
@@ -24,8 +33,14 @@ export type SignInState = {
   minutes: number
   asking: boolean
   offline: boolean
+  /** How somebody last signed in on this device: known in the browser only. */
+  last: LastSignIn | null
+  /** What came of the passkey: said under its button, not at the form's. */
+  passkeyTrouble: Trouble | null
+  /** Whether the email field's list offers a passkey. */
+  autofill: boolean
   /** Where the focus goes: a new object each time it has to go there. */
-  focus: { field: FieldName } | null
+  focus: { field: FocusId } | null
   /** The field whose problem has to speak up by itself: it had the focus
    *  already, and a screen reader says nothing when that stays. `nth`: the
    *  same words may come again. */
@@ -41,6 +56,9 @@ const START: SignInState = {
   minutes: 0,
   asking: false,
   offline: false,
+  last: null,
+  passkeyTrouble: null,
+  autofill: false,
   focus: null,
   aloud: null,
 }
@@ -55,6 +73,13 @@ const CODE_WORDS = {
     wrong: "That code didn’t work. Each one works only once.",
   },
 }
+
+/** A passkey's challenge lasts five minutes: the list's gets a new one when
+ *  you come back after nearly that. */
+const AUTOFILL_FRESH = 4 * 60_000
+
+/** You are in already: nobody waits longer than this for an offer. */
+const OFFER_WITHIN = 3000
 
 /** The parts of `window` it watches (fakes in the tests). */
 type Host = Pick<Window, "addEventListener" | "removeEventListener"> & {
@@ -77,6 +102,8 @@ export function signInFlow({
   trouble: before = null,
   focused = () => undefined,
   load = () => loadTurnstile(window),
+  passkeys = devicePasskeys,
+  memory = deviceMemory,
 }: {
   onDone: () => void
   /** The id of what has the focus. */
@@ -84,6 +111,8 @@ export function signInFlow({
   /** What brought you here. Gone with the first try. */
   trouble?: Trouble | null
   load?: () => Promise<Turnstile>
+  passkeys?: Omit<typeof devicePasskeys, "forget">
+  memory?: typeof deviceMemory
 }) {
   let state: SignInState = { ...START, trouble: before }
   let check: HumanCheck | undefined
@@ -95,6 +124,9 @@ export function signInFlow({
   /** Counts the tries and the steps: an answer to an older one is late. */
   let current = 0
   let complaints = 0
+  /** What the device was last asked, and when it was for the list. */
+  let asking = new AbortController()
+  let listedAt = 0
   const listeners = new Set<() => void>()
 
   const set = (change: Partial<SignInState>) => {
@@ -111,12 +143,25 @@ export function signInFlow({
     const aloud = focused() === field ? { field, nth: complaints } : null
     set({ busy: false, trouble: null, problems, focus: { field }, aloud })
   }
-  const go = (step: Step, trouble: Trouble | null = null) => {
+  const startOf = (step: Screen): FocusId => {
+    if (step === "code" || step === "backup") return "code"
+    if (step !== "password") return "sign-in-title"
+    return email ? "password" : "email"
+  }
+  const go = (
+    step: Screen,
+    trouble: Trouble | null = null,
+    field = startOf(step)
+  ) => {
     current += 1
     until = 0
-    const { offline } = state
-    const field = step !== "password" ? "code" : email ? "password" : "email"
-    set({ ...START, email, offline, step, trouble, focus: { field } })
+    const { offline, last, autofill } = state
+    const kept = { email, offline, last, autofill }
+    set({ ...START, ...kept, step, trouble, focus: { field } })
+  }
+  const wait = (seconds: number) => {
+    until = Date.now() + seconds * 1000
+    set({ busy: false, minutes: minutesUntil(until, Date.now()) })
   }
 
   function settle(answer: Exclude<Answer, { kind: "done" }>, wrong: Problems) {
@@ -129,8 +174,7 @@ export function signInFlow({
       case "wrong":
         return complain(wrong)
       case "limited":
-        until = Date.now() + answer.seconds * 1000
-        return set({ busy: false, minutes: minutesUntil(until, Date.now()) })
+        return wait(answer.seconds)
       case "not-human":
         return set({ busy: false, trouble: answer.kind })
       default:
@@ -138,15 +182,28 @@ export function signInFlow({
     }
   }
 
+  /** You are in. A device that could have a passkey and has none is offered
+   *  one first. */
+  async function signedIn(how: LastSignIn) {
+    memory.signedIn(how)
+    if (
+      how === "password" &&
+      memory.mayOffer() &&
+      (await inTime(passkeys.checksFingers(), OFFER_WITHIN).catch(() => false))
+    )
+      return go("offer")
+    return onDone()
+  }
+
   /** One at a time. `wrong` is what to say when it was. */
   async function attempt(work: () => Promise<Answer>, wrong: Problems) {
     current += 1
     const mine = current
-    set({ busy: true, problems: null, trouble: null })
+    set({ busy: true, problems: null, trouble: null, passkeyTrouble: null })
     const answer = await work()
     // You are in, also if you went back meanwhile. Busy until the page has
     // gone.
-    if (answer.kind === "done") return onDone()
+    if (answer.kind === "done") return signedIn("password")
     if (mine !== current) return
     settle(answer, wrong)
   }
@@ -192,8 +249,102 @@ export function signInFlow({
   /** The step's form, sent: nothing while something stands in the way. */
   async function send(typed: FormData) {
     if (state.busy || noteFor(state)?.off) return
-    if (state.step === "password") await sendPassword(typed)
-    else await sendCode(state.step, typed)
+    const { step } = state
+    if (step === "password") await sendPassword(typed)
+    else if (step === "code" || step === "backup") await sendCode(step, typed)
+  }
+
+  /** The device is asked one thing at a time: the last one counts. */
+  function askDevice() {
+    asking.abort()
+    asking = new AbortController()
+    return {
+      signal: asking.signal,
+      onAnswered: () => set({ busy: true, problems: null, trouble: null }),
+    }
+  }
+
+  /** Back at the start, and why; the passkey's button is where you were. */
+  function noPasskey(answer: Exclude<PasskeyAnswer, { kind: "done" }>) {
+    // Without one the password is the way in: its field gets the focus.
+    const { kind } = answer
+    if (kind === "no-passkeys" || kind === "unknown-passkey") {
+      go("password")
+      set({ passkeyTrouble: kind })
+    } else {
+      go("password", null, "passkey")
+      if (kind === "limited") wait(answer.seconds)
+      else if (kind === "cancelled" || kind === "expired")
+        set({ passkeyTrouble: kind })
+      else set({ passkeyTrouble: "failed" })
+    }
+    if (kind === "unknown-passkey") memory.passkeyGone()
+    void offerInList()
+  }
+
+  async function askPasskey() {
+    if (state.busy || state.offline || state.minutes > 0) return
+    const ask = askDevice()
+    go("device")
+    const answer = await passkeys.signIn(ask)
+    if (answer.kind === "done") return signedIn("passkey")
+    if (ask.signal.aborted) return
+    noPasskey(answer)
+  }
+
+  /** The email field's own list offers the passkey too, but only on a device
+   *  where somebody signed in before: a stranger's visit asks our server
+   *  nothing. */
+  async function offerInList() {
+    const { step, last, offline, minutes } = state
+    if (step !== "password" || !last || offline || minutes > 0) return
+    if (!(await passkeys.canAutofill().catch(() => false))) return
+    // Something else was asked meanwhile.
+    if (state.step !== "password" || state.busy) return
+    listedAt = Date.now()
+    set({ autofill: true })
+    const { signal, onAnswered } = askDevice()
+    let chosen = false
+    const answer = await passkeys.signIn(
+      {
+        signal,
+        onAnswered() {
+          chosen = true
+          onAnswered()
+        },
+      },
+      { autofill: true }
+    )
+    if (answer.kind === "done") return signedIn("passkey")
+    // Before you chose one, that it ended is no news.
+    if (chosen) noPasskey(answer)
+    else if (!signal.aborted) listedAt = 0
+  }
+
+  async function addPasskey() {
+    if (state.busy || state.offline) return
+    const ask = askDevice()
+    go("adding")
+    const answer = await passkeys.add(ask)
+    if (answer.kind === "done" || answer.kind === "here-already") {
+      memory.passkeyAdded()
+      return onDone()
+    }
+    if (ask.signal.aborted) return
+    go("offer", answer.kind === "cancelled" ? "not-added" : "failed")
+  }
+
+  function notNow() {
+    memory.offerDeclined()
+    onDone()
+  }
+
+  /** Nothing to cancel once the device has answered. */
+  function cancel() {
+    if (state.busy) return
+    asking.abort()
+    if (state.step === "device") noPasskey({ kind: "cancelled" })
+    else if (state.step === "adding") go("offer", "not-added")
   }
 
   /** The ref of the place where Turnstile may show its box. */
@@ -221,8 +372,27 @@ export function signInFlow({
   /** The connection, and the minutes left, by the clock: a phone that slept
    *  meanwhile is right again a second after it wakes. */
   function watch(host: Host) {
-    const connection = () => set({ offline: !host.navigator.onLine })
+    const renewList = () => {
+      if (Date.now() - listedAt > AUTOFILL_FRESH) void offerInList()
+    }
+    const connection = () => {
+      set({ offline: !host.navigator.onLine })
+      renewList()
+    }
+    const onKey = ({ key }: { key: string }) => {
+      if (key === "Escape") cancel()
+    }
+    let back: ReturnType<typeof setTimeout> | undefined
+    const onFocus = () => {
+      // Not at once: the prompt of a passkey you chose gives the focus back
+      // too, just before its answer.
+      clearTimeout(back)
+      back = setTimeout(renewList, 500)
+    }
+    set({ last: memory.last() })
     connection()
+    host.addEventListener("keydown", onKey)
+    host.addEventListener("focus", onFocus)
     host.addEventListener("online", connection)
     host.addEventListener("offline", connection)
     const timer = setInterval(() => {
@@ -232,6 +402,10 @@ export function signInFlow({
     }, 1000)
     return () => {
       clearInterval(timer)
+      clearTimeout(back)
+      asking.abort()
+      host.removeEventListener("keydown", onKey)
+      host.removeEventListener("focus", onFocus)
       host.removeEventListener("online", connection)
       host.removeEventListener("offline", connection)
     }
@@ -248,6 +422,10 @@ export function signInFlow({
     go: (step: Step) => go(step),
     send,
     onSubmit: sendForm(send),
+    askPasskey,
+    addPasskey,
+    notNow,
+    cancel,
     humanCheckIn,
     watch,
   }
