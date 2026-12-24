@@ -93,8 +93,8 @@ pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against
 
 What each check enforces and why: `CONSTRAINTS.md`.
 
-Added by later tasks (see the plan): `void deploy --platform cloudflare` (DN-6, owner
-approval each time). The Cloudflare account comes from `void.lock.json`, which is
+Added by later tasks (see the plan): `void deploy --platform cloudflare --skip-migrations`
+(DN-6, owner approval each time). The Cloudflare account comes from `void.lock.json`, which is
 git-ignored to keep the account id private: in a fresh checkout set
 `CLOUDFLARE_ACCOUNT_ID`, then run `void connect --platform cloudflare` once so
 `void secret` targets Cloudflare too.

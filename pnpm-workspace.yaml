@@ -38,6 +38,7 @@ catalog:
   "@vitest/coverage-v8": 5.1.2
   dependency-cruiser: 18.9.1
   # Void's own version, so tests and the app share one copy.
+  drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
   "@electric-sql/pglite": 0.6.4
   hono: 4.13.24

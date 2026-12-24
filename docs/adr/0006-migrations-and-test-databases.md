@@ -16,9 +16,9 @@ tests that run its SQL: the changed-lines and mutation checks count those only, 
    the right to change tables would give it to the Worker too.
 2. **Void's `db migrate --remote`.** Takes another URL, but needs a saved Cloudflare login and
    project file. CI has neither, and shouldn't.
-3. **The Worker, through `POST /__void/migrate`.** Void's deploy adds that route by itself with the
-   first migration. The Worker is the app role here as well, and it is a way in from outside to
-   the one thing it must not do.
+3. **The Worker, through `POST /__void/migrate`.** What Void does on its own platform; a deploy
+   straight to Cloudflare, like ours, doesn't get that route. The Worker is the app role here as
+   well, and it would be a way in from outside to the one thing it must not do.
 4. **drizzle-kit's `migrate`.** Keeps its own list in its own schema, so `void db status` would
    call every migration pending.
 5. **A script of ours that does what Void does** (same list, same names, one transaction per
@@ -38,8 +38,12 @@ tests that run its SQL: the changed-lines and mutation checks count those only, 
   made by another role would give the app no rights on it.
 - A deploy has a step before it: migrate, then `void deploy --skip-migrations`. So a migration must
   suit the version that is still live while it runs.
-- Void's dev-server plugin is left out in `vite.config.ts`, and its route and the code behind it in
-  `patches/void@…patch`. `test/void-patch.test.ts` fails when an upgrade brings either back.
+- Void's dev-server plugin is left out in `vite.config.ts`. `test/void-patch.test.ts` fails when an
+  upgrade renames that plugin or gives our kind of deploy the migrate route.
+- `void deploy` checks every migration, but only after ours have run on production. Its two checks
+  run in the unit tests instead: no `DROP` and the like without `-- void:allow-destructive`
+  (`scripts/lib/migrations.test.ts`), and nothing left for `void db generate` to write
+  (`test/schema.test.ts`, which also compares the finished tables with the code).
 - A migration waits at most 5 seconds for a table in use, then fails and leaves nothing behind.
 - The app may read the list of migrations that ran, and can't change it.
 - PGlite has one connection and one role. Locks, races and rights are tested in `test/db/`, on Neon.

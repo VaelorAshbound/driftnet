@@ -13,6 +13,9 @@ export async function migrate(url: string): Promise<string[]> {
     connectionString: url,
     connectionTimeoutMillis: 20_000,
   })
+  // A dropped connection also fails the query that was running, which says
+  // so; without a listener it ends the process first.
+  client.on("error", () => undefined)
   try {
     await client.connect()
     const { rows } = await client.query<{ role: string }>(
