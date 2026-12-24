@@ -1,5 +1,6 @@
 // The words of the sign-in screen for what is in the way (DN-17,
 // docs/design/screens.md §2).
+import { tooManyTries } from "../auth-call"
 
 /** Why you are here again, or the last try didn't get in. What is wrong with
  *  a field is said there. */
@@ -11,9 +12,14 @@ export type Trouble =
   | "failed"
   /** No trouble any more: the wait after too many tries is over. */
   | "waited"
+  /** What came of a passkey: nobody's fault, but you're not in yet. */
+  | "cancelled"
+  | "no-passkeys"
+  | "unknown-passkey"
+  | "not-added"
 
 export type Note = {
-  icon: "offline" | "wait" | "check" | "warning"
+  icon: "offline" | "wait" | "check" | "passkey" | "warning"
   text: string
   /** Nothing you do in the form can help: the button is off meanwhile. */
   off: boolean
@@ -27,7 +33,24 @@ const TROUBLES = {
     "The check that you’re a person didn’t work. Try again, or reload the page.",
   failed: "That didn’t go through. Try again.",
   waited: "You can try again now.",
+  cancelled: "Nothing changed. Try again, or use your password.",
+  "no-passkeys": "This browser can’t use passkeys. Use your password.",
+  "unknown-passkey":
+    "Driftnet doesn’t have this passkey any more. Use your password, then add a new one.",
+  "not-added": "Nothing was added. Try again, or choose Not now.",
 } satisfies Record<Trouble, string>
+
+const ICONS: Partial<Record<Trouble, Note["icon"]>> = {
+  waited: "wait",
+  "not-added": "passkey",
+}
+
+/** What came of a passkey: said under its own button. */
+export const passkeyNote = (trouble: Trouble): Note => ({
+  icon: "passkey",
+  text: TROUBLES[trouble],
+  off: false,
+})
 
 /** Why you are at the password (again). The field you start in says it too:
  *  the note comes after both fields, and is there before you are. */
@@ -41,11 +64,13 @@ const off = (icon: Note["icon"], text: string): Note => ({
 })
 
 export function noteFor({
+  step,
   offline,
   minutes,
   asking,
   trouble,
 }: {
+  step?: string
   offline: boolean
   /** Until the server takes tries again. */
   minutes: number
@@ -53,15 +78,15 @@ export function noteFor({
   asking: boolean
   trouble: Trouble | null
 }): Note | null {
-  if (offline) return off("offline", "Signing in needs a connection.")
-  if (minutes > 0)
+  if (offline)
     return off(
-      "wait",
-      `Too many tries. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
+      "offline",
+      `${step === "offer" ? "Adding a passkey" : "Signing in"} needs a connection.`
     )
+  if (minutes > 0) return off("wait", tooManyTries(minutes))
   if (asking) return off("check", "One quick check that you’re a person.")
   if (!trouble) return null
-  const icon = trouble === "waited" ? "wait" : "warning"
+  const icon = ICONS[trouble] ?? "warning"
   return { icon, text: TROUBLES[trouble], off: false }
 }
 

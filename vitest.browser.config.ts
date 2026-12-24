@@ -42,6 +42,7 @@ export default defineConfig({
       "@base-ui/react/toast",
       "@base-ui/react/use-render",
       "@phosphor-icons/react",
+      "@simplewebauthn/browser",
       "@tanstack/react-router",
       "class-variance-authority",
       "cn/engine",

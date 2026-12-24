@@ -246,7 +246,7 @@ sizes, not steps.
 | Tab bar | 60 high (tabs 58 × 52 inside a 4px rim), its bottom at max(16, safe area + 4). With large text or zoom the tabs get narrower, so all five stay on the screen |
 | Zoom | Off for fingers inside the app (`touch-action`, the owner's wish); pages outside the frame keep it. So every screen must work at 200% text |
 | Badge / tab count | 22 / 18 high |
-| Icons | Phosphor, regular (filled for the tab or menu row you're at). Only these two weights are in the build (`scripts/lib/icon-weights.ts`). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
+| Icons | Phosphor, regular (filled for the tab or menu row you're at). Only regular is in the build, and filled for the icons of those places (`FILLED` in `scripts/lib/icon-weights.ts`). 16 next to meta and in badges, 20 in a button with a label, 24 in an icon-only button and in rows, 26 in tabs |
 
 ## States
 

@@ -3,6 +3,7 @@
 // it.
 import { siteKeyFor } from "#/lib/turnstile"
 import { errorReporter, toReport } from "../error-reporting"
+import { sendForm } from "../form"
 import { ask, type Answer, type Step } from "./ask"
 import { humanCheck, type HumanCheck, type Turnstile } from "./human-check"
 import { emailProblem, minutesUntil, noteFor, type Trouble } from "./notes"
@@ -131,8 +132,9 @@ export function signInFlow({
         until = Date.now() + answer.seconds * 1000
         return set({ busy: false, minutes: minutesUntil(until, Date.now()) })
       case "not-human":
-      case "failed":
         return set({ busy: false, trouble: answer.kind })
+      default:
+        return set({ busy: false, trouble: "failed" })
     }
   }
 
@@ -249,24 +251,4 @@ export function signInFlow({
     humanCheckIn,
     watch,
   }
-}
-
-/** A form's `onSubmit`: ours to send, never the browser's. */
-export const sendForm =
-  (send: (typed: FormData) => Promise<void>) =>
-  (event: { preventDefault(): void; currentTarget: HTMLFormElement }) => {
-    event.preventDefault()
-    void send(new FormData(event.currentTarget))
-  }
-
-type Selectable = { focus(): void; select?(): void }
-
-/** What is in the field is selected: typing takes its place. */
-export function focusField(
-  focus: SignInState["focus"],
-  page: { getElementById(id: string): Selectable | null }
-) {
-  const field = focus && page.getElementById(focus.field)
-  field?.focus()
-  field?.select?.()
 }

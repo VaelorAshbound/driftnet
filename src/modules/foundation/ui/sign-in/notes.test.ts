@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vite-plus/test"
-import { broughtHere, emailProblem, minutesUntil, noteFor } from "./notes.ts"
+import {
+  broughtHere,
+  emailProblem,
+  minutesUntil,
+  noteFor,
+  passkeyNote,
+} from "./notes.ts"
 
 const nothing = { offline: false, minutes: 0, asking: false, trouble: null }
 
@@ -53,6 +59,21 @@ describe("the note above the button", () => {
       text,
       off: false,
     })
+  })
+})
+
+test("offline on the offer, it is the passkey that has to wait", () => {
+  expect(noteFor({ ...nothing, offline: true, step: "offer" })?.text).toBe(
+    "Adding a passkey needs a connection."
+  )
+})
+
+test("what came of a passkey is no warning", () => {
+  expect(noteFor({ ...nothing, trouble: "not-added" })?.icon).toBe("passkey")
+  expect(passkeyNote("cancelled")).toEqual({
+    icon: "passkey",
+    text: "Nothing changed. Try again, or use your password.",
+    off: false,
   })
 })
 
