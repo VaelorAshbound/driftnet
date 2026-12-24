@@ -293,29 +293,35 @@ modules trust their types.
 ### C1. Auth and session
 
 ```ts
-// src/modules/foundation/index.ts
-export type OwnerSession = { ownerId: OwnerId; sessionId: string; method: "passkey" | "password" };
+// src/modules/foundation/contract.ts
+export type OwnerSession = {
+  ownerId: OwnerId; sessionId: Id<"Session">; method: "passkey" | "password"; expiresAt: Date;
+};
 
-/** For oRPC: every owner procedure is built from this. Throws UNAUTHORIZED. */
-export const ownerProcedure: /* oRPC builder with context { owner: OwnerSession } */;
-/** For public routes (proof pages, public audit). Context has no owner and no settings
- *  that contain private fields. */
-export const publicProcedure: /* oRPC builder with context { requestIp: string } */;
+// src/modules/foundation/index.ts: a module's procedures start with one of these two,
+//   implement(contract).$context<RpcContext>().use(ownerOnly)
+/** Throws UNAUTHORIZED, before the input is looked at. Adds { owner: OwnerSession }. */
+export const ownerOnly: /* oRPC middleware */;
+/** For public routes (proof pages, public audit): on purpose, no owner in the context. */
+export const openToAll: /* oRPC middleware */;
+/** What every call brings: { requestIp, readSession }. */
+export type RpcContext;
 
 /** For TanStack Start server functions: same check, as Start middleware. */
 export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(...) */;
 ```
 
-- A test lists every procedure in the root router and fails if any is built from neither
-  `ownerProcedure` nor `publicProcedure` (no third, unchecked kind).
-- Session is checked on the server on every call (Better Auth cookie session); nothing in
-  the client decides access.
+- A test (`test/access.test.ts`) lists every procedure in the root router and fails if any
+  starts with neither `ownerOnly` nor `openToAll` (no third, unchecked kind).
+- Session is checked on the server on every call (Better Auth cookie session, looked up in
+  the database: signing out counts at once); nothing in the client decides access. A session
+  lasts 7 days and is renewed when used, at most once a day.
 
 UI contract (`foundation/contract.ts`, all owner-only):
 
 | Procedure | Input | Output |
 |---|---|---|
-| `session.current` | — | `OwnerSession & { expiresAt }` |
+| `session.current` | — | `OwnerSession` |
 | `session.list` | — | `{ sessionId, device, lastSeenAt, isCurrent }[]` |
 | `session.revoke` | `{ sessionId }` | `{ revoked: boolean }` (idempotent: already gone → `false`) |
 
@@ -370,7 +376,7 @@ UI contract:
 | `legal.get` | — | `{ legalName \| null, version }` | — |
 | `legal.update` | `{ legalName, expectedVersion }` | `{ version }` | `CONFLICT`, `VALIDATION_FAILED` |
 
-- `publicProcedure` context has no access to `readSettings("company")` beyond the footer
+- An `openToAll` procedure's context has no access to `readSettings("company")` beyond the footer
   fields, and none to `readLegalIdentity`. A test renders every public route with a
   sentinel legal name stored and greps every response for it.
 
@@ -627,8 +633,8 @@ export function readOffers(rows: readonly unknown[]): { offers: Offer[]; invalid
    plan (compute asleep most hours, checked on Neon's hourly `compute_unit_seconds`).
 10. Boundary checks (dependency-cruiser, plus the procedure-kind test) pass and each fails on
     a planted violation: a cross-module internal
-    import, a wrong-direction import, a procedure built from neither `ownerProcedure` nor
-    `publicProcedure`, and an import of `readLegalIdentity` outside `pipeline`.
+    import, a wrong-direction import, a procedure that starts with neither `ownerOnly` nor
+    `openToAll`, and an import of `readLegalIdentity` outside `pipeline`.
 11. Idempotency (DB tests): two concurrent `enqueue` calls with one key start one run;
     same key + different payload answers `IDEMPOTENCY_KEY_REUSED`; a replay returns the
     stored result.

@@ -2,6 +2,7 @@
 // imports here, it ships to the browser).
 import { oc, type ErrorMap } from "@orpc/contract"
 import { z } from "zod"
+import { idSchema, type Id } from "#/lib/ids.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
  *  (SPEC-foundation C0). `data` is the only extra that reaches the client. */
@@ -43,6 +44,23 @@ export type ApiErrorCode = keyof typeof API_ERRORS
 /** Every module's contract is built from this, so each procedure's caller
  *  knows the shared errors: `contractBase.input(…).output(…)`. */
 export const contractBase = oc.errors(API_ERRORS)
+
+export type OwnerId = Id<"Owner">
+
+/** The owner, signed in (C1). */
+export const OwnerSession = z.object({
+  ownerId: idSchema<"Owner">(),
+  sessionId: idSchema<"Session">(),
+  method: z.enum(["passkey", "password"]),
+  /** Unless it is used: that renews it, once a day at most. */
+  expiresAt: z.date(),
+})
+export type OwnerSession = z.infer<typeof OwnerSession>
+
+/** This module's procedures, under `foundation`. */
+export const foundationContract = {
+  session: { current: contractBase.output(OwnerSession) },
+}
 
 /** What the browser may send to POST /api/client-errors: no lead data. */
 export const ClientErrorReport = z.strictObject({

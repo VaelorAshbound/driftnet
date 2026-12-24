@@ -1,7 +1,6 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import {
   beforeAll,
-  beforeEach,
   describe,
   expect,
   onTestFinished,
@@ -15,50 +14,25 @@ import {
   sessions,
   twoFactors,
   users,
-  verifications,
 } from "#/modules/foundation/schema.ts"
-import { actAsApp, freshDatabase } from "#test/support/database.ts"
-import { captureLogs } from "#test/support/logs.ts"
-import { createOwner, newTotpSecret } from "../scripts/lib/owner.ts"
-import { totp } from "../scripts/lib/totp.ts"
-import { createApi } from "#/server/api.ts"
 import { createAuthRoutes, type AskAuth } from "#/server/auth.ts"
+import { actAsApp } from "#test/support/database.ts"
+import { captureLogs } from "#test/support/logs.ts"
+import {
+  ORIGIN,
+  email,
+  openBrowser,
+  password,
+  rightCode,
+  useOwner,
+  wrongCode,
+} from "#test/support/sign-in.ts"
 
-const ORIGIN = "https://app.example.com"
-const authSecret = "a secret for tests only, 0123456789"
-const email = "owner@example.com"
-const password = "correct horse battery"
-
-const totpSecret = newTotpSecret()
-
-// One owner for the whole file: hashing the password again for every test
-// would take most of its time. What a test leaves behind goes, and what it
-// changed goes back.
+const owner = useOwner()
 let db: PgliteDatabase
 let backupCodes: string[]
-let secondStep: typeof twoFactors.$inferSelect | undefined
-beforeAll(async () => {
-  db = await freshDatabase()
-  backupCodes = await createOwner(db, {
-    email,
-    password,
-    totpSecret,
-    authSecret,
-  })
-  secondStep = (await db.select().from(twoFactors))[0]
-  await actAsApp()
-})
-beforeEach(async () => {
-  for (const table of [sessions, verifications, rateLimits])
-    await db.delete(table)
-  await db.update(users).set({ twoFactorEnabled: true })
-  await db.update(twoFactors).set({ ...secondStep })
-})
-
-const rightCode = () => totp(totpSecret, Date.now())
-const wrongCode = () => (rightCode() === "000000" ? "000001" : "000000")
-
-type Sent = { headers?: Record<string, string>; body?: string; method?: string }
+beforeAll(() => void ({ db, backupCodes } = owner))
+const browser = (ip?: string) => openBrowser(db, ip)
 
 const RateLimitedAnswer = z.object({
   error: z.object({
@@ -66,54 +40,6 @@ const RateLimitedAnswer = z.object({
     data: z.object({ retryAfterSeconds: z.number() }),
   }),
 })
-
-/** A browser: it keeps the cookies it gets. */
-function browser(ip = "203.0.113.7") {
-  const api = createApi({
-    pingDatabase: async () => undefined,
-    askAuth: (request, secret) => handleAuth({ db, secret }, request),
-  })
-  const env = {
-    SIGN_IN_LIMITER: { limit: async () => ({ success: true }) },
-    BETTER_AUTH_SECRET: authSecret,
-  }
-  const jar = new Map<string, string>()
-  const send = async (path: string, { headers, ...init }: Sent = {}) => {
-    const response = await api.request(
-      `${ORIGIN}/api/auth${path}`,
-      {
-        method: "POST",
-        ...init,
-        headers: {
-          "content-type": "application/json",
-          "sec-fetch-site": "same-origin",
-          origin: ORIGIN,
-          "cf-connecting-ip": ip,
-          cookie: [...jar].map((pair) => pair.join("=")).join("; "),
-          ...headers,
-        },
-      },
-      env
-    )
-    for (const line of response.headers.getSetCookie()) {
-      const [name = "", value = ""] = line.split(";")[0]?.split("=") ?? []
-      if (/max-age=0/i.test(line)) jar.delete(name)
-      else jar.set(name, value)
-    }
-    return response
-  }
-  const post = (path: string, body: object = {}) =>
-    send(path, { body: JSON.stringify(body) })
-  return {
-    jar,
-    send,
-    post,
-    typePassword: (typed = password) =>
-      post("/sign-in/email", { email, password: typed }),
-    typeCode: (code = rightCode(), more = {}) =>
-      post("/two-factor/verify-totp", { code, ...more }),
-  }
-}
 
 describe("signing in", () => {
   test("takes the password and a code", async () => {

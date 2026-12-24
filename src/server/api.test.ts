@@ -6,7 +6,9 @@ import { captureLogs } from "#test/support/logs.ts"
 import { apiErrorHandler, createApi } from "./api"
 
 const askAuth = async () => Response.json({})
-const api = createApi({ pingDatabase: async () => undefined, askAuth })
+const readSession = async () => ({ cookies: [] })
+const pingDatabase = async () => undefined
+const api = createApi({ pingDatabase, askAuth, readSession })
 const allow = { limit: async () => ({ success: true }) }
 const env = { HEALTH_LIMITER: allow, PUSH_SPIKE_LIMITER: allow }
 
@@ -40,7 +42,8 @@ describe("/api/rpc", () => {
   let runs = 0
   const withProcedure = createApi({
     askAuth,
-    pingDatabase: async () => undefined,
+    readSession,
+    pingDatabase,
     router: {
       leads: { count: os.route({ method: "GET" }).handler(() => ++runs) },
     },

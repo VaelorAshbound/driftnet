@@ -24,13 +24,15 @@ const METHOD_BY_PATH = new Map<string, SignInMethod>([
 
 const FIVE_A_MINUTE = { window: 60, max: 5 }
 
-type AuthConfig = {
+export type AuthConfig = {
   db: AuthDatabase
   /** BETTER_AUTH_SECRET (env.ts). */
   secret: string | undefined
 }
 
-function createAuth({ db, secret }: AuthConfig, origin: string) {
+/** Made anew for each request: in a Worker, a promise that one request
+ *  started can't be waited for by another. */
+export function createAuth({ db, secret }: AuthConfig, origin: string) {
   // Better Auth would go on with a default one that anybody can look up.
   if (!secret || secret.length < 32)
     throw new Error("BETTER_AUTH_SECRET is missing or shorter than 32")
@@ -101,10 +103,7 @@ function createAuth({ db, secret }: AuthConfig, origin: string) {
   })
 }
 
-/**
- * Answers one request with Better Auth. Made anew for each: in a Worker, a
- * promise that one request started can't be waited for by another.
- */
+/** Answers one request with Better Auth. */
 export const handleAuth = async (
   config: AuthConfig,
   request: Request
