@@ -6,6 +6,7 @@ import {
   expect,
   onTestFinished,
   test,
+  vi,
 } from "vite-plus/test"
 import {
   rateLimits,
@@ -109,7 +110,11 @@ describe("guessing codes", () => {
     expect((await mine?.typeCode(code))?.status).toBe(200)
     const again = await theirs?.typeCode(code)
     expect(again?.status).toBe(401)
-    expect(await again?.json()).toMatchObject({ code: "INVALID_CODE" })
+    // Word for word what a wrong one gets.
+    expect(await again?.json()).toEqual({
+      code: "INVALID_CODE",
+      message: "Invalid code",
+    })
     expect(await db.$count(sessions)).toBe(1)
     logs.expectLogged("foundation.sign-in.code-reused")
 
@@ -119,6 +124,33 @@ describe("guessing codes", () => {
       .set({ expiresAt: new Date(Date.now() - 1000) })
       .where(eq(verifications.value, "used"))
     expect((await theirs?.typeCode(code))?.status).toBe(200)
+  })
+})
+
+test("a used code is refused for as long as it would work", async () => {
+  captureLogs()
+  vi.useFakeTimers({ toFake: ["Date"] })
+  onTestFinished(() => void vi.useRealTimers())
+  // It is taken from 30 seconds before its own 30 until 30 after them.
+  const start = Math.ceil(Date.now() / 30_000) * 30_000
+  vi.setSystemTime(start)
+  const code = rightCode()
+  vi.setSystemTime(start - 30_000)
+  const [mine, theirs] = await halfway(2)
+  expect((await mine?.typeCode(code))?.status).toBe(200)
+  vi.setSystemTime(start + 59_000)
+  expect((await theirs?.typeCode(code))?.status).toBe(401)
+})
+
+test("the library's log lines hold nothing a stranger sent", async () => {
+  const logs = captureLogs()
+  const { send } = openBrowser(db)
+  await send("/sign-in/email", {
+    headers: { origin: "https://elsewhere.example" },
+    body: JSON.stringify({ email: "owner@example.com", password }),
+  })
+  logs.expectLogged("foundation.auth.library-error", {
+    message: "Invalid origin",
   })
 })
 
