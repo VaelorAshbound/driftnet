@@ -1,6 +1,11 @@
 // The owner's sign-in (DN-17): Better Auth, set up so that a password alone
 // never makes a session. Which of its endpoints are reachable at all is
 // src/server/auth.ts.
+import {
+  APIError,
+  createAuthMiddleware,
+  freshSessionMiddleware,
+} from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 import { captcha } from "better-auth/plugins/captcha"
 import { twoFactor } from "better-auth/plugins/two-factor"
@@ -8,7 +13,8 @@ import { LIVE_HOST, SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
 import type { sessions } from "../schema.ts"
 import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
-import { cookiesOf } from "./cookie.ts"
+import { cookiesOf, SESSION_MARK } from "./cookie.ts"
+import { isOdd, passkeysFor } from "./passkey.ts"
 import { secondStep } from "./second-step.ts"
 
 export type SignInMethod = (typeof sessions.$inferSelect)["method"]
@@ -24,9 +30,15 @@ const METHOD_BY_PATH = new Map<string, SignInMethod>([
   ["/sign-in/email", "password"],
   ["/two-factor/verify-totp", "password"],
   ["/two-factor/verify-backup-code", "password"],
+  ["/passkey/verify-authentication", "passkey"],
 ])
 
 const FIVE_A_MINUTE = { window: 60, max: 5 }
+/** Nothing to guess here, but each challenge is a row in the database. */
+const TEN_A_MINUTE = { window: 60, max: 10 }
+
+/** How long after signing in the owner may add or remove a passkey. */
+const FRESH_SECONDS = 15 * 60
 
 export type AuthConfig = {
   db: AuthDatabase
@@ -78,13 +90,41 @@ export function createAuth(
       twoFactor({
         accountLockout: { durationSeconds: SECOND_STEP_LOCK_SECONDS },
       }),
+      passkeysFor(origin),
     ],
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (isOdd(ctx.path, ctx.body))
+          throw new APIError("BAD_REQUEST", { code: "VALIDATION_ERROR" })
+        // The plugin asks for a recent sign-in only to add one.
+        if (ctx.path === "/passkey/delete-passkey")
+          await freshSessionMiddleware(ctx)
+      }),
+    },
     session: {
+      freshAge: FRESH_SECONDS,
       additionalFields: {
         method: { type: "string", required: true, input: false },
       },
     },
     databaseHooks: {
+      verification: {
+        create: {
+          /** The old ones go. Better Auth clears them after a password only,
+           *  and anybody may ask for a passkey's challenge. It is no reason
+           *  to fail: adapter.ts has logged it. */
+          async after(_verification, ctx) {
+            await ctx?.context.adapter
+              .deleteMany({
+                model: "verification",
+                where: [
+                  { field: "expiresAt", operator: "lt", value: new Date() },
+                ],
+              })
+              .catch(() => undefined)
+          },
+        },
+      },
       session: {
         create: {
           async before(session, ctx) {
@@ -100,7 +140,18 @@ export function createAuth(
             )
             if (!user || !("twoFactorEnabled" in user && user.twoFactorEnabled))
               return refuse("no-second-step")
-            return { data: { ...session, method } }
+            const token = `${SESSION_MARK}${session.token}`
+            return { data: { ...session, token, method } }
+          },
+          /** A browser has one: whoever signs in again leaves the last. */
+          async after(_session, ctx) {
+            if (!ctx) return
+            const { authCookies, internalAdapter } = ctx.context
+            const last = await ctx.getSignedCookie(
+              authCookies.sessionToken.name,
+              secret
+            )
+            if (last) await internalAdapter.deleteSession(last)
           },
         },
       },
@@ -112,6 +163,7 @@ export function createAuth(
       customRules: {
         "/sign-in/email": FIVE_A_MINUTE,
         "/two-factor/*": FIVE_A_MINUTE,
+        "/passkey/*": TEN_A_MINUTE,
       },
     },
     advanced: {

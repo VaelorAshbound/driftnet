@@ -1,6 +1,7 @@
 // The quick look at who is asking, for pages (DN-17, ADR 0008). For data,
 // session.ts asks the database.
 import { parseSigned } from "hono/utils/cookie"
+import { CHALLENGE_COOKIE } from "./passkey.ts"
 
 /** Over https the names start with "__Host-": the browser takes such a cookie
  *  only from this very host. One with Better Auth's own "__Secure-" can come
@@ -15,26 +16,34 @@ export function cookiesOf(address: string) {
   }
 }
 
-/** A session's token, as Better Auth makes them. What it signs in its other
- *  cookies never looks like one, and the signature doesn't say whose it is:
- *  the one that waits for the code could be sent under the session's name. */
-const TOKEN = /^[A-Za-z0-9]{32}$/
+/** In front of every session's token: Better Auth's own looks like a
+ *  passkey's challenge. */
+export const SESSION_MARK = "session-"
 
-/** What one of our cookies holds, when the signature is ours. `secret` is
+/** What each of our cookies holds. Our signature doesn't say which one it was
+ *  made for, and anybody can get one on a passkey's challenge: under another
+ *  one's name it has the wrong shape. */
+const SHAPES = {
+  session_token: new RegExp(`^${SESSION_MARK}[A-Za-z0-9]{32}$`),
+  two_factor: /^2fa-[\w-]{20}$/,
+  [CHALLENGE_COOKIE]: /^[\w-]{32}$/,
+}
+
+/** Whether the request carries that cookie, signed by us. `secret` is
  *  BETTER_AUTH_SECRET (env.ts). */
-async function signedCookie(
+async function carries(
+  cookie: keyof typeof SHAPES,
   request: Request,
-  secret: string | undefined,
-  cookie: "session_token" | "two_factor"
-): Promise<string> {
-  if (!secret) return ""
+  secret: string | undefined
+): Promise<boolean> {
+  if (!secret) return false
   const name = `${cookiesOf(request.url).cookiePrefix}.${cookie}`
   const cookies = await parseSigned(
     request.headers.get("cookie") ?? "",
     secret,
     name
   )
-  return cookies[name] || ""
+  return SHAPES[cookie].test(cookies[name] || "")
 }
 
 /**
@@ -42,13 +51,15 @@ async function signedCookie(
  * this browser: one we signed. Not whether that session still counts, so
  * never enough to show data.
  */
-export const hasSessionCookie = async (
+export const hasSessionCookie = (
   request: Request,
   secret: string | undefined
-) => TOKEN.test(await signedCookie(request, secret, "session_token"))
+) => carries("session_token", request, secret)
 
 /** Whether the password was right on this browser, some time ago. */
-export const waitsForCode = async (
-  request: Request,
-  secret: string | undefined
-) => (await signedCookie(request, secret, "two_factor")) !== ""
+export const waitsForCode = (request: Request, secret: string | undefined) =>
+  carries("two_factor", request, secret)
+
+/** Whether this browser asked for a passkey's challenge, some time ago. */
+export const waitsForPasskey = (request: Request, secret: string | undefined) =>
+  carries(CHALLENGE_COOKIE, request, secret)

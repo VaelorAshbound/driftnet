@@ -72,6 +72,16 @@ describe("guessing codes", () => {
     expect(await db.$count(sessions)).toBe(0)
   })
 
+  test("a try that can't be read lets nobody in, and is no fault of ours", async () => {
+    captureLogs()
+    const [browser] = await halfway(1)
+    const answer = await browser?.send("/two-factor/verify-totp", {
+      body: "{ not JSON",
+    })
+    expect(answer?.status).toBe(400)
+    expect(await db.$count(sessions)).toBe(0)
+  })
+
   test("the tenth locks the step for fifteen minutes", async () => {
     captureLogs()
     const [browser] = await halfway(1)

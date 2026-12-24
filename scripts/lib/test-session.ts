@@ -5,6 +5,7 @@
 import { createHmac, randomBytes } from "node:crypto"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path"
+import { SESSION_MARK } from "../../src/modules/foundation/auth/cookie.ts"
 import { sessions, users } from "../../src/modules/foundation/schema.ts"
 import type { Database } from "./owner.ts"
 
@@ -18,8 +19,8 @@ const WEEK = 7 * 24 * 60 * 60 * 1000
 
 export const newTestSession = (): TestSession => ({
   authSecret: randomBytes(32).toString("base64url"),
-  // 32 letters and digits, like Better Auth's own (auth/cookie.ts).
-  token: randomBytes(16).toString("hex"),
+  // Like the app's own (auth/cookie.ts).
+  token: `${SESSION_MARK}${randomBytes(16).toString("hex")}`,
 })
 
 /** Puts it in the database, for the owner who is there. */

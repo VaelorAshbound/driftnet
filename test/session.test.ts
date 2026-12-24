@@ -1,4 +1,5 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
+import { serializeSigned } from "hono/utils/cookie"
 import {
   beforeAll,
   describe,
@@ -9,7 +10,7 @@ import {
 import { z } from "zod"
 import { hasSessionCookie } from "#/modules/foundation"
 import { sessions, users } from "#/modules/foundation/schema.ts"
-import { actAsApp } from "#test/support/database.ts"
+import { actAsApp, asTableOwner } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import {
   ORIGIN,
@@ -97,6 +98,22 @@ describe("session.current", () => {
       code: "UNAUTHORIZED",
       procedure: "foundation.session.current",
     })
+  })
+
+  // Anybody gets one for a passkey's challenge (DN-18), good for ever.
+  test("with something else we signed: 401, and no query either", async () => {
+    const logs = captureLogs()
+    await asTableOwner(() => db.execute("alter table sessions rename to gone"))
+    onTestFinished(() =>
+      asTableOwner(() => db.execute("alter table gone rename to sessions"))
+    )
+    const { ask, jar } = visitor()
+    const cookie = await serializeSigned("x", "a1".repeat(16), authSecret)
+    jar.set(COOKIE, cookie.replace("x=", ""))
+    expect(await seen(await ask())).toEqual(SIGN_IN_FIRST)
+    expect(logs.lines.map(({ event }) => event)).toEqual([
+      "foundation.rpc.failed",
+    ])
   })
 
   test("after the password alone: 401", async () => {
