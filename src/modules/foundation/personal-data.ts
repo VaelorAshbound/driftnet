@@ -56,6 +56,21 @@ export const PERSONAL_DATA: Inventory = {
       erase: "delete",
     },
     {
+      table: "passkeys",
+      module: "foundation",
+      columns: ["name"],
+      purpose: "the owner's own name for a passkey, to tell them apart",
+      erase: "delete",
+    },
+    {
+      table: "verifications",
+      module: "foundation",
+      columns: ["value"],
+      purpose:
+        "the owner's email while they make a passkey; an unfinished one's row goes with the next sign-in",
+      erase: "delete",
+    },
+    {
       table: "rate_limits",
       module: "foundation",
       columns: ["key"],

@@ -35,11 +35,13 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@better-auth/passkey": "catalog:",
     "@block65/webcrypto-web-push": "catalog:",
     "@fontsource-variable/hanken-grotesk": "catalog:",
     "@orpc/contract": "catalog:",
     "@orpc/server": "catalog:",
     "@phosphor-icons/react": "catalog:",
+    "@simplewebauthn/browser": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tanstack/react-start": "catalog:",
     "better-auth": "catalog:",

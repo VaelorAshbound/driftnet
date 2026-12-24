@@ -45,7 +45,7 @@ export const idempotencyKeys = pgTable(
   ]
 )
 
-// Sign-in (SPEC-foundation C1). Better Auth reads and writes these six: their
+// Sign-in (SPEC-foundation C1). Better Auth reads and writes these seven: their
 // columns are its columns (auth/tables.test.ts), the rules are ours.
 
 const id = () =>
@@ -144,6 +144,28 @@ export const twoFactors = pgTable("two_factors", {
     .default(0),
   lockedUntil: time("locked_until"),
 })
+
+/** The owner's passkeys: only the public halves, no use to a thief. */
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    id: id(),
+    /** The owner's own name for it. */
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: ownerId(),
+    credentialID: text("credential_id").notNull().unique(),
+    /** How often it was used, if it counts at all: a copy would fall behind. */
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull(),
+    transports: text("transports"),
+    createdAt: time("created_at").defaultNow(),
+    /** What kind of device or password manager keeps it. */
+    aaguid: text("aaguid"),
+  },
+  (table) => [index("passkeys_user_id").on(table.userId)]
+)
 
 /** How often an address tried something lately. */
 export const rateLimits = pgTable("rate_limits", {
