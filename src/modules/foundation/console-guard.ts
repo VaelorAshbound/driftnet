@@ -3,6 +3,7 @@
 // failing head(), a call to an unknown server function. Raw means unredacted
 // and without a request id, so the Worker's console passes through here:
 // our own lines (log.ts) go on as they are, anything else becomes one.
+import { isNotFound, isRedirect } from "@tanstack/react-router"
 import { redactMessage } from "#/lib/redact.ts"
 import { alreadyLogged, isOwnLine, log } from "./log.ts"
 import { pageFailed } from "./request-id.ts"
@@ -27,14 +28,16 @@ export function guardConsole(): () => void {
     const print = console[method]
     console[method] = (...given: unknown[]) => {
       if (isOwnLine(given[0])) return print.apply(console, given)
+      const [first, thrown] = given
+      const words = typeof first === "string" ? first : ""
+      // Not found and elsewhere are thrown too, and nothing has failed.
+      if (DRAWING.test(words) && !isNotFound(thrown) && !isRedirect(thrown)) {
+        // Whoever logged its error before: this says that the page is gone.
+        pageFailed()
+        return log.error("foundation.page.failed", { error: thrown })
+      }
       const error = given.find((value) => value instanceof Error)
       if (error && alreadyLogged(error)) return
-      const [first] = given
-      const words = typeof first === "string" ? first : ""
-      if (error && DRAWING.test(words)) {
-        pageFailed()
-        return log.error("foundation.page.failed", { error })
-      }
       // Only its words: objects beside them can hold anything.
       log[LEVELS[method]]("foundation.library.reported", {
         text: redactMessage(words),

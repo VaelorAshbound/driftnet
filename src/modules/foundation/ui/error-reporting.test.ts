@@ -233,6 +233,18 @@ describe("an app that stays open for days (DN-39)", () => {
   })
 })
 
+test("a clock that was set back doesn't stop the reports", async () => {
+  vi.useFakeTimers()
+  const send = vi.fn<Send>(ok)
+  const reporter = createErrorReporter(send)
+  for (let n = 0; n < 6; n += 1)
+    await reporter.report(toReport("error", new Error(`e${n}`), "/"))
+  vi.setSystemTime(Date.now() - 6 * 60 * 60_000)
+  await reporter.report(toReport("error", new Error("later"), "/"))
+  expect(send).toHaveBeenCalledTimes(6)
+  vi.useRealTimers()
+})
+
 describe("errorReporter (the page's instance)", () => {
   test("sends nothing on the server", async () => {
     const send = vi.spyOn(globalThis, "fetch")

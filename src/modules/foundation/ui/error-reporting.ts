@@ -53,8 +53,10 @@ export function createErrorReporter(send: Send) {
 
   /** Sends it, once; the id that finds it in the log, when it got there. */
   async function report(entry: ClientErrorReport): Promise<string | undefined> {
-    if (Date.now() - started >= WINDOW_MS) {
-      started = Date.now()
+    const now = Date.now()
+    // Before it started: somebody set the clock back.
+    if (now < started || now - started >= WINDOW_MS) {
+      started = now
       sends = 0
       seen.clear()
     }

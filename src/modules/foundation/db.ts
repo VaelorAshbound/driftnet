@@ -5,8 +5,8 @@
 // its error message, and params can hold personal data. That is also why
 // the error it throws is a new DbQueryError: the Worker entry logs a thrown
 // error's message. The original travels as its `cause`: a log line gets
-// that one's name, code and message up to its first quote or its params
-// (redact.ts).
+// that one's name and code, "Failed query" for Drizzle's and the words of
+// pg's below it (redact.ts).
 import { log } from "./log.ts"
 
 export const SLOW_QUERY_MS = 500

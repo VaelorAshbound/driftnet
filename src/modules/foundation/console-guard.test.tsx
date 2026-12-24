@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  notFound,
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
@@ -72,6 +73,33 @@ describe("what a library prints", () => {
     expect(logs.lines).toHaveLength(2)
   })
 
+  test("only the router's own words mean that a page is gone", () => {
+    const logs = guarded()
+    console.error("Error in head", new Error("boom"))
+    logs.expectLogged("foundation.library.reported", { text: "Error in head" })
+  })
+
+  test("its words end at the first quote", () => {
+    const logs = guarded()
+    console.error('Unexpected "Jane Smith"')
+    logs.expectLogged("foundation.library.reported", { text: "Unexpected" })
+  })
+
+  test("console.info too, and debug lines are off as ours are", () => {
+    const logs = guarded()
+    console.info("ready")
+    console.debug("details")
+    expect(logs.lines).toHaveLength(1)
+    logs.expectLogged("foundation.library.reported", { level: "info" })
+  })
+
+  test("afterwards the console is the console again", () => {
+    const { error, info } = console
+    guardConsole()()
+    expect(console.error).toBe(error)
+    expect(console.info).toBe(info)
+  })
+
   test("our own lines pass as they are", () => {
     const logs = guarded()
     log.info("foundation.test.ran", { count: 1 })
@@ -82,14 +110,17 @@ describe("what a library prints", () => {
 
 // The router's own server render, so an update that prints it differently
 // fails here.
-async function serve(options: { head?: () => never; crash?: boolean }) {
+/** Stands for a library's code, which may throw anything. */
+function* library(): Generator<never, void> {}
+
+async function serve(options: { head?: () => never; crash?: () => never }) {
   const root = createRootRoute({ component: Outlet })
   const page = createRoute({
     getParentRoute: () => root,
     path: "/",
     ...(options.head ? { head: options.head } : {}),
     component: () => {
-      if (options.crash) throw new Error("drew token=abc")
+      options.crash?.()
       return <p>drawn</p>
     },
   })
@@ -116,7 +147,12 @@ describe("a page on the server", () => {
     const logs = guarded()
     const answer = await handleWithRequestContext(
       new Request("https://app.example.com/"),
-      () => serve({ crash: true })
+      () =>
+        serve({
+          crash: () => {
+            throw new Error("drew token=abc")
+          },
+        })
     )
     // Its HTML still goes out: the browser draws the page itself.
     expect(answer.status).toBe(500)
@@ -132,6 +168,73 @@ describe("a page on the server", () => {
       status: 500,
     })
     expect(line["error"]).toMatchObject({ message: "drew token=[secret]" })
+  })
+
+  const crashWith = (crash: () => never) =>
+    handleWithRequestContext(
+      new Request("https://app.example.com/"),
+      async () => {
+        const answer = await serve({ crash })
+        answer.headers.set("content-security-policy", "script-src 'nonce-a'")
+        answer.headers.append("set-cookie", "a=1")
+        answer.headers.append("set-cookie", "b=2")
+        return answer
+      }
+    )
+
+  test("and the request goes on when an error can't be read", async () => {
+    const logs = guarded()
+    const answer = await handleWithRequestContext(
+      new Request("https://app.example.com/api/x"),
+      () => {
+        throw new Error("boom", { cause: Object.create(null) })
+      }
+    )
+    expect(answer.status).toBe(500)
+    expect(answer.headers.get("x-request-id")).toBeTruthy()
+    logs.expectLogged("foundation.request.failed")
+  })
+
+  test("keeps its headers when it crashes: the browser goes on with it", async () => {
+    guarded()
+    const answer = await crashWith(() => {
+      throw new Error("boom")
+    })
+    expect(answer.status).toBe(500)
+    expect(answer.headers.get("content-security-policy")).toContain("nonce-a")
+    expect(answer.headers.getSetCookie()).toEqual(["a=1", "b=2"])
+  })
+
+  test("has failed too when its error was logged on the way", async () => {
+    const logs = guarded()
+    const answer = await crashWith(() => {
+      const error = new Error("no database")
+      log.warn("foundation.db.failed", { error })
+      throw error
+    })
+    expect(answer.status).toBe(500)
+    logs.expectLogged("foundation.page.failed")
+  })
+
+  test("has failed whatever it threw", async () => {
+    const logs = guarded()
+    const answer = await crashWith(() => {
+      // As a library can: a generator throws whatever it is given.
+      return library().throw(Object.create(null)) as never
+    })
+    expect(answer.status).toBe(500)
+    logs.expectLogged("foundation.page.failed")
+  })
+
+  test("that isn't there hasn't failed", async () => {
+    const logs = guarded()
+    const answer = await crashWith(() => {
+      throw notFound()
+    })
+    expect(answer.status).not.toBe(500)
+    expect(logs.lines.map(({ event }) => event)).not.toContain(
+      "foundation.page.failed"
+    )
   })
 
   test("whose head() fails is still drawn, and it is logged", async () => {

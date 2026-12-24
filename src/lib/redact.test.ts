@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors"
 import { describe, expect, test } from "vite-plus/test"
 import {
   MAX_LOG_TEXT,
@@ -215,5 +216,80 @@ describe("what caused an error (DN-39)", () => {
     const loop = new Error("loop")
     loop.cause = loop
     expect(redactError(loop).cause?.cause?.cause?.cause).toBeUndefined()
+  })
+})
+
+describe("from DN-39's review", () => {
+  test.each([
+    ["password=user@mail.com!Secret1", "password=[secret]"],
+    ["password=p@ss.word#1 x", "password=[secret] x"],
+    ["password=+441234567890!abc", "password=[secret]"],
+    ["passphrase: 'a b' x", "passphrase: [secret] x"],
+    ['secret="cut off here', "secret=[secret]"],
+    [
+      "session_id=abc&credentials=def",
+      "session_id=[secret]&credentials=[secret]",
+    ],
+    ["pwd=hunter2 passwd=hunter2", "pwd=[secret] passwd=[secret]"],
+    ["password_hash=abc", "password_hash=[secret]"],
+    ["password => hunter2", "password => [secret]"],
+    ['{\\"password\\":\\"hunter2\\"}', '{\\"password\\":[secret]}'],
+    [
+      "postgres://app:hunter2@localhost:5432/x",
+      "postgres://[secret]@localhost:5432/x",
+    ],
+    ["Unexpected token: foo", "Unexpected token: foo"],
+    ['{"password":["hunter2","b"]}', '{"password":[secret]}'],
+    ["password=abc!jane@mail.com!def", "password=[secret]"],
+  ])("%s", (text, redacted) => {
+    expect(redactText(text)).toBe(redacted)
+    expect(redactText(redacted)).toBe(redacted)
+  })
+
+  test("a query's SQL never reaches a line, quoted names or not", () => {
+    const drizzles = new DrizzleQueryError(
+      "select x from notes where note = 5",
+      ["Jane"],
+      new Error("no such table")
+    )
+    const said = {
+      name: "Error",
+      message: "Failed query",
+      cause: { name: "Error", message: "no such table" },
+    }
+    expect(redactError(drizzles)).toMatchObject(said)
+    const ours = new Error("query x failed", { cause: drizzles })
+    expect(redactError(ours).cause).toEqual(said)
+  })
+
+  const trap = (field: string) =>
+    Object.defineProperty(new Error("m"), field, {
+      get() {
+        throw new Error("no")
+      },
+    })
+  test.each([
+    [
+      "a bare object as the cause",
+      new Error("m", { cause: Object.create(null) }),
+    ],
+    ["a cause that throws when read", trap("cause")],
+    ["a message that throws when read", trap("message")],
+    ["a code that throws when read", trap("code")],
+    ["a stack that throws when read", trap("stack")],
+    [
+      "a message that is an object",
+      Object.assign(new Error("m"), { message: {} }),
+    ],
+    [
+      "no message at all",
+      Object.assign(new Error("m"), { message: undefined }),
+    ],
+    ["nothing but a bare object", Object.create(null)],
+  ])("%s: a line all the same", (_, error: unknown) => {
+    expect(redactError(error)).toMatchObject({
+      name: expect.any(String),
+      message: expect.any(String),
+    })
   })
 })
