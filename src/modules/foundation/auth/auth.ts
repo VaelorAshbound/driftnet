@@ -4,17 +4,18 @@
 import { betterAuth } from "better-auth/minimal"
 import { captcha } from "better-auth/plugins/captcha"
 import { twoFactor } from "better-auth/plugins/two-factor"
-import { SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
+import { LIVE_HOST, SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
 import type { sessions } from "../schema.ts"
-import { authAdapter, type AuthDatabase } from "./adapter.ts"
+import { authAdapter, type AuthDatabase, type AuthQueries } from "./adapter.ts"
 import { cookiesOf } from "./cookie.ts"
+import { secondStep } from "./second-step.ts"
 
 export type SignInMethod = (typeof sessions.$inferSelect)["method"]
 
 /** Ten wrong codes in all, over any number of tries at the password, lock
  *  the second step for this long. */
-export const SECOND_STEP_LOCK_SECONDS = 15 * 60
+const SECOND_STEP_LOCK_SECONDS = 15 * 60
 
 /** What may make a session, and how it is signed in then. A new way in
  *  makes none until it is here. */
@@ -36,22 +37,31 @@ export type AuthConfig = {
 }
 
 /** Every guess at the password needs a fresh token from Turnstile, made for
- *  this step on this site. The test key's answers name neither. */
-const turnstile = (secretKey: string, origin: string) =>
-  captcha({
+ *  this step on this site. The published test key says yes to any, and its
+ *  answers name neither: on the live app it counts as no key at all. */
+function turnstile(secretKey: string, origin: string) {
+  const { hostname } = new URL(origin)
+  const isTest = secretKey === TEST_SECRET_KEY
+  return captcha({
     provider: "cloudflare-turnstile",
     endpoints: ["/sign-in/email"],
-    secretKey,
-    ...(secretKey !== TEST_SECRET_KEY && {
+    secretKey:
+      isTest && hostname.replace(/\.$/, "") === LIVE_HOST ? "" : secretKey,
+    ...(!isTest && {
       expectedAction: SIGN_IN_ACTION,
-      allowedHostnames: [new URL(origin).hostname],
+      allowedHostnames: [hostname],
     }),
   })
+}
 
 /** Made anew for each request: in a Worker, a promise that one request
  *  started can't be waited for by another. */
 export function createAuth(
-  { db, secret, turnstileSecret = "" }: AuthConfig,
+  {
+    db,
+    secret,
+    turnstileSecret = "",
+  }: Omit<AuthConfig, "db"> & { db: AuthQueries },
   origin: string
 ) {
   // Better Auth would go on with a default one that anybody can look up.
@@ -117,17 +127,26 @@ export function createAuth(
     onAPIError: { throw: true },
     logger: {
       level: "error",
-      // Not its other arguments: they can hold anything.
+      // Its own words only. What comes after a colon, and its other
+      // arguments, can be anything a stranger sent.
       log: (_level, message) =>
-        log.error("foundation.auth.library-error", { message }),
+        log.error("foundation.auth.library-error", {
+          message: message.split(":", 1)[0],
+        }),
     },
     telemetry: { enabled: false },
   })
 }
 
 /** Answers one request with Better Auth. */
-export const handleAuth = async (
+export async function handleAuth(
   config: AuthConfig,
   request: Request
-): Promise<Response> =>
-  createAuth(config, new URL(request.url).origin).handler(request)
+): Promise<Response> {
+  const { origin, pathname } = new URL(request.url)
+  const ask = (db: AuthQueries) =>
+    createAuth({ ...config, db }, origin).handler(request)
+  return pathname.startsWith("/api/auth/two-factor/")
+    ? secondStep(config.db, request, ask)
+    : ask(config.db)
+}

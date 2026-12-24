@@ -1,9 +1,11 @@
 import { Hono, type Context } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { fromOtherSite } from "#/lib/other-site"
+import { TOKEN_HEADER } from "#/lib/turnstile"
 import {
-  SECOND_STEP_LOCK_SECONDS,
+  hasSessionCookie,
   log,
+  waitsForCode,
   type AuthConfig,
 } from "#/modules/foundation"
 import { apiError, isJson } from "./json-api"
@@ -13,7 +15,9 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
  * /api/auth/* (DN-17): the few Better Auth endpoints the sign-in screen
  * uses, and nothing else it has or gets with an update. Same-origin JSON
  * only, 4 kB at most. Cloudflare's limit per client IP answers before the
- * database is asked; Better Auth's own, stored there, counts the tries.
+ * database is asked, and so does a call that can't succeed as it is: most
+ * strangers' never wake the database. One with a made-up token does, since
+ * Better Auth counts the tries there before it asks Turnstile.
  */
 
 export type AuthEnv = {
@@ -31,12 +35,33 @@ export type AskAuth = (
   secrets: Pick<AuthConfig, "secret" | "turnstileSecret">
 ) => Promise<Response>
 
-/** The step of a password sign-in each endpoint finishes. */
-const STEPS = {
-  "/sign-in/email": "trusted-device",
-  "/two-factor/verify-totp": "totp",
-  "/two-factor/verify-backup-code": "backup-code",
-} as const
+type Call = Context<AuthEnv>
+
+/** For a call that can't succeed: what Better Auth would say to it. */
+type Early = (c: Call) => Promise<Response | undefined>
+
+const needsToken: Early = async (c) =>
+  c.req.header(TOKEN_HEADER)
+    ? undefined
+    : c.json({ code: "MISSING_RESPONSE" }, 400)
+
+const needsPasswordFirst: Early = async (c) =>
+  (await waitsForCode(c.req.raw, c.env.BETTER_AUTH_SECRET))
+    ? undefined
+    : c.json({ code: "INVALID_TWO_FACTOR_COOKIE" }, 401)
+
+const needsSession: Early = async (c) =>
+  (await hasSessionCookie(c.req.raw, c.env.BETTER_AUTH_SECRET))
+    ? undefined
+    : c.json({ success: true })
+
+/** What each endpoint needs, and the step of a password sign-in it
+ *  finishes. */
+const STEPS = [
+  ["/sign-in/email", needsToken, "trusted-device"],
+  ["/two-factor/verify-totp", needsPasswordFirst, "totp"],
+  ["/two-factor/verify-backup-code", needsPasswordFirst, "backup-code"],
+] as const
 
 const MAX_BODY = 4 * 1024
 const TOO_MANY = "Too many tries. Wait a moment."
@@ -63,7 +88,7 @@ const reasonOf = (code: unknown) =>
 
 async function reportSignIn(
   response: Response,
-  step: (typeof STEPS)[keyof typeof STEPS]
+  step: (typeof STEPS)[number][2]
 ) {
   const method = "password"
   const body = await peek(response)
@@ -82,7 +107,9 @@ export function createAuthRoutes(askAuth: AskAuth) {
     .use(async (c, next) => {
       if (fromOtherSite(c.req.url, c.req.header()))
         return c.json(apiError("FORBIDDEN", "Not from another site."), 403)
-      return next()
+      // Hono reads the address decoded, the library as it was sent: with a %
+      // in it, its own rules for that endpoint might not see it.
+      return new URL(c.req.url).pathname.includes("%") ? c.notFound() : next()
     })
     // The library would answer 400: this one is ours to say, and to log.
     .post("/sign-up/*", (c) => {
@@ -90,21 +117,22 @@ export function createAuthRoutes(askAuth: AskAuth) {
       return c.json(apiError("FORBIDDEN", "Driftnet has one owner."), 403)
     })
 
-  const ask = async (c: Context<AuthEnv>) => {
+  const ask = async (c: Call, early: Early) => {
     const key = rateKey(c.req.header("cf-connecting-ip"))
     const { success } = await c.env.SIGN_IN_LIMITER.limit({ key })
     if (!success) return tooManyTries()
+    const refused = await early(c)
+    if (refused) return refused
     const response = await askAuth(c.req.raw, {
       secret: c.env.BETTER_AUTH_SECRET,
       turnstileSecret: c.env.TURNSTILE_SECRET_KEY,
     })
-    if (response.status !== 429) return response
-    // A locked second step says nothing of how long.
-    const seconds = Number(response.headers.get("x-retry-after"))
-    return tooManyTries(seconds > 0 ? seconds : SECOND_STEP_LOCK_SECONDS)
+    return response.status === 429
+      ? tooManyTries(Number(response.headers.get("x-retry-after")) || undefined)
+      : response
   }
   const jsonOnly = [
-    async (c: Context<AuthEnv>, next: () => Promise<void>) => {
+    async (c: Call, next: () => Promise<void>) => {
       if (!isJson(c.req.header("content-type")))
         return c.json(apiError("VALIDATION_FAILED", "Send JSON."), 415)
       return next()
@@ -115,14 +143,14 @@ export function createAuthRoutes(askAuth: AskAuth) {
     }),
   ] as const
 
-  for (const [path, step] of Object.entries(STEPS))
+  for (const [path, early, step] of STEPS)
     app.post(path, ...jsonOnly, async (c) => {
-      const response = await ask(c)
+      const response = await ask(c, early)
       if (response.status !== 429) await reportSignIn(response, step)
       return response
     })
   return app.post("/sign-out", ...jsonOnly, async (c) => {
-    const response = await ask(c)
+    const response = await ask(c, needsSession)
     if (response.ok) log.info("foundation.sign-out.completed")
     return response
   })
