@@ -14,6 +14,7 @@ import {
   type RpcContext,
 } from "#/modules/foundation"
 import { appRouter } from "#/server/api.ts"
+import { callOf } from "#test/support/context.ts"
 import { captureLogs } from "#test/support/logs.ts"
 
 // SPEC-foundation C1: every procedure says who may call it, first of all.
@@ -50,6 +51,10 @@ const base = os.$context<RpcContext>()
 
 test("each procedure in the app is the owner's, or public on purpose", async () => {
   expect(await whoMayCall(appRouter)).toEqual({
+    "foundation.account.get": "owner",
+    "foundation.account.changeEmail": "owner",
+    "foundation.account.cancelEmailChange": "owner",
+    "foundation.account.followEmailLink": "everyone",
     "foundation.session.current": "owner",
     "foundation.session.list": "owner",
     "foundation.session.revoke": "owner",
@@ -98,11 +103,10 @@ describe("a stranger", () => {
         method: "POST",
         body: "{}",
       }),
-      {
+      callOf({
         requestIp: "203.0.113.7",
-        db: undefined as never,
         readSession: async () => ({ cookies: ["old=; Max-Age=0"] }),
-      }
+      })
     )
 
   test("learns nothing about an owner's procedure, not even what fits", async () => {

@@ -1,3 +1,4 @@
+import { callOf } from "#test/support/context.ts"
 import { createORPCClient, isDefinedError, safe } from "@orpc/client"
 import { RPCLink } from "@orpc/client/fetch"
 import type { ContractRouterClient } from "@orpc/contract"
@@ -90,12 +91,7 @@ const router = server.router({
 
 const URL_BASE = "https://app.example.test/api/rpc"
 const answer = createRpcHandler(router)
-const handler = (request: Request) =>
-  answer(request, {
-    requestIp: undefined,
-    db: undefined as never,
-    readSession: async () => ({ cookies: [] }),
-  })
+const handler = (request: Request) => answer(request, callOf())
 
 /** As the Worker answers: in the request context, null when nothing matched. */
 async function send(path: string, init: RequestInit = {}): Promise<Response> {

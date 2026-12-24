@@ -9,6 +9,7 @@ import type { AuthQueries } from "./adapter.ts"
 const RESET_LINK = "reset-link-"
 /** Better Auth's: the password was right, and a code comes next. */
 const HALF_SIGN_IN = "2fa-"
+export const CHANGE_EMAIL = "change-email-"
 
 /** What is kept of a link's token: enough to know it again. */
 export async function markOf(token: string): Promise<string> {
@@ -42,7 +43,7 @@ export const endWaiting = (tx: AuthQueries) =>
       .delete(verifications)
       .where(
         or(
-          ...[RESET_LINK, HALF_SIGN_IN].map((start) =>
+          ...[RESET_LINK, HALF_SIGN_IN, CHANGE_EMAIL].map((start) =>
             like(verifications.identifier, `${start}%`)
           )
         )
