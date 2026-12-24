@@ -147,8 +147,6 @@ export function signInFlow({
     if (answer.kind === "done") return onDone()
     if (mine !== current) return
     settle(answer, wrong)
-    // The token is used up, right or not.
-    if (state.step === "password") check?.renew()
   }
 
   async function sendPassword(typed: FormData) {
@@ -165,7 +163,10 @@ export function signInFlow({
       async () => {
         const token = await check?.take()
         if (!token) return { kind: "not-human" }
-        return ask("password", tried, token)
+        const answer = await ask("password", tried, token)
+        // That one is used up. One that hasn't come yet is left to come.
+        if (answer.kind !== "done" && answer.kind !== "code") check?.renew()
+        return answer
       },
       { both: "Email or password is wrong." }
     )

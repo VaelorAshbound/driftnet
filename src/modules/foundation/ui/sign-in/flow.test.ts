@@ -224,6 +224,23 @@ describe("the check that it's a person", () => {
     })
   })
 
+  test("takes too long: it goes on, and what it finds is for the next try", async () => {
+    vi.spyOn(errorReporter, "report").mockResolvedValue("")
+    const { flow, widgets, reset } = await screen({ answers: false })
+    vi.useFakeTimers()
+    const sent = flow.send(PASSWORD)
+    await vi.advanceTimersByTimeAsync(15_000)
+    await sent
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "not-human" })
+    // Started again, it would never get there on a weak connection.
+    expect(reset).not.toHaveBeenCalled()
+    widgets[0]?.callback("slow")
+    server.mockResolvedValueOnce(CODE_NEXT())
+    await flow.send(PASSWORD)
+    expect(server.mock.lastCall?.[1].headers[TOKEN_HEADER]).toBe("slow")
+    expect(flow.state().step).toBe("code")
+  })
+
   test("goes with its step", async () => {
     const { remove, leave } = await screen()
     leave?.()

@@ -76,3 +76,6 @@ Ready check before the deploy: the live database is empty (no tables; roles app 
 
 ### 2026-12-24T13:13:21Z
 Accessibility audit of /sign-in by a separate agent (WCAG 2.2 AA, Chromium's accessibility tree, no real screen reader): 0 critical, 2 serious, 2 moderate, 5 minor. Fixed: an error is an alert when the focus is in its field already (Enter), else its description; expired, too many codes and signed out are part of the field you start in; a try waits 15 s for Turnstile, not 44; 'Signing in…' and 'You can try again now.' are said; the 6 digits fit at 200% text; noscript. Left: autocomplete=one-time-code on the backup code field (a backup code is one too; a test holds it), notes stay above the button (the form would jump), Enter during the wait says nothing new. Not done: a pass with a real screen reader or TalkBack (the owner won't, told so).
+
+### 2026-12-24T13:31:50Z
+PR #128 reviewed by a separate agent: 1 required, 1 optional, 1 nit, all fixed. The required one was mine: after the 15 seconds the page restarted Turnstile, so on a weak connection (a check of 20 s or more) nobody would ever get in. Now only the try gives up; the check goes on and its token is for the next press. check:task 0 (1,849 tests, changed lines 42/42), browser tests 28/28, e2e sign-in 3/3, blocked frame told after 15.3 s.

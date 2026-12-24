@@ -158,7 +158,7 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason; then "You can try again now." | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
 | Human check | Turnstile's box in the card when it asks; buttons off until it passes | the captcha plugin (Turnstile) |
 | Offline | "Signing in needs a connection.", buttons off with that reason | `online`/`offline` events |
-| Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, no token within 15 seconds of a try, or a refused one |
+| Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, no token within 15 seconds of a try (not counted while it asks), or a refused one |
 | Took too long | "That took too long. Sign in again." above the button, and as part of the password field, which gets the focus; the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
 | Too many wrong codes | "Too many wrong codes. Sign in again.", in the same two places; the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
 | Something else | "That didn't go through. Try again." | any other answer, or none within 20 seconds |

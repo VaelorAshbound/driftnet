@@ -79,8 +79,13 @@ export function humanCheck({
   }
   const limitTheWait = () => {
     clearTimeout(patience)
-    if (waiting.length > 0)
-      patience = setTimeout(() => fail("no answer"), PATIENCE)
+    if (waiting.length === 0) return
+    // Only this try gives up. The check goes on: on a weak connection its
+    // token is there for the next one.
+    patience = setTimeout(() => {
+      onFailed("no answer")
+      letGo()
+    }, PATIENCE)
   }
   const options: WidgetOptions = {
     sitekey: siteKey,

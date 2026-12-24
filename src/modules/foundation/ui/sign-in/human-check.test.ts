@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import {
   humanCheck,
+  type HumanCheck,
   type Turnstile,
   type WidgetOptions,
 } from "./human-check.ts"
@@ -42,6 +43,8 @@ function play(more: { box?: HTMLElement; dark?: boolean } = {}) {
   }
   return { start, widget, turnstile, load, onAsking, onFailed }
 }
+
+type Played = ReturnType<typeof play> & { check: HumanCheck }
 
 /** What a waiting try has got so far. */
 function outcome(token: Promise<string | undefined>) {
@@ -222,6 +225,23 @@ describe("when it doesn't work", () => {
     await vi.advanceTimersByTimeAsync(15_000)
     expect(token).toEqual([{ got: undefined }])
     expect(onFailed).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    ["has its token", (it: Played) => it.widget().callback("one")],
+    ["went with its page", (it: Played) => it.check.stop()],
+  ])("a try that %s is timed no more", async (_, end) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const played = play()
+    const check = played.start()
+    await vi.advanceTimersByTimeAsync(1)
+    const token = check.take()
+    expect(vi.getTimerCount()).toBe(1)
+    end({ ...played, check })
+    await token
+    const left = vi.getTimerCount()
+    vi.useRealTimers()
+    expect(left).toBe(0)
   })
 
   test("nothing is timed when no try waits", async ({ onTestFinished }) => {
