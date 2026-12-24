@@ -7,13 +7,15 @@ import { SCREENS, open } from "./screens"
 const FRAMED = Object.entries(SCREENS).flatMap(([path, screen]) =>
   screen.frame ? [{ path, status: screen.status, ...screen.frame }] : []
 )
-/** The menu's rows, in order: every screen but the More page itself. */
+/** The menu's rows, in order: every screen but the More page itself, and the
+ *  pages under one of its pages. */
 const ROWS = FRAMED.filter(
-  ({ path, status }) => status === 200 && path !== "/more"
+  ({ path, status }) =>
+    status === 200 && path !== "/more" && !path.startsWith("/more/jobs/")
 )
 
 /** Screens with content. The others hold one card that says what is to come. */
-const FILLED = ["/more", "/more/devices"]
+const FILLED = ["/more", "/more/devices", "/more/jobs/$runId"]
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
 

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { StackIcon } from "@phosphor-icons/react"
-import { EmptyScreen, PageScreen, screenTitle } from "#/components/shell/screen"
+import { lazy, Suspense } from "react"
+import { PageScreen, screenTitle } from "#/components/shell/screen"
+import { WaitingCard } from "#/modules/foundation/ui/jobs/waiting-card"
+
+// After the page itself, which stays under its 160 kB (.size-limit.mjs).
+const RunList = lazy(() => import("#/modules/foundation/ui/jobs/run-list"))
 
 export const Route = createFileRoute("/_app/more/jobs")({
   head: () => screenTitle("Jobs"),
@@ -10,10 +14,9 @@ export const Route = createFileRoute("/_app/more/jobs")({
 function JobsScreen() {
   return (
     <PageScreen name="Jobs">
-      <EmptyScreen icon={<StackIcon />} title="No jobs yet">
-        Searches, audits and sends that run in the background will be listed
-        here.
-      </EmptyScreen>
+      <Suspense fallback={<WaitingCard />}>
+        <RunList />
+      </Suspense>
     </PageScreen>
   )
 }
