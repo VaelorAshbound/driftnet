@@ -1,6 +1,12 @@
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { createRpcHandler, type RpcRouter } from "#/modules/foundation"
+import {
+  createRpcHandler,
+  foundationRouter,
+  type RpcRouter,
+  type SessionCheck,
+} from "#/modules/foundation"
+import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
@@ -16,12 +22,13 @@ export const apiErrorHandler: ErrorHandler = (error) => {
   throw error
 }
 
-/** Every module's procedures, under its module id: none yet. */
-const appRouter: RpcRouter = {}
+/** Every module's procedures, under its module id. */
+export const appRouter = { foundation: foundationRouter } satisfies RpcRouter
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
-  Bindings: ClientErrorsEnv["Bindings"] &
+  Bindings: AuthEnv["Bindings"] &
+    ClientErrorsEnv["Bindings"] &
     HealthEnv["Bindings"] &
     PushSpikeEnv["Bindings"]
 }
@@ -29,6 +36,13 @@ export type ApiEnv = {
 export type ApiDeps = {
   /** Runs `select 1` as the app role (src/server.ts; tests pass a fake). */
   pingDatabase: () => Promise<void>
+  /** Answers what ./auth.ts lets through. */
+  askAuth: AskAuth
+  /** Whose session the request carries. */
+  readSession: (
+    request: Request,
+    secret: string | undefined
+  ) => Promise<SessionCheck>
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -38,14 +52,27 @@ export type ApiDeps = {
  * /api/rpc, and plain Hono routes with the shared error body from
  * SPEC-foundation.md C0: `{ "error": { "code", "message" } }`.
  */
-export function createApi({ pingDatabase, router = appRouter }: ApiDeps) {
+export function createApi({
+  pingDatabase,
+  askAuth,
+  readSession,
+  router = appRouter,
+}: ApiDeps) {
   const answerRpc = createRpcHandler(router)
   return new Hono<ApiEnv>()
     .basePath("/api")
     .onError(apiErrorHandler)
     .route("/health", createHealth(pingDatabase))
     .route("/client-errors", clientErrors)
+    .route("/auth", createAuthRoutes(askAuth))
     .route("/spike/push", createPushSpike())
-    .post("/rpc/*", async (c, next) => (await answerRpc(c.req.raw)) ?? next())
+    .post("/rpc/*", async (c, next) => {
+      const { raw } = c.req
+      const response = await answerRpc(raw, {
+        requestIp: c.req.header("cf-connecting-ip"),
+        readSession: () => readSession(raw, c.env.BETTER_AUTH_SECRET),
+      })
+      return response ?? next()
+    })
     .notFound((c) => c.json(API_NOT_FOUND, 404))
 }

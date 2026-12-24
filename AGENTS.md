@@ -46,7 +46,9 @@ pnpm check:fast         commit-time constraints (pre-commit hook runs it)
 pnpm check:task         check:fast + tests with coverage + changed-line coverage:
                         run before handing any task back
 pnpm test:e2e           build, then Playwright against the Worker in workerd
-                        (`vp preview`; server console in .e2e/server.log)
+                        (`vp preview`; server console in .e2e/server.log),
+                        with its own Postgres and a made-up owner, new at
+                        every start (scripts/e2e-server.ts, ADR 0007)
 pnpm test:browser       every component in real Chromium, both themes: axe,
                         contrast measured on the drawn pixels, focus, motion
                         (*.browser.test.tsx; 2-3 min, so not in check:task:
@@ -73,11 +75,20 @@ pnpm db:migrate         runs the migrations a database hasn't had, as the owner 
                         MIGRATE_DATABASE_URL="$(neon connection-string main
                         --project-id <id> --role-name driftnet_owner
                         --database-name driftnet)" pnpm db:migrate
+pnpm owner:create       makes the one account, on the dev branch: asks for the
+                        email and password, shows a QR code for the
+                        authenticator app and ten backup codes. The owner runs
+                        it, in a normal terminal. For production (after its
+                        migrations, before the deploy) name the database with
+                        MIGRATE_DATABASE_URL as above: it also gives the Worker
+                        its BETTER_AUTH_SECRET, which nobody sees
 pnpm live-check         after a deploy: asks the live app what a visitor would and
-                        checks headers, caching, the https redirect, robots, the
+                        checks that every page leads to the sign-in page,
+                        headers, caching, the https redirect, robots, the
                         service worker (not the emergency one) and every
                         URL in its precache list, that the live version is
-                        the build in dist/ (run it right after the deploy), the
+                        the build in dist/ (run it right after the deploy),
+                        that Turnstile refuses a made-up token, the
                         owner's DB health check (LIVE_HEALTH_TOKEN from the shell or
                         .env: the production HEALTH_TOKEN, sent only to
                         https://app.runtimedrift.dev or this machine), scripts
@@ -85,12 +96,14 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
                         and the patched-out Void routes. Other host:
                         `pnpm live-check -- --origin <URL>`. Never prints a body
                         or the token.
-pnpm lighthouse         Lighthouse CI, mobile, three runs, against the built
+pnpm lighthouse         Lighthouse CI, mobile, three runs each of Today
+                        (signed in) and the sign-in page, against the built
                         Worker (run `vp build` first; check:full does)
-pnpm lighthouse:live    the same against https://app.runtimedrift.dev: run it
-                        with `pnpm live-check` after every deploy
-pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against
-                        https://app.runtimedrift.dev, after every deploy too
+pnpm lighthouse:live    the same against the live sign-in page, the only one a
+                        visitor gets: run it with `pnpm live-check` after every
+                        deploy
+pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against the live sign-in
+                        page, after every deploy too
                         (playwright.live.config.ts: no local server, only
                         that spec)
 ```

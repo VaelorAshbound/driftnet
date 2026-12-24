@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppApproveRouteImport } from './routes/_app/approve'
 import { Route as AppDealsRouteImport } from './routes/_app/deals'
@@ -27,6 +28,11 @@ import { Route as AppMoreSettingsRouteImport } from './routes/_app/more/settings
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignInRoute = SignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -102,6 +108,7 @@ const AppMoreSettingsRoute = AppMoreSettingsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/sign-in': typeof SignInRoute
   '/approve': typeof AppApproveRoute
   '/deals': typeof AppDealsRoute
   '/inbox': typeof AppInboxRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/more/': typeof AppMoreIndexRoute
 }
 export interface FileRoutesByTo {
+  '/sign-in': typeof SignInRoute
   '/approve': typeof AppApproveRoute
   '/deals': typeof AppDealsRoute
   '/inbox': typeof AppInboxRoute
@@ -135,6 +143,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/sign-in': typeof SignInRoute
   '/_app/approve': typeof AppApproveRoute
   '/_app/deals': typeof AppDealsRoute
   '/_app/inbox': typeof AppInboxRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/sign-in'
     | '/approve'
     | '/deals'
     | '/inbox'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/more/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/sign-in'
     | '/approve'
     | '/deals'
     | '/inbox'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/sign-in'
     | '/_app/approve'
     | '/_app/deals'
     | '/_app/inbox'
@@ -204,6 +216,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  SignInRoute: typeof SignInRoute
   DevDeviceRoute: typeof DevDeviceRoute
   DevKitRoute: typeof DevKitRoute
   SpikePushRoute: typeof SpikePushRoute
@@ -216,6 +229,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-in': {
+      id: '/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -351,6 +371,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  SignInRoute: SignInRoute,
   DevDeviceRoute: DevDeviceRoute,
   DevKitRoute: DevKitRoute,
   SpikePushRoute: SpikePushRoute,

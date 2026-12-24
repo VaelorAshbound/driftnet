@@ -1,7 +1,13 @@
 import { env } from "cloudflare:workers"
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
 import { db, sql } from "void/db"
-import { timedQuery } from "#/modules/foundation"
+import { env as secrets } from "void/env"
+import {
+  handleAuth,
+  hasSessionCookie,
+  readSession,
+  timedQuery,
+} from "#/modules/foundation"
 import { createApi } from "./server/api"
 import { handleRequest } from "./server/entry"
 
@@ -14,6 +20,8 @@ const api = createApi({
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },
+  askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
+  readSession: (request, secret) => readSession({ db, secret }, request),
 })
 
 /**
@@ -30,6 +38,7 @@ export default createServerEntry({
       {
         api: (req) => api.fetch(req, env),
         start: (req) => handler.fetch(req, opts),
+        signedIn: (req) => hasSessionCookie(req, secrets.BETTER_AUTH_SECRET),
       },
       { emergency: __DRIFTNET_SW_KILL__ }
     )

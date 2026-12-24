@@ -1,7 +1,7 @@
 // Live check after a deploy (DN-6): asks the deployed app what a visitor
-// would and checks every answer class carries the security headers, pages
-// their own nonce policy, no-store and no script without its nonce, the
-// build's hashed files a year-long cache, plain http redirects to https on
+// would and checks every page sends them to sign in (DN-17), every answer
+// class carries the security headers, the sign-in page its own nonce policy,
+// no-store and no script without its nonce, the build's hashed files a year-long cache, plain http redirects to https on
 // the same host, the owner's health check reaches the database through
 // Hyperdrive, no Void route starts a queue, a cron or a migration from
 // outside, and the version that is live is the one in dist/. Prints one line
@@ -15,7 +15,9 @@
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
 import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
-import { NO_CONTENT_CSP, pageCsp, SW_CSP } from "../src/lib/csp.ts"
+import { NO_CONTENT_CSP, signInCsp, SW_CSP } from "../src/lib/csp.ts"
+import { signInFor } from "../src/lib/sign-in-page.ts"
+import { siteKeyFor, TOKEN_HEADER } from "../src/lib/turnstile.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 
 export const DEFAULT_ORIGIN = "https://app.runtimedrift.dev"
@@ -34,7 +36,11 @@ export type Check = { name: string; ok: boolean; detail?: string }
 function request(
   fetchFn: Fetch,
   url: string,
-  init: { method: string; headers?: Record<string, string> | undefined }
+  init: {
+    method: string
+    headers?: Record<string, string> | undefined
+    body?: string
+  }
 ): Promise<Response> {
   return fetchFn(url, {
     ...init,
@@ -45,8 +51,9 @@ function request(
 
 type Expect = {
   status: number
-  /** "page": the nonce policy; "none": the allow-nothing one; "worker":
-   * the service worker's (same origin only, DN-10). */
+  /** "page": the sign-in page's nonce policy, the one page a visitor gets;
+   * "none": the allow-nothing one; "worker": the service worker's (same
+   * origin only, DN-10). */
   csp?: "page" | "none" | "worker"
   headers?: Record<string, string>
   /** Checked against the body text. */
@@ -69,7 +76,7 @@ function problems(res: Response, text: string, want: Expect): string[] {
     const policy = res.headers.get("content-security-policy") ?? ""
     const nonce = nonceOf(policy)
     const expected = {
-      page: pageCsp(nonce || "x"),
+      page: signInCsp(nonce || "x"),
       none: NO_CONTENT_CSP,
       worker: SW_CSP,
     }[want.csp]
@@ -117,10 +124,12 @@ function scriptProblems(html: string, nonce: string): string[] {
   return out
 }
 
-const PAGE = {
+/** The sign-in page: the only one a visitor gets to see. */
+const PAGE: Expect = {
+  status: 200,
   csp: "page",
   headers: { "Cache-Control": "private, no-store", "x-request-id": "*" },
-} as const
+}
 
 /** Pages are asked for as a browser would: some injections only reach those. */
 const AS_BROWSER = { accept: "text/html,application/xhtml+xml" }
@@ -203,7 +212,9 @@ type Step = {
   headers?: Record<string, string>
   /** Set: the check fails with this reason, nothing is sent. */
   cannotRun?: string
-  /** The home page: later steps read its body. */
+  /** The page that the answer sends a visitor to. */
+  sendsTo?: string
+  /** The home page: later steps read the body of where it leads. */
   isHome?: true
 }
 
@@ -220,13 +231,26 @@ export async function liveChecks(
     method,
     want,
   })
-  const page = (method: string, path: string, status: number): Step => ({
-    ...at(method, path, { status, ...PAGE }),
-    headers: AS_BROWSER,
-  })
+  /** No page without signing in, wherever a visitor knocks (ADR 0008). */
+  const page = (method: string, path: string): Step => {
+    const location = signInFor(method === "GET" ? path : undefined)
+    return {
+      ...at(method, path, {
+        status: 303,
+        csp: "none",
+        headers: {
+          Location: location,
+          "Cache-Control": "no-store",
+          "x-request-id": "*",
+        },
+      }),
+      headers: AS_BROWSER,
+      sendsTo: `${origin}${location}`,
+    }
+  }
   const plan: Step[] = [
-    { ...page("GET", "/", 200), isHome: true },
-    page("GET", "/no-such-page", 404),
+    { ...page("GET", "/"), isHome: true },
+    page("GET", "/no-such-page"),
     {
       name: "GET /assets/ (first script on /)",
       method: "GET",
@@ -265,12 +289,12 @@ export async function liveChecks(
       want: { status: 301, headers: { Location: `https://${host}/` } },
     },
     // Patched out of Void's wrapper (patches/void@1.14.0.patch): they fall
-    // through to the app's 404 page, headers, page policy and all.
-    page("POST", "/__void/queue", 404),
-    page("POST", "/__void/scheduled", 404),
+    // through to the app, which sends them to sign in like any other.
+    page("POST", "/__void/queue"),
+    page("POST", "/__void/scheduled"),
     // Changes tables, on Void's own platform. A deploy like ours doesn't get
     // it (test/void-patch.test.ts); this asks the app that is live.
-    page("POST", "/__void/migrate", 404),
+    page("POST", "/__void/migrate"),
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
     at("GET", "/__void/ready", { status: 200, body: readyBody }),
@@ -294,11 +318,16 @@ export async function liveChecks(
     }
     try {
       const res = await request(fetchFn, url, { method, headers })
-      const text = await res.text()
-      if (step.isHome) home = text
-      const found = problems(res, text, want)
-      if (want.csp === "page") {
-        const nonce = nonceOf(res.headers.get("content-security-policy") ?? "")
+      const found = problems(res, await res.text(), want)
+      if (step.sendsTo) {
+        const seen = await request(fetchFn, step.sendsTo, {
+          method: "GET",
+          headers,
+        })
+        const text = await seen.text()
+        if (step.isHome) home = text
+        found.push(...problems(seen, text, PAGE))
+        const nonce = nonceOf(seen.headers.get("content-security-policy") ?? "")
         if (nonce && nonces.has(nonce))
           found.push("nonce repeats an earlier page's")
         nonces.add(nonce)
@@ -433,6 +462,53 @@ export async function precacheCheck(
   }
 }
 
+/** What each other answer to a made-up token means. */
+const TURNSTILE_PROBLEMS = new Map([
+  [401, "Turnstile lets anybody in: is TURNSTILE_SECRET_KEY the test key?"],
+  [403, "refused by something other than Turnstile"],
+  [429, "too many tries from here: wait a minute"],
+  [500, "no key, or the test key: set TURNSTILE_SECRET_KEY to the widget's"],
+])
+
+/** Turnstile guards the password on the live app (DN-17). Without its keys
+ *  nobody can sign in; the published test key says yes to a program too. A
+ *  mistyped secret looks like a right one from here. */
+export async function turnstileCheck(
+  fetchFn: Fetch,
+  { origin, hostname }: URL,
+  siteKey = siteKeyFor(hostname)
+): Promise<Check> {
+  const name =
+    "Turnstile refuses a made-up token (only a real sign-in proves the key right)"
+  if (!siteKey) {
+    const detail = "no site key: fill in LIVE_SITE_KEY (src/lib/turnstile.ts)"
+    return { name, ok: false, detail }
+  }
+  try {
+    const res = await request(fetchFn, `${origin}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        [TOKEN_HEADER]: "made-up",
+      },
+      body: JSON.stringify({
+        email: "stranger@example.com",
+        password: "nobody has this one",
+      }),
+    })
+    const body = await res.text()
+    if (res.status === 403 && body.includes('"VERIFICATION_FAILED"'))
+      return { name, ok: true }
+    const detail =
+      TURNSTILE_PROBLEMS.get(res.status) ?? `status ${res.status}, want 403`
+    return { name, ok: false, detail }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    return { name, ok: false, detail: `request failed: ${message}` }
+  }
+}
+
 /**
  * The origin to check: production with no arguments, or exactly
  * `--origin <http(s) URL>` (after one `--`, as `pnpm live-check -- …`
@@ -472,6 +548,7 @@ async function main(argv: string[]): Promise<number> {
     await workerCheck(send, origin),
     await precacheCheck(send, origin),
     await versionCheck(send, origin, builtWorker()),
+    await turnstileCheck(send, origin),
   ]
   for (const c of checks) {
     console.log(

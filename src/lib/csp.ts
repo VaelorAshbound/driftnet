@@ -26,6 +26,15 @@ export function pageCsp(nonce: string): string {
   ].join("; ")
 }
 
+/**
+ * The sign-in page's: Turnstile (DN-17) draws its box in a frame from
+ * Cloudflare. Its script needs no mention: it carries the nonce, and passes
+ * it on to what it loads itself.
+ */
+export function signInCsp(nonce: string): string {
+  return `${pageCsp(nonce)}; frame-src https://challenges.cloudflare.com`
+}
+
 /** For any answer that is not a page: it may load and run nothing. */
 export const NO_CONTENT_CSP =
   "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"

@@ -5,10 +5,13 @@
 //   on the port (a stale preview, another app).
 // - live (LIGHTHOUSE_URL): the URL must answer 200 itself. Lighthouse
 //   follows redirects and scores the page it lands on (a sign-in page).
+// For the local run it also leaves a session of the made-up owner: the
+// config is read before the server starts, and both need it.
 // Exit 0: clear. 1: a problem, printed. 2: the check could not run.
 import { createRequire } from "node:module"
 import { connect } from "node:net"
 import { pathToFileURL } from "node:url"
+import { writeTestSession } from "./lib/test-session.ts"
 
 export type Target =
   | { kind: "local"; port: number }
@@ -77,7 +80,10 @@ async function main(): Promise<number> {
       target.kind === "local"
         ? await checkPort(target.port)
         : await checkLive(target.url, (url, init) => fetch(url, init))
-    if (problem === undefined) return 0
+    if (problem === undefined) {
+      if (target.kind === "local") writeTestSession(".e2e/lighthouse.json")
+      return 0
+    }
     console.error(`lighthouse-preflight: ${problem}`)
     return 1
   } catch (error) {

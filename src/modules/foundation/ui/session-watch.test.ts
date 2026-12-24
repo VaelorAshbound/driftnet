@@ -1,0 +1,121 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vite-plus/test"
+import { sessionStatus, watchSession } from "./session-watch"
+
+const MINUTE = 60_000
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+/** A page that asks; `status` is what the server answers. */
+function openPage(status: number, { visible = true } = {}) {
+  const document = Object.assign(new EventTarget(), {
+    visibilityState: (visible ? "visible" : "hidden") as "visible" | "hidden",
+  })
+  const replace = vi.fn<(url: string) => void>()
+  const ask = vi.fn<() => Promise<number>>(async () => status)
+  const stop = watchSession(
+    { document, location: { pathname: "/leads", search: "?tab=new", replace } },
+    ask
+  )
+  const show = async (state: "visible" | "hidden") => {
+    document.visibilityState = state
+    document.dispatchEvent(new Event("visibilitychange"))
+    await vi.advanceTimersByTimeAsync(0)
+  }
+  return {
+    ask,
+    replace,
+    stop,
+    /** Away for so long, then back. */
+    away: async (minutes: number) => {
+      await show("hidden")
+      await vi.advanceTimersByTimeAsync(minutes * MINUTE)
+      await show("visible")
+    },
+  }
+}
+
+describe("watchSession", () => {
+  test("signed out from elsewhere: to the sign-in page, which says so", async () => {
+    const { replace } = openPage(401)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      "/sign-in?next=%2Fleads%3Ftab%3Dnew&why=signed-out"
+    )
+  })
+
+  test("still signed in: the page stays", async () => {
+    const { ask, replace, away } = openPage(200)
+    await away(60)
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  test("coming back asks again, but not every time", async () => {
+    const { ask, away } = openPage(200)
+    await away(1)
+    await away(3)
+    expect(ask).toHaveBeenCalledOnce()
+    await away(1)
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+
+  // No connection, a database that is down, too many calls.
+  test.each([0, 429, 500, 503])(
+    "%i says nothing about the session: stay, and ask next time",
+    async (status) => {
+      const { ask, replace, away } = openPage(status)
+      await away(1)
+      expect(ask).toHaveBeenCalledTimes(2)
+      expect(replace).not.toHaveBeenCalled()
+    }
+  )
+
+  test("a page opened in the background waits until it is looked at", async () => {
+    const { ask, away } = openPage(200, { visible: false })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ask).not.toHaveBeenCalled()
+    await away(0)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+
+  test("a page that is gone asks no more", async () => {
+    const { ask, stop, away } = openPage(200)
+    stop()
+    await away(10)
+    expect(ask).toHaveBeenCalledOnce()
+  })
+})
+
+describe("sessionStatus", () => {
+  test("asks our own API", async () => {
+    const answer = new Response("{}")
+    const send = vi.fn<typeof fetch>(async () => answer)
+    vi.stubGlobal("fetch", send)
+    expect(await sessionStatus()).toBe(200)
+    // Read to its end, or the browser keeps the request open.
+    expect(answer.bodyUsed).toBe(true)
+    expect(send).toHaveBeenCalledWith("/api/rpc/foundation/session/current", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    })
+  })
+
+  test("without a connection there is no answer", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch")
+    })
+    expect(await sessionStatus()).toBe(0)
+  })
+})

@@ -84,8 +84,9 @@ sideways.
   bar does the same without a gesture.
 - Tapping a tab is instant; content rises in only when it arrives after a
   skeleton.
-- Contract: `session.current` (signed in or not; the shell never renders without
-  it). Counts on the navigation (drafts waiting, new replies) come from the Approve
+- Contract: `session.current` (signed in or not). The shell never renders for a browser
+  that didn't sign in, and leaves for the sign-in page when that sign-in no longer
+  counts (ADR 0008). Counts on the navigation (drafts waiting, new replies) come from the Approve
   and Inbox modules' list procedures when those exist; until then, none.
 
 | Screen | States | Fed by |
@@ -126,9 +127,12 @@ showing an error.
 
 ## 2. Sign-in (run 2, `/prototypes/sign-in`)
 
-Outside the shell: the wallpaper, the Driftnet wordmark and one glass card,
-400px wide and centred at every width (top-aligned when the window is short,
-so the field you type in stays visible above the keyboard).
+Outside the shell: the wallpaper and one glass card, 400px wide, in the middle
+of every width, with the Driftnet wordmark as its first row (Back takes its
+place on the later steps). The card hangs from 16% of the window's height, not
+from its centre: it grows downwards, so nothing above an error moves. In a
+short window it starts at the top, so the field you type in stays visible above
+the keyboard.
 
 Flow: **Both** (v3, chosen by the owner on a phone, 2026-12-15Z): the passkey
 button, "or", then the email and password form, all on the first screen.
@@ -148,21 +152,28 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | No passkey here | One line, then the password path | `signIn.passkey` finds no credential |
 | Password | Email (`username`), password (`current-password`, show/hide), Forgot | `signIn.email` |
 | Wrong details | "Email or password is wrong." on both fields, never says which | `signIn.email` 401 |
-| Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked**, backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
+| Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked** (each sign-in starts them again), backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
 | Wrong code | "That code didn't work. Codes change every 30 seconds." | `twoFactor.verifyTotp` error |
-| Backup code | One field; each code works once | `twoFactor.verifyBackupCode` |
+| Backup code | One field; each code works once; its dash is ours to add | `twoFactor.verifyBackupCode` |
 | Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
 | Human check | Turnstile's box in the card when it asks; buttons off until it passes | the captcha plugin (Turnstile) |
 | Offline | "Signing in needs a connection.", buttons off with that reason | `online`/`offline` events |
+| Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, or a refused token |
+| Took too long | "That took too long. Sign in again." above the password, the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
+| Too many wrong codes | "Too many wrong codes. Sign in again." above the password, the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
+| Something else | "That didn't go through. Try again." | any other answer, or none within 20 seconds |
 | Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
 | Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
 | Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
-| Signed out | "You were signed out on this device." once, above Ready | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
+| Signed out | "You were signed out on this device." until the first try | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
 | Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now | `passkey.addPasskey` |
 | Success | Straight to Today, no splash | `session.current` |
 
-To settle in DN-17: the minimum password length (the prototype says 12;
-Better Auth's default is 8) and the reset link's lifetime (1 hour in the copy).
+Built in DN-17: the email and password form, the code, the backup code, and
+every state of theirs above. Still to come: all of the passkey's (DN-18), and
+the forgotten password with its links (DN-19). A password has at least 12
+characters (`pnpm owner:create` asks for that). To settle in DN-19: the reset
+link's lifetime (1 hour in the copy).
 
 ## 3. Settings, Sign-in and devices, Notifications (run 3, `/prototypes/account`)
 

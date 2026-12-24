@@ -3,9 +3,12 @@
 import type { AnyContractRouter } from "@orpc/contract"
 import { ORPCError, ValidationError, type Router } from "@orpc/server"
 import { BodyLimitPlugin, RPCHandler } from "@orpc/server/fetch"
+import { ResponseHeadersPlugin } from "@orpc/server/plugins"
 import { fromOtherSite } from "#/lib/other-site.ts"
 import { API_ERRORS, type ApiErrorCode } from "../contract.ts"
 import { log } from "../log.ts"
+import type { RpcContext } from "./access.ts"
+import { sharedError } from "./errors.ts"
 
 const RPC_PREFIX = "/api/rpc"
 
@@ -19,8 +22,8 @@ const MAX_TEXT = 200
 /** A field's own name. A record's key can be anything, a person's name too. */
 const FIELD = /^\w{1,40}$/
 
-/** Procedures that need nothing from the caller but their input. */
-export type RpcRouter = Router<AnyContractRouter, Record<never, never>>
+/** Procedures that need nothing but their input and what each call brings. */
+export type RpcRouter = Router<AnyContractRouter, RpcContext>
 
 /** oRPC's own codes, in ours. */
 const LIBRARY_CODES = new Map<string, ApiErrorCode>([
@@ -45,22 +48,6 @@ function issuesOf(from: unknown) {
 
 const fieldName = (path: readonly (string | number)[]) =>
   path.map((part) => (FIELD.test(String(part)) ? part : "*")).join(".")
-
-/** An error with the table's status, and only the data the table declares. */
-function sharedError(
-  code: ApiErrorCode,
-  given: { message?: string; data?: unknown; cause?: unknown } = {}
-) {
-  const row = API_ERRORS[code]
-  const declared = "data" in row ? row.data.safeParse(given.data) : undefined
-  return new ORPCError(code, {
-    message: given.message ?? row.message,
-    cause: given.cause,
-    status: row.status,
-    data: declared?.data,
-    defined: declared?.success ?? true,
-  })
-}
 
 /** What the client may know about any error: a shared one as it is, oRPC's
  *  own in our words, and nothing at all about the rest. */
@@ -101,7 +88,11 @@ const procedureOf = (pathname: string) =>
  */
 export function createRpcHandler(router: RpcRouter) {
   const handler = new RPCHandler(router, {
-    plugins: [new BodyLimitPlugin({ maxBodySize: MAX_BODY })],
+    plugins: [
+      new BodyLimitPlugin({ maxBodySize: MAX_BODY }),
+      // What ownerOnly says about the session's cookie.
+      new ResponseHeadersPlugin(),
+    ],
     interceptors: [
       async (options) => {
         const procedure = procedureOf(options.request.url.pathname)
@@ -128,8 +119,14 @@ export function createRpcHandler(router: RpcRouter) {
       },
     ],
   })
-  return async (request: Request): Promise<Response | undefined> => {
-    const { response } = await handler.handle(request, { prefix: RPC_PREFIX })
+  return async (
+    request: Request,
+    context: RpcContext
+  ): Promise<Response | undefined> => {
+    const { response } = await handler.handle(request, {
+      prefix: RPC_PREFIX,
+      context,
+    })
     return response
   }
 }

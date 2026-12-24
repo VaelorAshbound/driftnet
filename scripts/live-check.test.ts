@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { NO_CONTENT_CSP, pageCsp } from "../src/lib/csp.ts"
+import { NO_CONTENT_CSP, signInCsp } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 import { HEALTH_TOKEN_MIN_LENGTH } from "../src/server/health.ts"
 import {
@@ -21,9 +21,9 @@ function headersFor(csp: string, extra: Record<string, string> = {}) {
   return { ...SECURITY_HEADERS, "content-security-policy": csp, ...extra }
 }
 
-const page = (status: number): Route => ({
-  status,
-  headers: headersFor(pageCsp(NONCE), {
+const signInPage = (): Route => ({
+  status: 200,
+  headers: headersFor(signInCsp(NONCE), {
     "content-type": "text/html; charset=utf-8",
     "cache-control": "private, no-store",
     "x-request-id": "req-1",
@@ -32,6 +32,14 @@ const page = (status: number): Route => ({
     `<!DOCTYPE html><html><head><script type="module" nonce="${NONCE}" ` +
     `src="/assets/main-AbC123.js"></script><script nonce="${NONCE}">` +
     "</script></head></html>",
+})
+const toSignIn = (location: string): Route => ({
+  status: 303,
+  headers: headersFor(NO_CONTENT_CSP, {
+    location,
+    "cache-control": "no-store",
+    "x-request-id": "req-3",
+  }),
 })
 const json = (status: number, body: unknown, extra = {}): Route => ({
   status,
@@ -46,8 +54,14 @@ const json = (status: number, body: unknown, extra = {}): Route => ({
 /** The live app as it should answer. */
 function healthyRoutes(): Routes {
   return {
-    "GET https://app.runtimedrift.dev/": page(200),
-    "GET https://app.runtimedrift.dev/no-such-page": page(404),
+    "GET https://app.runtimedrift.dev/": toSignIn("/sign-in?next=%2F"),
+    "GET https://app.runtimedrift.dev/no-such-page": toSignIn(
+      "/sign-in?next=%2Fno-such-page"
+    ),
+    "GET https://app.runtimedrift.dev/sign-in": signInPage(),
+    "GET https://app.runtimedrift.dev/sign-in?next=%2F": signInPage(),
+    "GET https://app.runtimedrift.dev/sign-in?next=%2Fno-such-page":
+      signInPage(),
     "GET https://app.runtimedrift.dev/assets/main-AbC123.js": {
       status: 200,
       headers: headersFor(NO_CONTENT_CSP, {
@@ -83,9 +97,9 @@ function healthyRoutes(): Routes {
       status: 301,
       headers: { location: "https://app.runtimedrift.dev/" },
     },
-    "POST https://app.runtimedrift.dev/__void/queue": page(404),
-    "POST https://app.runtimedrift.dev/__void/scheduled": page(404),
-    "POST https://app.runtimedrift.dev/__void/migrate": page(404),
+    "POST https://app.runtimedrift.dev/__void/queue": toSignIn("/sign-in"),
+    "POST https://app.runtimedrift.dev/__void/scheduled": toSignIn("/sign-in"),
+    "POST https://app.runtimedrift.dev/__void/migrate": toSignIn("/sign-in"),
     "GET https://app.runtimedrift.dev/__void/ready": {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -148,7 +162,8 @@ async function onlyFailure(routes: Routes, token: string | undefined = TOKEN) {
 }
 
 const HEALTH = "GET https://app.runtimedrift.dev/api/health"
-const HOME = "GET https://app.runtimedrift.dev/"
+/** Where a visitor who opens the app ends. */
+const HOME = "GET https://app.runtimedrift.dev/sign-in?next=%2F"
 
 const R = "https://app.runtimedrift.dev"
 const ASSET = `GET ${R}/assets/main-AbC123.js`
@@ -340,7 +355,7 @@ describe("liveChecks", () => {
 
   test("plain http that serves the page instead of redirecting fails", async () => {
     const routes = healthyRoutes()
-    routes["GET http://app.runtimedrift.dev/"] = page(200)
+    routes["GET http://app.runtimedrift.dev/"] = signInPage()
     const { name } = await onlyFailure(routes)
     expect(name).toBe("GET http:// redirects")
   })
@@ -400,6 +415,22 @@ describe("liveChecks", () => {
     })
   })
 
+  test("a home page that shows a visitor the app itself fails", async () => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/`).status = 200
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /")
+    expect(detail).toBe("status 200, want 303")
+  })
+
+  test("a home page that sends a visitor to another site fails", async () => {
+    const routes = healthyRoutes()
+    route(routes, `GET ${R}/`).headers["location"] = "https://evil.example/"
+    const { name, detail } = await onlyFailure(routes)
+    expect(name).toBe("GET /")
+    expect(detail).toBe("Location is https://evil.example/")
+  })
+
   test("a trailing slash or path on the origin is ignored", async () => {
     const withPath = new URL("https://app.runtimedrift.dev/some/path/")
     const checks = await liveChecks(fakeFetch(healthyRoutes()), withPath, TOKEN)
@@ -439,7 +470,7 @@ describe("liveChecks", () => {
 
   test("a page whose policy has no nonce fails its scripts too", async () => {
     const routes = healthyRoutes()
-    const notFound = "GET https://app.runtimedrift.dev/no-such-page"
+    const notFound = `GET ${R}/sign-in?next=%2Fno-such-page`
     route(routes, notFound).headers["content-security-policy"] =
       "default-src 'self'"
     const { name, detail } = await onlyFailure(routes)
@@ -566,7 +597,7 @@ describe("liveChecks: the page nonce rule", () => {
     ["a style without it", "<style>body{}</style>"],
   ])("fails a page with %s", async (_, tag) => {
     const routes = healthyRoutes()
-    route(routes, `GET ${R}/`).body += tag
+    route(routes, HOME).body += tag
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe("GET /")
     expect(detail).toBe("1 script(s) or style(s) without the nonce")
@@ -579,14 +610,14 @@ describe("liveChecks: the page nonce rule", () => {
     ["a style with it", `<style nonce="${NONCE}">body{}</style>`],
   ])("passes a page with %s", async (_, tag) => {
     const routes = healthyRoutes()
-    route(routes, `GET ${R}/`).body += tag
+    route(routes, HOME).body += tag
     const checks = await liveChecks(fakeFetch(routes), ORIGIN, TOKEN)
     expect(checks.filter((c) => !c.ok)).toEqual([])
   })
 
   test("an asset only named in data-src is not followed", async () => {
     const routes = healthyRoutes()
-    route(routes, `GET ${R}/`).body =
+    route(routes, HOME).body =
       `<script nonce="${NONCE}" data-src="/assets/main-AbC123.js"></script>`
     const { name, detail } = await onlyFailure(routes)
     expect(name).toBe(ASSET_STEP)
