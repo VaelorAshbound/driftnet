@@ -1,0 +1,33 @@
+# Throwaway (DN-48): how many processes the mutation test wants on GitHub.
+name: bench
+on:
+  push:
+    branches: [ci/dn-48-faster]
+permissions:
+  contents: read
+jobs:
+  mutation:
+    name: ${{ matrix.setting }} (${{ matrix.try }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        setting: ["2 6", "4 6", "4 3", "4 1", "3 3"]
+        try: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+      - name: Mutation test, processes and reuse from the matrix
+        env:
+          SETTING: ${{ matrix.setting }}
+        run: |
+          read -r processes reuse <<< "$SETTING"
+          pnpm exec stryker run --concurrency "$processes" --maxTestRunnerReuse "$reuse"
