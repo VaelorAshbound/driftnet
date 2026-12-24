@@ -16,15 +16,15 @@ runs:
     # Without --with-deps: this image ships Chrome, so the libraries are
     # there, and apt added only fonts for other scripts, from a mirror that
     # once took 9 minutes and used up the job's time. A download takes about
-    # 10 s; one that hangs is stopped and tried again.
+    # 10 s; one that hangs is stopped and tried again, with more time.
     - name: Install Playwright Chromium
       shell: bash
       run: |
         set -euo pipefail
-        for try in 1 2 3; do
-          if timeout --kill-after=5 90 pnpm exec playwright install chromium; then
+        for seconds in 30 60 120; do
+          if timeout --kill-after=5 "$seconds" pnpm exec playwright install chromium; then
             exit 0
           fi
-          echo "::warning::Chromium didn't install within 90 s (try $try of 3)"
+          echo "::warning::Chromium didn't install within $seconds s"
         done
         exit 1
