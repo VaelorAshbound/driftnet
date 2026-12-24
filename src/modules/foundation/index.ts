@@ -40,6 +40,19 @@ export {
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
 export { claim, type Claim, type Intent } from "./idempotency/claim.ts"
 export {
+  defineJob,
+  type Job,
+  type JobContext,
+  type JobDefinition,
+  type JobMessage,
+  type JobOutcome,
+  type JobRunId,
+  type JobsDeps,
+} from "./jobs/define.ts"
+export { enqueue, type Enqueued } from "./jobs/enqueue.ts"
+export { runMessage } from "./jobs/run.ts"
+export type { Schedule } from "./jobs/schedule.ts"
+export {
   MODULE_IDS,
   PERSONAL_DATA,
   checkInventory,

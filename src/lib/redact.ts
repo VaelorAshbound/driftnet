@@ -52,7 +52,8 @@ function maskPhone(match: string): string {
 }
 
 export function redactText(input: string, max = MAX_LOG_TEXT): string {
-  const redacted = cut(input, max + REDACT_MARGIN)
+  // Postgres takes no text with a NUL in it, and scraped pages have them.
+  const redacted = cut(input.replaceAll("\0", ""), max + REDACT_MARGIN)
     .replace(USERINFO, "://[secret]@")
     .replace(QUERY, "$1?[query]")
     .replace(FRAGMENT, "$1#[fragment]")
