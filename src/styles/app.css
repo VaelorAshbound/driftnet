@@ -32,6 +32,9 @@
    open. */
 @custom-variant under-scrim (body:has([data-slot$="-overlay"][data-open]) &);
 @custom-variant after-scrim (body:has([data-slot$="-overlay"][data-closed]):not(:has([data-slot$="-overlay"][data-open])) &);
+/* A phone held upright: where a reader in the screen is under the thumb
+   (finger-spot.tsx). With large text its card needs the room. */
+@custom-variant thumb-reader (@media (pointer: coarse) and (min-height: 40rem));
 
 /* Size-matched fallbacks, so the text doesn't move when Hanken Grotesk
    arrives. Measured with fontTools from Hanken's Latin file at weight 400

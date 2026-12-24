@@ -146,10 +146,12 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 
 | State | What it shows | Fed by |
 |---|---|---|
-| Ready | The variant's first screen, "Last signed in with your passkey" | the last-login-method plugin |
-| Waiting | "Check your device", Cancel (Escape cancels) | `signIn.passkey` (browser prompt open) |
-| Cancelled | "Nothing changed. Try again, or use your password." Not an error | `signIn.passkey` rejected by the user |
-| No passkey here | One line, then the password path | `signIn.passkey` finds no credential |
+| Ready | The variant's first screen, "Last signed in with your passkey" | what this browser remembers (`device-memory.ts`) |
+| Waiting | "Check your device", Cancel (Escape cancels); on an upright phone the fingerprint waits in a ring low on the screen, over the phone's own reader | `/passkey/*-authenticate*` (browser prompt open) |
+| From the email field | The browser's own list has the passkey; choosing it signs in. Only where somebody signed in before | the same, `mediation: "conditional"` |
+| Cancelled | "Nothing changed. Try again, or use your password." under the passkey's button. Not an error, and also what a device without the passkey ends in: browsers don't say which | `NotAllowedError` |
+| No passkeys here | "This browser can't use passkeys. Use your password." on the email field | no WebAuthn in the browser |
+| Not this passkey | "Driftnet doesn't have this passkey any more. Use your password, then add a new one."; the device is told to stop offering it | 401 `PASSKEY_NOT_FOUND` |
 | Password | Email (`username`), password (`current-password`, show/hide), Forgot | `signIn.email` |
 | Wrong details | "Email or password is wrong." on both fields, never says which | `signIn.email` 401 |
 | Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked** (each sign-in starts them again), backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
@@ -166,7 +168,7 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
 | Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
 | Signed out | "You were signed out on this device." until the first try, also as part of the email field | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
-| Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now | `passkey.addPasskey` |
+| Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now, once per device, and only where the device checks fingers, faces or a screen lock itself | `/passkey/*-registration*` |
 | Success | Straight to Today, no splash | `session.current` |
 
 Said to a screen reader once, wherever the focus is (DN-17): what is wrong with a
@@ -176,8 +178,8 @@ above the button, not above the fields: they would jump when it goes. Without
 JavaScript the page says that signing in needs it.
 
 Built in DN-17: the email and password form, the code, the backup code, and
-every state of theirs above. Still to come: all of the passkey's (DN-18), and
-the forgotten password with its links (DN-19). A password has at least 12
+every state of theirs above. Built in DN-18: all of the passkey's. Still to
+come: the forgotten password with its links (DN-19). A password has at least 12
 characters (`pnpm owner:create` asks for that). To settle in DN-19: the reset
 link's lifetime (1 hour in the copy).
 
@@ -235,11 +237,11 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 | Signed-in devices | This device first (Sign out goes to the sign-in page), then the others with when they were last active; "Sign out all other devices" when there are two or more | `session.list`, `session.revoke`, Better Auth `revokeOtherSessions` |
 | Already gone | "Was already signed out" in that row, not an error | `session.revoke` → `{ revoked: false }` |
 | Only this device | "Only this device is signed in." | `session.list` |
-| Passkeys | Name, added, last used; Rename in place; Remove asks first (the last passkey says what you lose); Add waits for the device, then opens Rename on the new one | Better Auth `passkey.listUserPasskeys`, `passkey.update`, `passkey.delete`, `passkey.addPasskey` |
+| Passkeys (built, DN-18) | Name, added; Rename in place; Remove asks first (the last passkey says what you lose); Add waits for the device, then opens Rename on the new one. No "last used": nothing keeps it | Better Auth `/passkey/list-user-passkeys` (trimmed to id, name, date and credential id), `update-passkey`, `delete-passkey`, `*-registration*` |
 | Password | Current, new (at least 12 characters, show/hide); "Sign out my other devices" **ticked**; wrong current password says so on that field | Better Auth `changePassword({ revokeOtherSessions })` |
 | Two-factor | "7 of 10 backup codes left"; under 4 left, a warning; Make new codes asks for the password, warns the old codes stop working, then shows the 10 codes once with Copy and Download | Better Auth `twoFactor.generateBackupCodes({ password })` |
 | Email | Current address; Change sends a link to the new one; pending: "Check the new inbox… keeps working until you open it", Send again, Cancel change | Better Auth `changeEmail` |
-| Confirm it's you | On a sign-in older than 15 minutes, a sensitive action (sign out all others, remove a passkey, new codes, change email) first asks for the passkey, then runs. Cancel changes nothing | Better Auth `freshAge` → `SESSION_NOT_FRESH` |
+| Confirm it's you | On a sign-in older than 15 minutes, a sensitive action (sign out all others, remove a passkey, new codes, change email) first asks for the passkey, then runs. Cancel changes nothing. Without a passkey here: "You signed in a while ago, so this needs a new sign-in first.", with a link | Better Auth `freshAge` → `SESSION_NOT_FRESH` |
 | Loading / offline / load failed | Skeletons; "Changes here need a connection" with every action off for that reason; "Sign-in and devices didn't load", Retry | — |
 
 ### Notifications
@@ -274,9 +276,9 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
    endpoint.
 6. **C5: `push.test` result.** Needs `{ status: "sent" | "expired" }` so the
    page can say "stopped getting notifications".
-7. **Confirm it's you.** Better Auth's `freshAge` counts from the session's
-   creation; the passkey check must make the session fresh again (re-sign-in
-   or a fresh-session flag). Decide the mechanism and the 15 minutes.
+7. **Confirm it's you.** Settled in DN-18: the check is a sign-in with the
+   passkey. It makes a new session, which is fresh for 15 minutes, and ends
+   this browser's old one.
 
 ## 4. Jobs and Costs (run 4, `/prototypes/engine`)
 
