@@ -1,9 +1,32 @@
 import { expect, test, vi } from "vite-plus/test"
 import { useSettingsPages } from "#test/support/settings-page.ts"
+import { sectionPage } from "./section-page.ts"
 import { linesOf, settingsListPage, TRY_AGAIN } from "./settings-list-page.ts"
 
 // DN-22: what the list of sections does. How it looks: the browser tests.
 const open = useSettingsPages()
+
+test("says what is set, and hears of what a section saves", async () => {
+  const { api, show, ours } = await open()
+  const list = settingsListPage({ api })
+  const shown = show(list)
+  await vi.waitUntil(() => list.state().settings !== null)
+  const lines = () => {
+    const { settings } = list.state()
+    return settings ? linesOf(settings).map(({ line }) => line) : []
+  }
+  expect(lines()).toEqual([null, null, null, null, null, null])
+  shown.stop()
+  const page = sectionPage("goals", { api, list })
+  show(page)
+  page.form.setFieldValue("fields.first", "3000")
+  await page.save()
+  expect(lines()).toEqual([null, null, null, null, "$3,000 a month", null])
+  await ours.legal.update({ legalName: "Jordan Sample", expectedVersion: 0 })
+  show(list)
+  await vi.waitUntil(() => lines()[1] !== null)
+  expect(lines()[1]).toBe("Only in proposals, contracts and invoices.")
+})
 
 test("didn't come: Retry; signed out: the sign-in page", async () => {
   const { api, show, server } = await open()
@@ -33,8 +56,8 @@ test("didn't come: Retry; signed out: the sign-in page", async () => {
 })
 
 test("is drawn again when something changed, until it is gone", async () => {
-  const { api } = await open()
-  const list = settingsListPage({ api })
+  const { device } = await open()
+  const { list } = device()
   const listDrawn = vi.fn<() => void>()
   const stopList = list.subscribe(listDrawn)
   list.tryAgain()
