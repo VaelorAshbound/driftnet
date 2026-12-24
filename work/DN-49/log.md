@@ -9,3 +9,9 @@ phase: backlog -> ship
 
 ### 2026-12-24T11:16:18Z
 Verified: swipe.spec.ts 18 of 18 in both projects; its two film tests 24 of 24 with four browsers at once; check:task passed (1,535 tests, changed lines 100%).
+
+### 2026-12-24T12:39:19Z
+Merged; CI on main (e4dadaf) green.
+
+### 2026-12-24T12:39:19Z
+phase: ship -> done

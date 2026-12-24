@@ -1,11 +1,11 @@
 ---
 id: DN-49
 title: The first swipe to a tab can show an empty gap for a moment
-phase: ship
+phase: done
 priority: high
 origin: DN-48
 created: 2026-12-24T11:08:05Z
-updated: 2026-12-24T11:13:23Z
+updated: 2026-12-24T12:39:19Z
 ---
 
 On the first swipe to a tab the space beside the page opened before React had drawn the tab in it:

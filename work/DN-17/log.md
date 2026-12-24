@@ -58,3 +58,12 @@ Before the deploy, the owner's part: the real Turnstile widget (site key into `L
 
 ### 2026-12-24T12:22:58Z
 PR #125's checks failed once: 'ten wrong ones are ten' expected the first two of five simultaneous guesses to be the ones looked at, but they overtake each other (401, 429, 401, 429, 429). The app was right: two looked at, three refused. The test now counts, and tries the right code after them (429). Shuffled on purpose: the old one fails, the new one passes 15 of 15; with the one-at-a-time lock taken out it fails (five looked at).
+
+### 2026-12-24T12:39:19Z
+All 16 pull requests merged (#109 to #121, #123 to #125), CI on main (e4dadaf) green. Open: the live Turnstile widget and its key, pnpm owner:create on production, the deploy, one real sign-in.
+
+### 2026-12-24T12:39:19Z
+phase: build -> ship
+
+### 2026-12-24T12:46:14Z
+The live Turnstile widget exists: 'driftnet', managed, app.runtimedrift.dev only, no pre-clearance. Made through Cloudflare's API with the owner's go-ahead; in the same call its secret went into the Worker as TURNSTILE_SECRET_KEY and was never shown. The live app still answers 200. Still to prove after the deploy: one real token (the owner's sign-in) and live-check's refused one.

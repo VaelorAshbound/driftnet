@@ -1,11 +1,11 @@
 ---
 id: DN-45
 title: The edit sheet's reduced motion test failed once on GitHub
-phase: ship
+phase: done
 priority: low
 origin: DN-14
 created: 2026-12-23T14:31:05Z
-updated: 2026-12-24T09:36:02Z
+updated: 2026-12-24T12:39:19Z
 ---
 
 `src/components/ui/drawer.browser.test.tsx`, "under reduced motion it fades and nothing moves", failed
@@ -17,6 +17,6 @@ already (its box at 0, 0). The test looks two frames after each key, so a machin
 as long as the fade takes misses it. That is a guess: not reproduced.
 
 ## Acceptance criteria
-- [ ] On a second failure: reproduced (a busy processor), and the cause known.
-- [ ] The test catches the fade without depending on how fast the machine is (its events, or a paused
+- [x] On a second failure: reproduced (a busy processor), and the cause known.
+- [x] The test catches the fade without depending on how fast the machine is (its events, or a paused
       clock), and still fails when the sheet moves or doesn't fade. Its assertions stay.

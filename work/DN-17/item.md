@@ -1,11 +1,11 @@
 ---
 id: DN-17
 title: "F14: Owner sign-in: password + required TOTP, sign-up closed, Turnstile, rate limit"
-phase: build
+phase: ship
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-24T06:06:18Z
+updated: 2026-12-24T12:39:19Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
