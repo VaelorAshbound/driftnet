@@ -120,6 +120,21 @@ describe("ownerCreate", () => {
     expect(said.join("\n")).toContain("already has an owner")
   })
 
+  test("nor when one was made meanwhile, in another terminal", async () => {
+    const { terminal } = typing({})
+    const askHidden = terminal.askHidden
+    let another = false
+    terminal.askHidden = async (question) => {
+      if (!another) another = await ownerCreate(db, typing({}).terminal, secret)
+      return await askHidden(question)
+    }
+    const replaced = async () => {
+      throw new Error("a new secret makes the owner's authenticator unreadable")
+    }
+    expect(await ownerCreate(db, terminal, replaced)).toBe(false)
+    expect(await db.$count(users)).toBe(1)
+  })
+
   test("no secret, no owner", async () => {
     const failing = async () => {
       throw new Error("void secret put failed")
