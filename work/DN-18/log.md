@@ -21,3 +21,6 @@ Simplified, then reviewed by a separate agent: no way in for a stranger, six fin
 
 ### 2026-12-24T16:21:32Z
 Second look by the same reviewer at the fixes only: all six closed, code ready to merge; one wrong line in the runbook and three small glitches of the fixes themselves (a blink of the connection closed an open prompt, a late list closed another dialog, a timer outlived the page), fixed with tests. Next: PRs under 1000 lines, CI with mutation, then the deploy with the passkeys migration.
+
+### 2026-12-24T16:55:56Z
+Split into seven stacked pull requests, #129 to #135, each under 1000 lines and checked on its own. GitHub found one spec I had not run locally: columns.spec.ts expected a lone card in the middle of Sign-in and devices, which has content now. Content screens (that one and More) have a check of their own place instead: 84px, right under the top bar.
