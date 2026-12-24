@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { beforeEach, expect, test } from "vite-plus/test"
-import { readSession } from "#/modules/foundation"
+import { hasSessionCookie, readSession } from "#/modules/foundation"
 import { actAsApp, freshDatabase } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { createOwner, newTotpSecret } from "./owner.ts"
@@ -48,6 +48,14 @@ test("the app takes its cookie for the owner's, and leaves it as it is", async (
   expect(cookies).toEqual([])
   const other = sessionCookie({ ...mine, authSecret: "another app's secret" })
   expect((await ask(`${name}=${other.value}`)).session).toBeUndefined()
+})
+
+test("the pages open on it", async () => {
+  const { name, value } = sessionCookie(mine)
+  const request = new Request(ORIGIN, {
+    headers: { cookie: `${name}=${value}` },
+  })
+  expect(await hasSessionCookie(request, mine.authSecret)).toBe(true)
 })
 
 test("without an owner there is nobody to sign in", async () => {

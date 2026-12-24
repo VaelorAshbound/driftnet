@@ -8,6 +8,7 @@ import { SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
 import type { sessions } from "../schema.ts"
 import { authAdapter, type AuthDatabase } from "./adapter.ts"
+import { cookiesOf } from "./cookie.ts"
 
 export type SignInMethod = (typeof sessions.$inferSelect)["method"]
 
@@ -25,19 +26,6 @@ const METHOD_BY_PATH = new Map<string, SignInMethod>([
 ])
 
 const FIVE_A_MINUTE = { window: 60, max: 5 }
-
-/** Over https the names start with "__Host-": the browser takes such a cookie
- *  only from this very host. One with Better Auth's own "__Secure-" can come
- *  from any site under our domain, which could keep the owner signed out. */
-function cookiesOf(origin: string) {
-  const secure = origin.startsWith("https:")
-  return {
-    cookiePrefix: secure ? "__Host-driftnet" : "driftnet",
-    // Or it puts its own in front.
-    useSecureCookies: false,
-    defaultCookieAttributes: { secure },
-  }
-}
 
 export type AuthConfig = {
   db: AuthDatabase

@@ -19,6 +19,7 @@ export {
   handleAuth,
   type AuthConfig,
 } from "./auth/auth.ts"
+export { hasSessionCookie } from "./auth/cookie.ts"
 export { readSession, type SessionCheck } from "./auth/session.ts"
 export { timedFetch } from "./http/fetch.ts"
 export {

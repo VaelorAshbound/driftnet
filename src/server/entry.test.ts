@@ -16,6 +16,7 @@ function run(
   return handleRequest(new Request(`https://app.runtimedrift.dev${path}`), {
     api: () => Response.json({ status: "ok" }),
     start: page,
+    signedIn: () => true,
     ...routes,
   })
 }
@@ -142,7 +143,11 @@ describe("handleRequest: an emergency deploy (ADR 0002, incident rule)", () => {
   const emergency = (path: string) =>
     handleRequest(
       new Request(`https://app.runtimedrift.dev${path}`),
-      { api: () => Response.json({ status: "ok" }), start: page },
+      {
+        api: () => Response.json({ status: "ok" }),
+        start: page,
+        signedIn: () => true,
+      },
       { emergency: true }
     )
 

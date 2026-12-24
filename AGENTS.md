@@ -83,7 +83,8 @@ pnpm owner:create       makes the one account, on the dev branch: asks for the
                         MIGRATE_DATABASE_URL as above: it also gives the Worker
                         its BETTER_AUTH_SECRET, which nobody sees
 pnpm live-check         after a deploy: asks the live app what a visitor would and
-                        checks headers, caching, the https redirect, robots, the
+                        checks that every page leads to the sign-in page,
+                        headers, caching, the https redirect, robots, the
                         service worker (not the emergency one) and every
                         URL in its precache list, that the live version is
                         the build in dist/ (run it right after the deploy), the
@@ -97,10 +98,11 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
 pnpm lighthouse         Lighthouse CI, mobile, three runs each of Today
                         (signed in) and the sign-in page, against the built
                         Worker (run `vp build` first; check:full does)
-pnpm lighthouse:live    the same against https://app.runtimedrift.dev: run it
-                        with `pnpm live-check` after every deploy
-pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against
-                        https://app.runtimedrift.dev, after every deploy too
+pnpm lighthouse:live    the same against the live sign-in page, the only one a
+                        visitor gets: run it with `pnpm live-check` after every
+                        deploy
+pnpm a11y:live          the axe spec (e2e/a11y.spec.ts) against the live sign-in
+                        page, after every deploy too
                         (playwright.live.config.ts: no local server, only
                         that spec)
 ```
