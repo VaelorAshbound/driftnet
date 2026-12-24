@@ -19,8 +19,9 @@ export default {
   coverageAnalysis: "perTest",
   // Every run in a process leaves a test Postgres behind in its memory
   // (test/support/database.ts). A process for each core, never restarted,
-  // took all 16 GB of a laptop.
-  concurrency: 2,
+  // took all 16 GB of a laptop. GitHub's machine has four cores and nothing
+  // else to do: with two, sign-in took longer than the job may (DN-17).
+  concurrency: process.env["CI"] ? 4 : 2,
   maxTestRunnerReuse: 6,
   reporters: ["clear-text", "progress"],
   thresholds: { high: 85, low: 70, break: 70 },
