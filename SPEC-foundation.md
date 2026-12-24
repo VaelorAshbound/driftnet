@@ -322,6 +322,11 @@ UI contract (`foundation/contract.ts`, all owner-only):
 Sign-in, passkey, TOTP and reset flows use Better Auth's own endpoints under
 `/api/auth/*`; Driftnet does not wrap them.
 
+Tables (DN-17): `users`, `sessions`, `accounts`, `verifications`, `two_factors` and
+`rate_limits` are Better Auth's, `sessions.method` is ours. The database itself keeps sign-up
+closed: `users` holds one row at most, and the app's role can't add or remove a user, a
+password or an authenticator. Only `pnpm owner:create`, as the owner role, can.
+
 ### C2. Settings
 
 Settings are split into **sections**. Each section has its own schema, its own `version`,
