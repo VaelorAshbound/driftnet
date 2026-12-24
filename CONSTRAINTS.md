@@ -83,7 +83,7 @@ Not enforced; recorded so a change is noticed. Values from 2026-12-13, or the da
 | check:task | 6 s | local |
 | Tests | 1186 in 78 files; 531 browser in 22 files; 289 e2e | 2026-12-23, in CI, PR #80: `vp test run`; `pnpm test:browser`; `playwright test` |
 | Lighthouse, mobile | 100 / 100 / 100 (Performance / Accessibility / Best Practices), 19 s for three runs | local build; live before the favicon: 100 / 100 / 96. SEO 54 by design (noindex), not gated |
-| CI run | 2 min 41 s | 2026-12-22, PR #80 (DN-38), its parts side by side; 7.5 to 9 min in one job that day. The longest: browser 2 (2 min 32 s), e2e 2 (2 min 20 s), lighthouse (1 min 54 s). When one grows past 5 min, add a shard to its matrix |
+| CI run | 3 min 17 s | 2026-12-24, PR #122 (DN-48), the middle of three runs; 3 min 45 s to 4 min 3 s before it, with e2e in two parts. The longest: e2e 2 (3 min 10 s), browser 2 (2 min 36 s, one file is 1 min 53 s of it). The mutation test (3 parts) only has work when a file it guards changes; a change to all of the sign-in code took 6 min 54 s. When one grows past 5 min, add a shard to its matrix |
 | Client JS, entry chunk | 347 kB raw, 111.1 kB gzip | one route so far |
 | Dependency findings below high | 3 | All in dev tools, none shipped: esbuild 0.18.20 (CVSS 5.3, dev server) through drizzle-kit in Void; minimatch 10.2.6 (5.4, 6.9) through Stryker. They leave when those tools update. qs is overridden to 6.16.3 (`pnpm-workspace.yaml`) |
 | Semgrep findings | 0 | |
@@ -101,6 +101,7 @@ The floor guard ignores a row whose date has passed.
 | W3 | assertion-removed | test/browser/kit.browser.test.tsx | DN-13 T9: the kit's theme picker went from a select to a SegmentedControl (radios), so three assertions on the select's value now check which radio is chosen; nothing is checked less. Owner approved 2026-12-19. | owner | 2026-12-31 |
 | W4 | assertion-removed | src/modules/foundation/ui/{not-found,route-error}.test.tsx | DN-14: the shell's designed 404 and error screens replace the placeholders, whose tests pin bare tags (`<main>`, `<h1>Page not found</h1>`, the reload link), so three or four assertions change; each gets an equal check of the new screen. Owner approved 2026-12-22. | owner | 2027-01-31 |
 | W5 | assertion-removed | {scripts/live-check,src/modules/foundation/personal-data}.test.ts | DN-47: two checks get stricter, so one line in each test changes. The live check makes 12 checks instead of 11, and the privacy list is compared with our real tables instead of with none. Owner approved 2026-12-24. | owner | 2026-12-31 |
+| W6 | assertion-removed | scripts/ci-jobs.test.ts | DN-48: the mutation test gets a job of its own, in three parts, because the sign-in code has 316 mutants and one job was cut off at 10 minutes. Two counts in the test that guards CI go up: `check:full` has five parts instead of four, and `mutation` joins the jobs that run in parts. The files, the 70% and the 10 minutes stay. Owner approved 2026-12-24. | owner | 2027-01-31 |
 
 ## Tools and versions
 

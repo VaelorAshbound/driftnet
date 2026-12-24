@@ -53,7 +53,7 @@ test("check:full still runs every check of CONSTRAINTS.md", () => {
 
 test("every part of check:full has a job that runs it", () => {
   const commands = scripts["check:full"]?.split(" && ") ?? []
-  expect(commands).toHaveLength(4)
+  expect(commands).toHaveLength(5)
   for (const command of commands) {
     const script = command.replace("pnpm -s ", "")
     const run = new RegExp(`run: pnpm ${script}( --shard="\\$SHARD")?$`, "m")
@@ -64,7 +64,7 @@ test("every part of check:full has a job that runs it", () => {
 
 test("the shards of a job add up to all of its tests", () => {
   const sharded = parts.filter((name) => jobs.get(name)?.includes("--shard"))
-  expect(sharded).toEqual(["browser", "e2e"])
+  expect(sharded).toEqual(["mutation", "browser", "e2e"])
   for (const name of sharded) {
     const job = jobs.get(name) ?? ""
     // Nothing else in the matrix: job-total counts every combination.
@@ -76,6 +76,15 @@ test("the shards of a job add up to all of its tests", () => {
       "\n          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}\n"
     )
   }
+})
+
+// Parts that compare with different commits split different lists, and a file
+// can fall between them. A pull request's first parent never moves in a run;
+// its base branch does.
+test("every part of the mutation test compares with the same commit", () => {
+  expect(jobs.get("mutation")).toContain(
+    "\n          CONSTRAINTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}\n"
+  )
 })
 
 test("the check a merge needs waits for all of them, and always runs", () => {

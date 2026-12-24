@@ -116,6 +116,35 @@ jobs:
       - name: Types, lint, unit tests, sizes, security (pnpm check:base)
         run: pnpm check:base
 
+  # Only when a file it guards changed; then up to 15 minutes in one go.
+  mutation:
+    name: mutation ${{ matrix.shard }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # It takes the files that changed since the merge base.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        with:
+          node-version-file: .node-version
+          cache: true
+          run-install: |
+            - args: ['--frozen-lockfile']
+      - name: Do the tests notice a mistake (pnpm check:mutation)
+        env:
+          # A pull request is checked out as its merge into its base: the
+          # first parent is that base, the same for every part of this run.
+          CONSTRAINTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: pnpm check:mutation --shard="$SHARD"
+
   browser:
     name: browser ${{ matrix.shard }}
     runs-on: ubuntu-24.04
@@ -141,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -171,7 +200,7 @@ jobs:
   constraints:
     name: constraints
     if: always()
-    needs: [checks, browser, e2e, lighthouse]
+    needs: [checks, mutation, browser, e2e, lighthouse]
     runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:
