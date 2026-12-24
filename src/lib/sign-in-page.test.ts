@@ -11,6 +11,7 @@ test("sign-in's address says where you were going", () => {
     "/sign-in?next=%2Fleads%3Ftab%3Dnew%26q%3Da+b"
   )
   expect(signInFor()).toBe("/sign-in")
+  expect(signInFor("/", "signed-out")).toBe("/sign-in?next=%2F&why=signed-out")
 })
 
 describe("pageAfter", () => {

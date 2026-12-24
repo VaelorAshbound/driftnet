@@ -64,12 +64,15 @@ export type SignInFlow = ReturnType<typeof signInFlow>
 
 export function signInFlow({
   onDone,
+  trouble: before = null,
   load = () => loadTurnstile(window),
 }: {
   onDone: () => void
+  /** What brought you here. Gone with the first try. */
+  trouble?: Trouble | null
   load?: () => Promise<Turnstile>
 }) {
-  let state = START
+  let state: SignInState = { ...START, trouble: before }
   let check: HumanCheck | undefined
   /** The last one sent. The step gets it only when it opens: its field
    *  keeps what is typed itself. */

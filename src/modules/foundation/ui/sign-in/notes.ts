@@ -1,8 +1,9 @@
 // The words of the sign-in screen for what is in the way (DN-17,
 // docs/design/screens.md §2).
 
-/** Why the last try didn't get in. What is wrong with a field is said there. */
-export type Trouble = "expired" | "not-human" | "failed"
+/** Why you are here again, or the last try didn't get in. What is wrong with
+ *  a field is said there. */
+export type Trouble = "signed-out" | "expired" | "not-human" | "failed"
 
 export type Note = {
   icon: "offline" | "wait" | "check" | "warning"
@@ -12,6 +13,7 @@ export type Note = {
 }
 
 const TROUBLES = {
+  "signed-out": "You were signed out on this device.",
   expired: "That took too long. Sign in again.",
   "not-human":
     "The check that you’re a person didn’t work. Try again, or reload the page.",

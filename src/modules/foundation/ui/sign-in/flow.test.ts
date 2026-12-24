@@ -84,6 +84,13 @@ async function atCode() {
   return all
 }
 
+test("what brought you here is said until the first try", async () => {
+  const flow = signInFlow({ onDone: () => {}, trouble: "signed-out" })
+  expect(flow.state().trouble).toBe("signed-out")
+  await flow.send(new FormData())
+  expect(flow.state().trouble).toBeNull()
+})
+
 describe("the password", () => {
   test("right: on to the code, with the focus in its field", async () => {
     const { flow } = await atCode()

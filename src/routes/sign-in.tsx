@@ -12,8 +12,16 @@ export const Route = createFileRoute("/sign-in")({
     ssr?.nonce
       ? { "Content-Security-Policy": signInCsp(ssr.nonce) }
       : undefined,
-  component: () => <SignIn onDone={intoTheApp} />,
+  validateSearch: ({ why }: Record<string, unknown>) => ({
+    why: why === "signed-out" ? ("signed-out" as const) : undefined,
+  }),
+  component: SignInPage,
 })
+
+function SignInPage() {
+  const { why = null } = Route.useSearch()
+  return <SignIn onDone={intoTheApp} trouble={why} />
+}
 
 /** In place of this page: Back shouldn't come here again. */
 function intoTheApp() {

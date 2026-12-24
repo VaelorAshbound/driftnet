@@ -3,11 +3,13 @@
 
 export const SIGN_IN = "/sign-in"
 
-/** For someone who wanted `page` (its path and query), if it was one. */
-export const signInFor = (page?: string) =>
-  page
-    ? `${SIGN_IN}?${new URLSearchParams({ next: page }).toString()}`
-    : SIGN_IN
+/** For someone who wanted `page` (its path and query), if it was one, and
+ *  what the sign-in page should tell them. */
+export function signInFor(page?: string, why?: "signed-out") {
+  if (!page) return SIGN_IN
+  const query = new URLSearchParams({ next: page, ...(why && { why }) })
+  return `${SIGN_IN}?${query.toString()}`
+}
 
 /**
  * The full address to go to once signed in, from the sign-in page's query.

@@ -45,6 +45,7 @@ describe("the note above the button", () => {
       "The check that you’re a person didn’t work. Try again, or reload the page.",
     ],
     ["failed", "That didn’t go through. Try again."],
+    ["signed-out", "You were signed out on this device."],
   ] as const)("%s: say so, and leave the button on", (trouble, text) => {
     expect(noteFor({ ...nothing, trouble })).toEqual({
       icon: "warning",

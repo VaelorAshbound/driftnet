@@ -26,6 +26,7 @@ import { pageCsp } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { NotFound, pageTitle } from "#/modules/foundation/ui/not-found"
 import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
+import { watchSession } from "#/modules/foundation/ui/session-watch"
 
 // After the page, by itself (foundation/ui/toasts.tsx). Without it, offline
 // or after a deploy, the page stands: a toast is never the only way to do
@@ -99,6 +100,8 @@ function RootComponent() {
     () => errorReporter.install(window, () => window.location.pathname),
     []
   )
+  // Signed out from another device: this one leaves for the sign-in page.
+  useEffect(() => watchSession(window), [])
   // The theme follows the system (in system mode) and other tabs (DN-13).
   useEffect(() => watchTheme(window, THEME_COLOR), [])
   // The service worker exists only in a build (DN-10). A failed register
