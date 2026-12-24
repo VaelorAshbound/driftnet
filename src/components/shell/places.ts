@@ -29,6 +29,9 @@ export const TABS = [
 /** The page that lists the rest. */
 export const MORE = { to: "/more", name: "More", Icon: ListIcon } as const
 
+/** One of the pages under More, which has pages of its own. */
+export const JOBS = { to: "/more/jobs", name: "Jobs", Icon: StackIcon } as const
+
 /** The pages under More, in its groups. */
 export const MORE_GROUPS = [
   {
@@ -41,10 +44,7 @@ export const MORE_GROUPS = [
   },
   {
     name: "Engine",
-    pages: [
-      { to: "/more/jobs", name: "Jobs", Icon: StackIcon },
-      { to: "/more/costs", name: "Costs", Icon: CoinsIcon },
-    ],
+    pages: [JOBS, { to: "/more/costs", name: "Costs", Icon: CoinsIcon }],
   },
 ] as const
 export const MORE_PAGES = MORE_GROUPS.flatMap((group) => [...group.pages])

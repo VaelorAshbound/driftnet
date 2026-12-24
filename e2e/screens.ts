@@ -43,6 +43,8 @@ export const SCREENS: Record<string, Screen> = {
   "/more/devices": page("Sign-in and devices"),
   "/more/notifications": page("Notifications"),
   "/more/jobs": page("Jobs"),
+  // As it stands here: no run has that id.
+  "/more/jobs/$runId": page("Job run"),
   "/more/costs": page("Costs"),
   // No such page: at the top, under a tab, and under More.
   "/no-such-page": missing,

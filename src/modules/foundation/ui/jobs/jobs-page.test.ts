@@ -371,3 +371,88 @@ test("away from the page it asks nothing, and keeps the list for later", async (
   expect(server.asked).toBe(asked)
   expect(page.state()).toMatchObject({ runs: [{}], said: null, focus: null })
 })
+
+describe("how often it asks", () => {
+  /** How many calls reach our server in a minute. */
+  async function inAMinute(
+    runs: Parameters<typeof open>,
+    { ahead = 0, only = "all" as "all" | "needs-you" } = {}
+  ) {
+    const { server, list } = await open(...runs)
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    const now = Date.now.bind(Date)
+    vi.spyOn(Date, "now").mockImplementation(() => now() + ahead)
+    const { page } = await list()
+    await page.show({ only })
+    const { asked } = server
+    for (let second = 0; second < 60; second += 1) {
+      await vi.advanceTimersByTimeAsync(1000)
+      // Our database answers in its own time.
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    vi.restoreAllMocks()
+    return server.asked - asked
+  }
+  const HOUR = 60 * 60_000
+  const inHours = () => ({
+    status: "queued" as const,
+    attempt: 1,
+    dueAt: new Date(Date.now() + 6 * HOUR),
+  })
+
+  test("for a run that starts now: every few seconds", async () => {
+    expect(await inAMinute([{ status: "queued" }])).toBeGreaterThan(10)
+  })
+
+  test("for a run that waits for hours: when it is due", async () => {
+    expect(await inAMinute([inHours()])).toBe(0)
+  })
+
+  test("also when that one isn't in the list you look at", async () => {
+    const only = "needs-you"
+    expect(await inAMinute([FAILED, inHours()], { only })).toBe(0)
+  })
+
+  test("whatever the device thinks the time is", async () => {
+    const [ahead, behind] = [30 * HOUR, -HOUR]
+    expect(await inAMinute([{}], { ahead })).toBe(0)
+    const queued = { status: "queued" as const }
+    expect(await inAMinute([queued], { ahead: behind })).toBeGreaterThan(10)
+  })
+})
+
+test("far down the list, what isn't finished is brought up to date", async () => {
+  const runs = Array.from({ length: 120 }, (_, nth) =>
+    nth === 110 ? FAILED : {}
+  )
+  const { db, ids, server, list } = await open(...runs)
+  const { page, comeBack, ids: seen } = await list()
+  while (page.state().nextCursor) await page.showMore()
+  const id = ids[110]
+  if (!id) throw new Error("no run")
+  await page.retry(id)
+  await db.update(jobRuns).set({ status: "done" }).where(eq(jobRuns.id, id))
+  const { asked } = server
+  comeBack()
+  await vi.waitUntil(() => server.asked >= asked + 2)
+  const run = () => page.state().runs?.find(({ runId }) => runId === id)
+  await vi.waitUntil(() => run()?.status === "done")
+  expect(seen()).toEqual(ids)
+})
+
+test("when another device was faster, the focus goes to the run", async () => {
+  const { db, ids, list } = await open(FAILED)
+  const { page } = await list()
+  await db.update(jobRuns).set({ status: "done" })
+  await page.retry(ids[0] ?? "")
+  expect(page.state().focus).toEqual({ field: idOf.row(ids[0] ?? "") })
+})
+
+test("left during a retry, nothing of it waits for you", async () => {
+  const { ids, list } = await open(FAILED)
+  const { page, stop } = await list()
+  const retrying = page.retry(ids[0] ?? "")
+  stop()
+  await retrying
+  expect(page.state()).toMatchObject({ said: null, focus: null, busy: null })
+})
