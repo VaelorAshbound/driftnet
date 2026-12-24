@@ -14,7 +14,8 @@ import { emptyPostgres } from "./support/database.ts"
 // is found here, not by the first query in production.
 const described = generateDrizzleJson(schema)
 
-/** Every column, rule and index, in Postgres's own words. */
+/** Every column, rule and index, in Postgres's own words. NOT NULL is with
+ *  its column: as a rule (type n) it keeps the name of a renamed one. */
 async function everything(client: SqlClient) {
   const { rows } = await client.query(`
     with ours as (select oid, relname from pg_class
@@ -28,7 +29,7 @@ async function everything(client: SqlClient) {
         and not attisdropped
       left join pg_attrdef on adrelid = ours.oid and adnum = attnum
     union all select relname, conname, pg_get_constraintdef(pg_constraint.oid)
-      from ours join pg_constraint on conrelid = ours.oid
+      from ours join pg_constraint on conrelid = ours.oid and contype <> 'n'
     union all select tablename, indexname, indexdef
       from ours join pg_indexes on tablename = relname
     order by 1, 2, 3`)

@@ -73,7 +73,7 @@ export async function applyMigrations(
     }
     await client.query("commit").catch((error: unknown) => {
       throw new Error(
-        `${name} may have run, its commit got no answer (run this again to see): ${reason(error)}`,
+        `${name} may have run, though its commit failed (run this again to see): ${reason(error)}`,
         { cause: error }
       )
     })
