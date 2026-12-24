@@ -36,3 +36,6 @@ finished, and one branch after another.
 
 ### 2026-12-24T10:17:17Z
 Owner approved exception W6 on 2026-12-24 ("Yes", after: a check that changes our code on purpose needs its own job in three parts to stay under 10 minutes; two lines in the test that guards our CI setup change; I fill in the approval). It covers scripts/ci-jobs.test.ts only: the number of parts of check:full (4 to 5) and the list of jobs in parts (mutation joins). Threshold, time limit and files stay.
+
+### 2026-12-24T10:27:27Z
+The mutation test runs in three parts (`pnpm check:mutation --shard`). Tried on PR #123's code in run 51564287494: all 316 mutants (89 + 122 + 105), scores 89.89, 91.80 and 86.67% against 70, jobs of 3 min 56 s, 6 min 54 s and 4 min 48 s. In one job it was cut off at 10 minutes, at 144 of 316.
