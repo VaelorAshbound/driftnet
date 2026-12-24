@@ -45,6 +45,48 @@ export const idempotencyKeys = pgTable(
   ]
 )
 
+/** Each time a job was asked for (SPEC-foundation C3, ADR 0011). This row is
+ *  the truth; a message in the queue only says that there is something to do. */
+export const jobRuns = pgTable(
+  "job_runs",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    jobId: text("job_id").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    payloadHash: text("payload_hash").notNull(),
+    /** Ids, never personal data. Gone once the job is done. */
+    payload: jsonb("payload"),
+    status: text("status", {
+      enum: ["queued", "running", "done", "skipped", "failed"],
+    })
+      .notNull()
+      .default("queued"),
+    /** How often it was started. */
+    attempt: integer("attempt").notNull().default(0),
+    /** Not before this. */
+    dueAt: time("due_at").notNull().defaultNow(),
+    /** By the attempt that is at it: only that one may end it. */
+    startedAt: time("started_at"),
+    endedAt: time("ended_at"),
+    summary: text("summary"),
+    errorCode: text("error_code"),
+    errorText: text("error_text"),
+    /** The owner has seen that it failed. */
+    dismissedAt: time("dismissed_at"),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("job_runs_job_key").on(table.jobId, table.idempotencyKey),
+    index("job_runs_newest").on(table.createdAt.desc(), table.id.desc()),
+    check(
+      "job_runs_status",
+      sql`${table.status} in ('queued', 'running', 'done', 'skipped', 'failed')`
+    ),
+  ]
+)
+
 // Sign-in (SPEC-foundation C1). Better Auth reads and writes these seven: their
 // columns are its columns (auth/tables.test.ts), the rules are ours.
 
