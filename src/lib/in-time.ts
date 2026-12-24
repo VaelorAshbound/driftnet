@@ -1,4 +1,6 @@
-export class TooLate extends Error {}
+export class TooLate extends Error {
+  override message = "too late"
+}
 
 /**
  * The same promise, but one that hangs fails after ten seconds: a server
