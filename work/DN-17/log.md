@@ -55,3 +55,6 @@ Accepted: the app's role can still update every column of `two_factors` (DN-19 n
 Checked on the top branch: `check:task` exit 0 (1,819 tests), `test:db` 21/21 on Neon, `pnpm -s live-check` against the built Worker (Turnstile line fails with the test key, as it should), e2e on the built Worker: auth 4/4, sign-in 3/3 on desktop and phone size, guard 4/4. `/sign-in` 155.9 kB of 160.
 
 Before the deploy, the owner's part: the real Turnstile widget (site key into `LIVE_SITE_KEY`, secret as `TURNSTILE_SECRET_KEY`), `pnpm owner:create` for the live database, one real sign-in afterwards.
+
+### 2026-12-24T12:22:58Z
+PR #125's checks failed once: 'ten wrong ones are ten' expected the first two of five simultaneous guesses to be the ones looked at, but they overtake each other (401, 429, 401, 429, 429). The app was right: two looked at, three refused. The test now counts, and tries the right code after them (429). Shuffled on purpose: the old one fails, the new one passes 15 of 15; with the one-at-a-time lock taken out it fails (five looked at).

@@ -59,14 +59,15 @@ async function breakWrites(what: "insert" | "delete", table: string) {
 describe("guessing codes", () => {
   test("ten wrong ones are ten, also when they come at the same moment", async () => {
     captureLogs()
-    const browsers = await halfway(5)
+    const [owners, ...guessing] = await halfway(6)
     await db.update(twoFactors).set({ failedVerificationCount: 8 })
-    const statuses = await Promise.all(
-      browsers.map(async ({ typeCode }, n) => {
-        const last = n === browsers.length - 1
-        return (await typeCode(last ? rightCode() : wrongCode())).status
-      })
+    const answers = await Promise.all(
+      guessing.map(({ typeCode }) => typeCode(wrongCode()))
     )
+    // Two are looked at. Which two is chance: they overtake each other.
+    const statuses = answers.map(({ status }) => status).sort((a, b) => a - b)
+    // Then nobody gets in, not with the right code either.
+    expect((await owners?.typeCode(rightCode()))?.status).toBe(429)
     expect(statuses).toEqual([401, 401, 429, 429, 429])
     expect(await db.$count(sessions)).toBe(0)
   })
