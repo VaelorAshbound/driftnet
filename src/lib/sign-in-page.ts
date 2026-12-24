@@ -20,8 +20,8 @@ export function pageAfter(search: string, origin: string): string {
   const today = `${origin}/`
   const next = new URLSearchParams(search).get("next") ?? "/"
   if (!URL.canParse(next, today)) return today
-  const { href, origin: site, pathname } = new URL(next, today)
+  const { href, pathname } = new URL(next, today)
   // Whole, never its path alone: "/.//evil.example" has the path
   // "//evil.example", which is another site by itself.
-  return site === origin && !pathname.startsWith(SIGN_IN) ? href : today
+  return href.startsWith(today) && !pathname.startsWith(SIGN_IN) ? href : today
 }

@@ -19,7 +19,7 @@ import {
 } from "#test/support/sign-in.ts"
 
 const DAY = 24 * 60 * 60 * 1000
-const COOKIE = "__Secure-driftnet.session_token"
+const COOKIE = "__Host-driftnet.session_token"
 
 const owner = useOwner()
 let db: PgliteDatabase
@@ -223,7 +223,7 @@ describe("hasSessionCookie: may this browser see a page", () => {
     const { signIn, jar } = visitor()
     await signIn()
     const signed = jar.get(COOKIE) ?? ""
-    const bare = COOKIE.replace("__Secure-", "")
+    const bare = COOKIE.replace("__Host-", "")
     expect(await ask("")).toBe(false)
     expect(await ask(`${COOKIE}=`)).toBe(false)
     expect(await ask(`${COOKIE}=made-up`)).toBe(false)
@@ -234,11 +234,20 @@ describe("hasSessionCookie: may this browser see a page", () => {
     expect(await ask(sent(jar), { secret: `${authSecret}!` })).toBe(false)
   })
 
+  test("no, with another cookie of ours under its name", async () => {
+    const { typePassword, jar } = visitor()
+    await typePassword()
+    // The password alone gets this one, signed by us like any other.
+    const halfway = jar.get(COOKIE.replace("session_token", "two_factor"))
+    expect(halfway).toBeDefined()
+    expect(await ask(`${COOKIE}=${halfway}`)).toBe(false)
+  })
+
   test("on this machine, without https, its name has no prefix", async () => {
     const { signIn, jar } = visitor()
     await signIn()
     const signed = jar.get(COOKIE) ?? ""
-    const bare = COOKIE.replace("__Secure-", "")
+    const bare = COOKIE.replace("__Host-", "")
     const here = { origin: "http://localhost:4318" }
     expect(await ask(`${bare}=${signed}`, here)).toBe(true)
   })
