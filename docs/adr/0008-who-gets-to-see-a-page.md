@@ -28,7 +28,7 @@ owner opens the app a few times a day, so nearly every opening would find it asl
 
 - The Worker's entry (`src/server/entry.ts`) lets a request reach a page only with a cookie we
   signed. Any other gets a 303 to `/sign-in?next=<address>`: every method, addresses that don't
-  exist too. What a page or the service worker asks for by itself (`Sec-Fetch-Mode` says so) gets
+  exist too. What a page or the service worker asks for by itself (the browser says so) gets
   an empty 401 instead, or a missing script would be the sign-in page. Open are `/sign-in` itself,
   `/api/*`, where each route decides, and the static files, which Cloudflare serves before the
   Worker.

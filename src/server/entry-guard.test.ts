@@ -52,13 +52,17 @@ describe("pages are for who is signed in", () => {
   )
 
   // The service worker would keep the sign-in page under a script's address.
-  test.each(["no-cors", "cors", "same-origin"])(
+  test.each([
+    ["script", "cors"],
+    ["image", "no-cors"],
+    ["empty", "same-origin"],
+  ])(
     "a file that isn't there is no page to sign in for (%s)",
-    async (mode) => {
+    async (destination, mode) => {
       const start = vi.fn<() => Response>(page)
       const response = await handleRequest(
         new Request(`${ORIGIN}/assets/gone-abc123.js`, {
-          headers: { "sec-fetch-mode": mode },
+          headers: { "sec-fetch-dest": destination, "sec-fetch-mode": mode },
         }),
         { api, start, signedIn: async () => false }
       )
@@ -69,10 +73,19 @@ describe("pages are for who is signed in", () => {
     }
   )
 
-  test("a browser that opens a page gets the way to sign in", async () => {
+  test.each([
+    ["a browser", { "sec-fetch-dest": "document" }, "navigate"],
+    [
+      "a service worker, for a browser",
+      { "sec-fetch-dest": "empty" },
+      "navigate",
+    ],
+    // It names a mode of its own, and no destination.
+    ["Node's fetch (pnpm live-check)", {}, "cors"],
+  ])("%s that opens a page gets the way to sign in", async (_, more, mode) => {
     const response = await handleRequest(
       new Request(`${ORIGIN}/leads`, {
-        headers: { "sec-fetch-mode": "navigate" },
+        headers: { ...more, "sec-fetch-mode": mode },
       }),
       { api, start: page, signedIn: async () => false }
     )
