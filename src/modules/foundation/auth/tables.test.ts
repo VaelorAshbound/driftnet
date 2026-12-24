@@ -5,14 +5,8 @@ import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
 import { isId } from "#/lib/ids"
 import { freshDatabase } from "#test/support/database.ts"
-import {
-  accounts,
-  rateLimits,
-  sessions,
-  twoFactors,
-  users,
-  verifications,
-} from "../schema.ts"
+import { accounts, sessions, twoFactors, users } from "../schema.ts"
+import { authTables as ours } from "./tables.ts"
 
 // Better Auth's own list, so an update of it that wants another table or
 // column fails here and not at the first sign-in.
@@ -21,14 +15,6 @@ const wanted = getAuthTables({
   session: { additionalFields: { method: { type: "string" } } },
   plugins: [twoFactor()],
 })
-const ours = {
-  user: users,
-  session: sessions,
-  account: accounts,
-  verification: verifications,
-  twoFactor: twoFactors,
-  rateLimit: rateLimits,
-}
 
 describe("the sign-in tables", () => {
   test("are the ones Better Auth uses", () => {

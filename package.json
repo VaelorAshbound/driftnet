@@ -30,6 +30,7 @@
     "a11y:live": "playwright test -c playwright.live.config.ts",
     "test:browser": "vp test run --config vitest.browser.config.ts",
     "db:migrate": "node scripts/db-migrate.ts",
+    "owner:create": "node scripts/owner-create.ts",
     "test:db": "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   },
   "dependencies": {
@@ -77,6 +78,7 @@
     "size-limit": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "uqr": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"

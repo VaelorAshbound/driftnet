@@ -73,6 +73,13 @@ pnpm db:migrate         runs the migrations a database hasn't had, as the owner 
                         MIGRATE_DATABASE_URL="$(neon connection-string main
                         --project-id <id> --role-name driftnet_owner
                         --database-name driftnet)" pnpm db:migrate
+pnpm owner:create       makes the one account, on the dev branch: asks for the
+                        email and password, shows a QR code for the
+                        authenticator app and ten backup codes. The owner runs
+                        it, in a normal terminal. For production (after its
+                        migrations, before the deploy) name the database with
+                        MIGRATE_DATABASE_URL as above: it also gives the Worker
+                        its BETTER_AUTH_SECRET, which nobody sees
 pnpm live-check         after a deploy: asks the live app what a visitor would and
                         checks headers, caching, the https redirect, robots, the
                         service worker (not the emergency one) and every
