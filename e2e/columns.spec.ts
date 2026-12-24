@@ -12,6 +12,9 @@ const ROWS = FRAMED.filter(
   ({ path, status }) => status === 200 && path !== "/more"
 )
 
+/** Screens with content. The others hold one card that says what is to come. */
+const FILLED = ["/more", "/more/devices"]
+
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" })
 
 for (const { width, x } of [
@@ -28,13 +31,15 @@ for (const { width, x } of [
       await open(page, path)
       const box = await page.getByRole("main").boundingBox()
       expect([box?.x, box?.width], path).toEqual([x, 600])
-      // The card fills it, and sits in the middle of the window.
+      // The card fills it. Content starts under the top bar (16 above it, 48
+      // high, 20 below); a lone card sits in the middle of the window.
       const card = await page
         .locator('main [data-slot="card"]')
         .first()
         .boundingBox()
       expect([card?.x, card?.width], path).toEqual([x, 600])
-      if (path !== "/more") {
+      if (FILLED.includes(path)) expect(card?.y, path).toBe(84)
+      else {
         const { y = 0, height = 0 } = card ?? {}
         expect(Math.abs(y + height / 2 - 400), path).toBeLessThanOrEqual(1)
       }
