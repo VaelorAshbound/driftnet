@@ -1,7 +1,6 @@
 // The owner's sign-in (DN-17): Better Auth, set up so that a password alone
 // never makes a session. Which of its endpoints are reachable at all is
 // src/server/auth.ts.
-import { isAPIError } from "better-auth/api"
 import { betterAuth } from "better-auth/minimal"
 import { twoFactor } from "better-auth/plugins/two-factor"
 import { log } from "../log.ts"
@@ -106,15 +105,8 @@ function createAuth({ db, secret }: AuthConfig, origin: string) {
  * Answers one request with Better Auth. Made anew for each: in a Worker, a
  * promise that one request started can't be waited for by another.
  */
-export async function handleAuth(
+export const handleAuth = async (
   config: AuthConfig,
   request: Request
-): Promise<Response> {
-  const auth = createAuth(config, new URL(request.url).origin)
-  try {
-    return await auth.handler(request)
-  } catch (error) {
-    if (!isAPIError(error)) throw error
-    return Response.json(error.body ?? {}, { status: error.statusCode })
-  }
-}
+): Promise<Response> =>
+  createAuth(config, new URL(request.url).origin).handler(request)

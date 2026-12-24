@@ -318,6 +318,26 @@ describe("the rate limit", () => {
   })
 })
 
+test("an answer that isn't the library's own words is still reported", async () => {
+  const logs = captureLogs()
+  const response = await createAuthRoutes(
+    async () => new Response("<h1>Bad gateway</h1>", { status: 502 })
+  ).request(
+    "/sign-in/email",
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-origin",
+      },
+      body: "{}",
+    },
+    { SIGN_IN_LIMITER: { limit: async () => ({ success: true }) } }
+  )
+  expect(response.status).toBe(502)
+  logs.expectLogged("foundation.sign-in.failed", { reason: "unknown" })
+})
+
 describe("what is open", () => {
   test("sign-up is closed: 403", async () => {
     const logs = captureLogs()
