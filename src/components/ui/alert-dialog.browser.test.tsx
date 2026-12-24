@@ -11,7 +11,6 @@ import {
   started,
   tabStops,
   tokenColour,
-  transitions,
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
@@ -180,13 +179,13 @@ describe("AlertDialog, a confirmation", () => {
 
   test("it arrives in 200ms on --ease-out and closes in 150ms", async () => {
     render(<Passkeys />)
-    const arriving = transitions(
-      await started(POPUP, () => userEvent.click(trigger()))
+    const { transitions: arriving } = await started(POPUP, () =>
+      userEvent.click(trigger())
     )
     const popup = await shown()
     await finished(popup)
-    const leaving = transitions(
-      await started(popup, () => userEvent.keyboard("{Escape}"))
+    const { transitions: leaving } = await started(popup, () =>
+      userEvent.keyboard("{Escape}")
     )
     expect({ arriving, leaving }).toEqual({
       arriving: [
@@ -221,18 +220,17 @@ describe("AlertDialog, a confirmation", () => {
     render(<Passkeys />)
     const arrival = await started(POPUP, () => userEvent.click(trigger()))
     const popup = await shown()
-    const arriving = transitions(arrival).map((t) => t.property)
+    const arriving = arrival.transitions.map((t) => t.property)
     const scaleArriving = getComputedStyle(popup).scale
     await finished(popup)
     const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
-    const leaving = transitions(exit).map((t) => t.property)
-    const fade = exit[0]?.effect as KeyframeEffect | undefined
+    const leaving = exit.transitions.map((t) => t.property)
     expect({
       arriving,
       leaving,
       scaleArriving,
-      scaleLeaving: getComputedStyle(popup).scale,
-      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+      scaleLeaving: exit.scale,
+      fadesTo: exit.fadesTo,
     }).toEqual({
       arriving: ["opacity"],
       leaving: ["opacity"],

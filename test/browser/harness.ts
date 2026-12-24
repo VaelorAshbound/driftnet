@@ -113,23 +113,44 @@ export async function finished(el: Element): Promise<void> {
   )
 }
 
+/** The CSS transitions running on `el`: property, duration and easing. */
+export function transitions(el: Element) {
+  return el.getAnimations().filter(isTransition).map(described)
+}
+
 const isTransition = (a: Animation): a is CSSTransition =>
   a instanceof CSSTransition
+const described = (a: CSSTransition) => ({
+  property: a.transitionProperty,
+  duration: a.effect?.getTiming().duration,
+  easing: a.effect?.getTiming().easing,
+})
 
 /**
- * The CSS transitions `act` starts on `on`, each caught as it starts: on a
- * busy machine a 150ms one is over before the next look. A selector is for an
- * element that only `act` brings.
+ * What `act` starts on `on`: its CSS transitions, the opacity the first one
+ * ends at, and where and how big the element was when last seen. All of it
+ * read as it happens: on a busy machine a 150ms exit is over, and its element
+ * gone, before the next look. A selector is for an element only `act` brings.
+ *
+ * Looking makes the browser work out its styles. An arrival that sets and
+ * drops its first style before anything is drawn shows here, not on screen.
  */
 export async function started(
   on: Element | string,
   act: () => Promise<unknown>
 ) {
   const seen = new Map<string, CSSTransition>()
+  let last: { box: DOMRect; scale: string } | undefined
   const look = () => {
     const el = typeof on === "string" ? document.querySelector(on) : on
-    for (const a of el?.getAnimations().filter(isTransition) ?? [])
+    if (!el?.isConnected) return
+    for (const a of el.getAnimations().filter(isTransition))
       seen.set(a.transitionProperty, a)
+    if (seen.size > 0)
+      last = {
+        box: el.getBoundingClientRect(),
+        scale: getComputedStyle(el).scale,
+      }
   }
   const observer = new MutationObserver(look)
   observer.observe(document, {
@@ -137,25 +158,26 @@ export async function started(
     childList: true,
     subtree: true,
   })
+  let looking = requestAnimationFrame(function again() {
+    look()
+    looking = requestAnimationFrame(again)
+  })
   await act()
-  // As long as it takes to begin. After a second it never will.
-  const end = performance.now() + 1000
-  do await frames()
-  while (seen.size === 0 && performance.now() < end)
+  // Two frames, as a person would see it begin; ten if it is late. Frames,
+  // not milliseconds: they stretch with a slow machine, a slow app doesn't.
+  await frames()
+  for (let i = 2; i < 10 && seen.size === 0; i++) await frames(1)
   look()
+  cancelAnimationFrame(looking)
   observer.disconnect()
-  return [...seen.values()]
-}
-
-/** Property, duration and easing of the CSS transitions running on an
- *  element, or of those `started` caught. */
-export function transitions(from: Element | CSSTransition[]) {
-  const all = from instanceof Element ? from.getAnimations() : from
-  return all.filter(isTransition).map((a) => ({
-    property: a.transitionProperty,
-    duration: a.effect?.getTiming().duration,
-    easing: a.effect?.getTiming().easing,
-  }))
+  if (!last) throw new Error("started: no transition within ten frames")
+  const [first] = seen.values()
+  const effect = first?.effect as KeyframeEffect | null | undefined
+  return {
+    transitions: [...seen.values()].map(described),
+    fadesTo: effect?.getKeyframes().at(-1)?.opacity,
+    ...last,
+  }
 }
 
 /**

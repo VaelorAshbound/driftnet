@@ -39,3 +39,6 @@ Owner approved exception W6 on 2026-12-24 ("Yes", after: a check that changes ou
 
 ### 2026-12-24T10:27:27Z
 The mutation test runs in three parts (`pnpm check:mutation --shard`). Tried on PR #123's code in run 51564287494: all 316 mutants (89 + 122 + 105), scores 89.89, 91.80 and 86.67% against 70, jobs of 3 min 56 s, 6 min 54 s and 4 min 48 s. In one job it was cut off at 10 minutes, at 144 of 316.
+
+### 2026-12-24T10:38:07Z
+A separate reviewer looked at PR #122. Fixed: the three mutation parts compared with `origin/<base>`, which can move while a run waits, so in a stacked pull request a file could fall between them; they now compare with the merge commit's first parent, and a test pins it. `started()` also keeps the element's place and scale, waits ten frames instead of a second, and fails when nothing starts. Proof: with a 400 ms stall in every one, 81 of 81 pass; with the sheet's reduced motion taken out as well, two fail.

@@ -77,6 +77,15 @@ test("the shards of a job add up to all of its tests", () => {
   }
 })
 
+// Parts that compare with different commits split different lists, and a file
+// can fall between them. A pull request's first parent never moves in a run;
+// its base branch does.
+test("every part of the mutation test compares with the same commit", () => {
+  expect(jobs.get("mutation")).toContain(
+    "\n          CONSTRAINTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}\n"
+  )
+})
+
 test("the check a merge needs waits for all of them, and always runs", () => {
   // Word for word: a skipped or softened gate lets every merge through.
   expect(jobs.get("constraints")?.trim()).toBe(

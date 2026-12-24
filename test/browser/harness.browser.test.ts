@@ -717,18 +717,47 @@ describe("an element below the fold", () => {
   })
 })
 
-test("started catches a transition that is over before anyone looks", async () => {
-  const el = mount(
-    `<p id="quick" class="transition-opacity duration-[20ms] ease-linear data-gone:opacity-0">Gone</p>`
-  )
-  // Drawn once, or there is nothing to change from.
-  await frames()
-  const caught = await started("#quick", async () => {
-    el.dataset.gone = ""
-    await new Promise((resolve) => setTimeout(resolve, 100))
+describe("started", () => {
+  const quick = async () => {
+    const el = mount(
+      `<p id="quick" class="transition-opacity duration-[20ms] ease-linear data-gone:opacity-0">Gone</p>`
+    )
+    // Drawn once, or there is nothing to change from.
+    await frames()
+    return el
+  }
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+  test("catches a transition that is over before anyone looks", async () => {
+    const el = await quick()
+    const exit = await started("#quick", async () => {
+      el.dataset.gone = ""
+      await wait(100)
+    })
+    expect(transitions(el)).toEqual([])
+    expect(exit.transitions).toEqual([
+      { property: "opacity", duration: 20, easing: "linear" },
+    ])
+    expect(exit.fadesTo).toBe("0")
   })
-  expect(transitions(el)).toEqual([])
-  expect(transitions(caught)).toEqual([
-    { property: "opacity", duration: 20, easing: "linear" },
-  ])
+
+  test("still knows where an element was that is gone since", async () => {
+    const el = await quick()
+    const { x, y, width } = el.getBoundingClientRect()
+    const exit = await started(el, async () => {
+      el.dataset.gone = ""
+      await wait(50)
+      el.remove()
+      await wait(50)
+    })
+    expect(exit.box).toMatchObject({ x, y, width })
+    expect(exit.scale).toBe("none")
+  })
+
+  test("says so when nothing starts", async () => {
+    await quick()
+    await expect(started("#quick", async () => {})).rejects.toThrow(
+      "no transition"
+    )
+  })
 })

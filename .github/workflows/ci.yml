@@ -139,8 +139,9 @@ jobs:
             - args: ['--frozen-lockfile']
       - name: Do the tests notice a mistake (pnpm check:mutation)
         env:
-          # The same base as in `checks`.
-          CONSTRAINTS_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+          # A pull request is checked out as its merge into its base: the
+          # first parent is that base, the same for every part of this run.
+          CONSTRAINTS_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
         run: pnpm check:mutation --shard="$SHARD"
 

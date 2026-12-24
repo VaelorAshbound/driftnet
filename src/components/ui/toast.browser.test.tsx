@@ -823,7 +823,7 @@ describe("Toast", () => {
     render(<Offers manager={createToastManager()} />)
     const arrival = await started('[data-slot="toast"]', removeOffer)
     const toast = await shown()
-    const arriving = transitions(arrival).map((t) => t.property)
+    const arriving = arrival.transitions.map((t) => t.property)
     const first = toast.getBoundingClientRect()
     await finished(toast)
     const settled = toast.getBoundingClientRect()
@@ -850,10 +850,9 @@ describe("Toast", () => {
     const exit = await started(behind, () =>
       userEvent.click(slot(behind, "toast-close"))
     )
-    const after = behind.getBoundingClientRect()
     expect({
-      leaving: transitions(exit).map((t) => t.property),
-      moved: Math.round(after.y - before.y),
+      leaving: exit.transitions.map((t) => t.property),
+      moved: Math.round(exit.box.y - before.y),
     }).toEqual({ leaving: ["opacity"], moved: 0 })
   })
 
@@ -868,11 +867,10 @@ describe("Toast", () => {
     await frames()
     const dragged = toast.getBoundingClientRect()
     const exit = await started(toast, () => commands.release())
-    const released = toast.getBoundingClientRect()
     expect({
       followed: dragged.y - start.y > 30,
-      leaving: transitions(exit).map((t) => t.property),
-      stayed: Math.round(released.y - dragged.y),
+      leaving: exit.transitions.map((t) => t.property),
+      stayed: Math.round(exit.box.y - dragged.y),
     }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
   })
 

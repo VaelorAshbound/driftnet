@@ -184,9 +184,9 @@ describe("Drawer, the edit sheet", () => {
       easing: "cubic-bezier(0.32, 0.72, 0, 1)",
     })
     await finished(popup)
-    const leaving = await started(popup, () => userEvent.keyboard("{Escape}"))
+    const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
     expect(
-      transitions(leaving).find((t) => t.property === "transform")?.duration
+      exit.transitions.find((t) => t.property === "transform")?.duration
     ).toBe(200)
   })
 
@@ -200,14 +200,12 @@ describe("Drawer, the edit sheet", () => {
       .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
       .toBeTruthy()
     const popup = slot(document.body, "drawer-popup")
-    const arriving = transitions(arrival).map((t) => t.property)
+    const arriving = arrival.transitions.map((t) => t.property)
     const first = popup.getBoundingClientRect()
     await finished(popup)
     const open = popup.getBoundingClientRect()
     const exit = await started(popup, () => userEvent.keyboard("{Escape}"))
-    const leaving = transitions(exit).map((t) => t.property)
-    const fade = exit[0]?.effect as KeyframeEffect | undefined
-    const last = popup.getBoundingClientRect()
+    const leaving = exit.transitions.map((t) => t.property)
     // Whole pixels: a slide would move it by its height.
     const moved = (a: DOMRect) => [
       Math.round(a.x - open.x),
@@ -216,9 +214,9 @@ describe("Drawer, the edit sheet", () => {
     expect({
       arriving,
       leaving,
-      fadesTo: fade?.getKeyframes().at(-1)?.opacity,
+      fadesTo: exit.fadesTo,
       movedArriving: moved(first),
-      movedLeaving: moved(last),
+      movedLeaving: moved(exit.box),
     }).toEqual({
       arriving: ["opacity"],
       leaving: ["opacity"],
@@ -240,12 +238,11 @@ describe("Drawer, the edit sheet", () => {
     await frames()
     const dragged = popup.getBoundingClientRect()
     const exit = await started(popup, () => commands.release())
-    const leaving = transitions(exit).map((t) => t.property)
-    const released = popup.getBoundingClientRect()
+    const leaving = exit.transitions.map((t) => t.property)
     expect({
       followed: dragged.y - open.y > 100,
       leaving,
-      stayed: Math.round(released.y - dragged.y),
+      stayed: Math.round(exit.box.y - dragged.y),
     }).toEqual({ followed: true, leaving: ["opacity"], stayed: 0 })
     await closed()
   })
