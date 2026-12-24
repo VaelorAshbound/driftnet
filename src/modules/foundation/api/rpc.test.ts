@@ -88,7 +88,12 @@ const router = server.router({
 })
 
 const URL_BASE = "https://app.example.test/api/rpc"
-const handler = createRpcHandler(router)
+const answer = createRpcHandler(router)
+const handler = (request: Request) =>
+  answer(request, {
+    requestIp: undefined,
+    readSession: async () => ({ cookies: [] }),
+  })
 
 /** As the Worker answers: in the request context, null when nothing matched. */
 async function send(path: string, init: RequestInit = {}): Promise<Response> {

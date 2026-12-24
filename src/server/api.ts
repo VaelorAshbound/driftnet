@@ -1,6 +1,11 @@
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
-import { createRpcHandler, type RpcRouter } from "#/modules/foundation"
+import {
+  createRpcHandler,
+  foundationRouter,
+  type RpcRouter,
+  type SessionCheck,
+} from "#/modules/foundation"
 import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
@@ -17,8 +22,8 @@ export const apiErrorHandler: ErrorHandler = (error) => {
   throw error
 }
 
-/** Every module's procedures, under its module id: none yet. */
-const appRouter: RpcRouter = {}
+/** Every module's procedures, under its module id. */
+export const appRouter = { foundation: foundationRouter } satisfies RpcRouter
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
@@ -33,6 +38,11 @@ export type ApiDeps = {
   pingDatabase: () => Promise<void>
   /** Answers what ./auth.ts lets through. */
   askAuth: AskAuth
+  /** Whose session the request carries. */
+  readSession: (
+    request: Request,
+    secret: string | undefined
+  ) => Promise<SessionCheck>
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -45,6 +55,7 @@ export type ApiDeps = {
 export function createApi({
   pingDatabase,
   askAuth,
+  readSession,
   router = appRouter,
 }: ApiDeps) {
   const answerRpc = createRpcHandler(router)
@@ -55,6 +66,13 @@ export function createApi({
     .route("/client-errors", clientErrors)
     .route("/auth", createAuthRoutes(askAuth))
     .route("/spike/push", createPushSpike())
-    .post("/rpc/*", async (c, next) => (await answerRpc(c.req.raw)) ?? next())
+    .post("/rpc/*", async (c, next) => {
+      const { raw } = c.req
+      const response = await answerRpc(raw, {
+        requestIp: c.req.header("cf-connecting-ip"),
+        readSession: () => readSession(raw, c.env.BETTER_AUTH_SECRET),
+      })
+      return response ?? next()
+    })
     .notFound((c) => c.json(API_NOT_FOUND, 404))
 }

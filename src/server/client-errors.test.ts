@@ -6,6 +6,7 @@ import type { Limiter } from "./rate-limit"
 const api = createApi({
   pingDatabase: async () => undefined,
   askAuth: async () => Response.json({}),
+  readSession: async () => ({ cookies: [] }),
 })
 
 const allow: Limiter = { limit: async () => ({ success: true }) }
