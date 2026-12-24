@@ -27,3 +27,12 @@ Session check (PR #113): middlewares ownerOnly / openToAll instead of ready-made
 
 ### 2026-12-24T06:52:45Z
 Turnstile on the server: Better Auth's captcha plugin on /sign-in/email only (its default list also names endpoints we don't open). A real key also checks the token's action (sign-in) and host; the published test key's answers name neither, so it skips both. No key or no answer from Cloudflare = nobody gets in with a password. DN-19's reset request must be added to its endpoints. The live check should prove the live key is a real one: a made-up token must get 403 (with the sign-in screen's PR).
+
+### 2026-12-24T08:03:14Z
+PRs #109 to #121, stacked, none merged. #109 Better Auth 1.7.31, #110 the six tables, #111 pnpm owner:create, #112 the server's allow-listed endpoints, #113 session check, #114 e2e database and owner, #115 Turnstile, #116 what the screen asks, #117 its state machine, #118 the screen, #119 e2e and Lighthouse start signed in, #120 no page without signing in, #121 a page leaves when its sign-in no longer counts.
+
+### 2026-12-24T08:03:14Z
+Decisions: the sign-in screen is a state machine outside React (flow.ts); the card hangs from 16% so nothing above an error moves; the screen and its e2e test wait up to 20 s (Turnstile's first trip takes 4 to 4.5 s). Pages open on the cookie's signature, without the database; data asks the database on every call (ADR 0008). ownerMiddleware for server functions comes with the first one that reads data. The first oRPC client in the browser must turn UNAUTHORIZED into the way to the sign-in page (session-watch.ts does it for session.current).
+
+### 2026-12-24T08:03:14Z
+Mutation test: 80.2% (at least 70). Test files run in processes (forks) and start their database from a saved copy: checks job 8 min 40 s on #115 (9 min 22 s before), 8 min 12 s on #120, limit 10. Local: check:task 0 (1,776 tests, changed lines 100%), e2e guard, sign-in, auth, csp, headers, push, install, service-worker, refresh. Lighthouse 100/100/100 for Today and /sign-in. Still to do: simplify, code review and security audit of the stack (both running), the real Turnstile widget and a live check that a made-up token is refused, owner:create on production, merge, deploy.

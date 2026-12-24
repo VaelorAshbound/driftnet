@@ -3,7 +3,7 @@ import { SCREENS } from "./screens"
 import { SIGNED_OUT, apiFrom, owner, rightCode } from "./support/owner"
 
 // DN-17, ADR 0008: no page without signing in, on the built Worker with its
-// real secret. The rules themselves: src/server/entry.test.ts.
+// real secret. The rules themselves: src/server/entry-guard.test.ts.
 test.describe("nobody signed in", () => {
   test.use(SIGNED_OUT)
 

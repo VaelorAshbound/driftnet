@@ -1,7 +1,7 @@
 // A page opens on the strength of a cookie (ADR 0008). Whether that sign-in
 // still counts is asked here, from the page: it may have been signed out from
 // another device.
-import { SIGN_IN, signInFor } from "#/lib/sign-in-page"
+import { signInFor } from "#/lib/sign-in-page"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -39,7 +39,6 @@ export function watchSession(
   { document, location }: Host,
   ask: () => Promise<number> = sessionStatus
 ) {
-  if (location.pathname === SIGN_IN) return undefined
   let asked = -Infinity
   async function look() {
     const now = Date.now()

@@ -17,18 +17,14 @@ afterEach(() => {
 })
 
 /** A page that asks; `status` is what the server answers. */
-function openPage(
-  status: number,
-  { address = "/leads?tab=new", visible = true } = {}
-) {
-  const { pathname, search } = new URL(address, "https://app.example.test")
+function openPage(status: number, { visible = true } = {}) {
   const document = Object.assign(new EventTarget(), {
     visibilityState: (visible ? "visible" : "hidden") as "visible" | "hidden",
   })
   const replace = vi.fn<(url: string) => void>()
   const ask = vi.fn<() => Promise<number>>(async () => status)
   const stop = watchSession(
-    { document, location: { pathname, search, replace } },
+    { document, location: { pathname: "/leads", search: "?tab=new", replace } },
     ask
   )
   const show = async (state: "visible" | "hidden") => {
@@ -93,15 +89,9 @@ describe("watchSession", () => {
     expect(ask).toHaveBeenCalledOnce()
   })
 
-  test("the sign-in page has nobody to ask about", async () => {
-    const { ask, away } = openPage(401, { address: "/sign-in?next=%2F" })
-    await away(10)
-    expect(ask).not.toHaveBeenCalled()
-  })
-
   test("a page that is gone asks no more", async () => {
     const { ask, stop, away } = openPage(200)
-    stop?.()
+    stop()
     await away(10)
     expect(ask).toHaveBeenCalledOnce()
   })
