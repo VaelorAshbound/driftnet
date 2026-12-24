@@ -188,6 +188,54 @@ describe("when it doesn't work", () => {
     expect(turnstile.reset).not.toHaveBeenCalled()
   })
 
+  test("no answer at all: a try waits fifteen seconds, not for good", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    const check = start()
+    const token = outcome(check.take())
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(token).toEqual([])
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(token).toEqual([{ got: undefined }])
+    expect(onFailed.mock.calls).toEqual([["no answer"]])
+    // It came after all: good for the next one.
+    widget().callback("late")
+    expect(await check.take()).toBe("late")
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test("but as long as it takes while a person is asked", async ({
+    onTestFinished,
+  }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    const token = outcome(start().take())
+    await vi.advanceTimersByTimeAsync(1_000)
+    widget()["before-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(token).toEqual([])
+    widget()["after-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(token).toEqual([{ got: undefined }])
+    expect(onFailed).toHaveBeenCalledOnce()
+  })
+
+  test("nothing is timed when no try waits", async ({ onTestFinished }) => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    onTestFinished(() => void vi.useRealTimers())
+    const { start, widget, onFailed } = play()
+    start()
+    await vi.advanceTimersByTimeAsync(1)
+    widget()["before-interactive-callback"]()
+    widget()["after-interactive-callback"]()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(onFailed).not.toHaveBeenCalled()
+  })
+
   test("a browser it can't run in", async () => {
     const { start, widget, onFailed } = play()
     const token = outcome(start().take())
