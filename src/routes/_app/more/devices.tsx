@@ -3,11 +3,10 @@ import { lazy, Suspense } from "react"
 import { PageScreen, screenTitle } from "#/components/shell/screen"
 import { Card } from "#/components/ui/card"
 import { Waiting } from "#/modules/foundation/ui/devices/account-card"
-import { PasskeysCard } from "#/modules/foundation/ui/devices/passkeys-card"
 
 // After the page itself, which stays under its 160 kB (.size-limit.mjs).
-const AccountCards = lazy(
-  () => import("#/modules/foundation/ui/devices/account-cards")
+const DevicesScreen = lazy(
+  () => import("#/modules/foundation/ui/devices/devices-screen")
 )
 
 export const Route = createFileRoute("/_app/more/devices")({
@@ -25,9 +24,7 @@ function SignInAndDevicesScreen() {
           </Card>
         }
       >
-        <AccountCards>
-          <PasskeysCard />
-        </AccountCards>
+        <DevicesScreen />
       </Suspense>
     </PageScreen>
   )

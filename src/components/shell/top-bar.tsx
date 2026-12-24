@@ -5,7 +5,7 @@ import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
 import { followScroll } from "./follow-scroll"
 import { goBack } from "./go-back"
-import { type JOBS, MORE, type TABS } from "./places"
+import { type JOBS, MORE, type SETTINGS, type TABS } from "./places"
 
 /** 16px in from the sides, clear of the phone's safe areas; from 1024px the
  *  column itself is clear of them. For a screen and its top row alike. */
@@ -54,7 +54,11 @@ function TopRow({
 }
 
 /** The page one level up: where the arrow goes, and what it's called. */
-export type Up = typeof MORE | (typeof TABS)[number] | typeof JOBS
+export type Up =
+  | typeof MORE
+  | (typeof TABS)[number]
+  | typeof JOBS
+  | typeof SETTINGS
 
 /**
  * The bar of More and the pages under it (docs/design/screens.md §1):

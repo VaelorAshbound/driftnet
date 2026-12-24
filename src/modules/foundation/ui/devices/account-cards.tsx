@@ -17,8 +17,7 @@ import { EmailCard } from "./email-card"
 import { PasswordCard } from "./password-card"
 
 /** The cards of Sign-in and devices (docs/design/screens.md §3), but the
- *  passkeys' (`children`), which has its place among them. The page loads
- *  them after itself (.size-limit.mjs). */
+ *  passkeys' (`children`), which has its place among them. */
 export default function AccountCards({
   children,
   ...how

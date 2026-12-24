@@ -220,12 +220,13 @@ touches another section.
 | Editing | Save and Discard appear only on a changed section; the preview follows typing | — |
 | Leave with changes | "Leave without saving?" Discard changes / Keep editing (back button, tab bar, More) | — |
 | Invalid | The message under each field, focus on the first one; messages update as you type, none before the first Save | client checks, then `VALIDATION_FAILED` |
-| Saving / saved | "Saving…" on the button, then a quiet "Saved" that fades | `settings.update` / `legal.update` |
-| Changed elsewhere | "This section changed on another device." A table: other device vs yours, only the fields that differ; Use theirs / Keep mine | `CONFLICT` |
+| Saving / saved | "Saving…" on the button, then a quiet "Saved" where the button was, with the focus on it (DN-22: it stays until you type again; a line that fades is missed by a slow reader) | `settings.update` / `legal.update` |
+| Changed elsewhere | "This section changed on another device." Only the fields that differ, other device beside yours under each name (DN-22: not a table, which is too narrow on a phone); Use theirs / Keep mine | `CONFLICT` |
 | Offline | Fields stay editable; Save is off with "Saving needs a connection. Your changes stay here until you're back online." | `online`/`offline` events |
-| Load failed | "Settings didn't load", Retry, request id | `settings.get` error |
+| Load failed | "Settings didn't load", Try again | `settings.get` error |
+| Signed out meanwhile | "You’re signed out. Sign in in another tab, then save again.", with a link that opens one. What you typed stays | a save → `UNAUTHORIZED` |
 | Legal name | A normal field with a lock line: "Only in proposals, contracts and invoices. Never on public pages." Never in the preview | `legal.get` / `legal.update` |
-| Offers | Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
+| Offers | They start empty: the owner types them, and no price stands in this public repository. Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
 | Schedule | Time zone with search; quiet hours may run overnight ("22:00 to 07:00, overnight"); a warning when the send window overlaps quiet hours | `settings.update({ section: "schedule" })` |
 | Preview | The end of every email (signature, team line, postal footer) and the foot of a proof page; "Your legal name never appears in either." Side column on wide, a "Preview" fold under the section on the phone | client only |
 
@@ -265,12 +266,10 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 1. **C1: sign out all other devices.** Settled in DN-19: `session.revokeOthers`.
 2. **C1: backup codes left.** Settled in DN-19: `account.get` has the count, never the
    codes.
-3. **C2: offers.** `OfferSchema.id` is a fixed list and has no name, so "Add
-   an offer" can't make a new one, and `priceUsd` is whole dollars while the
-   rest of Driftnet uses cents. Either free offers (`id` UUIDv7, `name`,
-   `priceCents`) or Add picks from the fixed list.
-4. **C2: CONFLICT carries no current value.** "Other device vs yours" needs
-   the server's `{ value, version }` in the `CONFLICT` error's data.
+3. **C2: offers.** Settled in DN-22: free offers (`offerId` UUIDv7, `name`,
+   `priceCents`, `days`).
+4. **C2: CONFLICT carries no current value.** Settled in DN-22: the page asks
+   `settings.get` again. An error stays free of what the owner typed.
 5. **C5: other devices.** No procedure lists subscriptions with their device
    labels; Remove needs `push.unsubscribe` by id, not only by this browser's
    endpoint.
