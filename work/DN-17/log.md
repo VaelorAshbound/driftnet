@@ -73,3 +73,6 @@ Ready check before the deploy: the live database is empty (no tables; roles app 
 
 ### 2026-12-24T12:53:49Z
 #127 merged. The owner asked for the two rounds that were still open: simplification (listed as to do, never done) and an accessibility audit of the sign-in page by a separate agent. Both go into one pull request.
+
+### 2026-12-24T13:13:21Z
+Accessibility audit of /sign-in by a separate agent (WCAG 2.2 AA, Chromium's accessibility tree, no real screen reader): 0 critical, 2 serious, 2 moderate, 5 minor. Fixed: an error is an alert when the focus is in its field already (Enter), else its description; expired, too many codes and signed out are part of the field you start in; a try waits 15 s for Turnstile, not 44; 'Signing in…' and 'You can try again now.' are said; the 6 digits fit at 200% text; noscript. Left: autocomplete=one-time-code on the backup code field (a backup code is one too; a test holds it), notes stay above the button (the form would jump), Enter during the wait says nothing new. Not done: a pass with a real screen reader or TalkBack (the owner won't, told so).

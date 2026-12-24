@@ -9,6 +9,8 @@ export type Trouble =
   | "used-up"
   | "not-human"
   | "failed"
+  /** No trouble any more: the wait after too many tries is over. */
+  | "waited"
 
 export type Note = {
   icon: "offline" | "wait" | "check" | "warning"
@@ -24,7 +26,13 @@ const TROUBLES = {
   "not-human":
     "The check that you’re a person didn’t work. Try again, or reload the page.",
   failed: "That didn’t go through. Try again.",
+  waited: "You can try again now.",
 } satisfies Record<Trouble, string>
+
+/** Why you are at the password (again). The field you start in says it too:
+ *  the note comes after both fields, and is there before you are. */
+export const broughtHere = (trouble: Trouble | null) =>
+  trouble === "signed-out" || trouble === "expired" || trouble === "used-up"
 
 const off = (icon: Note["icon"], text: string): Note => ({
   icon,
@@ -52,7 +60,9 @@ export function noteFor({
       `Too many tries. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
     )
   if (asking) return off("check", "One quick check that you’re a person.")
-  return trouble && { icon: "warning", text: TROUBLES[trouble], off: false }
+  if (!trouble) return null
+  const icon = trouble === "waited" ? "wait" : "warning"
+  return { icon, text: TROUBLES[trouble], off: false }
 }
 
 export const minutesUntil = (until: number, now: number) =>

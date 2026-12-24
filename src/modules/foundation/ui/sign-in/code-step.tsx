@@ -1,13 +1,8 @@
 import { CodeInput } from "#/components/ui/code-input"
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "#/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "#/components/ui/field"
 import { Input } from "#/components/ui/input"
 import type { SignInFlow, SignInState } from "./flow"
-import { StepLink, Submit, Title } from "./parts"
+import { Problem, StepLink, Submit, Title } from "./parts"
 
 const WORDS = {
   code: {
@@ -69,9 +64,9 @@ export function CodeStep({
               spellCheck={false}
             />
           )}
-          <FieldError id="code-error" role={undefined}>
+          <Problem id="code-error" field="code" aloud={state.aloud}>
             {problem}
-          </FieldError>
+          </Problem>
         </Field>
         {step === "code" ? (
           <div className="grid grid-cols-[auto_1fr] gap-x-3">

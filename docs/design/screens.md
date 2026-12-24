@@ -155,19 +155,25 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | Code | 6 digits (`one-time-code`, numeric), "Trust this device for 30 days" **unticked** (each sign-in starts them again), backup-code link | `twoFactor.verifyTotp` (`trustDevice`) |
 | Wrong code | "That code didn't work. Codes change every 30 seconds." | `twoFactor.verifyTotp` error |
 | Backup code | One field; each code works once; its dash is ours to add | `twoFactor.verifyBackupCode` |
-| Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
+| Too many tries | "Too many tries. Try again in N minutes.", submit off with that reason; then "You can try again now." | Better Auth's 429 and its retry time (C0 `RATE_LIMITED`) |
 | Human check | Turnstile's box in the card when it asks; buttons off until it passes | the captcha plugin (Turnstile) |
 | Offline | "Signing in needs a connection.", buttons off with that reason | `online`/`offline` events |
-| Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, or a refused token |
-| Took too long | "That took too long. Sign in again." above the password, the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
-| Too many wrong codes | "Too many wrong codes. Sign in again." above the password, the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
+| Check failed | "The check that you're a person didn't work. Try again, or reload the page." | Turnstile's script blocked, its own error, no token within 15 seconds of a try, or a refused one |
+| Took too long | "That took too long. Sign in again." above the button, and as part of the password field, which gets the focus; the email still there | `twoFactor.*` 401 `INVALID_TWO_FACTOR_COOKIE` (10 minutes after the password) |
+| Too many wrong codes | "Too many wrong codes. Sign in again.", in the same two places; the email still there | `twoFactor.*` 400 `TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE` (five after one password) |
 | Something else | "That didn't go through. Try again." | any other answer, or none within 20 seconds |
 | Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
 | Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
 | Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
-| Signed out | "You were signed out on this device." until the first try | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
+| Signed out | "You were signed out on this device." until the first try, also as part of the email field | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
 | Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now | `passkey.addPasskey` |
 | Success | Straight to Today, no splash | `session.current` |
+
+Said to a screen reader once, wherever the focus is (DN-17): what is wrong with a
+field is its description when the focus moves there, and an alert when it was there
+already (Enter in the field); "Signing in…" while a try is on its way. A note stays
+above the button, not above the fields: they would jump when it goes. Without
+JavaScript the page says that signing in needs it.
 
 Built in DN-17: the email and password form, the code, the backup code, and
 every state of theirs above. Still to come: all of the passkey's (DN-18), and

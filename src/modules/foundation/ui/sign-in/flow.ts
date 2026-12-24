@@ -9,7 +9,7 @@ import { emailProblem, minutesUntil, noteFor, type Trouble } from "./notes"
 import { loadTurnstile } from "./turnstile-script"
 
 /** The fields' ids. */
-type FieldName = "email" | "password" | "code"
+export type FieldName = "email" | "password" | "code"
 /** What is wrong with a field, or with email and password together. */
 type Problems = { [name in FieldName | "both"]?: string }
 
@@ -25,6 +25,10 @@ export type SignInState = {
   offline: boolean
   /** Where the focus goes: a new object each time it has to go there. */
   focus: { field: FieldName } | null
+  /** The field whose problem has to speak up by itself: it had the focus
+   *  already, and a screen reader says nothing when that stays. `nth`: the
+   *  same words may come again. */
+  aloud: { field: FieldName; nth: number } | null
 }
 
 const START: SignInState = {
@@ -37,6 +41,7 @@ const START: SignInState = {
   asking: false,
   offline: false,
   focus: null,
+  aloud: null,
 }
 
 const CODE_WORDS = {
@@ -69,9 +74,12 @@ export type SignInFlow = ReturnType<typeof signInFlow>
 export function signInFlow({
   onDone,
   trouble: before = null,
+  focused = () => undefined,
   load = () => loadTurnstile(window),
 }: {
   onDone: () => void
+  /** The id of what has the focus. */
+  focused?: () => string | undefined
   /** What brought you here. Gone with the first try. */
   trouble?: Trouble | null
   load?: () => Promise<Turnstile>
@@ -85,6 +93,7 @@ export function signInFlow({
   let until = 0
   /** Counts the tries and the steps: an answer to an older one is late. */
   let current = 0
+  let complaints = 0
   const listeners = new Set<() => void>()
 
   const set = (change: Partial<SignInState>) => {
@@ -92,8 +101,14 @@ export function signInFlow({
     for (const listener of listeners) listener()
   }
   const complain = (problems: Problems) => {
-    const field = problems.code ? "code" : problems.email ? "email" : "password"
-    set({ busy: false, trouble: null, problems, focus: { field } })
+    const field: FieldName = problems.code
+      ? "code"
+      : problems.email
+        ? "email"
+        : "password"
+    complaints += 1
+    const aloud = focused() === field ? { field, nth: complaints } : null
+    set({ busy: false, trouble: null, problems, focus: { field }, aloud })
   }
   const go = (step: Step, trouble: Trouble | null = null) => {
     current += 1
@@ -209,7 +224,8 @@ export function signInFlow({
     host.addEventListener("offline", connection)
     const timer = setInterval(() => {
       const minutes = minutesUntil(until, Date.now())
-      if (minutes !== state.minutes) set({ minutes })
+      if (minutes === state.minutes) return
+      set(minutes > 0 ? { minutes } : { minutes, trouble: "waited" })
     }, 1000)
     return () => {
       clearInterval(timer)

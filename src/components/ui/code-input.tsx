@@ -90,6 +90,8 @@ function CodeInput({
       spellCheck={false}
       className={cn(
         "py-0 text-center text-title tracking-[0.3em] tabular-nums",
+        // Text at twice its size on a phone: all of it stays in sight.
+        "max-[16rem]:px-1 max-[16rem]:tracking-[0.05em]",
         className
       )}
       {...codeHandlers(length, onChange)}
