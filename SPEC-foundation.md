@@ -132,7 +132,10 @@ touching auth, layout, jobs or spend control.
   connections, and it runs only the functions of ours it was given (DN-30).
 - Every table holding personal data is listed in one place (for later export/delete).
 - A redactor for logs and job errors: cut length first, drop emails, tokens, query params;
-  error text stored only up to its first quote.
+  error text stored only up to its first quote. The value after a name such as
+  `password=` or `api_key:` goes too (DN-39).
+- What a library prints by itself becomes one of our lines, redacted and with the request
+  ID; a page that crashes while it is drawn answers 500 (DN-39).
 - Observability (added 2026-12-12, owner): Workers Observability logs and traces on; one
   structured JSON logger (`event` named `module.thing.outcome`, `requestId`, `module`,
   `runId` for jobs); a request ID per request, returned as `x-request-id` and carried

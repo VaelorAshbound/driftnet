@@ -35,3 +35,10 @@ export async function expectServerLogged(
   for (const text of contains) expect(found).toContain(text)
   return found
 }
+
+/** The first lines of raw errors: what a library prints by itself, outside
+ *  our structured lines (console-guard.ts keeps them out). */
+export const rawErrors = () =>
+  stripVTControlCharacters(readFileSync(".e2e/server.log", "utf8"))
+    .split("\n")
+    .filter((line) => /^(\S+ )?(Uncaught )?\w*Error\b/.test(line))

@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors"
 import { describe, expect, test } from "vite-plus/test"
 import {
   MAX_LOG_TEXT,
@@ -157,5 +158,167 @@ describe("redactMessage and redactStack (browser reports)", () => {
     expect(redactStack(chrome)).not.toContain("Jane")
     expect(redactStack(firefox)).toBe(firefox)
     expect(redactStack("no frames here")).toBeUndefined()
+  })
+})
+
+describe("named secrets (DN-39)", () => {
+  test.each([
+    ["password=hunter2 at x", "password=[secret] at x"],
+    ["DB_PASSWORD: hunter2", "DB_PASSWORD: [secret]"],
+    ["api_key: abc, next", "api_key: [secret], next"],
+    ["x-api-key=abc;b=1", "x-api-key=[secret];b=1"],
+    ['{"clientSecret":"a b c","n":1}', '{"clientSecret":[secret],"n":1}'],
+    ["authorization: Digest abc", "authorization: [secret]"],
+    ["Cookie: a=1; b=2\nnext", "Cookie: [secret]\nnext"],
+    ["Bearer token=abc", "[token]"],
+  ])("%s", (text, redacted) => {
+    expect(redactText(text)).toBe(redacted)
+    expect(redactText(redacted)).toBe(redacted)
+  })
+
+  test.each(["maxTokens: 500", "the token has expired", "2 passwords", "a: b"])(
+    "%s stays",
+    (text) => {
+      expect(redactText(text)).toBe(text)
+    }
+  )
+
+  test("a long run of them is still quick", () => {
+    const started = performance.now()
+    redactText("password".repeat(25_000))
+    redactText("token=".repeat(33_000))
+    expect(performance.now() - started).toBeLessThan(50)
+  })
+})
+
+describe("what caused an error (DN-39)", () => {
+  test("is kept, three deep, without stacks", () => {
+    const at = (depth: number): Error =>
+      new Error(`level ${depth}`, depth < 9 ? { cause: at(depth + 1) } : {})
+    const pg = Object.assign(new Error("refused jane@example.com"), {
+      code: "42501",
+    })
+    expect(redactError(new Error("query", { cause: pg })).cause).toEqual({
+      name: "Error",
+      message: "refused [email]",
+      code: "42501",
+    })
+    const { cause } = redactError(at(0))
+    expect(cause?.cause?.cause?.message).toBe("level 3")
+    expect(cause?.cause?.cause?.cause).toBeUndefined()
+    expect(redactError(new Error("a", { cause: "b" })).cause).toEqual({
+      name: "NonError",
+      message: "b",
+    })
+  })
+
+  test("an error that caused itself ends", () => {
+    const loop = new Error("loop")
+    loop.cause = loop
+    expect(redactError(loop).cause?.cause?.cause?.cause).toBeUndefined()
+  })
+})
+
+describe("from DN-39's review", () => {
+  test.each([
+    ["password=user@mail.com!Secret1", "password=[secret]"],
+    ["password=p@ss.word#1 x", "password=[secret] x"],
+    ["password=+441234567890!abc", "password=[secret]"],
+    ["passphrase: 'a b' x", "passphrase: [secret] x"],
+    ['secret="cut off here', "secret=[secret]"],
+    [
+      "session_id=abc&credentials=def",
+      "session_id=[secret]&credentials=[secret]",
+    ],
+    ["pwd=hunter2 passwd=hunter2", "pwd=[secret] passwd=[secret]"],
+    ["password_hash=abc", "password_hash=[secret]"],
+    ["password => hunter2", "password => [secret]"],
+    ['{\\"password\\":\\"hunter2\\"}', '{\\"password\\":[secret]}'],
+    [
+      "postgres://app:hunter2@localhost:5432/x",
+      "postgres://[secret]@localhost:5432/x",
+    ],
+    ["Unexpected token: foo", "Unexpected token: foo"],
+    ['{"password":["hunter2","b"]}', '{"password":[secret]}'],
+    ["password=abc!jane@mail.com!def", "password=[secret]"],
+    ['password="a\\"tail" z', "password=[secret] z"],
+    ['password="a"b z', "password=[secret] z"],
+    [
+      '{"passwordHash":"zz9","tokenValue":1}',
+      '{"passwordHash":[secret],"tokenValue":[secret]}',
+    ],
+    ['{"password":[1,2]}', '{"password":[secret]}'],
+    ['{"password":{"hash":"zz9"}}', '{"password":[secret]}'],
+    ["token_count: 5 of 10", "token_count: 5 of 10"],
+    [
+      "https://api.example.com?email=jane@x.com&key=abc123",
+      "https://api.example.com?[query]",
+    ],
+    [
+      "https://api.example.com#to=jane@x.com&key=abc",
+      "https://api.example.com#[fragment]",
+    ],
+    [
+      '{"url":"https://x.com","to":"jane@y.com","status":500}',
+      '{"url":"https://x.com","to":"[email]","status":500}',
+    ],
+  ])("%s", (text, redacted) => {
+    expect(redactText(text)).toBe(redacted)
+    expect(redactText(redacted)).toBe(redacted)
+  })
+
+  test("a query's SQL never reaches a line, quoted names or not", () => {
+    const drizzles = new DrizzleQueryError(
+      "select x from notes where note = 5",
+      ["Jane"],
+      new Error("no such table")
+    )
+    const said = {
+      name: "Error",
+      message: "Failed query",
+      cause: { name: "Error", message: "no such table" },
+    }
+    expect(redactError(drizzles)).toMatchObject(said)
+    const ours = new Error("query x failed", { cause: drizzles })
+    expect(redactError(ours).cause).toEqual(said)
+  })
+
+  test("an error with only a query, or only params, keeps its words", () => {
+    for (const field of [{ query: "x.y" }, { params: ["x"] }])
+      expect(redactError(Object.assign(new Error("no"), field)).message).toBe(
+        "no"
+      )
+  })
+
+  const trap = (field: string) =>
+    Object.defineProperty(new Error("m"), field, {
+      get() {
+        throw new Error("no")
+      },
+    })
+  test.each([
+    [
+      "a bare object as the cause",
+      new Error("m", { cause: Object.create(null) }),
+    ],
+    ["a cause that throws when read", trap("cause")],
+    ["a message that throws when read", trap("message")],
+    ["a name that throws when read", trap("name")],
+    ["a code that throws when read", trap("code")],
+    ["a stack that throws when read", trap("stack")],
+    [
+      "a message that is an object",
+      Object.assign(new Error("m"), { message: {} }),
+    ],
+    [
+      "no message at all",
+      Object.assign(new Error("m"), { message: undefined }),
+    ],
+    ["nothing but a bare object", Object.create(null)],
+  ])("%s: a line all the same", (_, error: unknown) => {
+    expect(redactError(error)).toMatchObject({
+      name: expect.any(String),
+      message: expect.any(String),
+    })
   })
 })

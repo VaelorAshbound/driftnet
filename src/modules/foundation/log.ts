@@ -21,6 +21,11 @@ const EVENT = /^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*){2,}$/
 const MAX_DEPTH = 3
 const MAX_ITEMS = 20
 
+/** Our own lines, and the errors in them with the request that logged each:
+ *  console-guard.ts keeps a library from saying them again. */
+const ownLines = new WeakSet<object>()
+const loggedErrors = new WeakMap<Error, string | undefined>()
+
 const storage = new AsyncLocalStorage<LogContext>()
 let debugOn = false
 
@@ -122,9 +127,20 @@ function write(
     event,
     module: event.slice(0, event.indexOf(".")),
   }
+  ownLines.add(line)
+  if (error instanceof Error)
+    loggedErrors.set(error, storage.getStore()?.requestId)
   // Looked up at call time, so a test spy on console sees every line.
   console[level](line)
 }
+
+export const isOwnLine = (value: unknown): boolean =>
+  typeof value === "object" && value !== null && ownLines.has(value)
+
+/** Whether this request has logged that very error. */
+export const alreadyLogged = (error: Error): boolean =>
+  loggedErrors.has(error) &&
+  loggedErrors.get(error) === storage.getStore()?.requestId
 
 const at =
   (level: LogLevel) =>

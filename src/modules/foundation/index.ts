@@ -11,6 +11,7 @@ export {
   type LogLevel,
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
+export { guardConsole } from "./console-guard.ts"
 export { openToAll, ownerOnly, type RpcContext } from "./api/access.ts"
 export { foundationRouter } from "./api/router.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"

@@ -26,6 +26,15 @@ const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b/g
 // separators; the digit count is checked in maskPhone.
 const PHONE =
   /(?<![\w+-])(?:\+\d{9,15}|(?:\+\d{1,3}[ -]?)?(?:\(\d{2,4}\)[ -]?)?\d{2,4}(?:[ -]\d{2,6}){1,4})(?![\w-])/g
+// "postgres://user:password@host": before the at sign.
+const USERINFO = /:\/\/[^\s/?#"'<>]+@/g
+// "password=…", "api_key: …", `"clientSecret":"…"`: what comes after such a
+// name: a list or an object, a quoted text, or up to a space or a stop, with
+// what the patterns above left in it. "Unexpected token: x"
+// is a parser's. A header's value runs to the end of its line.
+const NAMED =
+  /((?:password|passwd|pwd|passphrase|secret|(?<!unexpected )token|api[-_ ]?key|credentials?|session[-_]?id)(?:_?(?:hash|value|key))?)([\\"']*\s*(?:=>|[:=])\s*)(?:\[(?![a-z]+\])[^\]]*\]?|\{[^}]*\}?|(?:\\"[^"]*"?|"(?:\\.|[^"\\])*"?|'[^']*'?)[^\s,;&"'}\])]*|(?:\[[a-z]+\]|[^\s,;&"'}\])])+)/gi
+const HEADER = /(authorization|cookie)(["']?\s*[:=]\s*)[^\n]+/gi
 
 function cut(text: string, max: number): string {
   return text.length > max ? text.slice(0, max) + CUT_MARK : text
@@ -44,6 +53,7 @@ function maskPhone(match: string): string {
 
 export function redactText(input: string, max = MAX_LOG_TEXT): string {
   const redacted = cut(input, max + REDACT_MARGIN)
+    .replace(USERINFO, "://[secret]@")
     .replace(QUERY, "$1?[query]")
     .replace(FRAGMENT, "$1#[fragment]")
     .replace(BEARER, "[token]")
@@ -54,6 +64,8 @@ export function redactText(input: string, max = MAX_LOG_TEXT): string {
     .replace(EMAIL, "[email]")
     .replace(IBAN, "[iban]")
     .replace(PHONE, maskPhone)
+    .replace(HEADER, "$1$2[secret]")
+    .replace(NAMED, "$1$2[secret]")
   return cut(redacted.replace(/…\[cut\]$/, ""), max)
 }
 
@@ -62,9 +74,11 @@ export type RedactedError = {
   message: string
   code?: string
   stack?: string
+  cause?: RedactedError
 }
 
 const MAX_FRAMES = 5
+const MAX_CAUSES = 3
 
 /**
  * Error text up to its first quote, redacted: quoted parts are where values
@@ -91,18 +105,55 @@ export function redactStack(stack: string): string | undefined {
   return frames.length > 0 ? frames.join("\n") : undefined
 }
 
-export function redactError(error: unknown): RedactedError {
+const UNREADABLE = "[unreadable]"
+
+/** Anything can be thrown and be a cause: reading it must not throw too. */
+function read(from: object, field: string): unknown {
+  try {
+    return (from as Record<string, unknown>)[field]
+  } catch {
+    return UNREADABLE
+  }
+}
+
+function asText(value: unknown): string {
+  try {
+    return String(value)
+  } catch {
+    return UNREADABLE
+  }
+}
+
+/** Drizzle's message is its SQL, whose text can hold values. What went wrong
+ *  is its cause's to say. */
+const isDrizzles = (error: Error) =>
+  typeof read(error, "query") === "string" &&
+  Array.isArray(read(error, "params"))
+
+/** What it says and what caused it, and that one's cause, three at most.
+ *  `causes`: how many more. No field that can't be read makes it throw. */
+export function redactError(
+  error: unknown,
+  causes = MAX_CAUSES
+): RedactedError {
   if (!(error instanceof Error)) {
-    return { name: "NonError", message: redactMessage(String(error)) }
+    return { name: "NonError", message: redactMessage(asText(error)) }
   }
   const out: RedactedError = {
-    name: redactText(String(error.name), 60),
-    message: redactMessage(error.message),
+    name: redactText(asText(read(error, "name")), 60),
+    message: isDrizzles(error)
+      ? "Failed query"
+      : redactMessage(asText(read(error, "message"))),
   }
-  const code = (error as { code?: unknown }).code
+  const code = read(error, "code")
   if (typeof code === "string" && /^[A-Z0-9_]{1,20}$/.test(code))
     out.code = code
-  const stack = redactStack(error.stack ?? "")
+  // The outer one's frames lead to our code; its causes' are libraries'.
+  const stack =
+    causes === MAX_CAUSES && redactStack(asText(read(error, "stack")))
   if (stack) out.stack = stack
+  const cause = read(error, "cause")
+  if (causes > 0 && cause !== undefined)
+    out.cause = redactError(cause, causes - 1)
   return out
 }
