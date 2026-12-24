@@ -50,6 +50,13 @@
       "when": 1798146206525,
       "tag": "20261224210326_job_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798148848169,
+      "tag": "20261224214728_settings",
+      "breakpoints": true
     }
   ]
 }
