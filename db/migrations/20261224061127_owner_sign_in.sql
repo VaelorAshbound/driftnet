@@ -75,6 +75,9 @@ CREATE INDEX "accounts_user_id" ON "accounts" USING btree ("user_id");--> statem
 CREATE INDEX "sessions_user_id" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_one_owner" ON "users" USING btree ((true));--> statement-breakpoint
 CREATE INDEX "verifications_identifier" ON "verifications" USING btree ("identifier");--> statement-breakpoint
--- By hand: an account can't be made or removed from the web, whatever goes
--- wrong in the code. The setup command runs as the owner role.
-REVOKE INSERT, DELETE ON "users", "accounts", "two_factors" FROM "app";
+-- By hand: an account can't be made, changed or removed from the web, whatever
+-- goes wrong in the code. The setup command runs as the owner role.
+REVOKE INSERT, UPDATE, DELETE ON "users", "accounts" FROM "app";
+--> statement-breakpoint
+-- Signing in counts wrong codes and uses up the backup ones.
+REVOKE INSERT, DELETE ON "two_factors" FROM "app";
