@@ -159,7 +159,7 @@ const WebAddress = EmptyOr(
   z
     .url({ protocol: /^https?$/ })
     .max(300)
-    .regex(/^\P{Cc}*$/u)
+    .regex(/^[^\p{Cc}\p{Cs}]*$/u)
 )
 const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const Range = (min: number, max: number) =>

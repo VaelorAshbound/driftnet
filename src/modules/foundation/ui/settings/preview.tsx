@@ -22,7 +22,7 @@ type Seen = {
 function Preview({ identity, company, isKnown }: Seen) {
   const missing = (what: string) => (
     <span className="text-muted-foreground italic">
-      {isKnown ? `No ${what} yet` : `The ${what} didn’t load`}
+      {isKnown ? `No ${what} yet` : `The ${what} isn’t here yet`}
     </span>
   )
   const { street, town, postcode, country, registeredName } = company

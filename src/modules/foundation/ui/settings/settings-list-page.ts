@@ -108,6 +108,8 @@ export function settingsListPage({
     },
     watch(on: PageHost) {
       host = on
+      // From the last visit: the title has the focus now.
+      set({ focus: null })
       const stop = watchPage(on, {
         offline: (offline) => set({ offline }),
         look: load,

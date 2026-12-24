@@ -142,11 +142,10 @@ export function sectionPage(
   async function read(): Promise<Got<Row> | Refused> {
     if (id === "legal") {
       // The preview shows the others.
-      const [got, others] = await Promise.all([
-        api((ours) => ours.legal.get()),
-        api((ours) => ours.settings.get()),
-      ])
-      if (others.kind === "done") list.put(others.value)
+      void api((ours) => ours.settings.get()).then((others) => {
+        if (others.kind === "done") list.put(others.value)
+      })
+      const got = await api((ours) => ours.legal.get())
       if (got.kind !== "done") return got
       const { legalName, version: now } = got.value
       const value = legalName === null ? null : { legalName }
@@ -300,7 +299,8 @@ export function sectionPage(
     form.setFieldValue("fields", mine.fields)
     form.setFieldValue("offers", mine.offers)
     set({ conflict: null })
-    await save()
+    if (isDirty()) await save()
+    else good("Saved")
   }
 
   // The offers. They are changed all at once: their messages go by their

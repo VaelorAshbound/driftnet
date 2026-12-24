@@ -245,6 +245,7 @@ describe("what doesn't fit isn't saved", () => {
 test.each([
   ["a NUL", { teamUrl: "https://example.com/\u0000" }],
   ["nothing to see", { brand: "\u200B" }],
+  ["half a character in an address", { teamUrl: "https://example.com/\uD83D" }],
   ["half a character", { brand: "Drift \uD83D" }],
   ["half a character in many lines", { signature: "Drift\n\uD83D" }],
 ])("%s isn't stored", (_, change) => {

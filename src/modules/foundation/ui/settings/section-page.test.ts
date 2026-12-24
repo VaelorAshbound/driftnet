@@ -187,6 +187,7 @@ test("the legal name's page knows the rest, for its preview", async () => {
   })
   const { list, section } = device()
   await section("legal")
+  await vi.waitUntil(() => list.state().settings !== null)
   expect(list.state().settings?.goals.version).toBe(1)
 })
 
@@ -276,6 +277,18 @@ describe("changed on another device", () => {
       brand: "Theirs",
       teamUrl: "https://example.com",
     })
+  })
+
+  test("mine, by now typed as theirs: there is nothing to save", async () => {
+    const { page, server } = await both()
+    await page.save()
+    const theirs = page.state().conflict?.theirs
+    page.form.setFieldValue("fields", { ...theirs?.fields })
+    const { asked } = server
+    await page.keepMine()
+    expect(server.asked).toBe(asked)
+    expect(page.state().said).toEqual({ text: "Saved", isError: false })
+    expect(page.isDirty()).toBe(false)
   })
 
   test("what they saved didn't come: said, and Save asks again", async () => {

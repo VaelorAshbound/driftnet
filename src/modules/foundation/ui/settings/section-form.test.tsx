@@ -132,7 +132,7 @@ describe("a section", () => {
 })
 
 test("the preview says when it doesn't know the rest", () => {
-  expect(section("legal")).toContain("The signature didn’t load")
+  expect(section("legal")).toContain("The signature isn’t here yet")
   const list = settingsListPage()
   list.put(NOTHING)
   const page = sectionPage("identity", { list })

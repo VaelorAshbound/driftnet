@@ -66,3 +66,16 @@ test("is drawn again when something changed, until it is gone", async () => {
   await vi.waitUntil(() => list.state().settings !== null)
   expect(listDrawn).toHaveBeenCalledOnce()
 })
+
+test("the next visit starts without the focus of the last one", async () => {
+  const { api, show, server } = await open()
+  const list = settingsListPage({ api })
+  server.works = false
+  const { stop } = show(list)
+  await vi.waitUntil(() => list.state().failed)
+  list.tryAgain()
+  await vi.waitUntil(() => list.state().focus !== null)
+  stop()
+  show(list)
+  expect(list.state().focus).toBeNull()
+})
