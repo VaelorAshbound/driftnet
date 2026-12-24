@@ -46,7 +46,9 @@ pnpm check:fast         commit-time constraints (pre-commit hook runs it)
 pnpm check:task         check:fast + tests with coverage + changed-line coverage:
                         run before handing any task back
 pnpm test:e2e           build, then Playwright against the Worker in workerd
-                        (`vp preview`; server console in .e2e/server.log)
+                        (`vp preview`; server console in .e2e/server.log),
+                        with its own Postgres and a made-up owner, new at
+                        every start (scripts/e2e-server.ts, ADR 0007)
 pnpm test:browser       every component in real Chromium, both themes: axe,
                         contrast measured on the drawn pixels, focus, motion
                         (*.browser.test.tsx; 2-3 min, so not in check:task:
