@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { parseEnv } from "node:util"
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle } from "drizzle-orm/pglite"
+import { TEST_SECRET_KEY } from "../src/lib/turnstile.ts"
 import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
@@ -66,7 +67,11 @@ writeFileSync(".e2e/owner.json", JSON.stringify({ ...owner, backupCodes }), {
 
 // Void hands the Worker the keys .env names; a value from here wins over the
 // one there, so a test never reaches the dev branch.
-const settings = { BETTER_AUTH_SECRET: authSecret, DATABASE_URL: url }
+const settings = {
+  BETTER_AUTH_SECRET: authSecret,
+  DATABASE_URL: url,
+  TURNSTILE_SECRET_KEY: TEST_SECRET_KEY,
+}
 nameInEnvFile(Object.keys(settings))
 
 const worker = spawn("vp", ["preview", "--port", port, "--strictPort"], {

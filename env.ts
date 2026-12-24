@@ -10,6 +10,10 @@ export default defineEnv({
   // authenticator's key. Set by pnpm owner:create, which must use the same
   // one. Unset, nobody can sign in.
   BETTER_AUTH_SECRET: string().optional(),
+  // Turnstile (DN-17): asks Cloudflare whether a sign-in's token is good.
+  // Locally the published test key (src/lib/turnstile.ts). Unset, nobody can
+  // sign in with a password.
+  TURNSTILE_SECRET_KEY: string().optional(),
   // POST /api/spike/push (src/server/push-spike.ts, DN-9): the owner's token,
   // sent in the x-push-spike-token header. Unset, the route opens for nobody.
   PUSH_SPIKE_TOKEN: string().optional(),

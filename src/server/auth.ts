@@ -1,7 +1,11 @@
 import { Hono, type Context } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { fromOtherSite } from "#/lib/other-site"
-import { SECOND_STEP_LOCK_SECONDS, log } from "#/modules/foundation"
+import {
+  SECOND_STEP_LOCK_SECONDS,
+  log,
+  type AuthConfig,
+} from "#/modules/foundation"
 import { apiError, isJson } from "./json-api"
 import { rateKey, rateLimited, type Limiter } from "./rate-limit"
 
@@ -13,14 +17,18 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
  */
 
 export type AuthEnv = {
-  // BETTER_AUTH_SECRET: a Worker secret (env.ts); locally from .env.
-  Bindings: { SIGN_IN_LIMITER: Limiter; BETTER_AUTH_SECRET?: string }
+  // The two secrets: Worker secrets (env.ts); locally from .env.
+  Bindings: {
+    SIGN_IN_LIMITER: Limiter
+    BETTER_AUTH_SECRET?: string
+    TURNSTILE_SECRET_KEY?: string
+  }
 }
 
 /** Better Auth, with the app's database (src/server.ts). */
 export type AskAuth = (
   request: Request,
-  secret: string | undefined
+  secrets: Pick<AuthConfig, "secret" | "turnstileSecret">
 ) => Promise<Response>
 
 /** The step of a password sign-in each endpoint finishes. */
@@ -86,7 +94,10 @@ export function createAuthRoutes(askAuth: AskAuth) {
     const key = rateKey(c.req.header("cf-connecting-ip"))
     const { success } = await c.env.SIGN_IN_LIMITER.limit({ key })
     if (!success) return tooManyTries()
-    const response = await askAuth(c.req.raw, c.env.BETTER_AUTH_SECRET)
+    const response = await askAuth(c.req.raw, {
+      secret: c.env.BETTER_AUTH_SECRET,
+      turnstileSecret: c.env.TURNSTILE_SECRET_KEY,
+    })
     if (response.status !== 429) return response
     // A locked second step says nothing of how long.
     const seconds = Number(response.headers.get("x-retry-after"))

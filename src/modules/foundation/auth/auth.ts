@@ -2,7 +2,9 @@
 // never makes a session. Which of its endpoints are reachable at all is
 // src/server/auth.ts.
 import { betterAuth } from "better-auth/minimal"
+import { captcha } from "better-auth/plugins/captcha"
 import { twoFactor } from "better-auth/plugins/two-factor"
+import { SIGN_IN_ACTION, TEST_SECRET_KEY } from "#/lib/turnstile.ts"
 import { log } from "../log.ts"
 import type { sessions } from "../schema.ts"
 import { authAdapter, type AuthDatabase } from "./adapter.ts"
@@ -41,11 +43,29 @@ export type AuthConfig = {
   db: AuthDatabase
   /** BETTER_AUTH_SECRET (env.ts). */
   secret: string | undefined
+  /** TURNSTILE_SECRET_KEY (env.ts). Without it no password is looked at. */
+  turnstileSecret?: string | undefined
 }
+
+/** Every guess at the password needs a fresh token from Turnstile, made for
+ *  this step on this site. The test key's answers name neither. */
+const turnstile = (secretKey: string, origin: string) =>
+  captcha({
+    provider: "cloudflare-turnstile",
+    endpoints: ["/sign-in/email"],
+    secretKey,
+    ...(secretKey !== TEST_SECRET_KEY && {
+      expectedAction: SIGN_IN_ACTION,
+      allowedHostnames: [new URL(origin).hostname],
+    }),
+  })
 
 /** Made anew for each request: in a Worker, a promise that one request
  *  started can't be waited for by another. */
-export function createAuth({ db, secret }: AuthConfig, origin: string) {
+export function createAuth(
+  { db, secret, turnstileSecret = "" }: AuthConfig,
+  origin: string
+) {
   // Better Auth would go on with a default one that anybody can look up.
   if (!secret || secret.length < 32)
     throw new Error("BETTER_AUTH_SECRET is missing or shorter than 32")
@@ -56,6 +76,7 @@ export function createAuth({ db, secret }: AuthConfig, origin: string) {
     database: authAdapter(db),
     emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [
+      turnstile(turnstileSecret, origin),
       twoFactor({
         accountLockout: { durationSeconds: SECOND_STEP_LOCK_SECONDS },
       }),

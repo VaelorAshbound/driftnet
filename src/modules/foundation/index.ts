@@ -14,7 +14,11 @@ export { handleWithRequestContext } from "./request-id.ts"
 export { openToAll, ownerOnly, type RpcContext } from "./api/access.ts"
 export { foundationRouter } from "./api/router.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
-export { SECOND_STEP_LOCK_SECONDS, handleAuth } from "./auth/auth.ts"
+export {
+  SECOND_STEP_LOCK_SECONDS,
+  handleAuth,
+  type AuthConfig,
+} from "./auth/auth.ts"
 export { readSession, type SessionCheck } from "./auth/session.ts"
 export { timedFetch } from "./http/fetch.ts"
 export {
