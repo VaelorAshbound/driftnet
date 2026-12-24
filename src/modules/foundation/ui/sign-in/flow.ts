@@ -1,16 +1,23 @@
 // The sign-in screen without its looks (DN-17, DN-18): one state for all its
 // steps, what a press does, and what each answer changes. sign-in.tsx draws
 // it.
+import type { ComponentType } from "react"
 import { inTime } from "#/lib/in-time"
 import { siteKeyFor } from "#/lib/turnstile"
 import { deviceMemory, type LastSignIn } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
-import { sendForm } from "../form"
+import { formOf, sendForm } from "../form"
 import { errorReporter, toReport } from "../error-reporting"
 import type { PasskeyAnswer } from "../passkey"
-import { ask, type Answer, type Step } from "./ask"
+import { ask, type Answer, type Step, type Tried } from "./ask"
 import { humanCheck, type HumanCheck, type Turnstile } from "./human-check"
-import { emailProblem, minutesUntil, noteFor, type Trouble } from "./notes"
+import {
+  emailProblem,
+  minutesUntil,
+  NOT_AN_EMAIL,
+  noteFor,
+  type Trouble,
+} from "./notes"
 import { loadTurnstile } from "./turnstile-script"
 
 /** The fields' ids. */
@@ -19,7 +26,7 @@ export type FieldName = "email" | "password" | "code"
 type FocusId = FieldName | "passkey" | "sign-in-title"
 /** Waiting for the device to sign you in; once you are in, the offer of a
  *  passkey, and waiting for the device to make it. */
-type Screen = Step | "device" | "offer" | "adding"
+type Screen = Step | "sent" | "device" | "offer" | "adding"
 /** What is wrong with a field, or with email and password together. */
 type Problems = { [name in FieldName | "both"]?: string }
 
@@ -39,6 +46,8 @@ export type SignInState = {
   passkeyTrouble: Trouble | null
   /** Whether the email field's list offers a passkey. */
   autofill: boolean
+  /** What draws the steps after the first, once it is here. */
+  Later: ComponentType<LaterStepProps> | null
   /** Where the focus goes: a new object each time it has to go there. */
   focus: { field: FocusId } | null
   /** The field whose problem has to speak up by itself: it had the focus
@@ -57,6 +66,7 @@ const START: SignInState = {
   asking: false,
   offline: false,
   last: null,
+  Later: null,
   passkeyTrouble: null,
   autofill: false,
   focus: null,
@@ -81,9 +91,15 @@ const AUTOFILL_FRESH = 4 * 60_000
 /** You are in already: nobody waits longer than this for an offer. */
 const OFFER_WITHIN = 3000
 
+/** The next step's code: said when it takes longer than the first, given up
+ *  after the second. */
+const LOADING_AFTER = 500
+const LOADED_WITHIN = 20_000
+
 /** The parts of `window` it watches (fakes in the tests). */
 type Host = Pick<Window, "addEventListener" | "removeEventListener"> & {
   navigator: { onLine: boolean }
+  location?: { hash: string }
 }
 
 const text = (typed: FormData, name: FieldName) => {
@@ -96,6 +112,10 @@ const backupCode = (typed: string) =>
   typed.replace(/[\s\p{Pd}]/gu, "").replace(/^.{5}(?=.)/, "$&-")
 
 export type SignInFlow = ReturnType<typeof signInFlow>
+export type LaterStepProps = { state: SignInState } & Pick<
+  SignInFlow,
+  "onSubmit" | "humanCheckIn" | "go"
+>
 
 export function signInFlow({
   onDone,
@@ -104,6 +124,7 @@ export function signInFlow({
   load = () => loadTurnstile(window),
   passkeys = devicePasskeys,
   memory = deviceMemory,
+  loadLater = async () => ({ LaterStep: null }),
 }: {
   onDone: () => void
   /** The id of what has the focus. */
@@ -113,6 +134,8 @@ export function signInFlow({
   load?: () => Promise<Turnstile>
   passkeys?: Omit<typeof devicePasskeys, "forget">
   memory?: typeof deviceMemory
+  /** The code of the steps after the first (sign-in.tsx has it). */
+  loadLater?: () => Promise<{ LaterStep: SignInState["Later"] }>
 }) {
   let state: SignInState = { ...START, trouble: before }
   let check: HumanCheck | undefined
@@ -145,6 +168,7 @@ export function signInFlow({
   }
   const startOf = (step: Screen): FocusId => {
     if (step === "code" || step === "backup") return "code"
+    if (step === "forgot") return "email"
     if (step !== "password") return "sign-in-title"
     return email ? "password" : "email"
   }
@@ -155,8 +179,8 @@ export function signInFlow({
   ) => {
     current += 1
     until = 0
-    const { offline, last, autofill } = state
-    const kept = { email, offline, last, autofill }
+    const { offline, last, autofill, Later } = state
+    const kept = { email, offline, last, autofill, Later }
     set({ ...START, ...kept, step, trouble, focus: { field } })
   }
   const wait = (seconds: number) => {
@@ -164,10 +188,25 @@ export function signInFlow({
     set({ busy: false, minutes: minutesUntil(until, Date.now()) })
   }
 
+  async function goLater(step: Step | "sent") {
+    const mine = current
+    // While a try is on its way, the button says so already.
+    const slow = setTimeout(() => {
+      if (mine === current && !state.busy) set({ trouble: "loading" })
+    }, LOADING_AFTER)
+    const came = await inTime(loadLater(), LOADED_WITHIN).catch(() => null)
+    clearTimeout(slow)
+    if (mine !== current) return undefined
+    if (!came) return set({ busy: false, trouble: "not-loaded" })
+    set({ Later: came.LaterStep })
+    return go(step)
+  }
+
   function settle(answer: Exclude<Answer, { kind: "done" }>, wrong: Problems) {
     switch (answer.kind) {
       case "code":
-        return go("code")
+      case "sent":
+        return goLater(answer.kind)
       case "expired":
       case "used-up":
         return go("password", answer.kind)
@@ -196,7 +235,7 @@ export function signInFlow({
   }
 
   /** One at a time. `wrong` is what to say when it was. */
-  async function attempt(work: () => Promise<Answer>, wrong: Problems) {
+  async function attempt(work: () => Promise<Answer>, wrong: Problems = {}) {
     current += 1
     const mine = current
     set({ busy: true, problems: null, trouble: null, passkeyTrouble: null })
@@ -205,7 +244,22 @@ export function signInFlow({
     // gone.
     if (answer.kind === "done") return signedIn("password")
     if (mine !== current) return
-    settle(answer, wrong)
+    await settle(answer, wrong)
+  }
+
+  /** With Turnstile's word for it that a person asks. */
+  async function askAsPerson<S extends "password" | "forgot">(
+    step: S,
+    tried: Tried[S]
+  ): Promise<Answer> {
+    // On its way meanwhile: what comes of that is goLater's.
+    void loadLater().catch(() => undefined)
+    const token = await check?.take()
+    if (!token) return { kind: "not-human" }
+    const answer = await ask(step, tried, token)
+    // That one is used up. One that hasn't come yet is left to come.
+    if (!["done", "code", "sent"].includes(answer.kind)) check?.renew()
+    return answer
   }
 
   async function sendPassword(typed: FormData) {
@@ -217,18 +271,25 @@ export function signInFlow({
         ...(wrongEmail && { email: wrongEmail }),
         ...(!password && { password: "Enter your password." }),
       })
-    const tried = { email, password }
-    return attempt(
-      async () => {
-        const token = await check?.take()
-        if (!token) return { kind: "not-human" }
-        const answer = await ask("password", tried, token)
-        // That one is used up. One that hasn't come yet is left to come.
-        if (answer.kind !== "done" && answer.kind !== "code") check?.renew()
-        return answer
-      },
-      { both: "Email or password is wrong." }
-    )
+    return attempt(() => askAsPerson("password", { email, password }), {
+      both: "Email or password is wrong.",
+    })
+  }
+
+  async function sendForgot(typed: FormData) {
+    email = text(typed, "email").trim()
+    const wrongEmail = emailProblem(email)
+    if (wrongEmail) return complain({ email: wrongEmail })
+    return attempt(() => askAsPerson("forgot", { email }), {
+      email: NOT_AN_EMAIL,
+    })
+  }
+
+  /** Its step comes with the press, with the email that is typed already. */
+  async function forgot(typed?: FormData) {
+    if (state.busy) return
+    if (typed) email = text(typed, "email").trim()
+    await goLater("forgot")
   }
 
   async function sendCode(step: "code" | "backup", typed: FormData) {
@@ -251,6 +312,7 @@ export function signInFlow({
     if (state.busy || noteFor(state)?.off) return
     const { step } = state
     if (step === "password") await sendPassword(typed)
+    else if (step === "forgot") await sendForgot(typed)
     else if (step === "code" || step === "backup") await sendCode(step, typed)
   }
 
@@ -390,6 +452,7 @@ export function signInFlow({
       back = setTimeout(renewList, 500)
     }
     set({ last: memory.last() })
+    if (host.location?.hash === "#forgot") void forgot()
     connection()
     host.addEventListener("keydown", onKey)
     host.addEventListener("focus", onFocus)
@@ -422,6 +485,9 @@ export function signInFlow({
     go: (step: Step) => go(step),
     send,
     onSubmit: sendForm(send),
+    forgot,
+    onForgot: ({ currentTarget }: { currentTarget: EventTarget }) =>
+      forgot(formOf(currentTarget)),
     askPasskey,
     addPasskey,
     notNow,

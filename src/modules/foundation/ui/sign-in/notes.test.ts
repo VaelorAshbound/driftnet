@@ -38,6 +38,15 @@ describe("the note above the button", () => {
     })
   })
 
+  test.each([
+    ["password", "Signing in needs a connection."],
+    ["forgot", "Sending a link needs a connection."],
+    ["reset", "Saving a password needs a connection."],
+    ["confirm", "Confirming needs a connection."],
+  ])("offline, %s says what waits", (step, words) => {
+    expect(noteFor({ ...nothing, offline: true, step })?.text).toBe(words)
+  })
+
   test("one minute is a minute", () => {
     expect(noteFor({ ...nothing, minutes: 1 })?.text).toBe(
       "Too many tries. Try again in 1 minute."

@@ -37,6 +37,7 @@ function screen() {
       ask("password", { email: as, password: typed }, token, sendTo),
     typeCode: (code = rightCode(), trustDevice = false) =>
       ask("code", { code, trustDevice }, undefined, sendTo),
+    askForLink: (as = email) => ask("forgot", { email: as }, "a token", sendTo),
     typeBackup: (code: string) => ask("backup", { code }, undefined, sendTo),
   }
 }
@@ -46,6 +47,12 @@ describe("our server's answers", () => {
     const { typePassword, typeCode } = screen()
     expect(await typePassword()).toEqual({ kind: "code" })
     expect(await typeCode()).toEqual({ kind: "done" })
+  })
+
+  test("a reset link, and the same for somebody else's email", async () => {
+    const { askForLink } = screen()
+    expect(await askForLink()).toEqual({ kind: "sent" })
+    expect(await askForLink("stranger@example.com")).toEqual({ kind: "sent" })
   })
 
   test("a wrong password, a wrong code, then a backup code", async () => {

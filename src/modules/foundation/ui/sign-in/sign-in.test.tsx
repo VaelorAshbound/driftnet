@@ -85,6 +85,7 @@ test.each([
       onSubmit={flow.onSubmit}
       humanCheckIn={flow.humanCheckIn}
       askPasskey={flow.askPasskey}
+      onForgot={flow.onForgot}
     />
   )
   expect(html).toMatch(

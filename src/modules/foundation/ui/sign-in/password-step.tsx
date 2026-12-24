@@ -1,11 +1,9 @@
-import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react"
-import { useState } from "react"
-import { Button } from "#/components/ui/button"
 import { Field, FieldLabel } from "#/components/ui/field"
 import { Input } from "#/components/ui/input"
+import { PasswordInput } from "../password-input"
 import type { SignInFlow, SignInState } from "./flow"
 import { broughtHere } from "./notes"
-import { Problem, Submit, Title } from "./parts"
+import { Problem, StepLink, Submit, Title } from "./parts"
 import { PasskeyButton } from "./passkey-steps"
 
 /** Asks the browser for passkeys in the field's own list. The lint rule reads
@@ -17,15 +15,13 @@ export function PasswordStep({
   onSubmit,
   humanCheckIn,
   askPasskey,
+  onForgot,
 }: { state: SignInState } & Pick<
   SignInFlow,
-  "onSubmit" | "humanCheckIn" | "askPasskey"
+  "onSubmit" | "humanCheckIn" | "askPasskey" | "onForgot"
 >) {
   const { email, busy, problems, asking, aloud, autofill } = state
   const { trouble, passkeyTrouble, focus } = state
-  const [wanted, setWanted] = useState(false)
-  // Hidden again while it is on its way.
-  const shown = wanted && !busy
   const start = focus?.field ?? "email"
   const saidAt = (field: "email" | "password") => {
     if (problems?.[field]) return `${field}-error`
@@ -66,30 +62,14 @@ export function PasswordStep({
         </Field>
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
-          <div className="relative">
-            <Input
-              id="password"
-              name="password"
-              type={shown ? "text" : "password"}
-              autoComplete="current-password"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-invalid={Boolean(problems?.password ?? problems?.both)}
-              aria-describedby={saidAt("password")}
-              className="pr-14 [&::-ms-reveal]:hidden"
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Show password"
-              aria-pressed={shown}
-              onClick={() => setWanted(!shown)}
-              className="absolute top-0.5 right-0.5"
-            >
-              {shown ? <EyeSlashIcon /> : <EyeIcon />}
-            </Button>
-          </div>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            busy={busy}
+            aria-invalid={Boolean(problems?.password ?? problems?.both)}
+            aria-describedby={saidAt("password")}
+          />
           <Problem id="password-error" field="password" aloud={aloud}>
             {problems?.password}
           </Problem>
@@ -106,6 +86,7 @@ export function PasswordStep({
         >
           Sign in
         </Submit>
+        <StepLink onClick={onForgot}>Forgot your password?</StepLink>
       </form>
     </>
   )

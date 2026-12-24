@@ -12,7 +12,7 @@ import { Button } from "#/components/ui/button"
 import { FieldError } from "#/components/ui/field"
 import { Spinner } from "#/components/ui/spinner"
 import type { FieldName, SignInState } from "./flow"
-import { type Note, noteFor } from "./notes"
+import { doing, type Note, noteFor } from "./notes"
 
 const ICONS = {
   offline: WifiSlashIcon,
@@ -75,15 +75,21 @@ export function InTheWay({ id, icon, text }: Note & { id: string }) {
   )
 }
 
+/** What the end of a form has to know. */
+export type Trying = Pick<
+  SignInState,
+  "busy" | "offline" | "minutes" | "asking" | "trouble"
+> & { step?: string }
+
 /** What is in the way. Its place is always there, so its words are heard when
  *  they come, and so is that a try is on its way: the spinner keeps quiet. */
-export function Notice({ state }: { state: SignInState }) {
+export function Notice({ state }: { state: Trying }) {
   const note = noteFor(state)
   return (
     <output className="block has-[#sign-in-note]:mb-4">
       {note ? <InTheWay id="sign-in-note" {...note} /> : null}
       {state.busy && !note ? (
-        <span className="sr-only">Signing in…</span>
+        <span className="sr-only">{doing(state.step).now}…</span>
       ) : null}
     </output>
   )
@@ -100,7 +106,7 @@ export function Submit({
   box,
   variant,
 }: {
-  state: SignInState
+  state: Trying
   children: ReactNode
   /** Between the two: Turnstile's own box. */
   box?: ReactNode
@@ -111,7 +117,7 @@ export function Submit({
     <div>
       <noscript>
         <p className="mb-4 text-meta">
-          Signing in needs JavaScript. Turn it on, then reload the page.
+          {`${doing(state.step).needs} needs JavaScript. Turn it on, then reload the page.`}
         </p>
       </noscript>
       <Notice state={state} />
@@ -125,7 +131,7 @@ export function Submit({
         aria-describedby={note ? "sign-in-note" : undefined}
       >
         {state.busy ? (
-          <Spinner aria-live="off" aria-label="Signing in" />
+          <Spinner aria-live="off" aria-label={doing(state.step).now} />
         ) : null}
         {children}
       </Button>
