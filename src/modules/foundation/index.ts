@@ -23,6 +23,7 @@ export {
   type VapidKeys,
 } from "./push/send.ts"
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
+export { claim, type Claim, type Intent } from "./idempotency/claim.ts"
 export {
   MODULE_IDS,
   PERSONAL_DATA,
