@@ -88,7 +88,7 @@ export const jobRuns = pgTable(
 )
 
 /** What the owner set, a row per section (SPEC-foundation C2). The legal name
- *  is one of them: settings/legal.ts reads it, nothing else. */
+ *  is one of them: legal.ts reads it, nothing else. */
 export const settings = pgTable(
   "settings",
   {

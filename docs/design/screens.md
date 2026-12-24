@@ -224,6 +224,7 @@ touches another section.
 | Changed elsewhere | "This section changed on another device." Only the fields that differ, other device beside yours under each name (DN-22: not a table, which is too narrow on a phone); Use theirs / Keep mine | `CONFLICT` |
 | Offline | Fields stay editable; Save is off with "Saving needs a connection. Your changes stay here until you're back online." | `online`/`offline` events |
 | Load failed | "Settings didn't load", Try again | `settings.get` error |
+| Signed out meanwhile | "You’re signed out. Sign in in another tab, then save again.", with a link that opens one. What you typed stays | any call → `UNAUTHORIZED` while something is typed |
 | Legal name | A normal field with a lock line: "Only in proposals, contracts and invoices. Never on public pages." Never in the preview | `legal.get` / `legal.update` |
 | Offers | They start empty: the owner types them, and no price stands in this public repository. Rows of name, price range, days range; Add focuses the new name; Remove leaves "Removed · Undo" until Save; move up/down; empty: "No offers yet. Drafts can't name a price until there is one." | `settings.update({ section: "offers" })` |
 | Schedule | Time zone with search; quiet hours may run overnight ("22:00 to 07:00, overnight"); a warning when the send window overlaps quiet hours | `settings.update({ section: "schedule" })` |

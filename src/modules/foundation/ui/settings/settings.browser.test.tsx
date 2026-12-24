@@ -1,7 +1,7 @@
 import { RouterContextProvider } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, test } from "vite-plus/test"
-import { commands, page as screen } from "vite-plus/test/browser"
+import { commands, page as screen, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
   inTheme,
@@ -284,3 +284,27 @@ test.each(["list", "company", "offers", "schedule"] as const)(
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320)
   }
 )
+
+test("Enter in a field, and it isn't saved: the focus is on why", async () => {
+  const { server } = section("identity")
+  await field("Brand").fill("Drift")
+  server.works = false
+  await userEvent.keyboard("{Enter}")
+  await expect
+    .element(screen.getByText("It wasn’t saved. Try again."))
+    .toHaveFocus()
+  await expect.element(field("Brand")).toHaveValue("Drift")
+})
+
+test("a list that didn't come, twice: the focus stays on Try again", async () => {
+  const { server } = open(
+    ALL,
+    (api) => <SettingsSections page={settingsListPage({ api })} />,
+    false
+  )
+  await button("Try again").click()
+  await expect.element(button("Try again")).toHaveFocus()
+  server.works = true
+  await button("Try again").click()
+  await expect.element(screen.getByRole("link").first()).toBeVisible()
+})

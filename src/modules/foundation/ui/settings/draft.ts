@@ -1,6 +1,7 @@
 // What is typed in a section, and what is stored of it. A form's fields are
 // text while you type; the server keeps cents, numbers and yes or no (C2).
 import type { Id } from "#/lib/ids"
+import { isReadable } from "#/lib/readable"
 import { uuidv7 } from "#/lib/uuidv7"
 import type { Offer, SectionName, SectionValue } from "../../contract"
 import { type SectionId, sectionOf } from "./sections"
@@ -52,11 +53,22 @@ export function centsOf(text: string): number {
 const daysOf = (text: string) =>
   /^\d{1,4}$/.test(text.trim()) ? Number(text) : Number.NaN
 
-/** Pasted text may bring tabs and other marks: no line of a mail has them. */
-export const line = (text = "") => text.replaceAll(/\p{Cc}/gu, " ").trim()
+/** Half a character, left of one that was cut. */
+const HALF = /\p{Cs}/gu
+
+/** Pasted text may bring tabs and other marks: no line of a mail has them.
+ *  Nothing to see is nothing typed. */
+export function line(text = "") {
+  const clean = text
+    .replaceAll(HALF, "\uFFFD")
+    .replaceAll(/\p{Cc}/gu, " ")
+    .trim()
+  return isReadable(clean) ? clean : ""
+}
 
 export const lines = (text = "") =>
   text
+    .replaceAll(HALF, "\uFFFD")
     .replaceAll("\r\n", "\n")
     .replaceAll(/[^\P{Cc}\n]/gu, " ")
     .trim()

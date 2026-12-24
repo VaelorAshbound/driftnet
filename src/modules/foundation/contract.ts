@@ -4,6 +4,7 @@ import { oc, type ErrorMap } from "@orpc/contract"
 import { z } from "zod"
 import { idSchema, type Id } from "#/lib/ids.ts"
 import { PageInput, pageSchema } from "#/lib/page.ts"
+import { isReadable } from "#/lib/readable.ts"
 import { isTimeZone } from "#/lib/time-zone.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
@@ -152,8 +153,14 @@ const Line = (max: number) =>
     .min(1)
     .max(max)
     .regex(/^\P{Cc}*$/u)
+    .refine(isReadable)
 const EmptyOr = <T extends z.ZodType>(schema: T) => z.literal("").or(schema)
-const WebAddress = EmptyOr(z.url({ protocol: /^https?$/ }).max(300))
+const WebAddress = EmptyOr(
+  z
+    .url({ protocol: /^https?$/ })
+    .max(300)
+    .regex(/^\P{Cc}*$/u)
+)
 const Clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const Range = (min: number, max: number) =>
   z
@@ -180,7 +187,7 @@ export const SettingsSections = {
       .string()
       .trim()
       .max(120)
-      .regex(/^([^\p{Cc}]*\n){0,2}[^\p{Cc}]*$/u),
+      .regex(/^([^\p{Cc}\p{Cs}]*\n){0,2}[^\p{Cc}\p{Cs}]*$/u),
   }),
   company: z.object({
     registeredName: Line(120),

@@ -41,7 +41,7 @@ const GOOD: Record<SectionId, Draft> = {
   },
   offers: { fields: {}, offers: [offer] },
   goals: {
-    fields: { first: "3,000", second: "", third: "$10000" },
+    fields: { first: "3,000", second: "$10000", third: "" },
     offers: [],
   },
   schedule: {
@@ -241,6 +241,23 @@ test.each<[string, SectionId, Draft]>([
   expect(serverTakes(id, draft)).toBe(true)
 })
 
+test("a goal comes after the one before it", () => {
+  const fields = { first: "3,000", second: " ", third: "10,000" }
+  expect(problems("goals", { fields, offers: [] })).toEqual({
+    "fields.second": "Enter this one before the third.",
+  })
+})
+
+test("nothing to see is nothing typed, and half a character isn't kept", () => {
+  const hidden = { fields: { legalName: "\u200B \u2060" }, offers: [] }
+  expect(problems("legal", hidden)).toEqual({
+    "fields.legalName": "Enter your legal name.",
+  })
+  expect(serverTakes("legal", hidden)).toBe(false)
+  const half = { fields: { legalName: "Jordan \uD83D" }, offers: [] }
+  expect(valueOf("legal", half)).toEqual({ legalName: "Jordan \uFFFD" })
+})
+
 test("the message says how long a signature is now", () => {
   const { "fields.signature": text } = problems(
     "identity",
@@ -350,6 +367,17 @@ describe("what another device changed", () => {
         mine: "No name: $600 to $1,200.50, 2 to 4 days",
       },
     ])
+  })
+
+  test("their order too, when something else changed as well", () => {
+    const [one, two] = [offer, { ...offer, offerId: newOffer().offerId }]
+    const theirs = { fields: {}, offers: [two, { ...one, to: "2000" }] }
+    const mine = { fields: {}, offers: [one, two] }
+    const labels = differences("offers", theirs, mine).map((row) => row.label)
+    expect(labels).toEqual(["Speed fix", "Order"])
+    // Called the same, but not the same.
+    const swapped = { fields: {}, offers: [two, one] }
+    expect(differences("offers", swapped, mine)).toHaveLength(1)
   })
 
   test("only their order", () => {

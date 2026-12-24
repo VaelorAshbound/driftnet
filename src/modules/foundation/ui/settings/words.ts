@@ -59,14 +59,17 @@ function offerDifferences(theirs: Draft, mine: Draft): Difference[] {
       mine: offerIn(mine, offerId),
     }))
     .filter((row) => row.theirs !== row.mine)
-  if (changed.length > 0) return changed
-  const order = (draft: Draft) =>
-    kept(draft)
-      .map((one) => one.name)
-      .join(", ")
-  return order(theirs) === order(mine)
-    ? []
-    : [{ label: "Order", theirs: order(theirs), mine: order(mine) }]
+  // Of those that both have.
+  const order = (draft: Draft, other: Draft) =>
+    kept(draft).filter(({ offerId }) =>
+      kept(other).some((one) => one.offerId === offerId)
+    )
+  const [there, here] = [order(theirs, mine), order(mine, theirs)]
+  const names = (offers: Draft["offers"]) =>
+    offers.map(({ name }) => name || "No name").join(", ")
+  if (there.some(({ offerId }, at) => here[at]?.offerId !== offerId))
+    changed.push({ label: "Order", theirs: names(there), mine: names(here) })
+  return changed
 }
 
 /** Only what isn't the same, for "changed on another device". */

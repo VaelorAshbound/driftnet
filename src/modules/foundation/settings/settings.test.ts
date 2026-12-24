@@ -7,7 +7,12 @@ import { callOf } from "#test/support/context.ts"
 import { freshDatabase } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { foundationRouter } from "../api/router.ts"
-import type { OwnerSession, SectionValue, SettingsChange } from "../contract.ts"
+import {
+  type OwnerSession,
+  type SectionValue,
+  type SettingsChange,
+  SettingsSections,
+} from "../contract.ts"
 import { readLegalIdentity } from "../legal.ts"
 import { settings } from "../schema.ts"
 import { readSettings } from "./settings.ts"
@@ -235,4 +240,21 @@ describe("what doesn't fit isn't saved", () => {
       save({ section, patch, expectedVersion: 0 } as never)
     ).rejects.toMatchObject({ message: expect.any(String) })
   })
+})
+
+test.each([
+  ["a NUL", { teamUrl: "https://example.com/\u0000" }],
+  ["nothing to see", { brand: "\u200B" }],
+  ["half a character", { brand: "Drift \uD83D" }],
+  ["half a character in many lines", { signature: "Drift\n\uD83D" }],
+])("%s isn't stored", (_, change) => {
+  const { identity } = SettingsSections
+  expect(identity.safeParse(IDENTITY).success).toBe(true)
+  expect(identity.safeParse({ ...IDENTITY, ...change }).success).toBe(false)
+})
+
+test("an address is stored as one line, whatever was sent", () => {
+  const portfolioUrl = "https://example.com/\r\nBcc: a@example.com"
+  const stored = SettingsSections.identity.parse({ ...IDENTITY, portfolioUrl })
+  expect(stored.portfolioUrl).toBe("https://example.com/Bcc: a@example.com")
 })

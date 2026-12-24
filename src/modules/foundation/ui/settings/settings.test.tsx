@@ -113,7 +113,10 @@ describe("a section", () => {
     const problem = { text: "It wasn’t saved. Try again.", isError: true }
     const html = section("goals", { said: problem }, typed)
     expect(html).toContain(problem.text)
-    expect(html).toContain('role="alert"')
+    const signedOut = { ...problem, signIn: "/sign-in" }
+    expect(section("goals", { said: signedOut }, typed)).toMatch(
+      /href="\/sign-in" target="_blank"/
+    )
   })
 
   test("changed on another device: only what isn't the same", () => {
@@ -159,6 +162,16 @@ describe("a section", () => {
     expect(html).toMatch(/<input[^>]*isPastClient[^>]*checked/)
     expect(html).toContain("Also a past client.")
   })
+})
+
+test("the preview says when it doesn't know the rest", () => {
+  expect(section("legal")).toContain("The signature didn’t load")
+  const list = settingsListPage()
+  list.put(NOTHING)
+  const page = sectionPage("identity", { list })
+  expect(draw(<SectionForm id="identity" page={page} />)).toContain(
+    "No signature yet"
+  )
 })
 
 test("the address names a section, or there is no such page", () => {

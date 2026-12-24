@@ -78,6 +78,14 @@ function hoursProblems({ fields }: Draft) {
   }
 }
 
+/** They count up: one left out would move the later ones. */
+const goalsProblems = ({ fields: { second, third } }: Draft) => ({
+  second:
+    line(third) && !line(second)
+      ? "Enter this one before the third."
+      : undefined,
+})
+
 /** What to change, by the name the form has for the field. */
 export function problems(id: SectionId, draft: Draft): Record<string, string> {
   const found: Record<string, string> = {}
@@ -90,6 +98,7 @@ export function problems(id: SectionId, draft: Draft): Record<string, string> {
       [spec.key]: problemOf(spec, draft.fields[spec.key] ?? ""),
     })
   if (id === "schedule") add("fields.", hoursProblems(draft))
+  if (id === "goals") add("fields.", goalsProblems(draft))
   for (const [index, offer] of draft.offers.entries())
     if (!offer.isRemoved) add(`offers[${index}].`, offerProblems(offer))
   return found

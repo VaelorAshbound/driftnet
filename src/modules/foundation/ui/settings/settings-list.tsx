@@ -15,7 +15,13 @@ import {
 } from "#/components/ui/item"
 import { Progress } from "#/components/ui/progress"
 import { LoadingStatus } from "#/components/ui/skeleton"
-import { linesOf, type SettingsList, settingsList } from "./settings-list-page"
+import { focusField } from "../form"
+import {
+  linesOf,
+  type SettingsList,
+  settingsList,
+  TRY_AGAIN,
+} from "./settings-list-page"
 import { WaitingCard } from "./waiting-card"
 
 export default function SettingsSections({
@@ -23,12 +29,13 @@ export default function SettingsSections({
 }: {
   page?: SettingsList
 }) {
-  const { settings, failed } = useSyncExternalStore(
+  const { settings, failed, focus } = useSyncExternalStore(
     page.subscribe,
     page.state,
     page.state
   )
   useEffect(() => page.watch(window), [page])
+  useEffect(() => focusField(focus, document), [focus])
   const lines = settings ? linesOf(settings) : []
   return (
     <>
@@ -39,7 +46,12 @@ export default function SettingsSections({
         <Card>
           <CardContent className="flex flex-col items-start gap-4">
             <p role="alert">Settings didn’t load.</p>
-            <Button type="button" variant="secondary" onClick={page.tryAgain}>
+            <Button
+              id={TRY_AGAIN}
+              type="button"
+              variant="secondary"
+              onClick={page.tryAgain}
+            >
               Try again
             </Button>
           </CardContent>

@@ -2,7 +2,7 @@
 // type them (DN-22).
 import { CaretDownIcon, LockSimpleIcon } from "@phosphor-icons/react"
 import { useSelector } from "@tanstack/react-form"
-import { type ReactNode, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 import { Card, CardContent, CardHeader } from "#/components/ui/card"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
@@ -12,11 +12,19 @@ import type { SectionId } from "./section-titles"
 
 type Fields = Record<string, string | undefined>
 
-const Missing = ({ children }: { children: ReactNode }) => (
-  <span className="text-muted-foreground italic">{children}</span>
-)
+type Seen = {
+  identity: Fields
+  company: Fields
+  /** What is saved of the other sections came. */
+  isKnown: boolean
+}
 
-function Preview({ identity, company }: { identity: Fields; company: Fields }) {
+function Preview({ identity, company, isKnown }: Seen) {
+  const missing = (what: string) => (
+    <span className="text-muted-foreground italic">
+      {isKnown ? `No ${what} yet` : `The ${what} didn’t load`}
+    </span>
+  )
   const { street, town, postcode, country, registeredName } = company
   const address = [street, town, postcode, country].filter(Boolean).join(", ")
   const footer = [registeredName, address].filter(Boolean).join(" · ")
@@ -28,22 +36,20 @@ function Preview({ identity, company }: { identity: Fields; company: Fields }) {
       </h3>
       <div className="flex flex-col gap-2 rounded-lg border bg-field p-3">
         <p className="whitespace-pre-line">
-          {identity.signature?.trim() || <Missing>No signature yet</Missing>}
+          {identity.signature?.trim() || missing("signature")}
         </p>
         <p className="text-meta">
-          {company.teamLine || <Missing>No team line yet</Missing>}
+          {company.teamLine || missing("team line")}
           {company.isPastClient ? " Also a past client." : ""}
         </p>
-        <p className="text-meta">
-          {footer || <Missing>No postal address yet</Missing>}
-        </p>
+        <p className="text-meta">{footer || missing("postal address")}</p>
       </div>
       <h3 className="text-meta text-muted-foreground">
         The foot of a proof page
       </h3>
       <div className="flex flex-col gap-2 rounded-lg border bg-field p-3">
         <p>
-          {identity.brand || <Missing>No brand yet</Missing>}
+          {identity.brand || missing("brand")}
           {portfolio ? ` · ${portfolio}` : ""}
         </p>
         <p className="text-meta">{footer}</p>
@@ -71,7 +77,11 @@ function useSeen(page: SectionPage) {
     page.id === id
       ? typed.fields
       : draftOf(id, settings?.[id].value ?? null).fields
-  return { identity: of("identity"), company: of("company") }
+  return {
+    identity: of("identity"),
+    company: of("company"),
+    isKnown: settings !== null,
+  }
 }
 
 /** On a phone: folded, under the fields. */

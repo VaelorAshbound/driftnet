@@ -11,12 +11,13 @@ import { settings } from "../schema.ts"
 
 type Section = typeof settings.$inferSelect.section
 
+/** All of them; of the legal name only that there is one. */
 export const readRows = (db: AuthDatabase) =>
   timedQuery("foundation.settings.read", () =>
     db
       .select({
         section: settings.section,
-        value: settings.value,
+        value: sql<unknown>`case when ${settings.section} <> 'legal' then ${settings.value} end`,
         version: settings.version,
       })
       .from(settings)

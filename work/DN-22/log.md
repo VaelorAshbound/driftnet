@@ -9,3 +9,6 @@ Built: the list of sections and a page per section. TanStack Form is used headle
 
 ### 2026-12-24T22:23:37Z
 Two tests of the Jobs pages (DN-21) ran axe without looking at what it found: now they do, and it finds nothing.
+
+### 2026-12-24T23:04:22Z
+Separate review: one critical, five required findings, all fixed test-first. Critical: Keep mine that then failed, followed by Discard, could undo the other device's save unseen; their values are now the baseline before yours go on top. Also: a save after the session ended keeps what you typed; the legal name's page loads the rest for its preview; the focus survives a failed save by Enter and a second failed load; late answers have tests. Optional ones fixed too: order changes always shown, invisible or half characters refused, the list never goes back to an older version, the legal name isn't read just to know it exists. Planted import of legal.ts from another module: the real dependency-cruiser refuses it (legal-name-is-for-pipeline).

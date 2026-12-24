@@ -15,15 +15,17 @@ import {
   valueOf,
 } from "./draft"
 import type { SectionId } from "./sections"
-import { type SettingsList, settingsList } from "./settings-list-page"
+import {
+  MAIN,
+  type SettingsList,
+  settingsList,
+  TRY_AGAIN,
+} from "./settings-list-page"
 import { differences } from "./words"
 
 export const STATUS = "settings-status"
 export const CONFLICT = "settings-conflict"
-export const TRY_AGAIN = "settings-again"
 export const ADD = "offer-add"
-/** The page itself (shell/screen.tsx). */
-const MAIN = "main"
 export const idOf = {
   field: (name: string) => `field-${name}`,
   remove: (offerId: string) => `remove-${offerId}`,
@@ -38,9 +40,10 @@ export type SectionState = {
   failed: boolean
   offline: boolean
   busy: boolean
-  /** What came of the last thing you did. The focus goes to a good end: its
-   *  button is gone. */
-  said: { text: string; isError: boolean } | null
+  /** What came of the last thing you did. The focus goes to it, which reads
+   *  it out: the button is gone, or the field you pressed Enter in was off
+   *  for a while. `signIn`: where to, first. */
+  said: { text: string; isError: boolean; signIn?: string } | null
   /** What moved, read out. */
   told: string
   /** Another device saved this section since it was loaded. */
@@ -127,20 +130,23 @@ export function sectionPage(
   }
 
   const isDirty = () => !form.state.isDefaultValue
-  /** The sign-in page is next: nothing asks whether you want to go. */
-  let isLeaving = false
 
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
+  /** Nobody is signed in any more, and nothing is typed: the same way out as
+   *  session-watch.ts. */
   function leave() {
     loads += 1
-    isLeaving = true
     const { pathname = "/", search = "" } = host?.location ?? {}
     host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
   }
 
   async function read(): Promise<Got<Row> | Refused> {
     if (id === "legal") {
-      const got = await api((ours) => ours.legal.get())
+      // The preview shows the others.
+      const [got, others] = await Promise.all([
+        api((ours) => ours.legal.get()),
+        api((ours) => ours.settings.get()),
+      ])
+      if (others.kind === "done") list.put(others.value)
       if (got.kind !== "done") return got
       const { legalName, version: now } = got.value
       const value = legalName === null ? null : { legalName }
@@ -211,14 +217,25 @@ export function sectionPage(
     })
   }
 
-  const refused = (text: string) =>
-    set({ busy: false, said: { text, isError: true } })
+  const refused = (text: string, signIn?: string) =>
+    set({
+      busy: false,
+      said: { text, isError: true, ...(signIn && { signIn }) },
+      focus: { field: STATUS },
+    })
+
+  /** Not to the sign-in page from here: what you typed would be gone. */
+  const signedOut = () =>
+    refused(
+      "You’re signed out. Sign in in another tab, then save again.",
+      signInFor()
+    )
 
   /** Another device was faster. What it saved is asked for: an error never
    *  carries what somebody typed. */
   async function compare(draft: Draft) {
     const got = await read()
-    if (got.kind === "signed-out") return leave()
+    if (got.kind === "signed-out") return signedOut()
     if (got.kind !== "done")
       return refused(
         "This section changed on another device, and that didn’t load. Try again."
@@ -247,7 +264,7 @@ export function sectionPage(
       return set({ busy: false, invalid: state.invalid + 1 })
     const draft = form.state.values
     const answer = await write(draft)
-    if (answer.kind === "signed-out") return leave()
+    if (answer.kind === "signed-out") return signedOut()
     if (answer.kind === "done") return saved(draft, answer.value.version)
     if (answer.kind === "conflict") return compare(draft)
     return refused(words(answer))
@@ -275,7 +292,13 @@ export function sectionPage(
 
   async function keepMine() {
     if (!state.conflict || isStopped()) return
-    version = state.conflict.version
+    // On top of theirs: if it isn't saved after all, Discard goes back to
+    // what our server has.
+    const { theirs, version: now } = state.conflict
+    const mine = form.state.values
+    settle(theirs, now)
+    form.setFieldValue("fields", mine.fields)
+    form.setFieldValue("offers", mine.offers)
     set({ conflict: null })
     await save()
   }
@@ -372,9 +395,8 @@ export function sectionPage(
         host = undefined
       }
     },
-    isDirty,
     /** Leaving would lose something. */
-    isAtStake: () => isDirty() && !isLeaving,
+    isDirty,
     list,
     save,
     discard,

@@ -7,9 +7,8 @@ import {
   type SectionPage,
   sectionPage,
   STATUS,
-  TRY_AGAIN,
 } from "./section-page.ts"
-import { linesOf, settingsListPage } from "./settings-list-page.ts"
+import { linesOf, settingsListPage, TRY_AGAIN } from "./settings-list-page.ts"
 
 // DN-22: what a section's page does. How it looks: the browser tests.
 const open = useSettingsPages()
@@ -101,6 +100,7 @@ describe("saving", () => {
     expect(page.state()).toMatchObject({
       busy: false,
       said: { text: "It wasn’t saved. Try again.", isError: true },
+      focus: { field: STATUS },
     })
     expect(page.isDirty()).toBe(true)
     server.works = true
@@ -122,16 +122,22 @@ describe("saving", () => {
     expect((await ours.settings.get()).identity.version).toBe(2)
   })
 
-  test("signed out since: to the sign-in page, and back here after", async () => {
+  test("signed out since: said here, where what you typed still is", async () => {
     const { page, type, server, replace } = await saved()
     type("brand", "Drift")
-    expect(page.isAtStake()).toBe(true)
     server.signedIn = false
     await page.save()
-    expect(page.isAtStake()).toBe(false)
-    expect(String(replace.mock.calls[0]?.[0])).toMatch(
-      /^\/sign-in\?.*%2Fmore%2Fsettings/
-    )
+    expect(page.state()).toMatchObject({
+      busy: false,
+      said: { isError: true, signIn: "/sign-in" },
+      focus: { field: STATUS },
+    })
+    expect(replace).not.toHaveBeenCalled()
+    expect(page.isDirty()).toBe(true)
+    // In another tab.
+    server.signedIn = true
+    await page.save()
+    expect(page.state().said).toEqual({ text: "Saved", isError: false })
   })
 
   test.each([
@@ -170,6 +176,18 @@ describe("the legal name", () => {
     await vi.waitUntil(() => server.asked > asked)
     expect(page.form.state.values.fields.legalName).toBe("Jordan Sample")
   })
+})
+
+test("the legal name's page knows the rest, for its preview", async () => {
+  const { device, ours } = await open()
+  await ours.settings.update({
+    section: "goals",
+    patch: { monthlyTargetsCents: [100] },
+    expectedVersion: 0,
+  })
+  const { list, section } = device()
+  await section("legal")
+  expect(list.state().settings?.goals.version).toBe(1)
 })
 
 describe("changed on another device", () => {
@@ -234,6 +252,32 @@ describe("changed on another device", () => {
     })
   })
 
+  test.each([
+    ["didn't come through", true],
+    ["found something to change", false],
+  ])("mine %s, then Discard: it is as they saved it", async (_, isLost) => {
+    const { page, type, server, ours } = await both()
+    await page.save()
+    if (isLost) server.works = false
+    else type("publicName", "")
+    await page.keepMine()
+    expect(page.form.state.values.fields.signature).toBe("Mine")
+    server.works = true
+    page.discard()
+    expect(page.form.state.values.fields).toMatchObject({
+      publicName: "Vaelor Ashbound",
+      brand: "Theirs",
+      signature: "",
+    })
+    type("teamUrl", "https://example.com")
+    await page.save()
+    const { value } = (await ours.settings.get()).identity
+    expect(value).toMatchObject({
+      brand: "Theirs",
+      teamUrl: "https://example.com",
+    })
+  })
+
   test("what they saved didn't come: said, and Save asks again", async () => {
     const { list, show } = await saved()
     const answers = [{ kind: "conflict" }, { kind: "failed" }] as const
@@ -265,6 +309,47 @@ describe("changed on another device", () => {
     await Promise.resolve()
     expect(server.asked).toBe(asked)
     expect(page.form.state.values.fields.brand).toBe("RuntimeDrift")
+  })
+})
+
+describe("an answer that takes its time", () => {
+  /** Coming back asks; the answer waits until `come()`. */
+  async function late() {
+    const all = await saved()
+    let come = () => undefined as void
+    all.server.holds = new Promise((resolve) => (come = resolve))
+    const { asked } = all.server
+    all.comeBack()
+    await vi.waitUntil(() => all.server.asked > asked)
+    return {
+      ...all,
+      come: async () => {
+        come()
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      },
+    }
+  }
+
+  test("doesn't replace what you typed meanwhile", async () => {
+    const { page, type, come } = await late()
+    type("brand", "Drift")
+    await come()
+    expect(page.form.state.values.fields.brand).toBe("Drift")
+    expect(page.isDirty()).toBe(true)
+  })
+
+  test("doesn't bring back what was there before a save", async () => {
+    const { page, type, come, server, list, ours } = await late()
+    await ours.settings.get().then(list.put)
+    type("brand", "Drift")
+    server.holds = Promise.resolve()
+    await page.save()
+    await come()
+    expect(page.form.state.values.fields.brand).toBe("Drift")
+    expect(list.state().settings?.identity).toMatchObject({
+      version: 2,
+      value: { brand: "Drift" },
+    })
   })
 })
 
@@ -469,9 +554,13 @@ describe("the list", () => {
     server.works = false
     const { replace, connect } = show(list)
     await vi.waitUntil(() => list.state().failed)
+    list.tryAgain()
+    await vi.waitUntil(() => list.state().focus !== null)
+    expect(list.state().focus).toEqual({ field: TRY_AGAIN })
     server.works = true
     list.tryAgain()
-    await vi.waitUntil(() => list.state().settings !== null)
+    await vi.waitUntil(() => list.state().focus?.field === "main")
+    expect(list.state().settings).not.toBeNull()
     // What is there stays when the next look fails.
     server.works = false
     connect(false)

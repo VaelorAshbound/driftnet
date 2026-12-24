@@ -21,8 +21,14 @@ export function useSettingsPages() {
   return async function open() {
     const db = await freshDatabase()
     /** What our server is like. `asked`: the calls that reach it. `loses`:
-     *  the next answer doesn't come back. */
-    const server = { signedIn: true, works: true, loses: false, asked: 0 }
+     *  the next answer doesn't come back. `holds`: answers wait for it. */
+    const server = {
+      signedIn: true,
+      works: true,
+      loses: false,
+      asked: 0,
+      holds: Promise.resolve(),
+    }
     const ours = createRouterClient(foundationRouter, {
       context: () =>
         callOf({
@@ -45,6 +51,7 @@ export function useSettingsPages() {
       if (!server.works) return { kind: "failed" }
       try {
         const value = await ask(ours as never)
+        await server.holds
         if (!server.loses) return { kind: "done", value }
         server.loses = false
         return { kind: "failed" }

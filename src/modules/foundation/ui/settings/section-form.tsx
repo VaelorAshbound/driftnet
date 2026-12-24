@@ -12,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "#/components/ui/alert-dialog"
-import { Button } from "#/components/ui/button"
+import { Button, buttonVariants } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { FieldGroup } from "#/components/ui/field"
 import { LoadingStatus } from "#/components/ui/skeleton"
@@ -30,9 +30,9 @@ import {
   sectionPage,
   type SectionState,
   STATUS,
-  TRY_AGAIN,
 } from "./section-page"
 import { type SectionId, sectionOf } from "./sections"
+import { TRY_AGAIN } from "./settings-list-page"
 import { WaitingCard } from "./waiting-card"
 
 type Props = { page: SectionPage; state: SectionState }
@@ -142,7 +142,6 @@ function SaveBar({ page, state: { said, busy, offline, conflict } }: Props) {
         <p
           id={STATUS}
           tabIndex={-1}
-          role={text.isError ? "alert" : undefined}
           className="flex items-center gap-2 outline-none"
         >
           {text.isError ? null : (
@@ -150,6 +149,16 @@ function SaveBar({ page, state: { said, busy, offline, conflict } }: Props) {
           )}
           {text.text}
         </p>
+      ) : null}
+      {text?.signIn ? (
+        <a
+          href={text.signIn}
+          target="_blank"
+          rel="noopener"
+          className={cn(buttonVariants({ variant: "secondary" }), "sm:w-fit")}
+        >
+          Sign in, in a new tab
+        </a>
       ) : null}
       {isDirty ? (
         <div className="flex flex-col gap-3 sm:flex-row">
@@ -204,8 +213,8 @@ function Hours({ page }: { page: SectionPage }) {
  *  you close or reload the page. */
 function LeaveQuestion({ page }: { page: SectionPage }) {
   const { status, proceed, reset } = useBlocker({
-    shouldBlockFn: page.isAtStake,
-    enableBeforeUnload: page.isAtStake,
+    shouldBlockFn: page.isDirty,
+    enableBeforeUnload: page.isDirty,
     withResolver: true,
   })
   return (
