@@ -86,6 +86,16 @@ export const PERSONAL_DATA: Inventory = {
       column: "payload_hash",
       why: "a one-way hash, only compared with a retry's, gone after 30 days",
     },
+    {
+      table: "job_runs",
+      column: "payload",
+      why: "ids of what a job works on, gone once it is done",
+    },
+    {
+      table: "job_runs",
+      column: "payload_hash",
+      why: "a one-way hash of those ids",
+    },
   ],
 }
 
