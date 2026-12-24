@@ -4,6 +4,7 @@
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle, type PgliteDatabase } from "drizzle-orm/pglite"
 import { afterAll, beforeAll } from "vite-plus/test"
+import { APP_ROLE, appGrantsSql } from "../../scripts/lib/db-roles.ts"
 import {
   applyMigrations,
   readMigrations,
@@ -30,12 +31,30 @@ const client: SqlClient = {
 
 /** Nothing in it, not even our migrations. */
 export async function emptyPostgres(): Promise<SqlClient> {
-  await client.query("drop schema public cascade; create schema public")
+  await client.query(
+    "reset role; drop schema public cascade; create schema public"
+  )
   return client
 }
 
 /** Our tables, all empty. */
 export async function freshDatabase(): Promise<PgliteDatabase> {
-  await applyMigrations(await emptyPostgres(), readMigrations())
+  const empty = await emptyPostgres()
+  // As on Neon: a new table is the app's to use, until a migration says no.
+  for (const sql of appGrantsSql({ database: "postgres", owner: "postgres" }))
+    await empty.query(sql)
+  await applyMigrations(empty, readMigrations())
   return drizzle({ client: postgres })
+}
+
+/** From here on, only what the app may do (until the next fresh database). */
+export async function actAsApp(): Promise<void> {
+  await client.query(`set role "${APP_ROLE}"`)
+}
+
+/** Prepares what the app may not change itself. */
+export async function asTableOwner(work: () => Promise<unknown>) {
+  await client.query("reset role")
+  await work()
+  await actAsApp()
 }

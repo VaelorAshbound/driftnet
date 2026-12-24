@@ -1,6 +1,7 @@
 import { Hono, type ErrorHandler } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { createRpcHandler, type RpcRouter } from "#/modules/foundation"
+import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
@@ -21,7 +22,8 @@ const appRouter: RpcRouter = {}
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
-  Bindings: ClientErrorsEnv["Bindings"] &
+  Bindings: AuthEnv["Bindings"] &
+    ClientErrorsEnv["Bindings"] &
     HealthEnv["Bindings"] &
     PushSpikeEnv["Bindings"]
 }
@@ -29,6 +31,8 @@ export type ApiEnv = {
 export type ApiDeps = {
   /** Runs `select 1` as the app role (src/server.ts; tests pass a fake). */
   pingDatabase: () => Promise<void>
+  /** Answers what ./auth.ts lets through. */
+  askAuth: AskAuth
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -38,13 +42,18 @@ export type ApiDeps = {
  * /api/rpc, and plain Hono routes with the shared error body from
  * SPEC-foundation.md C0: `{ "error": { "code", "message" } }`.
  */
-export function createApi({ pingDatabase, router = appRouter }: ApiDeps) {
+export function createApi({
+  pingDatabase,
+  askAuth,
+  router = appRouter,
+}: ApiDeps) {
   const answerRpc = createRpcHandler(router)
   return new Hono<ApiEnv>()
     .basePath("/api")
     .onError(apiErrorHandler)
     .route("/health", createHealth(pingDatabase))
     .route("/client-errors", clientErrors)
+    .route("/auth", createAuthRoutes(askAuth))
     .route("/spike/push", createPushSpike())
     .post("/rpc/*", async (c, next) => (await answerRpc(c.req.raw)) ?? next())
     .notFound((c) => c.json(API_NOT_FOUND, 404))

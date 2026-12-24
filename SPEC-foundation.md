@@ -327,6 +327,13 @@ Tables (DN-17): `users`, `sessions`, `accounts`, `verifications`, `two_factors` 
 closed: `users` holds one row at most, and the app's role can't add or remove a user, a
 password or an authenticator. Only `pnpm owner:create`, as the owner role, can.
 
+Reachable (DN-17, `src/server/auth.ts`): only the endpoints on a list, `POST` as same-origin
+JSON. `/sign-up/*` is 403, the rest of Better Auth 404, so an update opens nothing by itself.
+Its answers pass through as they are, except 429, which is C0's `RATE_LIMITED`. A session is
+made only on a path that `METHOD_BY_PATH` (`foundation/auth/auth.ts`) names, and never for an
+account without a second step. Tries: 5 a minute per client IP and endpoint, in the database;
+ten wrong codes lock the second step for 15 minutes.
+
 ### C2. Settings
 
 Settings are split into **sections**. Each section has its own schema, its own `version`,

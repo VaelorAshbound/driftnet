@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers"
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry"
 import { db, sql } from "void/db"
-import { timedQuery } from "#/modules/foundation"
+import { handleAuth, timedQuery } from "#/modules/foundation"
 import { createApi } from "./server/api"
 import { handleRequest } from "./server/entry"
 
@@ -14,6 +14,7 @@ const api = createApi({
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },
+  askAuth: (request, secret) => handleAuth({ db, secret }, request),
 })
 
 /**

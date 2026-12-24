@@ -12,6 +12,7 @@ export {
 } from "./log.ts"
 export { handleWithRequestContext } from "./request-id.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
+export { SECOND_STEP_LOCK_SECONDS, handleAuth } from "./auth/auth.ts"
 export { timedFetch } from "./http/fetch.ts"
 export {
   isPushEndpoint,

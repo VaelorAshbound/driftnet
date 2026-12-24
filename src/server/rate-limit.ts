@@ -27,19 +27,22 @@ const RETRY_AFTER_SECONDS = 60
  * The shared 429 (SPEC-foundation C0 error shape, plus Retry-After). Never
  * cached: it describes this client at this moment.
  */
-export function rateLimited(message: string): Response {
+export function rateLimited(
+  message: string,
+  retryAfterSeconds = RETRY_AFTER_SECONDS
+): Response {
   return Response.json(
     {
       error: {
         code: "RATE_LIMITED",
         message,
-        data: { retryAfterSeconds: RETRY_AFTER_SECONDS },
+        data: { retryAfterSeconds },
       },
     },
     {
       status: 429,
       headers: {
-        "retry-after": String(RETRY_AFTER_SECONDS),
+        "retry-after": String(retryAfterSeconds),
         "cache-control": "no-store",
       },
     }
