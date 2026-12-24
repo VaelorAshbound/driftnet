@@ -132,6 +132,21 @@ describe("our own migrations", () => {
     expect(await applyMigrations(client, all)).toEqual(all.map((m) => m.name))
   })
 
+  test("let the app run a function only when it is given the right", async () => {
+    const client = await emptyPostgres()
+    await applyMigrations(client, readMigrations())
+    await client.query(
+      "grant usage on schema public to app; create function f() returns int return 1"
+    )
+    const asApp = "set role app; select f() as one"
+    await expect(client.query(asApp)).rejects.toThrow(
+      "permission denied for function f"
+    )
+    await client.query("reset role; grant execute on function f() to app")
+    expect((await client.query(asApp)).rows).toEqual([{ one: 1 }])
+    await client.query("reset role")
+  })
+
   test("are ones Void's deploy accepts", async () => {
     // It refuses a DROP, a rename or an UPDATE of every row in a file without
     // the line `-- void:allow-destructive`, but only after ours have run on

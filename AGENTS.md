@@ -110,12 +110,20 @@ Database code: run every query through `timedQuery("<module>.<thing>", …)` fro
 real, empty one (`freshDatabase()`, `test/support/database.ts`); roles and races are
 tested in `test/db/`, against Neon with `pg`.
 
+The app's role has limits (DN-30, set in a migration): a query stops after 10 seconds, and work
+that needs longer runs `set local statement_timeout` in its transaction. A function a migration
+makes needs `GRANT EXECUTE … TO "app"` there, or the app can't run it.
+
 A new table or column (ADR 0006): change `src/modules/<id>/schema.ts`, then
 `pnpm exec void db generate`, give the file a name and the same one to its `tag` in
 `db/migrations/meta/_journal.json`, `vp fmt db`, `pnpm db:migrate`, `pnpm test:db`. Never
 edit a migration that has run anywhere but your own dev branch. `db:migrate` refuses a
 database that has had a migration this checkout lacks: on the dev branch, switch to the newer
 code, or undo what that file did and delete its row from `_void_migrations`, as the owner.
+
+What the schema can't say (a right, a limit) goes into an empty migration: `pnpm exec
+drizzle-kit generate --custom --prefix=timestamp --name=<name> --dialect=postgresql
+--schema=./db/schema/index.ts --out=./db/migrations`.
 
 ## Stack
 

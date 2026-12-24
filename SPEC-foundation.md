@@ -128,7 +128,8 @@ touching auth, layout, jobs or spend control.
 ### 7. Data, logging and observability
 
 - Neon Postgres via Hyperdrive, Drizzle via `void/db`; app connects as a limited role,
-  migrations as owner.
+  migrations as owner. The app's queries stop after 10 seconds, it has at most 120
+  connections, and it runs only the functions of ours it was given (DN-30).
 - Every table holding personal data is listed in one place (for later export/delete).
 - A redactor for logs and job errors: cut length first, drop emails, tokens, query params;
   error text stored only up to its first quote.

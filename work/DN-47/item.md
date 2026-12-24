@@ -1,12 +1,12 @@
 ---
 id: DN-47
 title: "Two existing checks get stricter: the live check and the privacy list"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 origin: DN-16
 created: 2026-12-23T19:08:21Z
-updated: 2026-12-24T05:20:32Z
+updated: 2026-12-24T05:36:00Z
 ---
 
 Both checks have a line that has to change to become stricter, and the floor guard counts every
