@@ -33,3 +33,6 @@ short animation. No test, threshold or limit was removed or loosened.
 **What makes runs take 10 minutes** is something else: GitHub runs 20 jobs at a time for us, and ten
 stacked pull requests pushed together are about 100. The remedy is to push a stack once, when it is
 finished, and one branch after another.
+
+### 2026-12-24T10:17:17Z
+Owner approved exception W6 on 2026-12-24 ("Yes", after: a check that changes our code on purpose needs its own job in three parts to stay under 10 minutes; two lines in the test that guards our CI setup change; I fill in the approval). It covers scripts/ci-jobs.test.ts only: the number of parts of check:full (4 to 5) and the list of jobs in parts (mutation joins). Threshold, time limit and files stay.
