@@ -84,8 +84,9 @@ sideways.
   bar does the same without a gesture.
 - Tapping a tab is instant; content rises in only when it arrives after a
   skeleton.
-- Contract: `session.current` (signed in or not; the shell never renders without
-  it). Counts on the navigation (drafts waiting, new replies) come from the Approve
+- Contract: `session.current` (signed in or not). The shell never renders for a browser
+  that didn't sign in, and leaves for the sign-in page when that sign-in no longer
+  counts (ADR 0008). Counts on the navigation (drafts waiting, new replies) come from the Approve
   and Inbox modules' list procedures when those exist; until then, none.
 
 | Screen | States | Fed by |

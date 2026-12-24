@@ -13,7 +13,7 @@ test.use(SIGNED_OUT)
 
 /** Opens the page from an address of its own (five tries a minute count per
  *  network), and lists what the browser complains about. */
-async function open(page: Page) {
+async function open(page: Page, path = "/sign-in") {
   const network = () => randomInt(0x10000).toString(16)
   const ip = `2001:db8:${network()}:${network()}::1`
   const complaints: string[] = []
@@ -32,7 +32,7 @@ async function open(page: Page) {
       headers: { ...route.request().headers(), "cf-connecting-ip": ip },
     })
   )
-  await page.goto("/sign-in")
+  await page.goto(path)
   return complaints
 }
 
@@ -67,15 +67,19 @@ test("password, then code, then the app", async ({ page, baseURL }) => {
   expect(complaints).toEqual([])
 })
 
-test("a backup code does too", async ({ page, baseURL }, info) => {
-  await open(page)
+test("a backup code does too, on the way to a page", async ({
+  page,
+  baseURL,
+}, info) => {
+  await open(page, "/more/jobs")
   await sendPassword(page, owner().password)
   await page.getByRole("button", { name: "Use a backup code instead" }).click()
   // Each works once, and both projects come by here.
   const mine = info.project.name === "chromium" ? 0 : 1
   await box(page, "Backup code").fill(owner().backupCodes[mine] ?? "")
   await page.keyboard.press("Enter")
-  await page.waitForURL("/")
+  // Where they were going in the first place.
+  await page.waitForURL("/more/jobs")
   expect((await session(page, baseURL)).status()).toBe(200)
 })
 

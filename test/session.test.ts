@@ -7,10 +7,16 @@ import {
   test,
 } from "vite-plus/test"
 import { z } from "zod"
+import { hasSessionCookie } from "#/modules/foundation"
 import { sessions, users } from "#/modules/foundation/schema.ts"
 import { actAsApp } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
-import { openBrowser, useOwner } from "#test/support/sign-in.ts"
+import {
+  ORIGIN,
+  authSecret,
+  openBrowser,
+  useOwner,
+} from "#test/support/sign-in.ts"
 
 const DAY = 24 * 60 * 60 * 1000
 const COOKIE = "__Secure-driftnet.session_token"
@@ -189,4 +195,61 @@ test("a database that fails is INTERNAL, not 'signed out'", async () => {
   expect(response.status).toBe(500)
   expect(await response.json()).toMatchObject({ json: { code: "INTERNAL" } })
   logs.expectLogged("foundation.db.failed", { code: "42P01" })
+})
+
+describe("hasSessionCookie: may this browser see a page", () => {
+  const ask = (
+    cookie: string,
+    {
+      origin = ORIGIN,
+      secret = authSecret,
+    }: { origin?: string; secret?: string } = {}
+  ) => hasSessionCookie(new Request(origin, { headers: { cookie } }), secret)
+
+  /** The cookies of a browser, as it sends them. */
+  const sent = (jar: Map<string, string>) =>
+    [...jar].map((pair) => pair.join("=")).join("; ")
+
+  test("yes, with the cookie of a finished sign-in", async () => {
+    const { signIn, typePassword, jar } = visitor()
+    await typePassword()
+    expect(sent(jar)).not.toBe("")
+    expect(await ask(sent(jar))).toBe(false)
+    await signIn()
+    expect(await ask(`a=b; ${sent(jar)}`)).toBe(true)
+  })
+
+  test("no, with one we didn't sign", async () => {
+    const { signIn, jar } = visitor()
+    await signIn()
+    const signed = jar.get(COOKIE) ?? ""
+    const bare = COOKIE.replace("__Secure-", "")
+    expect(await ask("")).toBe(false)
+    expect(await ask(`${COOKIE}=`)).toBe(false)
+    expect(await ask(`${COOKIE}=made-up`)).toBe(false)
+    expect(await ask(`${COOKIE}=x${signed}`)).toBe(false)
+    expect(await ask(`${COOKIE}=${signed.split(".")[0]}`)).toBe(false)
+    // Any site next door can set one without the prefix.
+    expect(await ask(`${bare}=${signed}`)).toBe(false)
+    expect(await ask(sent(jar), { secret: `${authSecret}!` })).toBe(false)
+  })
+
+  test("on this machine, without https, its name has no prefix", async () => {
+    const { signIn, jar } = visitor()
+    await signIn()
+    const signed = jar.get(COOKIE) ?? ""
+    const bare = COOKIE.replace("__Secure-", "")
+    const here = { origin: "http://localhost:4318" }
+    expect(await ask(`${bare}=${signed}`, here)).toBe(true)
+  })
+
+  test.each([undefined, ""])(
+    "no, while the Worker's secret is %j",
+    async (secret) => {
+      const { signIn, jar } = visitor()
+      await signIn()
+      const request = new Request(ORIGIN, { headers: { cookie: sent(jar) } })
+      expect(await hasSessionCookie(request, secret)).toBe(false)
+    }
+  )
 })

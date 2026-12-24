@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { signInCsp } from "#/lib/csp"
+import { pageAfter } from "#/lib/sign-in-page"
 import { SignIn } from "#/modules/foundation/ui/sign-in/sign-in"
 
 // DN-17 (F14). Always opened as a page of its own, never by the router from
@@ -15,4 +16,7 @@ export const Route = createFileRoute("/sign-in")({
 })
 
 /** In place of this page: Back shouldn't come here again. */
-const intoTheApp = () => window.location.replace("/")
+function intoTheApp() {
+  const { search, origin } = window.location
+  window.location.replace(pageAfter(search, origin))
+}

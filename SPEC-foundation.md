@@ -307,7 +307,8 @@ export const openToAll: /* oRPC middleware */;
 /** What every call brings: { requestIp, readSession }. */
 export type RpcContext;
 
-/** For TanStack Start server functions: same check, as Start middleware. */
+/** For TanStack Start server functions: same check, as Start middleware. Comes with the first
+ *  one that reads data. */
 export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(...) */;
 ```
 
@@ -316,6 +317,8 @@ export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(.
 - Session is checked on the server on every call (Better Auth cookie session, looked up in
   the database: signing out counts at once); nothing in the client decides access. A session
   lasts 7 days and is renewed when used, at most once a day.
+- Pages hold no data: for those the cookie's signature is enough, checked in the Worker's entry.
+  Without it, any address leads to `/sign-in` (ADR 0008).
 
 UI contract (`foundation/contract.ts`, all owner-only):
 

@@ -1,0 +1,56 @@
+import { describe, expect, test } from "vite-plus/test"
+import { pageAfter, signInFor } from "./sign-in-page"
+
+const ORIGIN = "https://app.example.test"
+/** Where someone ends who wanted `page` and signs in. */
+const after = (page: string) =>
+  pageAfter(new URL(signInFor(page), ORIGIN).search, ORIGIN)
+
+test("sign-in's address says where you were going", () => {
+  expect(signInFor("/leads?tab=new&q=a b")).toBe(
+    "/sign-in?next=%2Fleads%3Ftab%3Dnew%26q%3Da+b"
+  )
+  expect(signInFor()).toBe("/sign-in")
+})
+
+describe("pageAfter", () => {
+  test.each([
+    "/",
+    "/more/jobs",
+    "/leads?tab=new&q=a%20b",
+    "/spike/push?from=push",
+  ])("back to %s", (page) => {
+    expect(after(page)).toBe(`${ORIGIN}${page}`)
+  })
+
+  // The address is anyone's to write: a link to our own sign-in page must
+  // never end on another site.
+  test.each([
+    "https://evil.example/",
+    "//evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "/\t/evil.example",
+    "javascript:alert(1)",
+    "data:text/html,hello",
+    "http://app.example.test/",
+    "https://app.example.test:8443/",
+    "https://app.example.test@evil.example/",
+    "http://[",
+  ])("not to %j", (page) => {
+    expect(after(page)).toBe(`${ORIGIN}/`)
+  })
+
+  test.each(["/.//evil.example", "https:evil.example"])(
+    "%s only looks like another site",
+    (page) => {
+      expect(new URL(after(page)).origin).toBe(ORIGIN)
+    }
+  )
+
+  test("nor to the sign-in page again", () => {
+    expect(after("/sign-in")).toBe(`${ORIGIN}/`)
+    expect(after("/sign-in/?next=%2Fsign-in")).toBe(`${ORIGIN}/`)
+    expect(pageAfter("", ORIGIN)).toBe(`${ORIGIN}/`)
+  })
+})

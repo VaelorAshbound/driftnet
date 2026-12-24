@@ -1,4 +1,5 @@
 import { NO_CONTENT_CSP } from "#/lib/csp"
+import { SIGN_IN, signInFor } from "#/lib/sign-in-page"
 import { handleWithRequestContext } from "#/modules/foundation"
 import { setSecurityHeaders } from "./security-headers"
 
@@ -11,19 +12,32 @@ export const EMERGENCY_CLEAR = '"cache", "storage"'
  * Every request the Worker answers (src/server.ts): Hono gets /api/*,
  * TanStack Start everything else, inside the request context (DN-20), and
  * every answer, a crash's 500 included, leaves with the security headers.
+ * Only `signedIn` requests reach a page; any other is sent to the sign-in
+ * page, a new route's too (DN-17, ADR 0008).
  * `emergency` (a DRIFTNET_SW_KILL=1 build): pages also clear the browser's
  * caches and storage, workers included.
  */
 export async function handleRequest(
   request: Request,
-  routes: { api: Route; start: Route },
+  routes: {
+    api: Route
+    start: Route
+    signedIn: (request: Request) => boolean | Promise<boolean>
+  },
   options: { emergency?: boolean } = {}
 ): Promise<Response> {
-  const { pathname } = new URL(request.url)
+  const { pathname, search } = new URL(request.url)
   const isApi = pathname === "/api" || pathname.startsWith("/api/")
-  const response = await handleWithRequestContext(request, (req) =>
-    isApi ? routes.api(req) : routes.start(req)
-  )
+  const response = await handleWithRequestContext(request, async (req) => {
+    if (isApi) return routes.api(req)
+    if (pathname === SIGN_IN || (await routes.signedIn(req)))
+      return routes.start(req)
+    const page = req.method === "GET" ? `${pathname}${search}` : undefined
+    return new Response(null, {
+      status: 303,
+      headers: { location: signInFor(page) },
+    })
+  })
   // handleWithRequestContext always answers with its own copy (it adds
   // x-request-id), so these headers are mutable even when the route's
   // weren't (a redirect, a fetch() answer): no second copy of the body.
