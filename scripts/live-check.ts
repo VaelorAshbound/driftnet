@@ -3,9 +3,9 @@
 // their own nonce policy, no-store and no script without its nonce, the
 // build's hashed files a year-long cache, plain http redirects to https on
 // the same host, the owner's health check reaches the database through
-// Hyperdrive, the Void trigger routes we patched out stay gone, and the
-// version that is live is the one in dist/. Prints
-// one line per check, never a body or the token.
+// Hyperdrive, no Void route starts a queue, a cron or a migration from
+// outside, and the version that is live is the one in dist/. Prints one line
+// per check, never a body or the token.
 // Usage: node scripts/live-check.ts [--origin https://app.runtimedrift.dev]
 // Token: LIVE_HEALTH_TOKEN from the shell or .env, the production
 // HEALTH_TOKEN secret. Its own name, so the local Worker under `vp dev`
@@ -268,6 +268,9 @@ export async function liveChecks(
     // through to the app's 404 page, headers, page policy and all.
     page("POST", "/__void/queue", 404),
     page("POST", "/__void/scheduled", 404),
+    // Changes tables, on Void's own platform. A deploy like ours doesn't get
+    // it (test/void-patch.test.ts); this asks the app that is live.
+    page("POST", "/__void/migrate", 404),
     // Void's deploy polls it; it answers before the app, so without our
     // headers (gotchas, "Void deploy wrapper routes outside the app").
     at("GET", "/__void/ready", { status: 200, body: readyBody }),

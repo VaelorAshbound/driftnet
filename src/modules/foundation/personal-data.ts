@@ -38,8 +38,17 @@ export type Inventory = {
 
 export type TableShape = { table: string; columns: readonly string[] }
 
-/** Tables are added by the task that creates them (DN-5 onward). */
-export const PERSONAL_DATA: Inventory = { personal: [], notPersonal: [] }
+/** Tables are added by the task that creates them. */
+export const PERSONAL_DATA: Inventory = {
+  personal: [],
+  notPersonal: [
+    {
+      table: "idempotency_keys",
+      column: "payload_hash",
+      why: "a one-way hash, only compared with a retry's, gone after 30 days",
+    },
+  ],
+}
 
 const PERSONAL_LOOKING = new RegExp(
   "(^|_)(" +

@@ -85,6 +85,7 @@ function healthyRoutes(): Routes {
     },
     "POST https://app.runtimedrift.dev/__void/queue": page(404),
     "POST https://app.runtimedrift.dev/__void/scheduled": page(404),
+    "POST https://app.runtimedrift.dev/__void/migrate": page(404),
     "GET https://app.runtimedrift.dev/__void/ready": {
       status: 200,
       headers: { "content-type": "application/json" },
@@ -164,6 +165,7 @@ const STEPS: [route: string, check: string][] = [
   [`GET ${R}/robots.txt`, "GET /robots.txt"],
   [`POST ${R}/__void/queue`, "POST /__void/queue"],
   [`POST ${R}/__void/scheduled`, "POST /__void/scheduled"],
+  [`POST ${R}/__void/migrate`, "POST /__void/migrate"],
 ]
 
 /** The routes whose answer comes from the Worker, with a request id. */
@@ -243,6 +245,7 @@ describe("liveChecks: every expectation is checked", () => {
       `GET ${R}/no-such-page`,
       `POST ${R}/__void/queue`,
       `POST ${R}/__void/scheduled`,
+      `POST ${R}/__void/migrate`,
     ]) {
       expect(accepts.get(key)).toContain("text/html")
     }
@@ -258,6 +261,7 @@ describe("liveChecks: every expectation is checked", () => {
       ["GET /no-such-page", "nonce repeats an earlier page's"],
       ["POST /__void/queue", "nonce repeats an earlier page's"],
       ["POST /__void/scheduled", "nonce repeats an earlier page's"],
+      ["POST /__void/migrate", "nonce repeats an earlier page's"],
     ])
   })
 })
@@ -265,7 +269,7 @@ describe("liveChecks: every expectation is checked", () => {
 describe("liveChecks", () => {
   test("a healthy deploy passes every check", async () => {
     const checks = await liveChecks(fakeFetch(healthyRoutes()), ORIGIN, TOKEN)
-    expect(checks).toHaveLength(11)
+    expect(checks).toHaveLength(12)
     expect(checks.filter((c) => !c.ok)).toEqual([])
   })
 
