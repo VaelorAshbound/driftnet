@@ -134,6 +134,17 @@ describe("a new password", () => {
     expect(server).not.toHaveBeenCalled()
   })
 
+  test("saved with the button: the problem is said once, at the field", async () => {
+    reset()
+    await field().fill("too short")
+    await button("Save password").click()
+    await expect.element(field()).toHaveFocus()
+    await expect
+      .element(field())
+      .toHaveAccessibleDescription("Use at least 12 characters.")
+    expect(page.getByRole("alert").query()).toBeNull()
+  })
+
   test("a link that was used says so, and the way to a new one", async () => {
     reset()
     server.mockResolvedValueOnce(no("INVALID_TOKEN"))
@@ -144,6 +155,15 @@ describe("a new password", () => {
     await expect
       .element(page.getByRole("link", { name: "Send a new link" }))
       .toHaveAttribute("href", "/sign-in#forgot")
+    // The answer to the try before may have been lost on its way.
+    await expect
+      .element(heading("This link doesn’t work any more"))
+      .toHaveAccessibleDescription(
+        /If you just saved a new password, it counts/
+      )
+    await expect
+      .element(page.getByRole("link", { name: "Sign in" }))
+      .toHaveAttribute("href", "/sign-in")
     expect(onSaved).not.toHaveBeenCalled()
   })
 

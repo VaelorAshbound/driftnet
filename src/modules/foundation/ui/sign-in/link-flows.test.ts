@@ -73,6 +73,19 @@ describe("a new password", () => {
     expect(flow.state()).toMatchObject({ problem: null, trouble: "failed" })
   })
 
+  test("its problem speaks up only when the focus is there already", async () => {
+    let focused = "new-password"
+    const flow = resetFlow(
+      () => {},
+      () => focused
+    )
+    await flow.send(typed("short"))
+    expect(flow.state().problem?.aloud).toBe(true)
+    focused = "some-button"
+    await flow.send(typed("short"))
+    expect(flow.state().problem?.aloud).toBe(false)
+  })
+
   test("a link that no longer works is remembered as that one", async () => {
     const onSaved = vi.fn<() => void>()
     const flow = resetFlow(onSaved)
@@ -112,13 +125,13 @@ describe("a yes to a new email", () => {
     })
   })
 
-  test("nor its own code, after a deploy: the same", async () => {
+  test("nor its own code, after a deploy: only a reload helps", async () => {
     vi.doMock("../rpc-call.ts", () => {
       throw new TypeError("Failed to fetch dynamically imported module")
     })
     const flow = confirmFlow()
     await flow.send()
-    expect(flow.state()).toMatchObject({ busy: false, trouble: "failed" })
+    expect(flow.state()).toMatchObject({ busy: false, trouble: "not-loaded" })
     expect(server).not.toHaveBeenCalled()
     vi.doUnmock("../rpc-call.ts")
   })

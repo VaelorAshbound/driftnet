@@ -13,7 +13,9 @@ import { useLinkToken } from "./use-link-token"
 /** Where the link of a forgotten password leads (DN-19). */
 export function ResetPassword({ onSaved }: { onSaved: () => void }) {
   const token = useLinkToken()
-  const { flow, state } = useAttempts(() => resetFlow(onSaved))
+  const { flow, state } = useAttempts(() =>
+    resetFlow(onSaved, () => document.activeElement?.id)
+  )
   const { problem, expired, busy } = state
   useEffect(() => focusField(problem, document), [problem])
 
@@ -52,7 +54,9 @@ export function ResetPassword({ onSaved }: { onSaved: () => void }) {
           <Problem
             id="password-error"
             field="password"
-            aloud={problem ? { field: "password", nth: problem.nth } : null}
+            aloud={
+              problem?.aloud ? { field: "password", nth: problem.nth } : null
+            }
           >
             {problem?.text}
           </Problem>
@@ -70,10 +74,17 @@ export function Expired() {
     <>
       <Title describedBy="expired-text">This link doesn’t work any more</Title>
       <p id="expired-text" className="text-body">
-        A reset link works once, for 1 hour. Your password hasn’t changed.
+        A reset link works once, for 1 hour. If you just saved a new password,
+        it counts: sign in with it.
       </p>
       <a href="/sign-in#forgot" className={cn(buttonVariants(), "w-full")}>
         Send a new link
+      </a>
+      <a
+        href="/sign-in"
+        className={cn(buttonVariants({ variant: "secondary" }), "w-full")}
+      >
+        Sign in
       </a>
     </>
   )

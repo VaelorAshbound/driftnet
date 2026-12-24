@@ -20,6 +20,9 @@ type Attempt = {
   asking: false
 }
 
+/** Said by `attempt` itself; any other no is its caller's to tell. */
+const isTrouble = (kind: string) => kind === "failed" || kind === "not-loaded"
+
 /** `own`: what else the page has to remember. */
 export function attempts<Own extends object>(step: string, own: Own) {
   let state: Attempt & Own = {
@@ -55,7 +58,7 @@ export function attempts<Own extends object>(step: string, own: Own) {
     if ("seconds" in answer) until = Date.now() + answer.seconds * 1000
     change({
       busy: leaves && answer.kind === "done",
-      trouble: answer.kind === "failed" ? "failed" : null,
+      trouble: isTrouble(answer.kind) ? answer.kind : null,
       minutes: minutesUntil(until, Date.now()),
     })
     return answer
