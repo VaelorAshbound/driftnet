@@ -113,7 +113,9 @@ tested in `test/db/`, against Neon with `pg`.
 A new table or column (ADR 0006): change `src/modules/<id>/schema.ts`, then
 `pnpm exec void db generate`, give the file a name and the same one to its `tag` in
 `db/migrations/meta/_journal.json`, `vp fmt db`, `pnpm db:migrate`, `pnpm test:db`. Never
-edit a migration that has run anywhere but your own dev branch.
+edit a migration that has run anywhere but your own dev branch. `db:migrate` refuses a
+database that has had a migration this checkout lacks: on the dev branch, switch to the newer
+code, or undo what that file did and delete its row from `_void_migrations`, as the owner.
 
 ## Stack
 

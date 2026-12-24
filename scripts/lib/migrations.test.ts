@@ -58,7 +58,7 @@ describe("applyMigrations", () => {
       },
     }
     await expect(applyMigrations(cutOff, [things])).rejects.toThrow(
-      `${things.name} may have run, its commit got no answer (run this again to see): connection lost`
+      `${things.name} may have run, though its commit failed (run this again to see): connection lost`
     )
     expect(await applyMigrations(client, [things])).toEqual([])
   })
