@@ -14,7 +14,7 @@ const api = createApi({
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },
-  askAuth: (request, secret) => handleAuth({ db, secret }, request),
+  askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
   readSession: (request, secret) => readSession({ db, secret }, request),
 })
 

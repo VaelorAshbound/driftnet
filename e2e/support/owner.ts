@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import type { APIRequestContext } from "@playwright/test"
+import { TOKEN_HEADER } from "../../src/lib/turnstile"
 import { totp } from "../../scripts/lib/totp"
 
 /** The made-up owner of this run (scripts/e2e-server.ts). */
@@ -24,5 +25,6 @@ export const apiFrom =
         origin: baseURL,
         "sec-fetch-site": "same-origin",
         "cf-connecting-ip": ip,
+        [TOKEN_HEADER]: "a token",
       },
     })

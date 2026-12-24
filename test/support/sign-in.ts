@@ -1,5 +1,6 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
-import { beforeAll, beforeEach } from "vite-plus/test"
+import { beforeAll, beforeEach, vi } from "vite-plus/test"
+import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { handleAuth, readSession } from "#/modules/foundation"
 import {
   rateLimits,
@@ -42,6 +43,11 @@ export function useOwner() {
     await actAsApp()
   })
   beforeEach(async () => {
+    siteverify.mockReset()
+    siteverify.mockImplementation(() =>
+      Response.json({ success: true, hostname: "example.com" })
+    )
+    vi.stubGlobal("fetch", siteverify)
     for (const table of [sessions, verifications, rateLimits])
       await owner.db.delete(table)
     await owner.db.update(users).set({ twoFactorEnabled: true })
@@ -50,18 +56,27 @@ export function useOwner() {
   return owner
 }
 
+/** Cloudflare's side of Turnstile: yes to any token, as its test key says. */
+export const siteverify =
+  vi.fn<(url: string, init: { body: string }) => Response>()
+
 type Sent = { headers?: Record<string, string>; body?: string; method?: string }
 
 /** A browser on the app: it keeps the cookies it gets. */
-export function openBrowser(db: PgliteDatabase, ip = "203.0.113.7") {
+export function openBrowser(
+  db: PgliteDatabase,
+  ip = "203.0.113.7",
+  turnstileSecret: string | undefined = TEST_SECRET_KEY
+) {
   const api = createApi({
     pingDatabase: async () => undefined,
-    askAuth: (request, secret) => handleAuth({ db, secret }, request),
+    askAuth: (request, secrets) => handleAuth({ db, ...secrets }, request),
     readSession: (request, secret) => readSession({ db, secret }, request),
   })
   const env = {
     SIGN_IN_LIMITER: { limit: async () => ({ success: true }) },
     BETTER_AUTH_SECRET: authSecret,
+    TURNSTILE_SECRET_KEY: turnstileSecret,
   }
   const jar = new Map<string, string>()
   const send = async (
@@ -79,6 +94,7 @@ export function openBrowser(db: PgliteDatabase, ip = "203.0.113.7") {
           "sec-fetch-site": "same-origin",
           origin: ORIGIN,
           "cf-connecting-ip": ip,
+          [TOKEN_HEADER]: "a token",
           cookie: [...jar].map((pair) => pair.join("=")).join("; "),
           ...headers,
         },

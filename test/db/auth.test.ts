@@ -2,7 +2,8 @@ import { randomInt } from "node:crypto"
 import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import pg from "pg"
-import { afterAll, expect, test } from "vite-plus/test"
+import { afterAll, expect, test, vi } from "vite-plus/test"
+import { TEST_SECRET_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { handleAuth } from "#/modules/foundation"
 import { rateLimits } from "#/modules/foundation/schema.ts"
 import { captureLogs } from "#test/support/logs.ts"
@@ -33,16 +34,23 @@ test(
   { timeout: 30_000 },
   async () => {
     captureLogs()
+    // Turnstile's yes; it isn't what is tested here.
+    vi.stubGlobal("fetch", async () => Response.json({ success: true }))
     const origin = "https://app.example.com"
     const guess = () =>
       handleAuth(
-        { db, secret: "a secret for tests only, 0123456789" },
+        {
+          db,
+          secret: "a secret for tests only, 0123456789",
+          turnstileSecret: TEST_SECRET_KEY,
+        },
         new Request(`${origin}/api/auth${PATH}`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
             origin,
             "cf-connecting-ip": address,
+            [TOKEN_HEADER]: "a token",
           },
           body: JSON.stringify({
             email: "stranger@example.com",

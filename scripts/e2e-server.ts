@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { once } from "node:events"
 import { PGlite } from "@electric-sql/pglite"
 import { drizzle } from "drizzle-orm/pglite"
+import { TEST_SECRET_KEY } from "../src/lib/turnstile.ts"
 import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
@@ -55,6 +56,7 @@ const worker = spawn("vp", ["preview", "--port", port, "--strictPort"], {
   env: {
     ...process.env,
     BETTER_AUTH_SECRET: authSecret,
+    TURNSTILE_SECRET_KEY: TEST_SECRET_KEY,
     // Both win over .env, so a test never reaches the dev branch. void/db
     // takes the first; without a .env (in CI) Void passes on the second only.
     DATABASE_URL: url,

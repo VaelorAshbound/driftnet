@@ -24,3 +24,6 @@ Server: event names are hyphenated with three parts, as the logger requires (fou
 
 ### 2026-12-24T06:49:02Z
 Session check (PR #113): middlewares ownerOnly / openToAll instead of ready-made builders, because procedures come from a contract; test/access.test.ts fails for any that starts with neither. ownerMiddleware for Start server functions comes with the sign-in screen, its first user. End-to-end tests now have their own Postgres (PGlite behind scripts/lib/postgres-port.ts) with a made-up owner, no secret in CI (ADR 0007). Mutation testing uses four processes on GitHub: with two, sign-in took longer than the job's 10 minutes.
+
+### 2026-12-24T06:52:45Z
+Turnstile on the server: Better Auth's captcha plugin on /sign-in/email only (its default list also names endpoints we don't open). A real key also checks the token's action (sign-in) and host; the published test key's answers name neither, so it skips both. No key or no answer from Cloudflare = nobody gets in with a password. DN-19's reset request must be added to its endpoints. The live check should prove the live key is a real one: a made-up token must get 403 (with the sign-in screen's PR).
