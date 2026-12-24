@@ -15,9 +15,9 @@ import { rateKey, rateLimited, type Limiter } from "./rate-limit"
  * /api/auth/* (DN-17): the few Better Auth endpoints the sign-in screen
  * uses, and nothing else it has or gets with an update. Same-origin JSON
  * only, 4 kB at most. Cloudflare's limit per client IP answers before the
- * database is asked, and so does a call that can't succeed: a stranger must
- * not be able to keep the database awake. Better Auth's own limit, stored
- * there, counts the tries.
+ * database is asked, and so does a call that can't succeed as it is: most
+ * strangers' never wake the database. One with a made-up token does, since
+ * Better Auth counts the tries there before it asks Turnstile.
  */
 
 export type AuthEnv = {

@@ -45,7 +45,8 @@ function turnstile(secretKey: string, origin: string) {
   return captcha({
     provider: "cloudflare-turnstile",
     endpoints: ["/sign-in/email"],
-    secretKey: isTest && hostname === LIVE_HOST ? "" : secretKey,
+    secretKey:
+      isTest && hostname.replace(/\.$/, "") === LIVE_HOST ? "" : secretKey,
     ...(!isTest && {
       expectedAction: SIGN_IN_ACTION,
       allowedHostnames: [hostname],

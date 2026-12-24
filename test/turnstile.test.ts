@@ -98,24 +98,27 @@ describe("Turnstile at the password step", () => {
   })
 })
 
-test("the published test key doesn't work on the live app: it says yes to anybody", async () => {
-  const logs = captureLogs()
-  const live = "https://app.runtimedrift.dev"
-  const response = await handleAuth(
-    { db: owner.db, secret: authSecret, turnstileSecret: TEST_SECRET_KEY },
-    new Request(`${live}/api/auth/sign-in/email`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: live,
-        [TOKEN_HEADER]: "a token",
-      },
-      body: JSON.stringify({ email: "owner@example.com", password }),
+// It says yes to anybody. The dot at the end is the same address.
+test.each(["https://app.runtimedrift.dev", "https://app.runtimedrift.dev."])(
+  "the published test key doesn't work on the live app: %s",
+  async (live) => {
+    const logs = captureLogs()
+    const response = await handleAuth(
+      { db: owner.db, secret: authSecret, turnstileSecret: TEST_SECRET_KEY },
+      new Request(`${live}/api/auth/sign-in/email`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: live,
+          [TOKEN_HEADER]: "a token",
+        },
+        body: JSON.stringify({ email: "owner@example.com", password }),
+      })
+    )
+    expect(response.status).toBe(500)
+    expect(siteverify).not.toHaveBeenCalled()
+    logs.expectLogged("foundation.auth.library-error", {
+      message: "Missing secret key",
     })
-  )
-  expect(response.status).toBe(500)
-  expect(siteverify).not.toHaveBeenCalled()
-  logs.expectLogged("foundation.auth.library-error", {
-    message: "Missing secret key",
-  })
-})
+  }
+)
