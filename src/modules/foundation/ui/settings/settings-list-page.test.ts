@@ -79,3 +79,27 @@ test("the next visit starts without the focus of the last one", async () => {
   show(list)
   expect(list.state().focus).toBeNull()
 })
+
+test("a line per section, and never an older version", async () => {
+  const { ours } = await open()
+  const list = settingsListPage()
+  const goals = { monthlyTargetsCents: [300_000] }
+  list.saved("goals", goals, 1)
+  expect(list.state().settings).toBeNull()
+  const before = await ours.settings.get()
+  list.put(before)
+  list.saved("goals", goals, 1)
+  list.saved("legal", { legalName: "Jordan Sample" }, 1)
+  list.put(before)
+  const { settings } = list.state()
+  expect(settings?.goals).toEqual({ value: goals, version: 1 })
+  expect(settings?.isLegalNameSet).toBe(true)
+  expect(linesOf(settings ?? before).map(({ line }) => line)).toEqual([
+    null,
+    "Only in proposals, contracts and invoices.",
+    null,
+    null,
+    "$3,000 a month",
+    null,
+  ])
+})
