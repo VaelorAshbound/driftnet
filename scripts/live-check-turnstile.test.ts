@@ -11,7 +11,7 @@ describe("turnstileCheck", () => {
   test("a real key refuses it", async () => {
     const send = answering(403, { code: "VERIFICATION_FAILED" })
     expect(await turnstileCheck(send, ORIGIN)).toEqual({
-      name: "POST /api/auth/sign-in/email with a made-up token",
+      name: "Turnstile refuses a made-up token (only a real sign-in proves the key right)",
       ok: true,
     })
     const [url, init] = send.mock.calls[0] ?? []
@@ -26,7 +26,7 @@ describe("turnstileCheck", () => {
 
   test.each([
     [401, "Turnstile lets anybody in: is TURNSTILE_SECRET_KEY the test key?"],
-    [500, "Turnstile has no key: set TURNSTILE_SECRET_KEY"],
+    [500, "no key, or the test key: set TURNSTILE_SECRET_KEY to the widget's"],
     [429, "too many tries from here: wait a minute"],
     [404, "status 404, want 403"],
     [403, "refused by something other than Turnstile"],
@@ -34,6 +34,14 @@ describe("turnstileCheck", () => {
     expect(await turnstileCheck(answering(status), ORIGIN)).toMatchObject({
       ok: false,
       detail,
+    })
+  })
+
+  test("no site key in the app: its widget can't let anybody in", async () => {
+    const send = answering(403, { code: "VERIFICATION_FAILED" })
+    expect(await turnstileCheck(send, ORIGIN, "")).toMatchObject({
+      ok: false,
+      detail: "no site key: fill in LIVE_SITE_KEY (src/lib/turnstile.ts)",
     })
   })
 

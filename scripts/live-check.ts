@@ -17,7 +17,7 @@ import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
 import { NO_CONTENT_CSP, signInCsp, SW_CSP } from "../src/lib/csp.ts"
 import { signInFor } from "../src/lib/sign-in-page.ts"
-import { TOKEN_HEADER } from "../src/lib/turnstile.ts"
+import { siteKeyFor, TOKEN_HEADER } from "../src/lib/turnstile.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 
 export const DEFAULT_ORIGIN = "https://app.runtimedrift.dev"
@@ -467,16 +467,23 @@ const TURNSTILE_PROBLEMS = new Map([
   [401, "Turnstile lets anybody in: is TURNSTILE_SECRET_KEY the test key?"],
   [403, "refused by something other than Turnstile"],
   [429, "too many tries from here: wait a minute"],
-  [500, "Turnstile has no key: set TURNSTILE_SECRET_KEY"],
+  [500, "no key, or the test key: set TURNSTILE_SECRET_KEY to the widget's"],
 ])
 
-/** Turnstile guards the password on the live app (DN-17). Without a key
- *  nobody can sign in; the published test key says yes to a program too. */
+/** Turnstile guards the password on the live app (DN-17). Without its keys
+ *  nobody can sign in; the published test key says yes to a program too. A
+ *  mistyped secret looks like a right one from here. */
 export async function turnstileCheck(
   fetchFn: Fetch,
-  { origin }: URL
+  { origin, hostname }: URL,
+  siteKey = siteKeyFor(hostname)
 ): Promise<Check> {
-  const name = "POST /api/auth/sign-in/email with a made-up token"
+  const name =
+    "Turnstile refuses a made-up token (only a real sign-in proves the key right)"
+  if (!siteKey) {
+    const detail = "no site key: fill in LIVE_SITE_KEY (src/lib/turnstile.ts)"
+    return { name, ok: false, detail }
+  }
   try {
     const res = await request(fetchFn, `${origin}/api/auth/sign-in/email`, {
       method: "POST",
