@@ -34,6 +34,14 @@ describe("the first screen on the server", () => {
   })
 })
 
+test("someone who was signed out is told so from the start", () => {
+  const words = "You were signed out on this device."
+  expect(renderToString(<SignIn onDone={nothing} />)).not.toContain(words)
+  expect(
+    renderToString(<SignIn onDone={nothing} trouble="signed-out" />)
+  ).toContain(words)
+})
+
 test.each([
   ["code", 'inputMode="numeric"', "Trust this device for 30 days", true],
   ["backup", 'autoCapitalize="none"', "Each works once", false],

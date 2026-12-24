@@ -164,7 +164,7 @@ Driftnet does not wrap them). Every form is a real `<form method="post">` with
 | Forgot password | Email, then always "If that's your email, a reset link is on its way. It works once, for 1 hour." | `requestPasswordReset` (Resend) |
 | Set a new password | New password (`new-password`, at least 12 characters), then Ready with "Password saved. Sign in with it." | `resetPassword` |
 | Link expired or used | Says so; "Send a new link" | `resetPassword` invalid-token error |
-| Signed out | "You were signed out on this device." once, above Ready | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
+| Signed out | "You were signed out on this device." until the first try | `session.current` → `UNAUTHORIZED` after `session.revoke` elsewhere, or expiry |
 | Add a passkey (after a password sign-in) | "Use your fingerprint next time?" Add a passkey / Not now | `passkey.addPasskey` |
 | Success | Straight to Today, no splash | `session.current` |
 

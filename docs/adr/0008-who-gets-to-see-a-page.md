@@ -34,8 +34,10 @@ owner opens the app a few times a day, so nearly every opening would find it asl
   Worker.
 - After signing in you go where you wanted. `next` is anyone's to write, so only an address on our
   own site counts (`src/lib/sign-in-page.ts`).
-- The page itself then asks `session.current`, which asks the database. When the answer is no, it
-  goes to the sign-in page.
+- A screen inside the app's frame (`_app.tsx`) then asks `session.current`, which asks the
+  database, and again when you come back to it after five minutes or more. When the answer is no,
+  it goes to the sign-in page, which says why. Anything else than yes or no (no connection, a
+  database that is down) changes nothing.
 
 ## Consequences
 
