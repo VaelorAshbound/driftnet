@@ -13,7 +13,9 @@ export const EMERGENCY_CLEAR = '"cache", "storage"'
  * TanStack Start everything else, inside the request context (DN-20), and
  * every answer, a crash's 500 included, leaves with the security headers.
  * Only `signedIn` requests reach a page; any other is sent to the sign-in
- * page, a new route's too (DN-17, ADR 0008).
+ * page, a new route's too (DN-17, ADR 0008). That is for someone who opens a
+ * page: a script or a file that isn't there gets a plain no, or the service
+ * worker would keep the sign-in page in its place.
  * `emergency` (a DRIFTNET_SW_KILL=1 build): pages also clear the browser's
  * caches and storage, workers included.
  */
@@ -32,6 +34,8 @@ export async function handleRequest(
     if (isApi) return routes.api(req)
     if (pathname === SIGN_IN || (await routes.signedIn(req)))
       return routes.start(req)
+    if ((req.headers.get("sec-fetch-mode") ?? "navigate") !== "navigate")
+      return new Response(null, { status: 401 })
     const page = req.method === "GET" ? `${pathname}${search}` : undefined
     return new Response(null, {
       status: 303,

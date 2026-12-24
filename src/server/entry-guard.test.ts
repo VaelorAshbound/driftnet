@@ -51,6 +51,34 @@ describe("pages are for who is signed in", () => {
     }
   )
 
+  // The service worker would keep the sign-in page under a script's address.
+  test.each(["no-cors", "cors", "same-origin"])(
+    "a file that isn't there is no page to sign in for (%s)",
+    async (mode) => {
+      const start = vi.fn<() => Response>(page)
+      const response = await handleRequest(
+        new Request(`${ORIGIN}/assets/gone-abc123.js`, {
+          headers: { "sec-fetch-mode": mode },
+        }),
+        { api, start, signedIn: async () => false }
+      )
+      expect(response.status).toBe(401)
+      expect(await response.text()).toBe("")
+      expect(response.headers.get("cache-control")).toBe("no-store")
+      expect(start).not.toHaveBeenCalled()
+    }
+  )
+
+  test("a browser that opens a page gets the way to sign in", async () => {
+    const response = await handleRequest(
+      new Request(`${ORIGIN}/leads`, {
+        headers: { "sec-fetch-mode": "navigate" },
+      }),
+      { api, start: page, signedIn: async () => false }
+    )
+    expect(response.status).toBe(303)
+  })
+
   test("the sign-in page and the API are open: they decide themselves", async () => {
     const { response, start } = await visit("/sign-in?next=%2Fleads")
     expect(await response.text()).toContain("<title>Driftnet</title>")
