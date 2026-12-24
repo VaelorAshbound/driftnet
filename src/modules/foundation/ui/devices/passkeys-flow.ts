@@ -1,0 +1,319 @@
+// The owner's passkeys without their looks (DN-18): the list, and what
+// adding, renaming and removing one does. passkeys-card.tsx draws it.
+import { signInFor } from "#/lib/sign-in-page"
+import type { PasskeyRow } from "../../auth/passkey"
+import { callAuth, tooManyTries, type Refused, type Send } from "../auth-call"
+import { deviceMemory } from "../device-memory"
+import { devicePasskeys } from "../device-passkeys"
+import { sendForm } from "../form"
+import type { PasskeyAnswer } from "../passkey"
+
+export const NAME = "passkey-name"
+export const TITLE = "passkeys-title"
+export const DIALOG = "passkeys-dialog-title"
+export const OFFLINE = "Changes here need a connection."
+export const renameButton = (id: string) => `rename-${id}`
+
+export type PasskeysState = {
+  /** Null until they are here. */
+  passkeys: PasskeyRow[] | null
+  /** They didn't come. */
+  failed: boolean
+  offline: boolean
+  /** On its way to our server: nothing else can start. */
+  busy: boolean
+  /** What the dialog is about; it keeps saying so while it closes. */
+  dialog: "remove" | "confirm" | "add"
+  open: boolean
+  /** The one to remove. */
+  target: PasskeyRow | null
+  /** The one whose name is open. */
+  renaming: string | null
+  nameProblem: string | null
+  /** What came of it. `again`: only a new sign-in helps. */
+  said: { text: string; again?: boolean } | null
+  /** Where the focus goes: a new object each time it has to go there. */
+  focus: { field: string } | null
+}
+
+const START: PasskeysState = {
+  passkeys: null,
+  failed: false,
+  offline: false,
+  busy: false,
+  dialog: "add",
+  open: false,
+  target: null,
+  renaming: null,
+  nameProblem: null,
+  said: null,
+  focus: null,
+}
+
+type Done = { kind: "done" }
+type Outcome = PasskeyAnswer | { kind: "unconfirmed" }
+
+function words(outcome: Exclude<Outcome, Done>): PasskeysState["said"] {
+  switch (outcome.kind) {
+    case "cancelled":
+      return { text: "Nothing changed." }
+    case "here-already":
+      return { text: "This device has a passkey for Driftnet already." }
+    case "no-passkeys":
+      return { text: "This browser can’t use passkeys." }
+    case "not-fresh":
+    case "unconfirmed":
+      return {
+        text: "Nothing changed. You signed in a while ago, so this needs a new sign-in first.",
+        again: true,
+      }
+    case "limited":
+      return { text: tooManyTries(Math.ceil(outcome.seconds / 60)) }
+    default:
+      return { text: "That didn’t go through. Try again." }
+  }
+}
+
+/** The parts of `window` it uses (fakes in the tests). */
+type Host = {
+  navigator: { onLine: boolean }
+  location: Pick<Location, "pathname" | "search" | "replace">
+  addEventListener(type: string, listener: () => void): void
+  removeEventListener(type: string, listener: () => void): void
+}
+
+/** A row's button: its value is the passkey's id. */
+type Pressed = { currentTarget: { value: string } }
+
+export type PasskeysFlow = ReturnType<typeof passkeysFlow>
+
+export function passkeysFlow({
+  send,
+  passkeys = devicePasskeys,
+  memory = deviceMemory,
+}: {
+  send?: Send
+  passkeys?: Pick<typeof devicePasskeys, "signIn" | "add" | "forget">
+  memory?: Pick<typeof deviceMemory, "passkeyAdded" | "passkeyGone">
+} = {}) {
+  let state = START
+  /** What was started last. One that was cancelled changes nothing more. */
+  let current = 0
+  let asking = new AbortController()
+  let host: Host | undefined
+  const listeners = new Set<() => void>()
+  const set = (next: Partial<PasskeysState>) => {
+    state = { ...state, ...next }
+    for (const listener of listeners) listener()
+  }
+
+  const change = async (
+    path: string,
+    body: object
+  ): Promise<Done | Refused> => {
+    const answer = await callAuth(path, body, {}, send)
+    return "refused" in answer ? answer.refused : { kind: "done" }
+  }
+
+  /** Nobody is signed in any more: the same way out as session-watch.ts. */
+  function leave() {
+    const { pathname = "/", search = "" } = host?.location ?? {}
+    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+  }
+
+  async function load() {
+    set({ failed: false })
+    const path = "/passkey/list-user-passkeys"
+    const answer = await callAuth(path, undefined, {}, send)
+    if (!("refused" in answer))
+      return set({ passkeys: answer.body as PasskeyRow[] })
+    if (answer.refused.kind === "signed-out") return leave()
+    set({ failed: true, passkeys: null })
+  }
+
+  /** It ended without what you asked for. */
+  function ended(outcome: Exclude<Outcome, Done>) {
+    if (outcome.kind === "signed-out") return leave()
+    set({ busy: false, open: false, said: words(outcome), focus: null })
+  }
+
+  /** The device is asked one thing at a time: the last one counts. */
+  function askDevice(dialog: "confirm" | "add") {
+    asking.abort()
+    asking = new AbortController()
+    // The dialog may be open with other words: the focus starts over.
+    const focus = state.open ? { field: DIALOG } : null
+    set({ dialog, open: true, busy: false, said: null, focus })
+    return { signal: asking.signal, onAnswered: () => set({ busy: true }) }
+  }
+
+  /** Does it; on a sign-in of a while ago once the owner has shown that it's
+   *  them, with a passkey, which is a new sign-in. */
+  async function sensitive(
+    work: () => Promise<PasskeyAnswer>
+  ): Promise<Outcome> {
+    const first = await work()
+    if (first.kind !== "not-fresh" || !state.passkeys?.length) return first
+    const shown = await passkeys.signIn(askDevice("confirm"))
+    if (shown.kind === "done") return work()
+    return shown.kind === "limited" ? shown : { kind: "unconfirmed" }
+  }
+
+  const stopped = () => state.busy || state.offline || state.open
+
+  async function add() {
+    if (stopped()) return
+    set({ renaming: null })
+    const mine = ++current
+    const outcome = await sensitive(() => passkeys.add(askDevice("add")))
+    if (mine !== current) return
+    const here = outcome.kind === "done" || outcome.kind === "here-already"
+    if (!here) return ended(outcome)
+    set({ busy: true })
+    memory.passkeyAdded()
+    const before = new Set(state.passkeys?.map(({ id }) => id))
+    // For one that was here already too: its answer may have been lost.
+    await load()
+    if (outcome.kind !== "done") return ended(outcome)
+    const added = state.passkeys?.find(({ id }) => !before.has(id))
+    set({
+      busy: false,
+      open: false,
+      said: { text: "Passkey added. Give it a name you’ll recognise." },
+      renaming: added?.id ?? null,
+      nameProblem: null,
+      focus: { field: added ? NAME : TITLE },
+    })
+  }
+
+  function askToRemove(id: string) {
+    const target = state.passkeys?.find((one) => one.id === id)
+    if (stopped() || !target) return
+    set({
+      dialog: "remove",
+      open: true,
+      target,
+      said: null,
+      renaming: null,
+      focus: null,
+    })
+  }
+
+  async function remove() {
+    const { target } = state
+    if (!target || state.busy || state.offline) return
+    const { id, name, credentialId } = target
+    const mine = ++current
+    const outcome = await sensitive(() => {
+      set({ busy: true })
+      return change("/passkey/delete-passkey", { id })
+    })
+    if (mine !== current) return
+    // Not there any more: that is what was asked for.
+    if (outcome.kind !== "done" && outcome.kind !== "unknown-passkey")
+      return ended(outcome)
+    const left = (state.passkeys ?? []).filter((one) => one.id !== id)
+    if (left.length === 0) memory.passkeyGone()
+    void passkeys.forget(credentialId)
+    set({
+      passkeys: left,
+      busy: false,
+      open: false,
+      said: { text: `${name} removed.` },
+      focus: { field: TITLE },
+    })
+  }
+
+  function startRename(id: string) {
+    if (stopped()) return
+    set({ renaming: id, nameProblem: null, said: null, focus: { field: NAME } })
+  }
+
+  function stopRename() {
+    const { renaming } = state
+    if (!renaming || state.busy) return
+    set({
+      renaming: null,
+      said: null,
+      focus: { field: renameButton(renaming) },
+    })
+  }
+
+  async function rename(typed: FormData) {
+    const { renaming: id } = state
+    if (!id || stopped()) return
+    const field = typed.get("name")
+    const name = typeof field === "string" ? field.trim() : ""
+    if (!name)
+      return set({ nameProblem: "Give it a name.", focus: { field: NAME } })
+    set({ busy: true, nameProblem: null, said: null })
+    const outcome = await change("/passkey/update-passkey", { id, name })
+    if (outcome.kind !== "done") return ended(outcome)
+    set({
+      busy: false,
+      renaming: null,
+      passkeys: (state.passkeys ?? []).map((one) =>
+        one.id === id ? { ...one, name } : one
+      ),
+      said: { text: `Renamed to ${name}.` },
+      focus: { field: renameButton(id) },
+    })
+  }
+
+  /** Nothing to cancel once it is on its way to our server. */
+  function cancel() {
+    const { busy, open, dialog } = state
+    if (busy || !open) return
+    current += 1
+    asking.abort()
+    const said = words({
+      kind: dialog === "confirm" ? "unconfirmed" : "cancelled",
+    })
+    set({ open: false, said: dialog === "remove" ? null : said, focus: null })
+  }
+
+  /** The connection, and the list as soon as there is one. */
+  function watch(on: Host) {
+    host = on
+    const connection = () => {
+      set({ offline: !on.navigator.onLine })
+      if (!state.offline && !state.passkeys) void load()
+    }
+    connection()
+    on.addEventListener("online", connection)
+    on.addEventListener("offline", connection)
+    return () => {
+      asking.abort()
+      on.removeEventListener("online", connection)
+      on.removeEventListener("offline", connection)
+    }
+  }
+
+  return {
+    state: () => state,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
+    load,
+    add,
+    askToRemove,
+    onAskToRemove: (event: Pressed) => askToRemove(event.currentTarget.value),
+    remove,
+    startRename,
+    onStartRename: (event: Pressed) => startRename(event.currentTarget.value),
+    stopRename,
+    rename,
+    onRename: sendForm(rename),
+    /** Escape in the name keeps the old one. */
+    onNameKey: ({ key }: { key: string }) => {
+      if (key === "Escape") stopRename()
+    },
+    cancel,
+    /** Where the focus goes when the dialog closes: where the last step wants
+     *  it, or back (true). */
+    afterDialog: () =>
+      (state.focus && document.getElementById(state.focus.field)) ?? true,
+    watch,
+  }
+}
