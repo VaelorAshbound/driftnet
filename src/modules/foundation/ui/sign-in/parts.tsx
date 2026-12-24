@@ -1,6 +1,7 @@
 // The small parts of the sign-in screen's steps (DN-17).
 import {
   ClockIcon,
+  FingerprintIcon,
   ShieldCheckIcon,
   WarningCircleIcon,
   WifiSlashIcon,
@@ -17,6 +18,7 @@ const ICONS = {
   offline: WifiSlashIcon,
   wait: ClockIcon,
   check: ShieldCheckIcon,
+  passkey: FingerprintIcon,
   warning: WarningCircleIcon,
 }
 

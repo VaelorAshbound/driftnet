@@ -8,7 +8,8 @@ import {
 } from "vite-plus/test"
 import { TEST_SITE_KEY, TOKEN_HEADER } from "#/lib/turnstile.ts"
 import { errorReporter } from "../error-reporting.ts"
-import { focusField, sendForm, signInFlow } from "./flow.ts"
+import { focusField, sendForm } from "../form.ts"
+import { signInFlow } from "./flow.ts"
 import type { Turnstile, WidgetOptions } from "./human-check.ts"
 
 // DN-17: the sign-in screen without its looks: what a press does, and what

@@ -1,13 +1,13 @@
-import { Input as InputPrimitive } from "@base-ui/react/input"
 import type * as React from "react"
 import { cn } from "#/lib/utils"
 import { fieldControl } from "./field-control"
 
 // shadcn's base-nova Input, restyled to docs/design/tokens.md (DN-13 T6):
-// 48px (the touch target), 16px padding, the shared field look.
+// 48px (the touch target), 16px padding, the shared field look. The browser's
+// own <input>: Base UI's adds 3 kB for its Field, which ours isn't (field.tsx).
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
-    <InputPrimitive
+    <input
       type={type}
       data-slot="input"
       className={cn(

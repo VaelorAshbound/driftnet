@@ -2,8 +2,9 @@ import { ArrowLeftIcon } from "@phosphor-icons/react"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
+import { focusField } from "../form"
 import { CodeStep } from "./code-step"
-import { focusField, signInFlow } from "./flow"
+import { signInFlow } from "./flow"
 import { PasswordStep } from "./password-step"
 
 /**

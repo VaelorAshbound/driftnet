@@ -63,6 +63,15 @@ export default defineConfig({
         tailwindcss(),
         classTables(),
         iconWeights(),
+        // These files only export. Told so, the build leaves one out of a
+        // page that draws nothing with it (/dev/kit did load 18 kB).
+        {
+          name: "driftnet:ui-only-exports",
+          transform: {
+            filter: { id: /\/src\/components\/ui\// },
+            handler: () => ({ moduleSideEffects: false }),
+          },
+        },
         tanstackStart(),
         // After Start. The Rust port of React Compiler (oxc-transform-react),
         // not Babel. `all_errors` turns a component the compiler would skip

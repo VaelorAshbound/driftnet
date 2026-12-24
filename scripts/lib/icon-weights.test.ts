@@ -1,7 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, test } from "vite-plus/test"
-import { iconWeights, keepUsedWeights, WEIGHTS } from "./icon-weights.ts"
+import { MORE, MORE_PAGES, TABS } from "#/components/shell/places.ts"
+import {
+  FILLED,
+  iconWeights,
+  keepUsedWeights,
+  WEIGHTS,
+} from "./icon-weights.ts"
 
 // DN-14: every Phosphor icon ships six weights, about 1 kB gzipped each
 // icon; the app draws two of them.
@@ -50,6 +56,20 @@ test("the plugin only touches Phosphor's drawings", () => {
     false
   )
   expect(id.test("/app/src/components/shell/menu.tsx")).toBe(false)
+})
+
+test("only an icon of a place keeps its filled drawing", () => {
+  const built = (name: string) => {
+    const file = join(DEFS, `${name}.es.js`)
+    const code = readFileSync(file, "utf8")
+    return weights(iconWeights().transform.handler(code, `/app/${file}`).code)
+  }
+  expect(built("House")).toEqual(["fill", "regular"])
+  expect(built("Fingerprint")).toEqual(["regular"])
+  const places = [...TABS, MORE, ...MORE_PAGES].map(({ Icon }) =>
+    (Icon.displayName ?? "").replace(/Icon$/, "")
+  )
+  expect(FILLED).toEqual(places.toSorted())
 })
 
 // An icon asked for a weight that was dropped would draw nothing.

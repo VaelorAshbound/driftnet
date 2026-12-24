@@ -17,7 +17,8 @@ import {
   wrongCode,
 } from "#test/support/sign-in.ts"
 import { rateLimits } from "../../schema.ts"
-import { ask, type Send } from "./ask.ts"
+import type { Send } from "../auth-call.ts"
+import { ask } from "./ask.ts"
 
 // DN-17: what the sign-in screen makes of the server's answers. The first
 // half asks our real server, so a changed answer fails here.
