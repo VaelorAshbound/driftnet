@@ -8,6 +8,11 @@ type Route = (request: Request) => Response | Promise<Response>
 /** What an emergency deploy's pages clear (ADR 0002, incident rule). */
 export const EMERGENCY_CLEAR = '"cache", "storage"'
 
+/** Something a page or the service worker asks for by itself. Only browsers
+ *  say what a request is for. */
+const isForAPage = (headers: Headers) =>
+  headers.has("sec-fetch-dest") && headers.get("sec-fetch-mode") !== "navigate"
+
 /**
  * Every request the Worker answers (src/server.ts): Hono gets /api/*,
  * TanStack Start everything else, inside the request context (DN-20), and
@@ -34,8 +39,7 @@ export async function handleRequest(
     if (isApi) return routes.api(req)
     if (pathname === SIGN_IN || (await routes.signedIn(req)))
       return routes.start(req)
-    if ((req.headers.get("sec-fetch-mode") ?? "navigate") !== "navigate")
-      return new Response(null, { status: 401 })
+    if (isForAPage(req.headers)) return new Response(null, { status: 401 })
     const page = req.method === "GET" ? `${pathname}${search}` : undefined
     return new Response(null, {
       status: 303,
