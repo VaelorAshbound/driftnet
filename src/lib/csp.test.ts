@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { NO_CONTENT_CSP, newNonce, pageCsp, SW_CSP } from "./csp"
+import { NO_CONTENT_CSP, newNonce, pageCsp, signInCsp, SW_CSP } from "./csp"
 
 const directives = (policy: string) =>
   Object.fromEntries(
@@ -35,6 +35,16 @@ describe("pageCsp", () => {
   test("refuses a nonce that could break out of the header", () => {
     expect(() => pageCsp("a'; script-src *")).toThrow("not a nonce")
     expect(() => pageCsp("")).toThrow("not a nonce")
+  })
+})
+
+describe("signInCsp", () => {
+  test("is the page's, and lets Turnstile's frame in", () => {
+    expect(directives(signInCsp("abc123"))).toEqual({
+      ...directives(pageCsp("abc123")),
+      "frame-src": ["https://challenges.cloudflare.com"],
+    })
+    expect(() => signInCsp("a'; script-src *")).toThrow("not a nonce")
   })
 })
 
