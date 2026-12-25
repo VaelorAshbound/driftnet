@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test"
-import { NO_CONTENT_CSP, pageCsp, signInCsp } from "../src/lib/csp"
+import {
+  NO_CONTENT_CSP,
+  pageCsp,
+  pageHeaders,
+  signInCsp,
+  withReports,
+} from "../src/lib/csp"
 
 // DN-6 acceptance, in workerd: every page has a strict policy with its own
 // nonce on every script and style tag; nothing on the page breaks it; and
@@ -7,6 +13,12 @@ import { NO_CONTENT_CSP, pageCsp, signInCsp } from "../src/lib/csp"
 function nonceOf(policy: string | undefined): string {
   return /'nonce-([A-Za-z0-9_-]+)'/.exec(policy ?? "")?.[1] ?? ""
 }
+
+/** As Playwright names them. */
+const headersOf = (policy: string) =>
+  Object.fromEntries(
+    Object.entries(pageHeaders(policy)).map(([k, v]) => [k.toLowerCase(), v])
+  )
 
 for (const path of ["/", "/no-such-page"]) {
   test(`${path}: the page policy, its nonce on every script and style`, async ({
@@ -16,7 +28,9 @@ for (const path of ["/", "/no-such-page"]) {
     const policy = res.headers()["content-security-policy"]
     const nonce = nonceOf(policy)
     expect(nonce).toMatch(/^[A-Za-z0-9_-]{22}$/)
-    expect(policy).toBe(pageCsp(nonce))
+    expect(policy).toBe(withReports(pageCsp(nonce)))
+    // DN-31: what it refuses is reported, and Trusted Types report too.
+    expect(res.headers()).toMatchObject(headersOf(pageCsp(nonce)))
     expect(policy).not.toMatch(/unsafe-|\*/)
     // A stored copy would reuse the nonce.
     expect(res.headers()["cache-control"]).toBe("private, no-store")
@@ -34,7 +48,7 @@ for (const path of ["/", "/no-such-page"]) {
 test("only the sign-in page lets Turnstile's frame in", async ({ request }) => {
   const res = await request.get("/sign-in")
   const policy = res.headers()["content-security-policy"]
-  expect(policy).toBe(signInCsp(nonceOf(policy)))
+  expect(policy).toBe(withReports(signInCsp(nonceOf(policy))))
   expect(res.headers()["cache-control"]).toBe("private, no-store")
 })
 
@@ -76,7 +90,18 @@ test("the page runs without a single CSP violation", async ({ page }) => {
   // nonce is refused and reported.
   await page.evaluate(() => {
     const s = document.createElement("script")
-    s.textContent = "window.__ranWithoutNonce = true"
+    // Vouched for, so that only the missing nonce is wrong with it.
+    const { trustedTypes } = window as unknown as {
+      trustedTypes: {
+        createPolicy: (
+          name: string,
+          rules: { createScript: (code: string) => string }
+        ) => { createScript: (code: string) => string }
+      }
+    }
+    s.textContent = trustedTypes
+      .createPolicy("test", { createScript: (code) => code })
+      .createScript("window.__ranWithoutNonce = true")
     document.head.appendChild(s)
   })
   await expect

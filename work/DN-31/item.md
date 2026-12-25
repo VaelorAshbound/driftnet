@@ -1,12 +1,12 @@
 ---
 id: DN-31
 title: "F3b: CSP violation reporting and Trusted Types report-only"
-phase: backlog
+phase: review
 priority: medium
 parent: DN-3
 origin: DN-6
 created: 2026-12-13T06:18:31Z
-updated: 2026-12-13T06:18:31Z
+updated: 2026-12-25T15:16:14Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Size: S
@@ -16,12 +16,12 @@ Collect CSP violation reports so a policy break in production is seen, not silen
 
 ## Acceptance criteria
 - [ ] A violation in the browser reaches the endpoint and shows in Workers Observability by event name
-- [ ] The endpoint is rate limited (429 with Retry-After), rejects oversize and malformed bodies, and never echoes input
+- [x] The endpoint is rate limited (429 with Retry-After), rejects oversize and malformed bodies, and never echoes input
 - [ ] Trusted Types runs report-only with zero reports on every page
 
 ## Verification
-- [ ] Vitest for the handler; Playwright: injected violation produces one report
-- [ ] Security review of the new public endpoint
+- [x] Vitest for the handler; Playwright: injected violation produces one report
+- [x] Security review of the new public endpoint
 
 ## Dependencies
 DN-6

@@ -37,6 +37,11 @@ test("the built Worker keeps the DN-6 settings", () => {
       namespace_id: "7343",
       simple: { limit: 10, period: 60 },
     },
+    {
+      name: "CSP_REPORTS_LIMITER",
+      namespace_id: "7345",
+      simple: { limit: 10, period: 60 },
+    },
   ])
 })
 

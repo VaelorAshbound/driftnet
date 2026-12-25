@@ -92,6 +92,13 @@ export default defineConfig({
         namespace_id: "7343",
         simple: { limit: 10, period: 60 },
       },
+      // POST /api/csp-reports (DN-31): 10 a minute per client IP. One can
+      // hold 20 reports.
+      {
+        name: "CSP_REPORTS_LIMITER",
+        namespace_id: "7345",
+        simple: { limit: 10, period: 60 },
+      },
     ],
   },
 })
