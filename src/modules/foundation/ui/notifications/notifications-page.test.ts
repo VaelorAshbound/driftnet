@@ -444,9 +444,8 @@ describe("what to send", () => {
     server.worksFor = 1
     flip("drafts-ready", false)
     await vi.waitUntil(said)
-    expect(said()).toBe(
-      "That didn’t go through. Try again. “Drafts to approve” is on again."
-    )
+    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().said?.now).toBe("“Drafts to approve” is on again.")
     expect(page.state().mutedKinds).toEqual([])
   })
 
@@ -458,7 +457,10 @@ describe("what to send", () => {
     flip("drafts-ready", false)
     await vi.waitUntil(said)
     expect(said()).toBe(
-      "These changed on another device. “Drafts to approve” is on now. “Driftnet itself” is off now."
+      "These changed on another device. You’re seeing the newest."
+    )
+    expect(page.state().said?.now).toBe(
+      "“Drafts to approve” is on now. “Driftnet itself” is off now."
     )
     expect(page.state().mutedKinds).toEqual(["system"])
   })
@@ -483,9 +485,8 @@ describe("what to send", () => {
     server.works = false
     flip("system", false)
     await vi.waitUntil(said)
-    expect(said()).toBe(
-      "That didn’t go through. Try again. “Driftnet itself” is on again."
-    )
+    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().said?.now).toBe("“Driftnet itself” is on again.")
     expect(page.state().mutedKinds).toEqual([])
   })
 })

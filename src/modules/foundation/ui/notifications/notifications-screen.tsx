@@ -95,7 +95,7 @@ const Said = ({
   state: NotificationsState
 }) => (
   <output className="block text-body empty:sr-only">
-    {said?.card === card ? said.text : ""}
+    {said?.card === card ? [said.text, said.now].join(" ").trim() : ""}
   </output>
 )
 

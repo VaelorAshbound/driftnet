@@ -35,7 +35,7 @@ export type NotificationsState = {
   failed: boolean
   offline: boolean
   busy: boolean
-  said: { card: CardName; text: string } | null
+  said: { card: CardName; text: string; now?: string } | null
   focus: { field: string } | null
 }
 
@@ -202,9 +202,11 @@ export function notificationsPage({
   function start(card: CardName, doing: string) {
     loads += 1
     set({ busy: true, said: { card, text: "" }, focus: null })
-    slow = setTimeout(tell, SLOW, card, doing)
+    slow = setTimeout(() => tell(card, doing), SLOW)
   }
-  const tell = (card: CardName, text: string) => set({ said: { card, text } })
+  /** `now`: how the switches are after it. */
+  const tell = (card: CardName, text: string, now = "") =>
+    set({ said: { card, text, now } })
   const end = (card: CardName, text: string, field?: string) => {
     clearTimeout(slow)
     set({
@@ -325,7 +327,7 @@ export function notificationsPage({
     const now = howTheyAre(state.mutedKinds, shown(), "again")
     set({ mutedKinds: shown() })
     if (no.kind === "signed-out") leaveSignedOut(host)
-    tell("kinds", `${words(no)} ${now}`)
+    tell("kinds", words(no), now)
   }
 
   /** Until our server has what the switches show; a tap meanwhile goes with
@@ -365,7 +367,11 @@ export function notificationsPage({
     }
     isSaving = false
     if (overruled)
-      tell("kinds", `These changed on another device. ${overruled}`)
+      tell(
+        "kinds",
+        "These changed on another device. You’re seeing the newest.",
+        overruled
+      )
   }
 
   function flip(kind: NotificationKind, isOn: boolean) {
