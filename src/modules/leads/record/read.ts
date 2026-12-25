@@ -35,8 +35,13 @@ export async function readLead(
     db.select().from(leads).where(eq(leads.id, leadId))
   )
   if (!row) return { ok: false, reason: "NOT_FOUND" }
-  const { id, contactedBy: _, ...lead } = row
-  return { ok: true, lead: { leadId: id, ...lead } }
+  return { ok: true, lead: toLead(row) }
+}
+
+/** What other modules get to know of a row. */
+export function toLead(row: typeof leads.$inferSelect): Lead {
+  const { id, contactedBy: _, changedAt: __, ...lead } = row
+  return { leadId: id, ...lead }
 }
 
 export type StoredSighting = SightingFields & {

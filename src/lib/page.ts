@@ -15,7 +15,7 @@ type Listed = { createdAt: Date; id: string }
 // 14 digits end in the year 5138: Postgres refuses years of five digits.
 const START = /^(\d{1,14})\.(.+)$/
 
-function toCursor({ createdAt, id }: Listed): string {
+export function toCursor({ createdAt, id }: Listed): string {
   return btoa(`${createdAt.getTime()}.${id}`)
     .replaceAll("+", "-")
     .replaceAll("/", "_")

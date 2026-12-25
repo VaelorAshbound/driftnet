@@ -276,6 +276,8 @@ describe("the same business again", () => {
   })
 
   test("a lead without an identity gets the first one it shows", async () => {
+    // Another lead has one: that says nothing about this one.
+    await recordOne(board, { itemId: "9", website: "https://studio.example" })
     const { leadId } = await recordOne(map, { website: undefined })
     await recordOne(map, { seenAt: JULY })
     expect(await keysOfLead(leadId)).toEqual([

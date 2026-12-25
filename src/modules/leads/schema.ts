@@ -60,11 +60,14 @@ export const leads = pgTable(
     contactedBy: text("contacted_by").$type<ModuleId | "owner">(),
     /** By any source: the 90 days count from here. */
     lastSeenAt: time("last_seen_at").notNull(),
+    /** For later modules, which ask what is new (record/changes.ts). */
+    changedAt: time("changed_at").notNull().defaultNow(),
     /** Not for a sighting: a source at work must not make a tap fail. */
     version: integer("version").notNull().default(1),
     createdAt: time("created_at").notNull().defaultNow(),
   },
   (table) => [
+    index("leads_changed").on(table.changedAt, table.id),
     check("leads_kind", sql`${table.kind} in ('business', 'person')`),
     check(
       "leads_contacted",
