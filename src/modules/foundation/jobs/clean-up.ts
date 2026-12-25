@@ -7,6 +7,7 @@ import {
   idempotencyKeys,
   jobRuns,
   rateLimits,
+  sessions,
   verifications,
 } from "../schema.ts"
 import { defineJob } from "./define.ts"
@@ -42,6 +43,10 @@ export const cleanUp = defineJob({
     // Codes, links and trusted devices: over is over.
     await timedQuery("foundation.clean-up.verifications", async () =>
       db.delete(verifications).where(lt(verifications.expiresAt, daysAgo(1)))
+    )
+    // Each says where from and on what: no longer than it is of use.
+    await timedQuery("foundation.clean-up.sessions", async () =>
+      db.delete(sessions).where(lt(sessions.expiresAt, daysAgo(1)))
     )
     await timedQuery("foundation.clean-up.rate-limits", async () =>
       db

@@ -7,6 +7,8 @@ import {
   idempotencyKeys,
   jobRuns,
   rateLimits,
+  sessions,
+  users,
   verifications,
 } from "../schema.ts"
 import { cleanUp } from "./clean-up.ts"
@@ -150,6 +152,24 @@ describe("the nightly clean-up", () => {
     expect(left).toContainEqual(
       expect.objectContaining({ jobId: "foundation.clean-up", status: "done" })
     )
+  })
+
+  test("drops sign-ins that are over, and no other", async () => {
+    atNow()
+    const deps = await newJobs(cleanUp)
+    const { db } = deps
+    const [owner] = await db
+      .insert(users)
+      .values({ name: "Owner", email: "owner@example.com" })
+      .returning()
+    const signIn = { userId: owner?.id ?? "", method: "password" as const }
+    await db.insert(sessions).values([
+      { ...signIn, token: "old", expiresAt: daysAgo(2) },
+      { ...signIn, token: "new", expiresAt: daysAgo(-1) },
+    ])
+    await tick(deps, NOW)
+    await runMessage(deps, deps.queue[0]?.message)
+    expect(await db.select().from(sessions)).toMatchObject([{ token: "new" }])
   })
 
   test("drops keys, codes and counts that are over", async () => {

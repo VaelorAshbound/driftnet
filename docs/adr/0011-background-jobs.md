@@ -42,6 +42,8 @@ and nothing would catch up. An hour, not the 15 minutes the spec allows, lets Ne
 
 ## Consequences
 
+- Going back to a version from before the jobs can leave their queue and cron behind:
+  `docs/runbooks/roll-back.md`.
 - `run` must be safe to repeat: an attempt can fail after its work was done.
 - A lost message costs a little over an hour at most, never a run.
 - What a job was given is kept until it is done, so that a failed one can be started again: ids,
