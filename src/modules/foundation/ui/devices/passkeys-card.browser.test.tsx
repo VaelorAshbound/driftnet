@@ -84,6 +84,8 @@ async function listed(passkeys?: PasskeyRow[]) {
 async function dialog(name: string) {
   const found = page.getByRole("alertdialog", { name })
   await expect.element(found).toBeVisible()
+  // Just there, it can stand still because its fade hasn't begun.
+  await expect.element(found).toHaveStyle({ opacity: "1" })
   const el = found.element() as HTMLElement
   await finished(el)
   return el
