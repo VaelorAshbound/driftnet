@@ -40,6 +40,8 @@ export const SCREENS: Record<string, Screen> = {
   "/deals": tab("Deals"),
   "/more": page("More"),
   "/more/settings": page("Settings"),
+  // One of its sections (settings.spec.ts opens one that isn't).
+  "/more/settings/identity": page("Identity"),
   "/more/devices": page("Sign-in and devices"),
   "/more/notifications": page("Notifications"),
   "/more/jobs": page("Jobs"),

@@ -28,6 +28,7 @@ import { Route as AppMoreJobsRouteImport } from './routes/_app/more/jobs'
 import { Route as AppMoreNotificationsRouteImport } from './routes/_app/more/notifications'
 import { Route as AppMoreSettingsRouteImport } from './routes/_app/more/settings'
 import { Route as AppMoreJobsRunIdRouteImport } from './routes/_app/more/jobs_.$runId'
+import { Route as AppMoreSettingsSectionRouteImport } from './routes/_app/more/settings_.$section'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -123,6 +124,11 @@ const AppMoreJobsRunIdRoute = AppMoreJobsRunIdRouteImport.update({
   path: '/more/jobs/$runId',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMoreSettingsSectionRoute = AppMoreSettingsSectionRouteImport.update({
+  id: '/more/settings_/$section',
+  path: '/more/settings/$section',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -143,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/more/settings': typeof AppMoreSettingsRoute
   '/more/': typeof AppMoreIndexRoute
   '/more/jobs/$runId': typeof AppMoreJobsRunIdRoute
+  '/more/settings/$section': typeof AppMoreSettingsSectionRoute
 }
 export interface FileRoutesByTo {
   '/confirm-email': typeof ConfirmEmailRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/more/settings': typeof AppMoreSettingsRoute
   '/more': typeof AppMoreIndexRoute
   '/more/jobs/$runId': typeof AppMoreJobsRunIdRoute
+  '/more/settings/$section': typeof AppMoreSettingsSectionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/_app/more/settings': typeof AppMoreSettingsRoute
   '/_app/more/': typeof AppMoreIndexRoute
   '/_app/more/jobs_/$runId': typeof AppMoreJobsRunIdRoute
+  '/_app/more/settings_/$section': typeof AppMoreSettingsSectionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/more/settings'
     | '/more/'
     | '/more/jobs/$runId'
+    | '/more/settings/$section'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/confirm-email'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/more/settings'
     | '/more'
     | '/more/jobs/$runId'
+    | '/more/settings/$section'
   id:
     | '__root__'
     | '/_app'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/_app/more/settings'
     | '/_app/more/'
     | '/_app/more/jobs_/$runId'
+    | '/_app/more/settings_/$section'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -395,6 +407,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMoreJobsRunIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/more/settings_/$section': {
+      id: '/_app/more/settings_/$section'
+      path: '/more/settings/$section'
+      fullPath: '/more/settings/$section'
+      preLoaderRoute: typeof AppMoreSettingsSectionRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -411,6 +430,7 @@ interface AppRouteChildren {
   AppMoreSettingsRoute: typeof AppMoreSettingsRoute
   AppMoreIndexRoute: typeof AppMoreIndexRoute
   AppMoreJobsRunIdRoute: typeof AppMoreJobsRunIdRoute
+  AppMoreSettingsSectionRoute: typeof AppMoreSettingsSectionRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -426,6 +446,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMoreSettingsRoute: AppMoreSettingsRoute,
   AppMoreIndexRoute: AppMoreIndexRoute,
   AppMoreJobsRunIdRoute: AppMoreJobsRunIdRoute,
+  AppMoreSettingsSectionRoute: AppMoreSettingsSectionRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

@@ -29,15 +29,21 @@ export const TABS = [
 /** The page that lists the rest. */
 export const MORE = { to: "/more", name: "More", Icon: ListIcon } as const
 
-/** One of the pages under More, which has pages of its own. */
+/** Two of the pages under More, which have pages of their own. */
 export const JOBS = { to: "/more/jobs", name: "Jobs", Icon: StackIcon } as const
+
+export const SETTINGS = {
+  to: "/more/settings",
+  name: "Settings",
+  Icon: GearIcon,
+} as const
 
 /** The pages under More, in its groups. */
 export const MORE_GROUPS = [
   {
     name: "Account",
     pages: [
-      { to: "/more/settings", name: "Settings", Icon: GearIcon },
+      SETTINGS,
       { to: "/more/devices", name: "Sign-in and devices", Icon: DevicesIcon },
       { to: "/more/notifications", name: "Notifications", Icon: BellIcon },
     ],

@@ -19,10 +19,14 @@ async function bodyOf(request: IncomingMessage) {
  */
 export async function appWithDeploys(upstream: string) {
   const worker = await (await fetch(`${upstream}/sw.js`)).text()
-  const files = [...worker.matchAll(/\/assets\/([\w-]+)\.js/g)].map((m) => m[1])
-  const entry = files.find((file) => file?.startsWith("index-"))
+  // A name can have dots in it: Check.es-abc.js, jobs_._runId-abc.js.
+  const files = [...worker.matchAll(/\/assets\/([\w.-]+)\.js/g)].flatMap(
+    (m) => m[1] ?? []
+  )
+  const entry = files.find((file) => file.startsWith("index-"))
   if (!entry) throw new Error("no entry file in /sw.js")
-  const names = new RegExp(`\\b(${files.join("|")})\\.js`, "g")
+  const known = files.join("|").replaceAll(".", "\\.")
+  const names = new RegExp(`(?<![\\w.-])(${known})\\.js`, "g")
   let version = 0
   let down = false
   let signal = Promise.resolve()
@@ -41,7 +45,7 @@ export async function appWithDeploys(upstream: string) {
       if (path.startsWith("/icons/"))
         await new Promise((resolve) => setTimeout(resolve, installTakes))
       // By the list: a real name may end in _1 by chance.
-      const script = /^\/assets\/([\w-]+)\.js$/.exec(path)?.[1]
+      const script = /^\/assets\/([\w.-]+)\.js$/.exec(path)?.[1]
       if (script && !files.some((file) => `${file}${suffix()}` === script))
         return response.writeHead(404).end()
       const { host: _own, ...headers } = request.headers

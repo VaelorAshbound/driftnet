@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { GearIcon } from "@phosphor-icons/react"
-import { EmptyScreen, PageScreen, screenTitle } from "#/components/shell/screen"
+import { lazy, Suspense } from "react"
+import { PageScreen, screenTitle } from "#/components/shell/screen"
+import { WaitingCard } from "#/modules/foundation/ui/settings/waiting-card"
+
+// After the page itself, which stays under its 160 kB (.size-limit.mjs).
+const SettingsSections = lazy(
+  () => import("#/modules/foundation/ui/settings/settings-list")
+)
 
 export const Route = createFileRoute("/_app/more/settings")({
   head: () => screenTitle("Settings"),
@@ -10,9 +16,9 @@ export const Route = createFileRoute("/_app/more/settings")({
 function SettingsScreen() {
   return (
     <PageScreen name="Settings">
-      <EmptyScreen icon={<GearIcon />} title="Nothing to set yet">
-        Your details, offers, goals and hours will be set here.
-      </EmptyScreen>
+      <Suspense fallback={<WaitingCard />}>
+        <SettingsSections />
+      </Suspense>
     </PageScreen>
   )
 }
