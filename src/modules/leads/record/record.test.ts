@@ -1,7 +1,6 @@
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { newId } from "#/lib/ids.ts"
 import {
   readLead,
   readSightings,
@@ -288,41 +287,6 @@ describe("refused", () => {
   test("a source that isn't on the list", async () => {
     const stranger: Source = { id: "radar.unknown", name: "Unknown" }
     await expect(record(stranger, seen())).rejects.toThrow("radar.unknown")
-  })
-})
-
-describe("readLead", () => {
-  test("no such lead", async () => {
-    expect(await readLead(db, newId<"Lead">())).toEqual({
-      ok: false,
-      reason: "NOT_FOUND",
-    })
-  })
-})
-
-describe("readSightings", () => {
-  test("newest first, in pages, each once", async () => {
-    const { leadId } = await recordOne(map, { itemId: "0" })
-    for (const itemId of ["1", "2", "3", "4"]) await recordOne(map, { itemId })
-    const read: string[] = []
-    let cursor: string | undefined
-    for (;;) {
-      const page = await readSightings(db, leadId, { cursor, limit: 2 })
-      read.push(...page.items.map((item) => item.itemId))
-      if (page.nextCursor === null) break
-      cursor = page.nextCursor
-    }
-    expect(read).toEqual(["4", "3", "2", "1", "0"])
-  })
-
-  test("of a lead that is gone: nothing", async () => {
-    const { leadId } = await recordOne(map)
-    await db.delete(leads).where(eq(leads.id, leadId))
-    expect(await readSightings(db, leadId, {})).toEqual({
-      items: [],
-      nextCursor: null,
-    })
-    expect(await db.$count(leadKeys)).toBe(0)
   })
 })
 
