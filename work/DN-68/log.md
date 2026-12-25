@@ -6,3 +6,9 @@ Built test-first. changed_at is written by one expression (changed.ts) that also
 
 ### 2026-12-25T23:34:16Z
 Review round 1 by a separate agent: one Required (sql.raw is forbidden by our Semgrep rules; fragments now), and its three optional points taken: a test that holds clock_timestamp(), the plan test explains the real query (test/support/explain.ts), changed_at has no default, so that no insert can forget it. Accepted: a database clock that jumps back by half a minute could hide a change.
+
+### 2026-12-25T23:52:11Z
+Done: merged as #223, 19 checks green. pnpm check:task (3,742 tests), test/db/leads-changes.test.ts 2/2, two review rounds, the second clean.
+
+### 2026-12-25T23:52:11Z
+phase: backlog -> done

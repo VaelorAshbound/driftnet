@@ -9,3 +9,9 @@ Review round 1 by a separate agent: clean to merge. Its four optional points tak
 
 ### 2026-12-25T23:34:16Z
 Review round 2: clean to merge (f6d2a0a). The dev branch's default of lead_events.created_at was corrected too.
+
+### 2026-12-25T23:52:11Z
+Done: merged as #221, 19 checks green. pnpm check:task (3,722 tests), test/db/leads-status.test.ts 5/5, two review rounds, the second clean.
+
+### 2026-12-25T23:52:11Z
+phase: backlog -> done

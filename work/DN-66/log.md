@@ -9,3 +9,9 @@ Review rounds 1 to 3 by a separate agent: clean. Round 1: three rules without a 
 
 ### 2026-12-25T23:40:12Z
 Merged as #218 and #219, all 19 checks green on both.
+
+### 2026-12-25T23:52:11Z
+Done: merged as #218 and #219. pnpm check:task (3,676 tests), test/db/leads.test.ts 4/4 as the app role on the dev branch, and CI's db job on its own branch, all green.
+
+### 2026-12-25T23:52:11Z
+phase: backlog -> done
