@@ -15,7 +15,7 @@ test("the built Worker keeps the DN-6 settings", () => {
   ])
   expect(built.workers_dev).toBe(false)
   expect(built.preview_urls).toBe(false)
-  expect(built.placement).toEqual({ mode: "smart" })
+  expect(built.placement).toEqual({ region: "aws:us-east-1" })
   expect(built.ratelimits).toEqual([
     {
       name: "CLIENT_ERRORS_LIMITER",
