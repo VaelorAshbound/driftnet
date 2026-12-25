@@ -79,6 +79,8 @@ describe("refused", () => {
     ["an empty item id", { itemId: "" }],
     ["a long item id: cut, it could be another's", { itemId: "a".repeat(201) }],
     ["an item id with hidden characters", { itemId: `4${at(0x20_0b)}2` }],
+    ["an item id of two lines", { itemId: "4\n2" }],
+    ["an item id with a space at its end", { itemId: "42 " }],
     ["half a character in the item id", { itemId: "4\uD83D" }],
     ["no day", { seenAt: undefined }],
     ["a day that isn't one", { seenAt: new Date(Number.NaN) }],
@@ -100,6 +102,7 @@ describe("left out, and the sighting stays", () => {
     ["email", "not an address"],
     ["email", `${"a".repeat(250)}@example.com`],
     ["country", "Canada"],
+    ["country", "ß"],
     ["category", "Hair Salon!"],
     ["title", "  "],
     ["text", at(0)],
@@ -117,6 +120,15 @@ describe("left out, and the sighting stays", () => {
     expect(
       read({ profile: { ...profile, url: "javascript:alert(1)" } }).profile
     ).toEqual(profile)
+  })
+
+  test("a hidden character in the name of a profile", () => {
+    const profile = { network: "hacker-news", account: "jordansample" }
+    const name = `Jordan${at(0x20_0b)} Sample`
+    expect(read({ profile: { ...profile, name } }).profile).toEqual({
+      ...profile,
+      name: "Jordan Sample",
+    })
   })
 
   test("one fact, and the others stay", () => {

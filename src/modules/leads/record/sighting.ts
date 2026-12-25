@@ -160,8 +160,8 @@ export const SightingInput = z
     country: orNothing(
       z
         .string()
+        .regex(/^[A-Za-z]{2}$/)
         .toUpperCase()
-        .regex(/^[A-Z]{2}$/)
     ),
     category: orNothing(slug),
     title: orNothing(line(300)),
