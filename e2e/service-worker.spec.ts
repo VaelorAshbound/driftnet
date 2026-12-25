@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import type { BrowserContext, Page } from "@playwright/test"
 import { SW_CSP } from "../src/lib/csp"
 import { SECURITY_HEADERS } from "../src/server/security-headers"
 
@@ -108,9 +109,36 @@ test("a worker that fails to install is reported", async ({ page }) => {
   })
 })
 
+type Registers = { swRegistered: Promise<void> }
+
+/** The app registers /sw.js itself after every load (__root.tsx). If that call
+ *  landed after a test's own registration, it would install /sw.js again over
+ *  it (DN-35): `registered(page)` waits for it. */
+const tellWhenRegistered = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    const container = navigator.serviceWorker
+    const register = container.register.bind(container)
+    const app = window as unknown as { swRegistered: Promise<void> }
+    let resolveRegistered = () => {}
+    app.swRegistered = new Promise<void>((resolve) => {
+      resolveRegistered = resolve
+    })
+    container.register = (...args) => {
+      const result = register(...args)
+      // Only the app's own script; the test's /sw.js?next is not the signal.
+      if (String(args[0]) === "/sw.js")
+        result.then(resolveRegistered, resolveRegistered)
+      return result
+    }
+  })
+
+const registered = (page: Page) =>
+  page.evaluate(() => (window as unknown as Registers).swRegistered)
+
 test("the emergency worker removes the worker and every cache", async ({
   page,
 }) => {
+  await tellWhenRegistered(page.context())
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
   // Controlled, as on a phone with the app open: a kill worker without
@@ -125,6 +153,7 @@ test("the emergency worker removes the worker and every cache", async ({
       caches: (await caches.keys()).length,
     }))
   expect(await state()).toEqual({ registrations: 1, caches: 1 })
+  await registered(page)
   // What a phone does on its next update check after an emergency deploy:
   // the same scope gets a new script, /sw-kill.js standing in for /sw.js.
   await page.evaluate(() =>
@@ -145,33 +174,13 @@ test("a new version waits while a page is open", async ({ page }) => {
   // must not take over under it (skipWaiting: false; ship check M1). A page
   // that runs the next version's code already lets it (DN-14, update.spec.ts),
   // unless another window is open, which may be older: so there is one here.
-  // The app registers /sw.js itself after every load (__root.tsx). If that
-  // call landed after the next version's registration below, it would
-  // install /sw.js again over it (DN-35), so the test waits for it.
-  await page.context().addInitScript(() => {
-    const container = navigator.serviceWorker
-    const register = container.register.bind(container)
-    const app = window as unknown as { swRegistered: Promise<void> }
-    let resolveRegistered = () => {}
-    app.swRegistered = new Promise<void>((resolve) => {
-      resolveRegistered = resolve
-    })
-    container.register = (...args) => {
-      const result = register(...args)
-      // Only the app's own script; the test's /sw.js?next is not the signal.
-      if (args[0] === "/sw.js")
-        result.then(resolveRegistered, resolveRegistered)
-      return result
-    }
-  })
+  await tellWhenRegistered(page.context())
   await page.goto("/")
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
   const other = await page.context().newPage()
   await other.goto("/")
-  await other.evaluate(
-    () => (window as unknown as { swRegistered: Promise<void> }).swRegistered
-  )
+  await registered(other)
   const after = await page.evaluate(async () => {
     // Fail with a clear message, not the 30 s test timeout, if the app
     // stops registering its worker.
