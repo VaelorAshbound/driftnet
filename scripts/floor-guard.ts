@@ -61,6 +61,18 @@ const MIN_AFTER =
 const MAX_AFTER =
   /^\s*\S*\s*(?:\|\s*)?(or less|or lower|must not grow|must not exceed)/
 
+/** What a rule says, apart from its numbers: those are thresholds. "20.000"
+ *  reads as 20 there, so it counts as words. How far a line is indented counts
+ *  too: by four spaces it is no table row any more. */
+const wordsOf = (t: string) =>
+  t
+    .replace(/\d+\.\d{3}(?!\d)/g, "dotted #")
+    .replace(/\d+(?:[.,]\d+)?/g, "#")
+    .replace(/(?<=\S)\s+/g, " ")
+    .trimEnd()
+/** Neither words nor a rule: an empty line, or the line under a table's head. */
+const isBlank = (t: string) => /^[|\s:-]*$/.test(t)
+
 type Threshold = { n: number; dir: "min" | "max" | null }
 const thresholds = (t: string): Threshold[] => {
   const out: Threshold[] = []
@@ -156,7 +168,10 @@ export function findFloorViolations(
       flag("heading-changed", l.file, l.text)
   }
 
-  // A rule in CONSTRAINTS.md weakened or removed. Tightening stays silent.
+  // A rule in CONSTRAINTS.md weakened, reworded or removed. A tighter number
+  // stays silent; words don't tell a machine which way they went, so every
+  // change of them is the owner's (2026-12-25), a typo's too. So is a new
+  // rule: "except in src/" can be one.
   // Rows in Measured only are values, not rules: a row leaving the rules for
   // that section still counts as a removed rule.
   const measuredBefore = measuredLines(constraints.before)
@@ -173,6 +188,19 @@ export function findFloorViolations(
       ruleKey(l.text) !== null &&
       !measuredAfter.has(l.line)
   )
+  // Between the rules: the second line of one, or what the bar means.
+  const isProse = ({ file, text }: DiffLine) =>
+    isConstraints(file) &&
+    ruleKey(text) === null &&
+    !HEADING.test(text) &&
+    !isBlank(text)
+  for (const l of diff.removed)
+    if (isProse(l) && !measuredBefore.has(l.line))
+      flag("rule-reworded", l.file, l.text)
+  for (const l of diff.added)
+    if (isProse(l) && !measuredAfter.has(l.line))
+      flag("rule-reworded", l.file, l.text)
+
   // A rule is matched within its own section, so a same-named decoy row
   // elsewhere can't stand in for it.
   const sectionsBefore = sectionsOf(constraints.before)
@@ -184,6 +212,12 @@ export function findFloorViolations(
     const a = addedRules[i]
     if (a && addedKeys.indexOf(key) !== i && !isException(a.text))
       flag("duplicate-rule", a.file, a.text)
+  }
+  const removedKeys = new Set(removedRules.map((r) => keyOf(r, sectionsBefore)))
+  for (const [i, key] of addedKeys.entries()) {
+    const a = addedRules[i]
+    if (a && !removedKeys.has(key) && !isException(a.text))
+      flag("rule-added", a.file, a.text)
   }
   for (const r of removedRules) {
     const key = keyOf(r, sectionsBefore)
@@ -207,6 +241,8 @@ export function findFloorViolations(
           verdict = dir ? "threshold-loosened" : "threshold-changed"
       })
     }
+    if (!isException(a.text) && wordsOf(r.text) !== wordsOf(a.text))
+      verdict ??= "rule-reworded"
     if (verdict) flag(verdict, r.file, `${r.text}  ->  ${a.text}`)
   }
   return findings
@@ -219,6 +255,8 @@ const CONSTRAINTS_RULES = new Set([
   "threshold-loosened",
   "threshold-removed",
   "threshold-changed",
+  "rule-reworded",
+  "rule-added",
   "heading-changed",
   "attributes-changed",
 ])
