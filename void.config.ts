@@ -22,7 +22,7 @@ export default defineConfig({
     workers_dev: false,
     preview_urls: false,
     // Beside Neon (aws-us-east-1): a page asks the database two to five times
-    // in a row, and each trip from where the owner is took about 180 ms.
+    // in a row, and from far away each of those trips is a long one.
     // Not Smart Placement, which finds this place by itself only with steady
     // traffic from several places ("INSUFFICIENT_INVOCATIONS", 2026-12-25).
     // Static files are always served nearest.
