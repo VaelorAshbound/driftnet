@@ -114,3 +114,24 @@ test("no part is conditional or allowed to fail", () => {
   )
   expect(loose).toEqual([])
 })
+
+// DN-83: main asks for `db` too. GitHub counts a skipped job as passed, so
+// the only runs that may skip it are the ones that get no secrets.
+test("the database tests are skipped only for forks and Dependabot", () => {
+  const db = jobs.get("db") ?? ""
+  expect(db).toContain(
+    `
+    name: db
+    if: >-
+      (github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+`.trim()
+  )
+  // One condition, the job's own: no step is skipped or may fail.
+  expect(db.match(/^ +(- )?(if|continue-on-error):/gm)).toHaveLength(1)
+  // `needs` would skip it whenever the job it waits for fails.
+  expect(db).not.toMatch(/^ +needs:/m)
+  expect(db).toMatch(/^ +run: pnpm test:db$/m)
+})

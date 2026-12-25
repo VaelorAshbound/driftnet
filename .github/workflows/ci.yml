@@ -194,9 +194,9 @@ jobs:
       - name: Lighthouse, mobile (pnpm lighthouse)
         run: pnpm lighthouse
 
-  # The one check the ruleset on main asks for. It always runs: a skipped job
-  # counts as passed for GitHub, so without `always()` a failed part would
-  # let the merge through.
+  # The ruleset on main asks for this check and for `db` (DN-83). It always
+  # runs: a skipped job counts as passed for GitHub, so without `always()` a
+  # failed part would let the merge through.
   constraints:
     name: constraints
     if: always()
@@ -236,6 +236,8 @@ jobs:
   # cannot read or change production. Fork PRs and Dependabot runs get no
   # environment secrets, so the job is skipped there instead of failing;
   # a dependency bump is DB-tested on the push to main after its merge.
+  # A merge needs this job too (DN-83), and GitHub counts skipped as passed:
+  # scripts/ci-jobs.test.ts pins when it may be skipped.
   db:
     name: db
     if: >-
