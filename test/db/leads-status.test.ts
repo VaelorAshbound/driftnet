@@ -38,6 +38,7 @@ beforeEach(async () => {
     kind: "business",
     name: "Larkhaven Bakery",
     lastSeenAt: NOW,
+    changedAt: NOW,
   })
 })
 afterEach(() => db.delete(leads).where(eq(leads.id, leadId)))
@@ -99,6 +100,7 @@ test("a deletion first: the move and the event find nothing", async () => {
     kind: "business",
     name: "L",
     lastSeenAt: NOW,
+    changedAt: NOW,
   } as const
   const gone = { ok: false, reason: "NOT_FOUND" }
   expect(await whileHeld("delete", contact)).toEqual(gone)
