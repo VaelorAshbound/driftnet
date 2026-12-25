@@ -134,6 +134,16 @@ describe("Toast", () => {
     }).toEqual({ bottom: 36, left: 64, right: 64 })
   })
 
+  // DN-44: TalkBack stopped at it, after the tabs, with nothing to say.
+  test("empty, the region takes no focus, so it is no stop", async () => {
+    render(<Offers manager={createToastManager()} />)
+    const viewport = slot(document.body, "toast-viewport")
+    expect(viewport.hasAttribute("tabindex")).toBe(false)
+    await removeOffer()
+    await arrived()
+    expect(viewport.getAttribute("tabindex")).toBe("-1")
+  })
+
   test("a polite live region named Messages waits before any toast", () => {
     render(<Offers manager={createToastManager()} />)
     const viewport = slot(document.body, "toast-viewport")
@@ -639,6 +649,42 @@ describe("Toast", () => {
       await finished(sheet)
       return { trigger, sheet }
     }
+
+    // DN-36: the key went on to the sheet or dialog behind the toast.
+    test("Escape in a toast closes that alone, then the sheet", async () => {
+      render(<Offer />)
+      const { sheet } = await openSheet()
+      const save = named("Save").element() as HTMLElement
+      save.focus()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      expect(document.activeElement).toBe(toastAt(0))
+      await userEvent.keyboard("{Escape}")
+      await closed()
+      expect(sheet.isConnected && sheet.hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(save)
+      await userEvent.keyboard("{Escape}")
+      await sheetGone()
+    })
+
+    test("Escape in a toast leaves the dialog behind it open", async () => {
+      render(<Offer />)
+      await openSheet()
+      await userEvent.click(named("Remove"))
+      await expect.element(page.getByRole("alertdialog")).toBeVisible()
+      const cancel = named("Cancel").element() as HTMLElement
+      cancel.focus()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      await userEvent.keyboard("{Tab}{Escape}")
+      await closed()
+      await expect.element(page.getByRole("alertdialog")).toBeVisible()
+      expect(document.activeElement).toBe(cancel)
+      await userEvent.keyboard("{Escape}")
+      await expect.poll(() => page.getByRole("alertdialog").query()).toBeNull()
+    })
 
     const sheetGone = () =>
       expect

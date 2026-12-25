@@ -1,11 +1,11 @@
 ---
 id: DN-43
 title: Don't store the icons only the phone's system reads
-phase: backlog
+phase: done
 priority: low
 origin: DN-42
 created: 2026-12-23T11:07:13Z
-updated: 2026-12-23T11:07:13Z
+updated: 2026-12-25T14:49:37Z
 ---
 
 The service worker stores every file in `public/icons/`, and downloads all of them again at each

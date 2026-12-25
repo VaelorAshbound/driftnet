@@ -1,11 +1,11 @@
 ---
 id: DN-50
 title: "The first swipe to a tab: no bare wallpaper while its code starts"
-phase: backlog
+phase: done
 priority: low
 origin: DN-49
 created: 2026-12-24T11:13:23Z
-updated: 2026-12-24T11:13:23Z
+updated: 2026-12-25T14:49:37Z
 ---
 
 The first swipe to a tab after opening the app can start before that tab's code has (25 ms after

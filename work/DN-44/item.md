@@ -29,7 +29,7 @@ probably says "Refreshing…" and nothing after it, and on the screen nothing ha
 
 ## Acceptance criteria
 - [x] A second failed Refresh is said, and seen (DN-46).
-- [ ] No empty stop after the tabs while there is no toast.
-- [ ] "Proof pages, coming" is one stop.
+- [x] No empty stop after the tabs while there is no toast.
+- [x] "Proof pages, coming" is one stop.
 - [ ] Leads heard once with TalkBack and a Chrome of 151 or later: name, heading and text.
 - [ ] The parts not heard are heard once, and what is wrong is fixed.

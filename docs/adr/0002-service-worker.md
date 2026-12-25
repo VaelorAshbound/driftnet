@@ -144,9 +144,10 @@ swipe it away and reopen once).
 
 1. Emergency deploy, owner approval: `DRIFTNET_SW_KILL=1` on the deploy
    command builds the kill worker as `/sw.js`. Each phone's next update
-   check (on navigation) installs it and removes everything. Checked with
-   `DRIFTNET_SW_KILL=1 vp build` (`/sw.js` equals `/sw-kill.js`); on the
-   first real use, confirm the deploy's build sees the variable. Tested:
+   check (on navigation) installs it and removes everything. **First run
+   `pnpm emergency-check`** (DN-33): it makes that build and a normal one,
+   and asks each what steps 1 and 2 say. On the first real use, confirm
+   the deploy's build sees the variable. Tested:
    `e2e/service-worker.spec.ts` puts the kill worker over the real one, on
    a page it controls, and finds no registration and no cache left, and
    the next load comes from the network.
@@ -155,9 +156,8 @@ swipe it away and reopen once).
    from `__DRIFTNET_SW_KILL__` in `vite.config.ts`). It needs no working
    JavaScript and no worker update: "storage" removes service workers,
    the Cache API and IndexedDB; "cache" the HTTP cache. Cookies stay, so
-   the owner stays signed in. `/api` answers don't send it. Checked on a
-   local emergency build: `/` sends it, `/api/health` doesn't, `/sw.js`
-   is the kill worker; a normal build sends it nowhere.
+   the owner stays signed in. `/api` answers don't send it, and a normal
+   build sends it nowhere (`pnpm emergency-check`).
 3. Fix forward, then deploy a normal build: the page registers the fixed
    `/sw.js` again. `pnpm live-check` fails while `/sw.js` is the
    emergency worker or any answer still sends `Clear-Site-Data`, and the

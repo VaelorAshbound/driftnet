@@ -46,3 +46,9 @@ export const COMING = [
   { name: "Proof pages" },
   { name: "Public audit" },
 ] as const
+
+/** A row of one: a screen reader hears "Proof pages, coming" in one piece.
+ *  Its name and its badge were two stops, and a list item can't be named
+ *  (DN-44). `img` is the role that makes one thing of what is in it. */
+export const coming = (name: string) =>
+  ({ role: "img", "aria-label": `${name}, coming` }) as const

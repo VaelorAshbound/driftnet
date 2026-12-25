@@ -128,6 +128,8 @@ function ToastViewport({
       data-slot="toast-viewport"
       // Base UI calls it "Notifications", like our screen of that name.
       aria-label="Messages"
+      // Empty, it would be a stop with nothing to say (TalkBack, DN-44).
+      tabIndex={some ? -1 : undefined}
       className={cn(
         "under-scrim:top-[calc(--spacing(4)+env(safe-area-inset-top))] under-scrim:bottom-auto [--side:1] under-scrim:[--side:-1]",
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-(--toast-bottom) left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",
@@ -145,6 +147,11 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
       data-slot="toast"
       swipeDirection={[edge, "right"]}
       onPointerDownCapture={onNearEdge(setEdge)}
+      onKeyDown={(event) => {
+        // Closes this toast (Base UI), not the sheet or dialog behind it,
+        // which listens further up, on the document (DN-36).
+        if (event.key === "Escape") event.nativeEvent.stopPropagation()
+      }}
       className={cn(
         "glass group/toast pointer-events-auto [--glass:var(--glass-toast)] absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
         focusRing,

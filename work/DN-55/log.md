@@ -15,3 +15,9 @@ The toasts' region is 'Messages' (W9, owner's yes 12:1xZ). 'Loading …': the sh
 
 ### 2026-12-25T13:03:53Z
 Reviewed by a separate agent: approved. Fixed from it: with two loading lines on one screen (Devices) the first to finish silenced the other; two comments.
+
+### 2026-12-25T14:49:37Z
+phase: review -> done
+
+### 2026-12-25T14:49:37Z
+Merged 2026-12-25 (#203). Not live yet.

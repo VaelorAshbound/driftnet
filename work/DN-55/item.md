@@ -1,11 +1,11 @@
 ---
 id: DN-55
 title: What you hear on Notifications, Costs and offline is what you see
-phase: review
+phase: done
 priority: high
 origin: DN-26
 created: 2026-12-25T05:50:48Z
-updated: 2026-12-25T05:50:48Z
+updated: 2026-12-25T14:49:37Z
 ---
 
 A separate accessibility audit (WCAG 2.2 AA, and what TalkBack, NVDA and VoiceOver would read) of
