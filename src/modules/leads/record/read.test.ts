@@ -8,12 +8,16 @@ import { leadKeys, leads, leadSightings } from "../schema.ts"
 
 const JUNE = new Date("2026-06-01")
 const leadId = newId<"Lead">()
-const lead = { kind: "business", name: "Larkhaven", lastSeenAt: JUNE } as const
+const lead = {
+  kind: "business",
+  name: "Larkhaven",
+  lastSeenAt: JUNE,
+} as const
 
 let db: PgliteDatabase
 beforeEach(async () => {
   db = await freshDatabase()
-  await db.insert(leads).values({ ...lead, id: leadId })
+  await db.insert(leads).values({ ...lead, id: leadId, changedAt: JUNE })
 })
 
 const see = (itemId: string, createdAt: Date) =>

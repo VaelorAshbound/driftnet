@@ -1,8 +1,9 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, lt, sql } from "void/db"
+import { and, eq, lt, type SQL, sql } from "void/db"
 import { log, timedQuery } from "#/modules/foundation"
+import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
 import { leadKeys, leads, leadSightings, type LeadId } from "../schema.ts"
@@ -92,11 +93,12 @@ async function record(
   if (known?.status === "dismissed") return { ok: false, reason: "DISMISSED" }
 
   if (known?.isByItem) {
-    if (await seeAgain(tx, source, sighting)) {
+    const seen = await seeAgain(tx, source, sighting)
+    if (seen) {
       // Another lead may have it already: then it is a hint like the others.
       if (!(await hasIdentity(tx, known.id)))
         await takeIdentity(tx, known.id, keys)
-      await addTo(tx, known.id, sighting, keys)
+      await addTo(tx, known.id, sighting, keys, seen.isChanged)
     }
     return {
       ok: true,
@@ -107,7 +109,7 @@ async function record(
   }
   const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
   await insertSighting(tx, leadId, source, sighting)
-  await addTo(tx, leadId, sighting, keys)
+  await addTo(tx, leadId, sighting, keys, true)
   return { ok: true, leadId, isNewLead: !known, isNewSighting: true }
 }
 
@@ -166,7 +168,15 @@ async function makeLead(
 ): Promise<LeadId> {
   const [lead] = await tx
     .insert(leads)
-    .values({ kind, name, website, category, country, lastSeenAt: seenAt })
+    .values({
+      kind,
+      name,
+      website,
+      category,
+      country,
+      lastSeenAt: seenAt,
+      changedAt: changedNow,
+    })
     .returning({ id: leads.id })
   if (!lead) throw new Error("the new lead has no id")
   if (!(await takeIdentity(tx, lead.id, keys))) throw new CameSecond()
@@ -238,11 +248,20 @@ async function insertSighting(
   if (mine.length === 0) throw new CameSecond()
 }
 
-/** False when it was seen later than this already: a job that ran late. */
+/** Undefined when it was seen later than this already: a job that ran late. */
 async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
-  const seen = await tx
+  const { lastSeenAt, ...content } = contentOf(sighting)
+  const words = Object.keys(content).map(
+    (field) => leadSightings[field as keyof typeof content]
+  )
+  const all = (version: SQL) =>
+    sql.join(
+      words.map(({ name }) => sql`${version}.${sql.identifier(name)}`),
+      sql`, `
+    )
+  const [seen] = await tx
     .update(leadSightings)
-    .set(contentOf(sighting))
+    .set({ ...content, lastSeenAt })
     .where(
       and(
         eq(leadSightings.sourceId, source.id),
@@ -250,8 +269,10 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
         lt(leadSightings.lastSeenAt, sighting.seenAt)
       )
     )
-    .returning({ id: leadSightings.id })
-  return seen.length > 0
+    .returning({
+      isChanged: sql<boolean>`(${all(sql`old`)}) is distinct from (${all(sql`new`)})`,
+    })
+  return seen
 }
 
 /** Its days start again, and it gets what it didn't have yet. What it has
@@ -260,7 +281,9 @@ async function addTo(
   tx: Queries,
   leadId: LeadId,
   { seenAt, ...found }: Sighting,
-  keys: readonly LeadKey[]
+  keys: readonly LeadKey[],
+  /** For later modules. Only seen again is nothing new. */
+  isChanged: boolean
 ) {
   const website = found.website ?? null
   const getsWebsite = sql`${leads.website} is null and ${website}::text is not null`
@@ -273,6 +296,7 @@ async function addTo(
         category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
         country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
         version: sql`${leads.version} + (${getsWebsite})::int`,
+        changedAt: sql`case when ${isChanged} or (${getsWebsite}) then ${changedNow} else ${leads.changedAt} end`,
       })
       .where(eq(leads.id, leadId))
   if (keys.length === 0) {

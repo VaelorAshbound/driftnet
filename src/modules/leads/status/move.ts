@@ -1,5 +1,6 @@
 import { eq } from "void/db"
 import { log, type ModuleId, timedQuery } from "#/modules/foundation"
+import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { leadEvents, type LeadId, leads, type LeadStatus } from "../schema.ts"
 import { contactAfter, moduleMove, type ModuleStatus } from "./moves.ts"
@@ -65,7 +66,7 @@ async function moveOnce(
   const version = lead.version + 1
   await tx
     .update(leads)
-    .set({ ...contact, status: to, version })
+    .set({ ...contact, status: to, version, changedAt: changedNow })
     .where(eq(leads.id, leadId))
   await tx.insert(leadEvents).values({
     leadId,
