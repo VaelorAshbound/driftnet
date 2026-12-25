@@ -7,6 +7,7 @@ import { inTime } from "#/lib/in-time"
 import type { foundationContract } from "../contract"
 import type { Refused } from "./auth-call"
 import { withCookie } from "./cookie-turn"
+import { kept } from "./kept"
 
 /** The database may be asleep, and a mail goes out while we wait. */
 const PATIENCE = 30_000
@@ -16,7 +17,7 @@ type Api = { foundation: ContractRouterClient<typeof foundationContract> }
 const client: Api = createORPCClient(
   new RPCLink({
     url: () => `${window.location.origin}/api/rpc`,
-    fetch: (request, init) => fetch(request, init),
+    fetch: (request, init) => kept.load(request, init),
   })
 )
 
