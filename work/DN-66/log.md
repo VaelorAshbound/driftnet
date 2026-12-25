@@ -6,3 +6,6 @@ Built on feat/dn-66-record. Decisions: (1) one transaction for each sighting, tw
 
 ### 2026-12-25T23:10:36Z
 Review rounds 1 to 3 by a separate agent: clean. Round 1: three rules without a test, a lead without an identity never got one. Round 2: two runs at once could give one lead two identities (read beside the lock); fixed, held by a trigger test. Accepted: a very rare deadlock of three calls with one item, where sending the batch again is right. 76612f1: check:task 0, 3676 tests, changed lines 68/68; test/db/leads.test.ts 4/4 on the dev branch before the last fix, CI's db job after it.
+
+### 2026-12-25T23:40:12Z
+Merged as #218 and #219, all 19 checks green on both.

@@ -5,5 +5,6 @@ export type Queries = Pick<
   PgDatabase<PgQueryResultHKT>,
   "select" | "insert" | "update" | "delete" | "$with" | "with"
 >
-export type Database = Queries &
-  Pick<PgDatabase<PgQueryResultHKT>, "transaction">
+export type Database = Queries & {
+  transaction<T>(work: (tx: Queries) => Promise<T>): Promise<T>
+}

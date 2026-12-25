@@ -48,6 +48,8 @@ const pick = (tx: AuthQueries): AuthQueries => ({
   select: tx.select.bind(tx),
   update: tx.update.bind(tx),
   delete: tx.delete.bind(tx),
+  $with: tx.$with,
+  with: tx.with.bind(tx),
 })
 
 /** A browser with the owner signed in. */
