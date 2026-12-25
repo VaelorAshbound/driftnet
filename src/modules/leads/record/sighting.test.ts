@@ -164,6 +164,8 @@ describe("cleaned", () => {
 
   test("half characters go", () => {
     expect(read({ name: "Lark\uD83D haven" }).name).toBe("Lark haven")
+    // One spelling for each letter, or a search would miss it.
+    expect(read({ name: "Mu\u0308ller" }).name).toBe("M\u00fcller")
   })
 
   test.each([
