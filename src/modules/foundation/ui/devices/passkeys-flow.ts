@@ -78,6 +78,10 @@ export function words(outcome: Exclude<Outcome, Done>): Said {
   }
 }
 
+/** The server takes ten questions about passkeys (auth/limits.ts), and starts
+ *  counting again only after a minute without one. */
+const LOOK_AFTER_MS = 60_000
+
 /** A row's button: its value is the passkey's id. */
 type Pressed = { currentTarget: { value: string } }
 
@@ -100,6 +104,7 @@ export function passkeysFlow({
   /** The last list that was asked for. One that comes after a change of
    *  yours is older than it. */
   let loads = 0
+  let askedAt = 0
   const listeners = new Set<() => void>()
   const set = (next: Partial<PasskeysState>) => {
     state = { ...state, ...next }
@@ -120,19 +125,23 @@ export function passkeysFlow({
     host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
   }
 
-  /** Whether it came. */
+  /** False when it didn't come. */
   async function ask(): Promise<boolean> {
     const mine = ++loads
+    askedAt = Date.now()
     set({ failed: false })
     const path = "/passkey/list-user-passkeys"
     const answer = await withCookie(() => callAuth(path, undefined, {}, send))
     if (mine !== loads) return true
     if (!("refused" in answer)) {
-      set({ passkeys: answer.body as PasskeyRow[] })
+      const rows = answer.body as PasskeyRow[]
+      const isThere = rows.some(({ id }) => id === state.renaming)
+      set({ passkeys: rows, renaming: isThere ? state.renaming : null })
       return true
     }
-    if (answer.refused.kind === "signed-out") leave()
-    return false
+    if (answer.refused.kind !== "signed-out") return false
+    leave()
+    return true
   }
 
   async function load() {
@@ -143,6 +152,7 @@ export function passkeysFlow({
    *  at is disturbed. */
   async function look(): Promise<boolean> {
     if (state.busy || state.open || state.renaming) return true
+    if (state.passkeys && Date.now() - askedAt < LOOK_AFTER_MS) return true
     const came = await ask()
     if (!came) set({ failed: !state.passkeys })
     return came
@@ -267,6 +277,14 @@ export function passkeysFlow({
     loads += 1
     set({ busy: true, nameProblem: null, said: null })
     const outcome = await change("/passkey/update-passkey", { id, name })
+    if (outcome.kind === "unknown-passkey")
+      return set({
+        busy: false,
+        renaming: null,
+        passkeys: (state.passkeys ?? []).filter((one) => one.id !== id),
+        said: { text: "That passkey is gone: another device removed it." },
+        focus: { field: TITLE },
+      })
     if (outcome.kind !== "done") return ended(outcome)
     set({
       busy: false,
