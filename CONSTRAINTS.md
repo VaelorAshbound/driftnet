@@ -105,6 +105,7 @@ The floor guard ignores a row whose date has passed.
 | W7 | assertion-removed | src/components/shell/follow-scroll.test.ts | DN-14: near the top of a page the top bar scrolls away with the page and no longer slides back over it (the owner's find on Identity). Two tests pinned the opposite; new ones pin the new rule. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W8 | assertion-removed | {test/worker-config.test,e2e/built-worker.spec}.ts | DN-53: the Worker runs beside the database (`aws:us-east-1`) instead of Smart Placement, which never got enough traffic to work. One line in each test names the new place; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W9 | assertion-removed | src/components/ui/{toast.test,toast.browser.test}.tsx | DN-55: the toasts' region is called "Messages" instead of "Notifications", which is also a screen's name. One line in each test names it; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
+| W10 | assertion-removed | scripts/lib/service-worker.test.ts | DN-43: the app stores only the icons it shows itself (a notification's two), 410 kB less at every update. The test that lists the stored files names those two instead of any icon, and three that must stay out. Owner approved 2026-12-25. | owner | 2027-01-31 |
 
 ## Tools and versions
 
