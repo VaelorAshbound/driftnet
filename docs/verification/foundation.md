@@ -40,7 +40,8 @@ Resend key; until then `expectLogged` in their tests is the proof.
 - [x] Sign in with the fingerprint on the phone (2026-12-25)
 - The same on the desktop: dropped by the owner (2026-12-25). `e2e/passkey.spec.ts` does it in desktop
   Chrome with a virtual authenticator; password and code stay the way in there
-- [ ] Installed on the desktop: its own window and icon
+- [x] Installed on the desktop: its own window and icon (2026-12-25: Chromium on Linux, no address
+  bar, its own entry in the launcher)
 - [x] A failed job's notification reaches the phone, and its tap opens the job (2026-12-25: sent 6 s
   after the job failed)
 - [x] Rate limits still count by visitor since the Worker runs beside the database (2026-12-25: the
