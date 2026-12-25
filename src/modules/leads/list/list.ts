@@ -1,4 +1,5 @@
-import { and, count, desc, eq, exists, ilike, inArray, or, sql } from "void/db"
+import { and, count, desc, eq, exists, ilike, or, sql } from "void/db"
+import { unionAll } from "void/schema-pg"
 import { type Page, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
 import type {
@@ -13,7 +14,8 @@ import { isAfter } from "../newest.ts"
 import { cut, nameOf, type Source } from "../record/sighting.ts"
 import { leads, leadSightings } from "../schema.ts"
 
-const STATUSES: Record<LeadView, readonly LeadStatus[]> = {
+type Statuses = readonly [LeadStatus, LeadStatus?]
+const STATUSES: Record<LeadView, Statuses> = {
   new: ["new"],
   saved: ["saved"],
   "in-contact": ["contacted", "talking"],
@@ -24,9 +26,20 @@ const STATUSES: Record<LeadView, readonly LeadStatus[]> = {
 type Deps = { db: Pick<Queries, "select">; sources: readonly Source[] }
 
 /** The words as they are: % and _ mean something else in a pattern. */
-const having = (words: string) => {
-  const pattern = `%${words.replace(/[\\%_]/g, String.raw`\$&`)}%`
-  return or(ilike(leads.name, pattern), ilike(leads.website, pattern))
+const patternOf = (words: string) =>
+  `%${words.replace(/[\\%_]/g, String.raw`\$&`)}%`
+
+const having = (words: string) =>
+  or(
+    ilike(leads.name, patternOf(words)),
+    ilike(leads.website, patternOf(asInLinks(words)))
+  )
+
+/** A link has "müller.example" as "xn--mller-kva.example". */
+function asInLinks(words: string): string {
+  if (!/[^\p{ASCII}]/u.test(words)) return words
+  const link = URL.parse(`https://${words}`)?.href
+  return link ? link.replace(/^https:\/\//, "").replace(/\/$/, "") : words
 }
 
 /** Newest first. */
@@ -47,30 +60,38 @@ export async function listLeads(
           )
         )
     )
-  // The page first, so that only its rows look for their newest sighting.
-  const page = db
-    .select({
-      leadId: leads.id,
-      kind: leads.kind,
-      name: leads.name,
-      website: leads.website,
-      status: leads.status,
-      lastSeenAt: leads.lastSeenAt,
-      createdAt: leads.createdAt,
-      version: leads.version,
-    })
-    .from(leads)
-    .where(
-      and(
-        inArray(leads.status, [...STATUSES[view]]),
-        search ? having(search) : undefined,
-        seenBy || undefined,
-        isAfter(leads, cursor)
+  // Each status by itself: only so does the index have the order.
+  const pageOf = (status: LeadStatus) =>
+    db
+      .select({
+        leadId: leads.id,
+        kind: leads.kind,
+        name: leads.name,
+        website: leads.website,
+        status: leads.status,
+        lastSeenAt: leads.lastSeenAt,
+        createdAt: leads.createdAt,
+        version: leads.version,
+      })
+      .from(leads)
+      .where(
+        and(
+          eq(leads.status, status),
+          search ? having(search) : undefined,
+          seenBy || undefined,
+          isAfter(leads, cursor)
+        )
       )
-    )
-    .orderBy(desc(leads.createdAt), desc(leads.id))
-    .limit(limit + 1)
-    .as("page")
+      .orderBy(desc(leads.createdAt), desc(leads.id))
+      .limit(limit + 1)
+  // The page first, so that only its rows look for their newest sighting.
+  const [status, other] = STATUSES[view]
+  const page = other
+    ? unionAll(pageOf(status), pageOf(other))
+        .orderBy(desc(leads.createdAt), desc(leads.id))
+        .limit(limit + 1)
+        .as("page")
+    : pageOf(status).as("page")
   const newest = db
     .select({
       sourceId: leadSightings.sourceId,
