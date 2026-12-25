@@ -1,11 +1,11 @@
 ---
 id: DN-52
 title: "Rule guard: a reworded rule needs the owner too"
-phase: review
+phase: done
 priority: medium
 origin: DN-48
 created: 2026-12-25T05:05:02Z
-updated: 2026-12-25T05:10:24Z
+updated: 2026-12-25T10:12:37Z
 ---
 
 The floor guard compared a rule's name and its numbers, so new words could empty a rule of

@@ -6,3 +6,6 @@ phase: backlog -> build
 
 ### 2026-12-25T01:34:28Z
 Built and reviewed four times by a separate agent (APPROVE). pnpm test:db push 2/2; check:task 2,889 tests, changed lines 99%; browser tests 13/13 in both themes; e2e notifications, columns, a11y, update, shell, refresh, push, jobs, more on the built Worker. Kept on purpose: the trial page /spike/push with its script and token, because removing it deletes tests (needs the owner, W7). Open: the owner's phone, and the size rule for Drizzle's snapshots: no pull request with a new table fits under 1,000 lines.
+
+### 2026-12-25T10:12:37Z
+Live. The owner turned notifications on and got the test on the phone. Still open: a push about a failed job, and that its tap opens the job.

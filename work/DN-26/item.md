@@ -1,11 +1,11 @@
 ---
 id: DN-26
 title: "F23: Offline: cached screens, offline banner, writes need a connection"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-25T04:02:22Z
+updated: 2026-12-25T10:12:37Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
@@ -20,7 +20,7 @@ Service worker caching per the F7 ADR: app shell precached, last-loaded screen d
 
 ## Verification
 - [x] pnpm test:e2e offline
-- [ ] owner airplane-mode check on the phone
+- [x] owner airplane-mode check on the phone
 
 ## Dependencies
 DN-10, DN-14, DN-22

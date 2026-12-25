@@ -1,10 +1,10 @@
 ---
 id: DN-56
 title: The account tests get an app of their own
-phase: review
+phase: done
 priority: medium
 created: 2026-12-25T08:23:12Z
-updated: 2026-12-25T08:23:12Z
+updated: 2026-12-25T10:12:37Z
 ---
 
 An end-to-end run was red by luck (#192, #193, #194): the account tests change the password, which

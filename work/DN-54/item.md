@@ -1,11 +1,11 @@
 ---
 id: DN-54
 title: One way out, one small store, one 'didn't load' for all screens
-phase: review
+phase: done
 priority: medium
 origin: DN-26
 created: 2026-12-25T05:32:07Z
-updated: 2026-12-25T05:32:07Z
+updated: 2026-12-25T10:12:37Z
 ---
 
 The simplify pass over the screens of DN-19, DN-21, DN-22 and DN-23 to DN-26. The same three

@@ -18,3 +18,9 @@ Review round 2 (1 critical, 2 required, 4 optional): fixed. Without a service wo
 
 ### 2026-12-25T05:09:24Z
 Review round 3: APPROVE. e2e green on the last commit: offline (chromium 3, xiaomi-17-ultra 3), service-worker 8, account 3, settings 2, jobs 1, costs 2, notifications 1, update 15, refresh 8, shell 30, columns 22, a11y 46. The reports go as client.error.reported, kind serviceworker (client-errors.test.ts), and offline.spec.ts reads the one of an offline page in the server's log. Open: the owner's airplane-mode check on the phone.
+
+### 2026-12-25T10:12:37Z
+Live. The owner's airplane-mode check on the phone: good.
+
+### 2026-12-25T10:12:37Z
+phase: build -> done
