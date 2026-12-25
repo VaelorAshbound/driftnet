@@ -30,6 +30,10 @@ export const addLeadEvent = (
     db.transaction((tx) => addOnce(tx, event))
   )
 
+/** Without half an emoji, where somebody cut the text: the database would keep
+ *  another character, and the same call again would look like a new one. */
+const whole = (text: string) => text.replace(/\p{Cs}/gu, "")
+
 async function addOnce(
   tx: Queries,
   { leadId, type, key, at, title, detail, url }: LeadEventInput
@@ -41,7 +45,12 @@ async function addOnce(
     .where(eq(leads.id, leadId))
     .for("key share")
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
-  const line = { at, title, detail: detail ?? null, url: url ?? null }
+  const line = {
+    at,
+    title: whole(title),
+    detail: detail === undefined ? null : whole(detail),
+    url: url ?? null,
+  }
   const added = await tx
     .insert(leadEvents)
     .values({

@@ -9,10 +9,10 @@ CREATE TABLE "lead_events" (
 	"title" text NOT NULL,
 	"detail" text,
 	"url" text,
-	"created_at" timestamp (3) with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp (3) with time zone DEFAULT clock_timestamp() NOT NULL,
 	CONSTRAINT "lead_events_title" CHECK (char_length("lead_events"."title") <= 120),
 	CONSTRAINT "lead_events_detail" CHECK (char_length("lead_events"."detail") <= 500),
-	CONSTRAINT "lead_events_url" CHECK ("lead_events"."url" ~ '^/(?![/\\])')
+	CONSTRAINT "lead_events_url" CHECK ("lead_events"."url" ~ '^/(?![/\\])[^[:cntrl:]]*$')
 );
 --> statement-breakpoint
 ALTER TABLE "leads" ADD COLUMN "contacted_by" text;--> statement-breakpoint

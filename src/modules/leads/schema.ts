@@ -157,7 +157,11 @@ export const leadEvents = pgTable(
     title: text("title").notNull(),
     detail: text("detail"),
     url: text("url"),
-    createdAt: time("created_at").notNull().defaultNow(),
+    /** When it is written, not when its transaction began: two that wait for
+     *  each other stay in order. */
+    createdAt: time("created_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
   },
   (table) => [
     uniqueIndex("lead_events_once").on(
@@ -170,6 +174,6 @@ export const leadEvents = pgTable(
     check("lead_events_title", sql`char_length(${table.title}) <= 120`),
     check("lead_events_detail", sql`char_length(${table.detail}) <= 500`),
     // A page of the app, never another site.
-    check("lead_events_url", sql`${table.url} ~ '^/(?![/\\\\])'`),
+    check("lead_events_url", sql`${table.url} ~ '^/(?![/\\\\])[^[:cntrl:]]*$'`),
   ]
 )
