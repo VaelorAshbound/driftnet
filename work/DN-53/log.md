@@ -12,3 +12,9 @@ Live: cf-placement says remote-…, the settings say targeted, aws:us-east-1. Th
 
 ### 2026-12-25T14:49:37Z
 How to check the last box, two minutes, locks nobody out (it uses the public health check, 30 a minute per network): 1. From the laptop, on its Wi-Fi, ask /api/health until it says 429. 2. Within that minute the owner opens /api/health on the phone, on mobile data, not Wi-Fi. {"status":"ok"} means each network is counted on its own: done. 429 means every visitor shares one count: then the limits need another key. Not the sign-in limit: that one could keep the owner out.
+
+### 2026-12-25T17:25:25Z
+Checked on the live app, 2026-12-25T17:22Z, without a second network: the sign-in counts in the database are kept by cf-connecting-ip. One question from the laptop was counted under the laptop's own address (as /cdn-cgi/trace on the same host tells it), and another device's count stands beside it under another address. So each visitor is counted alone. Only yes or no left the query. Also seen: Cloudflare's own limits are loose. At 30 a minute, 3 requests a second for over a minute were never refused; a burst of 400 was refused after 95. Their docs call them approximate. The strict limit on the sign-in is the database's (5 a minute for the password), with Turnstile.
+
+### 2026-12-25T17:25:25Z
+phase: review -> done

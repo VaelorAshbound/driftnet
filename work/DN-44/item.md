@@ -1,11 +1,11 @@
 ---
 id: DN-44
 title: "Screen reader: small things left from the TalkBack run"
-phase: backlog
+phase: done
 priority: low
 origin: DN-14
 created: 2026-12-23T13:15:23Z
-updated: 2026-12-23T13:15:23Z
+updated: 2026-12-25T21:04:44Z
 ---
 
 Left over from the run with TalkBack (DN-14 T8, 2026-12-23: Android 16, Chrome 133, the live app).
@@ -31,5 +31,6 @@ probably says "Refreshing…" and nothing after it, and on the screen nothing ha
 - [x] A second failed Refresh is said, and seen (DN-46).
 - [x] No empty stop after the tabs while there is no toast.
 - [x] "Proof pages, coming" is one stop.
-- [ ] Leads heard once with TalkBack and a Chrome of 151 or later: name, heading and text.
-- [ ] The parts not heard are heard once, and what is wrong is fixed.
+- [x] Leads heard once with TalkBack and a Chrome of 151 or later: name, heading and text
+      (Chromium 159 in an Android emulator, 2026-12-25).
+- [x] The parts not heard are heard once, and what is wrong is fixed (nothing was wrong).

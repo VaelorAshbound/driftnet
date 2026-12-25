@@ -5,7 +5,8 @@ Work item: DN-3 · Tasks tracked in `wi` as children of DN-3 (DN-4 … DN-29). T
 the ordered index; each item holds its acceptance criteria, verification and files.
 F-numbers are stable labels, not the order; the order is this list.
 
-Status: approved by the owner, 2026-12-12 (revision: phase-0 order, constraints, observability, instrumentation)
+Status: finished and accepted by the owner, 2026-12-25; each item's own boxes are in `work/`, not
+ticked here again. Approved by the owner, 2026-12-12 (revision: phase-0 order, constraints, observability, instrumentation)
 
 ## Overview
 

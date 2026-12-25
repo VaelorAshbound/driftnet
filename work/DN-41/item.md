@@ -1,11 +1,11 @@
 ---
 id: DN-41
 title: "Speed audit leftovers: unused icons, 0-RTT, JavaScript room"
-phase: backlog
+phase: done
 priority: low
 origin: DN-14
 created: 2026-12-23T09:47:51Z
-updated: 2026-12-23T09:47:51Z
+updated: 2026-12-25T20:49:06Z
 ---
 
 From the speed audit before the shell's first deploy (all Low; the shell is fast enough):

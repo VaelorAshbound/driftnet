@@ -30,3 +30,9 @@ Pre-deploy check of DN-18..DN-22: GO, with conditions: deploy the audited code; 
 
 ### 2026-12-25T04:47:54Z
 2026-12-25: the owner's yes to merging on my own was for the night only and is over: 'Ask me each time', for every merge and every deploy.
+
+### 2026-12-25T21:04:44Z
+Finished: every item of the plan is done, and the owner accepted the module on 2026-12-25. The next module (leads) waits for the owner.
+
+### 2026-12-25T21:04:44Z
+phase: build -> done
