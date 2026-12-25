@@ -317,3 +317,73 @@ describe("tricks that hide a rule change (security review, 2026-12-12)", () => {
     expect(check(diff, before, after)).toContain("duplicate-rule")
   })
 })
+
+describe("a rule that changes only its words (owner, 2026-12-25)", () => {
+  const row = (bar: string, stage = "CI") =>
+    `| PR size | ${bar}, lockfiles not counted | x | ${stage} |`
+  const was = row("fail at 1000 changed lines")
+
+  test.each([
+    {
+      what: "an exemption that lets everything through",
+      now: was.replace("lockfiles", "lockfiles and everything in src/"),
+    },
+    {
+      what: "a check that nobody runs any more",
+      now: row("fail at 1000 changed lines", "by hand, now and then"),
+    },
+    {
+      what: "a tighter number that hides new words",
+      now: row("fail at 900 changed lines, or never"),
+    },
+    { what: "a typo", now: was.replace("changed", "chnaged") },
+  ])("$what needs the owner", ({ now }) => {
+    const found = findFloorViolations(
+      parseDiff(diffOf("CONSTRAINTS.md", [now], [was]))
+    )
+    expect(found.map(({ rule }) => rule)).toEqual(["rule-reworded"])
+    const { blocking } = applyApprovals(found, [], "2026-12-25", "DN-52")
+    expect(blocking).toEqual([])
+  })
+
+  test("a tighter number alone, or other spaces, still pass", () => {
+    const tighter = row("fail at 900 changed lines")
+    expect(rules(diffOf("CONSTRAINTS.md", [tighter], [was]))).toEqual([])
+    const spaced = was.replaceAll("| ", "|  ")
+    expect(rules(diffOf("CONSTRAINTS.md", [spaced], [was]))).toEqual([])
+  })
+
+  test("a looser number is told as that, whatever the words do", () => {
+    const now = row("fail at 2000 changed lines, more or less")
+    expect(rules(diffOf("CONSTRAINTS.md", [now], [was]))).toEqual([
+      "threshold-loosened",
+    ])
+  })
+
+  test("the lines between the rules count, empty ones don't", () => {
+    const line = "  assertion removed from a test that stays."
+    expect(rules(diffOf("CONSTRAINTS.md", ["", "|---|"], [line]))).toEqual([
+      "rule-reworded",
+    ])
+    expect(rules(diffOf("CONSTRAINTS.md", ["  Except on Fridays."]))).toEqual([
+      "rule-reworded",
+    ])
+    expect(rules(diffOf("docs/notes.md", ["Except on Fridays."]))).toEqual([])
+  })
+
+  test("words in Measured only are free", () => {
+    const doc = ["# C", "## Measured only", "Values of today."].join("\n")
+    const diff = [
+      "diff --git a/CONSTRAINTS.md b/CONSTRAINTS.md",
+      "--- a/CONSTRAINTS.md",
+      "+++ b/CONSTRAINTS.md",
+      "@@ -3,1 +3,1 @@",
+      "-Values of yesterday.",
+      "+Values of today.",
+    ].join("\n")
+    const before = doc.replace("today", "yesterday")
+    expect(
+      findFloorViolations(parseDiff(diff), { before, after: doc })
+    ).toEqual([])
+  })
+})
