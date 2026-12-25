@@ -78,13 +78,18 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   profile seen with two companies, a mail address at a lead's domain, or the same tidied name when
   one of the two has no website. Two websites with the same name are two businesses: no question.
   At most five questions for a lead.
-- Answers: **Same** joins them, **Not the same** is remembered and never asked again.
+- Answers: **Same** joins them, **Not the same** is remembered and never asked again. After a join it
+  counts for the lead that stayed.
 - **Joining:** the older lead stays. Sightings, keys, notes and events move to it; the further
-  status counts (won, then talking, lost, contacted, saved, new), and dismissed only when both
-  were. The earlier `contactedAt` counts. The other's id keeps working: it answers with the lead it
-  became, and its row stays until that lead goes: no list, count, search or change shows it.
+  status counts (won, then talking, lost, contacted, saved, new), and dismissed only when both were.
+  The earlier `contactedAt` counts, and it is permanent if a module had set either of them. What the
+  older lead doesn't have (website, category, country) it gets from the other. The other's id keeps
+  working: it answers with the lead it became, and its row stays until that lead goes: no list,
+  count, search or change shows it.
 - **Taking apart** puts back what came with each, for as long as the lead exists: sightings, keys,
-  notes and events, and the status and `contactedAt` from before the join. What came after the join
+  notes and events, and the status, `contactedAt`, website, category and country from before the join,
+  but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
+  sightings, and the 90 days of both start again. What came after the join
   stays with the lead that stayed, a new status too; a message sent in between counts for both.
   `version` rises on both, never back. It also remembers "Not the same", or the question would return.
 
@@ -114,26 +119,31 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 - A job, `leads.forget`, runs every night. It deletes a lead when **all** of this holds: status
   `new` or `dismissed`; `contactedAt` is empty; last seen more than 90 days ago; not joined into
   another (that one goes only with the lead that stayed); and no note (a note doesn't hold a
-  dismissed one). It locks the lead first and looks for notes after. It also deletes notes that were
+  dismissed one). It locks as L1 says and looks for notes after. It also deletes notes that were
   removed more than a day ago; until then they hold nothing and don't count. Everything of the lead
   goes in one step: sightings, keys, events, notes, and what later modules keep about it.
 - Seen again at its source means the 90 days start again. So a business that is still on the map
   stays; an old post goes.
 - In its last 7 days a new lead says "Leaves in 5 days". Saving it keeps it.
-- **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed hash
-  (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason (`dismissed`,
+- **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed
+  hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason (`dismissed`,
   `deleted`, `on-request`) and the day. On request, of every site, page, address and profile its
   sightings had, or they could come back by another one; never of a name or a mail domain, which
-  others share. Nothing for a new one that ran out: if it posts again, it is new again.
+  others share. A sighting is refused when any of its keys is there `on-request`; for `dismissed`
+  and `deleted` only its identity counts. Nothing for a new one that ran out: if it posts again, it
+  is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a
-  source can't (it hears `DISMISSED`), you can. It works by the
+  source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. It works by the
   lead's identity: somebody known only by a name you typed can't be recognised later.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
-- **For later modules:** each column that holds a lead's id has a foreign key to `leads` with
-  `ON DELETE CASCADE`, written by hand in the migration. A test reads the database's own catalogue
-  and fails on a `…lead_id`, or one of this module's own (`came_with_id`, `merged_into_id`, the two
-  of `lead_not_same`), without one. Files (screenshots) are the later module's own to delete.
+  Adding by hand removes the tombstone, or its sources would still hear `DISMISSED`.
+- **For later modules:** each column that holds a lead's id has a foreign key to `leads` with `ON
+  DELETE CASCADE`, written by hand in the migration. A test reads the database's own catalogue and
+  fails on a `…lead_id`, or one of this module's own (`came_with_id`, `merged_into_id`, the two of
+  `lead_not_same` and of `lead_joins`), without one. One has none on purpose: `called_with_id` of an
+  event, which stays with its lead when the other one goes. Files (screenshots) are the later
+  module's own to delete.
 - Known limits, to be honest about: a deleted lead is still in Neon's restore history until that
   runs out, and what the phone kept for offline reading goes after at most 7 days (ADR 0013).
 - All tables here are in `PERSONAL_DATA`, with `erase: "delete"`. Not `lead_tombstones`: deleting
@@ -193,7 +203,7 @@ schemas and types are the contract; the tables here say what a type can't.
 - **Validated once:** a source parses with `SightingInput`, a screen's input is parsed by the
   procedure. Inside, the types are trusted.
 - **Every write may be sent again**, and says below what makes it safe. Each is one transaction, and
-  a unique index or a row lock decides who is first, never a look before a write.
+  a unique index or a lock decides who is first, never a look before a write.
 
 ### L1. For other modules (`#/modules/leads`)
 
@@ -323,9 +333,10 @@ left out, and the sighting stays; without a name or an item id it is refused.
 - *Each by itself:* a refused one doesn't stop the rest. If the database fails, it throws; those
   before it are saved, and sending the whole batch again is right.
 - An item that comes back with another website stays with its lead; the new key is a hint.
-- *A deletion in the same moment:* deleting, recording, `lead.add` and `lead.update` first take a
-  lock for each key they are about (`pg_advisory_xact_lock`), in one order, and read the tombstones
-  after. An index can't decide this one: the tombstone is in another table.
+- *A deletion in the same moment:* deleting, `leads.forget`, recording, `lead.add` and `lead.update`
+  all lock in one order: first each key they are about (`pg_advisory_xact_lock`, sorted), then the
+  lead; then they read the tombstones. Who deletes reads the lead's keys before, and again after: if
+  they changed, it starts over. An index can't decide this one: the tombstone is in another table.
 - `DISMISSED` and `DELETED_ON_REQUEST` are final: don't try again, don't keep the item.
 - Without `LEAD_HASH_KEY` it throws, as deleting and `leads.forget` do: a deleted lead must never
   slip back in because a secret is missing.
@@ -465,7 +476,7 @@ send again:
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
 | `lead_notes` | text ≤ 5,000, version, `removed_at`, the lead it came with | — |
-| `lead_joins` | the joined lead and the one it went into, `joined_at`, and what the one that stayed had before: status, `contacted_at` and who set it | one row for a joined lead |
+| `lead_joins` | the joined lead and the one it went into, `joined_at`, and what the one that stayed had before: status, `contacted_at` and who set it, website, category, country | one row for a joined lead |
 | `lead_not_same` | two ids, the smaller first | primary key of both |
 | `lead_tombstones` | hash, reason, day | the app may add and remove, not change |
 
@@ -519,18 +530,10 @@ docs/adr/0014-…           → what makes two leads the same
 As SPEC-foundation. An example of this module's own:
 
 ```ts
-/** What a sighting is recognised by: its surest key is its identity, the
- *  others only make a question. */
-export function keysOf(source: Source, sighting: Sighting): Keys {
-  const [identity, ...hints] = [
-    siteKey(sighting.website),
-    emailKey(sighting.email),
-    profileKey(sighting.profile),
-    boardKey(source, sighting),
-  ].filter((key) => key !== null)
-  if (!identity) throw new Error("a sighting always has a name")
-  return { identity, hints }
-}
+/** Two addresses at gmail.com have nothing in common: the site has to be the
+ *  own one of one of them. */
+const isOwnSite = ({ reason, identities }: Shared) =>
+  reason !== "website" || identities === 1
 ```
 
 ## Testing Strategy
@@ -542,8 +545,9 @@ export function keysOf(source: Source, sighting: Sighting): Keys {
   changes use their indexes.
 - **Browser:** each screen and state, both themes, axe with nothing incomplete.
 - **E2E:** add, save, dismiss and undo, join and take apart, delete, offline reading, two devices.
-- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/join/**` and `leads/forget/**` join the critical list:
-  a mistake there mixes strangers, keeps what must go, or writes to somebody who was dismissed.
+- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/join/**` and `leads/forget/**` join
+  the critical list: a mistake there mixes strangers, keeps what must go, or writes to somebody who
+  was dismissed.
 - Test data is made up only (`example.com`, "Jordan Sample", "Larkhaven").
 
 ## Boundaries
