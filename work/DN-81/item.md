@@ -24,7 +24,7 @@ The five read procedures join what the device keeps; every write of the module d
 - [ ] vp test run src/modules/leads/ui
 
 ## Dependencies
-DN-64, DN-74
+DN-64, DN-74, DN-78, DN-79
 
 ## Files likely touched
 - `src/modules/leads/ui/kept.ts`

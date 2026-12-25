@@ -78,12 +78,20 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   profile seen with two companies, a mail address at a lead's domain, or the same tidied name when
   one of the two has no website. Two websites with the same name are two businesses: no question.
   At most five questions for a lead.
-- Answers: **Same** joins them, **Not the same** is remembered and never asked again.
+- Answers: **Same** joins them, **Not the same** is remembered and never asked again. After a join it
+  counts for the lead that stayed.
 - **Joining:** the older lead stays. Sightings, keys, notes and events move to it; the further
-  status counts (won, then talking, lost, contacted, saved, new), and dismissed only when both
-  were. The other's id keeps working: it answers with the lead it became.
-- **Taking apart** puts back what came with each, for as long as the lead exists. What was added
-  after the join stays with the lead that stayed.
+  status counts (won, then talking, lost, contacted, saved, new), and dismissed only when both were.
+  The earlier `contactedAt` counts, and it is permanent if a module had set either of them. What the
+  older lead doesn't have (website, category, country) it gets from the other. The other's id keeps
+  working: it answers with the lead it became, and its row stays until that lead goes: no list,
+  count, search or change shows it.
+- **Taking apart** puts back what came with each, for as long as the lead exists: sightings, keys,
+  notes and events, and the status, `contactedAt`, website, category and country from before the join,
+  but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
+  sightings; the 90 days of both start again from that day (`taken_apart_at`). What came after the join
+  stays with the lead that stayed, a new status too; a message sent in between counts for both.
+  `version` rises on both, never back. It also remembers "Not the same", or the question would return.
 
 ### 2. Status
 
@@ -97,35 +105,52 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 | `dismissed` | Not for you | owner |
 
 - A module only moves a lead forward: new or saved → contacted → talking → won or lost, and
-  lost → talking when they write again. Moving to where it is already is fine and changes nothing.
+  lost → talking when they write again. A step may be left out (new → talking). Any other move, back,
+  to where it is already, or between won and lost, answers `changed: false` and changes nothing.
 - No module moves a dismissed lead: it gets `DISMISSED` and must stop. `outreach` asks right
   before it sends.
 - The owner may set any status. `contactedAt` is set by the first move to contacted or further. Set
   by a module it is never cleared: whoever got a message counts as contacted, whatever the status
-  says. Set by the owner it goes when the owner goes back to new or saved (a wrong tap).
+  says. Set by the owner it goes when the owner goes back to new or saved (a wrong tap), unless a
+  module has moved the lead since, also when that move changed nothing.
 
 ### 3. The three months, and deleting
 
 - A job, `leads.forget`, runs every night. It deletes a lead when **all** of this holds: status
-  `new` or `dismissed`; `contactedAt` is empty; last seen more than 90 days ago; and no note
-  (a note doesn't hold a dismissed one). Everything of the lead goes in one step: sightings, keys,
-  events, notes, and what later modules keep about it.
+  `new` or `dismissed`; `contactedAt` is empty; last seen, and taken apart if it ever was, more than
+  90 days ago; not joined into another (that one goes only with the lead that stayed); and no note
+  (a note doesn't hold a dismissed one). It locks as L1 says and looks for notes after. It also
+  deletes notes that were removed more than a day ago; until then they hold nothing and don't count.
+  Everything of the lead goes in one step: sightings, keys, events, notes, and what later modules
+  keep about it.
 - Seen again at its source means the 90 days start again. So a business that is still on the map
   stays; an old post goes.
-- In its last 7 days a new lead says "Leaves in 5 days". Saving it keeps it.
-- **What stays behind** (`lead_tombstones`): for a dismissed lead and for one deleted on request, a
-  keyed hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason and the
-  day. Nothing for a new one that ran out: if it posts again, it is new again.
+- In its last 7 days, by the later of those two dates, a new lead says "Leaves in 5 days". Saving it
+  keeps it.
+- **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed
+  hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason (`dismissed`,
+  `deleted`, `on-request`) and the day. On request, of every site, page, address and profile its
+  sightings had, or they could come back by another one; never of a name or a mail domain, which
+  others share. A sighting is refused when any of its keys is there `on-request`; for `dismissed`
+  and `deleted` only its identity counts. Nothing for a new one that ran out: if it posts again, it
+  is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
-  Then no source and no form can add it again. Without it, a source can't, you can. It works by the
+  Then no source and no form can add it again, nor can a lead be given its website. Without it, a
+  source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. It works by the
   lead's identity: somebody known only by a name you typed can't be recognised later.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
-- **For later modules:** each table with a `lead_id` has a foreign key to `leads` with
-  `ON DELETE CASCADE`, written by hand in the migration. A test reads the database's own catalogue
-  and fails on a `lead_id` without one. Files (screenshots) are the later module's own to delete.
+  Adding by hand, or giving a lead that website, removes the tombstone, or its sources would still
+  hear `DISMISSED`.
+- **For later modules:** each column that holds a lead's id has a foreign key to `leads` with `ON
+  DELETE CASCADE`, written by hand in the migration. A test reads the database's own catalogue and
+  fails on a `…lead_id`, or one of this module's own (`came_with_id`, `merged_into_id`, the two of
+  `lead_not_same` and of `lead_joins`), without one. One has none on purpose: `called_with_id` of an
+  event, which stays with its lead when the other one goes. Files (screenshots) are the later
+  module's own to delete.
 - Known limits, to be honest about: a deleted lead is still in Neon's restore history until that
   runs out, and what the phone kept for offline reading goes after at most 7 days (ADR 0013).
-- All tables here are in `PERSONAL_DATA`, with `erase: "delete"`.
+- All tables here are in `PERSONAL_DATA`, with `erase: "delete"`. Not `lead_tombstones`: deleting
+  its row would let the person back in, so its hash is under `notPersonal`, with that reason.
 
 ### 4. Screens
 
@@ -171,15 +196,17 @@ schemas and types are the contract; the tables here say what a type can't.
   takes.
 - **Open lists** may grow: `facts.type`, a source's id, an event's `type`. Whoever reads one has a
   branch for what it doesn't know. **Closed lists:** `LeadStatus`, `LeadKind`, the views.
-- **A joined lead's old id works everywhere** and means the lead that stayed. The answer carries
-  the id that counts now; whoever saved the old one saves that instead.
+- **A joined lead's old id works everywhere** and means the lead that stayed. Where an
+  answer has a `leadId`, it is the one that counts now; whoever saved the old one saves that instead.
+- **Who fills a field:** the first sighting. Later ones only fill what is empty; what is there stays,
+  since the owner may have corrected it.
 - **`version` rises** when the name, website, kind or status changes, and when leads are joined or
-  taken apart. Not for a sighting, a note or an event: a source at work must not make the
-  owner's tap fail.
+  taken apart. Not for a sighting that fills no website, a note or an event: a source at work must
+  not make the owner's tap fail.
 - **Validated once:** a source parses with `SightingInput`, a screen's input is parsed by the
   procedure. Inside, the types are trusted.
 - **Every write may be sent again**, and says below what makes it safe. Each is one transaction, and
-  a unique index or a row lock decides who is first, never a look before a write.
+  a unique index or a lock decides who is first, never a look before a write.
 
 ### L1. For other modules (`#/modules/leads`)
 
@@ -309,27 +336,34 @@ left out, and the sighting stays; without a name or an item id it is refused.
 - *Each by itself:* a refused one doesn't stop the rest. If the database fails, it throws; those
   before it are saved, and sending the whole batch again is right.
 - An item that comes back with another website stays with its lead; the new key is a hint.
+- *A deletion in the same moment:* deleting, `leads.forget`, recording, `lead.add` and `lead.update`
+  all lock in one order: first each key they are about (`pg_advisory_xact_lock`, sorted), then the
+  lead; then they read the tombstones. Who deletes reads the lead's keys before, and again after: if
+  they changed, it starts over. An index can't decide this one: the tombstone is in another table.
 - `DISMISSED` and `DELETED_ON_REQUEST` are final: don't try again, don't keep the item.
 - Without `LEAD_HASH_KEY` it throws, as deleting and `leads.forget` do: a deleted lead must never
   slip back in because a secret is missing.
 
 **`readLeadChanges`** is how a later module learns of leads, since `leads` may not call it.
 - A lead comes again after each change: new, saved, another website, a new or changed sighting,
-  joined. Only seen again isn't a change. So the work must be safe to repeat.
+  joined, taken apart. Only seen again isn't a change. So the work must be safe to repeat.
 - There is no filter by status on purpose: with one, a lead that is saved later would lie behind
   the cursor and never come. Look at `lead.status` yourself.
 - It leaves out the last minute: a change that is still being saved could otherwise land behind
-  the cursor. A joined or deleted lead just doesn't come.
+  the cursor. So `changed_at` is the database's clock, and a transaction that sets it may take 30
+  seconds at most (`transaction_timeout`). A joined or deleted lead just doesn't come.
 
 **`moveLead`**
 - *Again:* already there, or further, is `ok` with `changed: false`. It writes the timeline itself.
+  `ok` always makes `contactedAt` permanent, also when the owner had set it.
 - `outreach` calls it right **before** it sends, and sends only on `ok`. The row lock puts a
   dismissal in the same second either before (nothing goes out) or after. If the send then fails, the
   lead stays contacted: better one message too few than one to somebody dismissed.
 
 **`addLeadEvent`**
 - *Again:* the id it was called with, `type` and `key` make it one. The same with other words or
-  another time is `IDEMPOTENCY_KEY_REUSED`, as C0 has it: take `at` from what happened.
+  another time is `IDEMPOTENCY_KEY_REUSED`, as C0 has it: take `at` from what happened, and send a
+  retry with the id of the first try, also when the lead was joined since.
 
 **Rows of later modules.** A table with a `lead_id` has the cascading key of "The three months, and
 deleting". What must outlive a lead has none: `outreach` keeps who must never be mailed by address.
@@ -354,8 +388,10 @@ Not here: ways to reach somebody (`contacts`), who must never be mailed (`outrea
 
 ### L2. For the screens (`leads/contract.ts`)
 
-All `ownerOnly`, named `module.thing.verb` as foundation's are. Where an expected answer isn't an
-error, it says `result`, as `account.followEmailLink` does; everything else is C0's codes.
+The schemas behind `Lead` and `StoredSighting` live here too, and `index.ts` hands their types on: a
+contract may import nothing of the server. All `ownerOnly`, named `module.thing.verb` as
+foundation's are. Where an expected answer isn't an error, it says `result`, as
+`account.followEmailLink` does; everything else is C0's codes.
 
 ```ts
 export type LeadView = "new" | "saved" | "in-contact" | "closed" | "dismissed"
@@ -403,6 +439,7 @@ export type UpdateLead = {
 export type Updated =
   | { result: "saved"; version: number }
   | { result: "website-taken"; leadId: LeadId } // by this one: join them?
+  | { result: "deleted-on-request" }
 ```
 
 | Procedure | Input | Output | C0 codes it uses |
@@ -431,17 +468,18 @@ send again:
 | `lead.update`, `lead.setStatus` | `CONFLICT`; the screen reads again and, when it finds what it wanted, says "saved", as Settings does |
 | `lead.erase`, `note.remove`, `same.refuse`, `same.takeApart` | nothing left to do: `false` |
 | `same.join` | already one: the same answer. Both rows are locked, the smaller id first, so A+B and B+A at once can't block each other |
-| `note.save` | the form makes `noteId`, version 0 is a new note. The same text again gives its version, another text `CONFLICT` |
+| `note.save` | the form makes `noteId`, version 0 is a new note. The same text again gives its version, another text `CONFLICT`. It locks the lead, so a note is never saved on one that `leads.forget` is deleting |
 
 ### L3. Tables
 
 | Table | Holds | Rules in the database |
 |---|---|---|
-| `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)` and `(changed_at, id)` |
+| `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
 | `lead_keys` | type, value, identity or hint, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
-| `lead_notes` | text ≤ 5,000, version, `removed_at` | — |
+| `lead_notes` | text ≤ 5,000, version, `removed_at`, the lead it came with | — |
+| `lead_joins` | the joined lead and the one it went into, `joined_at`, and what the one that stayed had before: status, `contacted_at` and who set it, website, category, country | one row for a joined lead |
 | `lead_not_same` | two ids, the smaller first | primary key of both |
 | `lead_tombstones` | hash, reason, day | the app may add and remove, not change |
 
@@ -510,8 +548,9 @@ const isOwnSite = ({ reason, identities }: Shared) =>
   changes use their indexes.
 - **Browser:** each screen and state, both themes, axe with nothing incomplete.
 - **E2E:** add, save, dismiss and undo, join and take apart, delete, offline reading, two devices.
-- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/join/**` and `leads/forget/**` join the critical list:
-  a mistake there mixes strangers, keeps what must go, or writes to somebody who was dismissed.
+- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/join/**` and `leads/forget/**` join
+  the critical list: a mistake there mixes strangers, keeps what must go, or writes to somebody who
+  was dismissed.
 - Test data is made up only (`example.com`, "Jordan Sample", "Larkhaven").
 
 ## Boundaries
@@ -530,9 +569,9 @@ const isOwnSite = ({ reason, identities }: Shared) =>
    each uncertain one makes its question.
 2. 20 calls at once with the same business from different sources make one lead with 20 sightings
    (DB test). The same batch twice changes no count.
-3. Join, then take apart: both leads are as before, field by field (DB test); the old id answers
-   with the right lead before and after.
-4. Every status move that isn't in the table is refused, and a dismissed lead can't become
+3. Join, then take apart: both leads are as before, field by field but for `version` (DB test); the
+   old id answers with the right lead before and after.
+4. A move that a module may not make changes nothing, and a dismissed lead can't become
    contacted, also when the dismissal comes in the same moment (DB test).
 5. On day 90 a lead is there, a day later it is gone, with nothing left in any table with a
    `lead_id`. Saved, contacted and noted ones stay. Saving it in the same moment either keeps it whole

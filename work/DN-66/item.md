@@ -14,7 +14,7 @@ Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 Tables `leads`, `lead_keys` and `lead_sightings` (with the lead each key and sighting came with, so that leads can be taken apart later), `recordSightings`, `readLead` and `readSightings`. `Source` and `LeadsAccess` are put together in `src/server`.
 
 ## Acceptance criteria
-- [ ] 20 calls at once with one business make one lead with 20 sightings; the same batch twice changes no count; an older `seenAt` changes nothing (DB tests, as the app role)
+- [ ] 20 calls at once with one business make one lead with 20 sightings; the same batch twice changes no count; an older `seenAt` changes nothing; a later sighting leaves what the lead has (DB tests, as the app role)
 - [ ] A made-up source, written only against `#/modules/leads`, fills the store; a refused or failing item leaves the others saved; a dismissed lead answers `DISMISSED` and isn't seen again
 - [ ] All three tables are in `PERSONAL_DATA`; Instrumentation: `leads.sightings.recorded` with source and counts, and a marked lead's name, site and text in no log line (asserted with `expectLogged`)
 

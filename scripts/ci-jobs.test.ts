@@ -153,7 +153,14 @@ test("the database tests can't fail unnoticed", () => {
     "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
   )
   expect(read("vitest.db.config.ts")).toContain(
-    '\n    include: ["test/db/**/*.test.ts"],\n'
+    `
+  test: {
+    include: ["test/db/**/*.test.ts"],
+    globalSetup: ["test/db/setup.ts"],
+    testTimeout: 10_000,
+    hookTimeout: 10_000,
+  },
+`
   )
   // A shell for every step could swallow what it says.
   expect(workflow).not.toMatch(/^ *["']?defaults["']? *:/m)
