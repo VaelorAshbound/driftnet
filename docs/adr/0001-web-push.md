@@ -49,9 +49,13 @@ Option 1, pinned exactly in the pnpm catalog. `sendPush`
   status. Never the endpoint path, which identifies the subscription. Workers
   tracing (`void.config.ts`, sampling 1) still stores every outbound URL, so
   the full endpoint is in each send's trace span, readable only in the
-  Cloudflare account; it can't deliver without the VAPID private key. F20,
-  which stores and sends to subscriptions all the time, decides the trace
-  sampling for push on purpose (DN-32 ship review).
+  Cloudflare account; it can't deliver without the VAPID private key.
+  **Decided in DN-23: that stays so.** Sampling is one number for the whole
+  Worker, so leaving push out would cost the traces of everything else. Who
+  can read them can already deploy a Worker that reads the subscriptions
+  from the database.
+- **Time:** a push service that doesn't answer within 10 seconds counts as
+  not having taken the message (DN-23).
 - **Tests** decrypt the posted body with an RFC 8291 decoder written from the
   RFC, not the library's code, and verify the JWT's signature and claims.
   Option 4 stays the fallback if the library ever fails on the phone.

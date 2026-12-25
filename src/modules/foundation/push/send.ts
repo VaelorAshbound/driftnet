@@ -6,6 +6,9 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push"
 import { timedFetch } from "../http/fetch.ts"
 import { log } from "../log.ts"
+import { isPushEndpoint } from "#/lib/push-subscription.ts"
+
+export { isPushEndpoint }
 
 /** PushSubscription.toJSON() from the browser. */
 export type PushSubscriptionJson = {
@@ -21,7 +24,13 @@ export type VapidKeys = {
   privateKey: string
 }
 
-export type PushPayload = { title: string; body: string; url: `/${string}` }
+export type PushPayload = {
+  title: string
+  body: string
+  url: `/${string}`
+  /** One with the same tag takes the place of the one before. */
+  tag?: string
+}
 
 export type SendOptions = {
   /** Seconds the push service keeps an undelivered message (≤ 24 h). */
@@ -31,36 +40,13 @@ export type SendOptions = {
   topic?: string
 }
 
+/** One that takes a message and never answers must not hold up the others, nor
+ *  the job until its time is up. */
+const ANSWERS_WITHIN_MS = 10_000
+
 export type SendOutcome = {
   status: "sent" | "expired" | "rejected"
   pushStatus: number
-}
-
-// The push services of Chrome (also Edge's Chromium on Android, Brave),
-// Firefox, Safari and Windows. The Worker fetches the endpoint the browser
-// gave, so anything else would let a caller aim the Worker at any host.
-const PUSH_HOSTS = new Set([
-  "fcm.googleapis.com",
-  "updates.push.services.mozilla.com",
-  "web.push.apple.com",
-])
-const PUSH_HOST_SUFFIXES = [".notify.windows.com"]
-
-/** An https URL on a known push service, default port, no credentials. */
-export function isPushEndpoint(endpoint: string): boolean {
-  let url: URL
-  try {
-    url = new URL(endpoint)
-  } catch {
-    return false
-  }
-  if (url.protocol !== "https:" || url.port || url.username || url.password) {
-    return false
-  }
-  return (
-    PUSH_HOSTS.has(url.hostname) ||
-    PUSH_HOST_SUFFIXES.some((suffix) => url.hostname.endsWith(suffix))
-  )
 }
 
 function outcome(pushStatus: number): SendOutcome {
@@ -73,6 +59,13 @@ function outcome(pushStatus: number): SendOutcome {
   }
   return { status: "rejected", pushStatus }
 }
+
+/** sendPush with this app's keys (src/server/push.ts). */
+export type PushSender = (
+  subscription: PushSubscriptionJson,
+  payload: PushPayload,
+  options: SendOptions
+) => Promise<SendOutcome>
 
 /** Encrypts, signs and posts one message. Logs the host, never the path. */
 export async function sendPush(
@@ -94,6 +87,7 @@ export async function sendPush(
     method: "POST",
     // A 3xx would lead off the allowlist: it counts as rejected instead.
     redirect: "manual",
+    signal: AbortSignal.timeout(ANSWERS_WITHIN_MS),
     headers: request.headers,
     body: request.body,
   })

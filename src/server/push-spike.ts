@@ -2,7 +2,8 @@ import { Hono } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { z } from "zod"
 import { VAPID_PUBLIC_KEY, VAPID_SUBJECT } from "#/lib/vapid"
-import { isPushEndpoint, log, sendPush } from "#/modules/foundation"
+import { PushSubscriptionInput } from "#/lib/push-subscription"
+import { log, sendPush } from "#/modules/foundation"
 import { API_NOT_FOUND } from "./not-found"
 import { apiError, isJson } from "./json-api"
 import { ownerTokenDenied } from "./owner-token"
@@ -34,48 +35,7 @@ export const SPIKE_PAYLOAD = {
 
 const MAX_BODY = 4 * 1024
 
-/** base64url without padding, exactly as long as `bytes` bytes encode. */
-const base64Url = (bytes: number) =>
-  z
-    .string()
-    .regex(/^[A-Za-z0-9_-]+$/)
-    .length(Math.ceil((bytes * 4) / 3))
-
-/**
- * An uncompressed point on P-256 (RFC 8291 needs one): importing it is the
- * check. The 0x04 prefix is checked first because Node also imports the
- * hybrid form (0x06/0x07), which workerd refuses. Zod runs this even after
- * the format check failed, so bad base64 is a false too.
- */
-async function isP256Point(base64: string): Promise<boolean> {
-  try {
-    const binary = atob(base64.replaceAll("-", "+").replaceAll("_", "/"))
-    const raw = Uint8Array.from(binary, (char) => char.charCodeAt(0))
-    if (raw[0] !== 4) return false
-    await crypto.subtle.importKey(
-      "raw",
-      raw,
-      { name: "ECDH", namedCurve: "P-256" },
-      false,
-      []
-    )
-    return true
-  } catch {
-    return false
-  }
-}
-
-const Body = z.object({
-  subscription: z.object({
-    endpoint: z.string().max(2048).refine(isPushEndpoint),
-    expirationTime: z.number().nullable().default(null),
-    // An uncompressed P-256 point and a 16-byte auth secret (RFC 8291).
-    keys: z.object({
-      p256dh: base64Url(65).refine(isP256Point),
-      auth: base64Url(16),
-    }),
-  }),
-})
+const Body = z.object({ subscription: PushSubscriptionInput })
 
 /** The route; tests pass the public half of their own key pair. */
 export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>

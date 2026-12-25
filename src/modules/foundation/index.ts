@@ -32,6 +32,7 @@ export {
   isPushEndpoint,
   sendPush,
   type PushPayload,
+  type PushSender,
   type PushSubscriptionJson,
   type SendOptions,
   type SendOutcome,

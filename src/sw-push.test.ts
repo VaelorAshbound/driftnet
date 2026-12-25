@@ -73,6 +73,15 @@ describe("notificationFor", () => {
     })
   })
 
+  test("carries the tag that keeps one sent twice from showing twice", () => {
+    const push = { title: "A", body: "B", url: "/", tag: "drafts" }
+    const shown = (value: unknown) =>
+      notificationFor({ json: () => value }).options
+    expect(shown(push).tag).toBe("drafts")
+    expect(shown({ ...push, tag: "" })).not.toHaveProperty("tag")
+    expect(shown({ ...push, tag: 1 })).not.toHaveProperty("tag")
+  })
+
   test("a long title or body is cut, not dropped", () => {
     const shown = notificationFor(
       json({ title: "t".repeat(200), body: "b".repeat(500), url: "/" })
