@@ -1,7 +1,7 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, exists, lt, sql } from "void/db"
+import { and, eq, lt, sql } from "void/db"
 import { log, timedQuery } from "#/modules/foundation"
 import type { Database, Queries } from "../db.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
@@ -94,7 +94,8 @@ async function record(
   if (known?.isByItem) {
     if (await seeAgain(tx, source, sighting)) {
       // Another lead may have it already: then it is a hint like the others.
-      if (!known.hasIdentity) await takeIdentity(tx, known.id, keys)
+      if (!(await hasIdentity(tx, known.id)))
+        await takeIdentity(tx, known.id, keys)
       await addTo(tx, known.id, sighting, keys)
     }
     return {
@@ -146,12 +147,6 @@ async function findLead(
       id: leads.id,
       status: leads.status,
       isByItem: sql<boolean>`${byItem} is not null`,
-      hasIdentity: exists(
-        tx
-          .select({ id: leadKeys.id })
-          .from(leadKeys)
-          .where(and(eq(leadKeys.leadId, leads.id), leadKeys.isIdentity))
-      ).mapWith(Boolean),
     })
     .from(leads)
     .where(
@@ -178,7 +173,18 @@ async function makeLead(
   return lead.id
 }
 
-/** False when another lead has it. */
+/** Only true for as long as the lead is locked. findLead can't tell: what it
+ *  reads beside the lead is from before it waited for the lock. */
+async function hasIdentity(tx: Queries, leadId: LeadId): Promise<boolean> {
+  const [identity] = await tx
+    .select({ id: leadKeys.id })
+    .from(leadKeys)
+    .where(and(eq(leadKeys.leadId, leadId), leadKeys.isIdentity))
+    .limit(1)
+  return identity !== undefined
+}
+
+/** False when another lead has it, or this one has it as a hint already. */
 async function takeIdentity(
   tx: Queries,
   leadId: LeadId,

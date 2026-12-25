@@ -285,6 +285,32 @@ describe("the same business again", () => {
     expect((await recordOne(board)).leadId).toBe(leadId)
   })
 
+  test("one that has its identity takes no second one", async () => {
+    const { leadId } = await recordOne(map)
+    const website = "https://moved.example"
+    await recordOne(map, { website, seenAt: JULY })
+    expect(await keysOfLead(leadId)).toContain("?domain moved.example")
+    expect((await recordOne(board, { website })).isNewLead).toBe(true)
+  })
+
+  test("nor when another run gave it one while this one waited", async () => {
+    const { leadId } = await recordOne(map, { website: undefined })
+    await db.execute(`create function rival() returns trigger
+      language plpgsql as $$ begin
+        insert into lead_keys (type, value, is_identity, lead_id, came_with_id)
+          values ('domain', 'first.example', true, new.lead_id, new.lead_id);
+        return new;
+      end $$`)
+    await db.execute(`create trigger first before update on lead_sightings
+      for each row execute function rival()`)
+    await recordOne(map, { seenAt: JULY })
+    expect(await keysOfLead(leadId)).toEqual([
+      "=domain first.example",
+      "?domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+  })
+
   test("unless another lead has it: then it is a hint", async () => {
     const { leadId } = await recordOne(map, { website: undefined })
     const holder = await recordOne(board)

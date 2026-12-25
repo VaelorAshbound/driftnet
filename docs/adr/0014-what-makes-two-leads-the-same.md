@@ -20,6 +20,8 @@ who was dismissed. Sources give what they have: a website, a mail address, an ac
 
 - Each sighting has at most **one identity**: its own domain, else its page on a platform, else its
   mail address, else its account, else the name that one job board gives a company. The rest are hints.
+- **A lead keeps the identity it has.** One known only by a name takes the first its own item shows,
+  unless another lead has it. Every later one is a hint.
 - **A hint never joins.** It asks "Is this the same?" and says why: the profile, the address, the
   website or the name.
 - **A name is no identity**, except a company's on one job board. A town can have two bakeries of one
