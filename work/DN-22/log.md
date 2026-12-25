@@ -15,3 +15,9 @@ Separate review: one critical, five required findings, all fixed test-first. Cri
 
 ### 2026-12-24T23:18:45Z
 Second look at the fixes: APPROVE. Its four small extras are fixed with tests (the list's focus of the last visit, the legal page no longer waits for the other settings, Keep mine when nothing is left to save, half a character in an address). Left as its own item: coming back signed out with something typed. Sign-in and devices went over 160 kB; its cards now load in one go: 153.2 kB.
+
+### 2026-12-25T01:34:28Z
+Done. Merged as #160-#167. Evidence: two devices, CONFLICT, 'Keep mine' (e2e/settings.spec.ts, on the built Worker); 20 rivals on Neon, one wins (pnpm test:db settings 2/2); a stored legal name in no public answer (sentinel, e2e/settings.spec.ts); settings.updated and settings.conflict with expectLogged, never the values; a planted import of readLegalIdentity is refused (test/boundaries.test.ts).
+
+### 2026-12-25T01:34:28Z
+phase: build -> done

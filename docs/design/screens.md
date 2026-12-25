@@ -246,19 +246,19 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
 | Confirm it's you | On a sign-in older than 15 minutes, a sensitive action (sign out all others, remove a passkey, new codes, change email) first asks for the passkey, then runs. Cancel changes nothing. Without a passkey here: "You signed in a while ago, so this needs a new sign-in first.", with a link | Better Auth `freshAge` → `SESSION_NOT_FRESH` |
 | Loading / offline / load failed | Skeletons; "Changes here need a connection" with every action off for that reason; "Sign-in and devices didn't load", Retry | — |
 
-### Notifications
+### Notifications (built, DN-23)
 
 | Card / state | What it shows | Fed by |
 |---|---|---|
-| This phone: on | Send a test, Turn off here; "Sent. It should arrive in a few seconds." | `push.subscribe`, `push.unsubscribe`, `push.test` |
-| Not asked | What you'd get, then Turn on notifications (the browser asks only after this tap) | `Notification.permission === "default"` |
-| Blocked | Steps to allow it again in the browser | `Notification.permission === "denied"` |
+| This device: on | Send a test, Turn off here; "Sent. It should arrive in a few seconds." | `push.get({ endpoint })` → `isThis`, `push.test`, `push.remove` |
+| Not asked | What you'd get, then Turn on notifications (the browser asks only after this tap) | `Notification.permission === "default"`, `push.subscribe` |
+| Blocked | How to allow it again: in the installed app, and in a browser tab | `Notification.permission === "denied"` |
 | Not supported | "Install Driftnet first: open the browser menu and choose Install app." | no `PushManager` (iOS before install) |
-| Stopped working | "This phone stopped getting notifications. Turn them on again." | `push.test` → subscription gone (404/410) |
-| What to send | A switch per kind with an example ("Like '3 new replies'"); job failed and payment received say "Comes through quiet hours"; saves on each change | `push.preferences.get/update({ mutedKinds, expectedVersion })` |
-| Changed elsewhere | "These changed on another device. You're seeing the newest." | `CONFLICT` → reload |
-| Quiet hours | Now quiet: "Quiet until 07:00. Held notifications arrive as one summary."; a link to Settings, Schedule | `settings.get({ section: "schedule" })` |
-| Other devices | Each device that gets notifications, Remove with Undo | (gap, below) |
+| Stopped working | "This device stopped getting notifications. Turn them on again." | the browser has a subscription our server hasn't: `push.test` → `expired`, or removed on another device |
+| What to send | A switch per kind with an example ("Like '2 new replies'"); failed jobs and payments say "Comes through quiet hours"; saves on each change | `push.setMuted({ mutedKinds, expectedVersion })` |
+| Changed elsewhere | "These changed on another device. You're seeing the newest." | `CONFLICT` → `push.get` |
+| Quiet hours | When they are; now quiet: "Quiet until 07:00. What can wait arrives then, as one summary."; a link to Settings, Schedule | `push.get` → `quietHours`, `quietUntil` |
+| Other devices | Each device that gets notifications; Remove, with Undo in its place | `push.remove({ id, isRemoved })` |
 | Loading / offline / load failed | As above | — |
 
 ### Contract gaps found (to settle in DN-17, before the build)
@@ -270,11 +270,9 @@ Renamed from "Sessions and devices" (owner, 2026-12-15Z). One page, five cards.
    `priceCents`, `days`).
 4. **C2: CONFLICT carries no current value.** Settled in DN-22: the page asks
    `settings.get` again. An error stays free of what the owner typed.
-5. **C5: other devices.** No procedure lists subscriptions with their device
-   labels; Remove needs `push.unsubscribe` by id, not only by this browser's
-   endpoint.
-6. **C5: `push.test` result.** Needs `{ status: "sent" | "expired" }` so the
-   page can say "stopped getting notifications".
+5. **C5: other devices.** Settled in DN-23: `push.get` lists them by id and
+   label, never by address; `push.remove` goes by id.
+6. **C5: `push.test` result.** Settled in DN-23: `{ status: "sent" | "expired" }`.
 7. **Confirm it's you.** Settled in DN-18: the check is a sign-in with the
    passkey. It makes a new session, which is fresh for 15 minutes, and ends
    this browser's old one.

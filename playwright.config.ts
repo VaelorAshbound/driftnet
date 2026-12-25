@@ -29,7 +29,8 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], ...xiaomi17Ultra },
       // Checks of the API, of the built files, the install checks (their own
       // browser) and those with an app of their own need no screen: the desktop project runs them.
-      testIgnore: /(account|auth|built-worker|install|jobs|settings)\.spec\.ts/,
+      testIgnore:
+        /(account|auth|built-worker|install|jobs|notifications|settings)\.spec\.ts/,
     },
   ],
   webServer: {
