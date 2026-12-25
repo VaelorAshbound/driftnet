@@ -16,8 +16,8 @@ behind it, so unsaved edits in the sheet are lost.
 
 ## Acceptance
 
-- [ ] Checked on main first: does it happen there too?
-- [ ] Escape inside a toast closes only that toast; the open sheet or dialog stays, with
+- [x] Checked on main first: does it happen there too?
+- [x] Escape inside a toast closes only that toast; the open sheet or dialog stays, with
       what was typed in it.
-- [ ] A second Escape, with focus back in the sheet, closes the sheet as before.
-- [ ] A browser test for a sheet and one for a dialog, each failing first.
+- [x] A second Escape, with focus back in the sheet, closes the sheet as before.
+- [x] A browser test for a sheet and one for a dialog, each failing first.

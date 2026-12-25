@@ -145,6 +145,11 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
       data-slot="toast"
       swipeDirection={[edge, "right"]}
       onPointerDownCapture={onNearEdge(setEdge)}
+      onKeyDown={(event) => {
+        // Closes this toast (Base UI), not the sheet or dialog behind it,
+        // which listens further up, on the document (DN-36).
+        if (event.key === "Escape") event.nativeEvent.stopPropagation()
+      }}
       className={cn(
         "glass group/toast pointer-events-auto [--glass:var(--glass-toast)] absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-xl text-body text-popover-foreground shadow-lg select-none",
         focusRing,

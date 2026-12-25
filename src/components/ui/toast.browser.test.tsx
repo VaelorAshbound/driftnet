@@ -640,6 +640,42 @@ describe("Toast", () => {
       return { trigger, sheet }
     }
 
+    // DN-36: the key went on to the sheet or dialog behind the toast.
+    test("Escape in a toast closes that alone, then the sheet", async () => {
+      render(<Offer />)
+      const { sheet } = await openSheet()
+      const save = named("Save").element() as HTMLElement
+      save.focus()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      expect(document.activeElement).toBe(toastAt(0))
+      await userEvent.keyboard("{Escape}")
+      await closed()
+      expect(sheet.isConnected && sheet.hasAttribute("data-open")).toBe(true)
+      expect(document.activeElement).toBe(save)
+      await userEvent.keyboard("{Escape}")
+      await sheetGone()
+    })
+
+    test("Escape in a toast leaves the dialog behind it open", async () => {
+      render(<Offer />)
+      await openSheet()
+      await userEvent.click(named("Remove"))
+      await expect.element(page.getByRole("alertdialog")).toBeVisible()
+      const cancel = named("Cancel").element() as HTMLElement
+      cancel.focus()
+      remove()
+      await arrived()
+      await userEvent.keyboard("{F6}")
+      await userEvent.keyboard("{Tab}{Escape}")
+      await closed()
+      await expect.element(page.getByRole("alertdialog")).toBeVisible()
+      expect(document.activeElement).toBe(cancel)
+      await userEvent.keyboard("{Escape}")
+      await expect.poll(() => page.getByRole("alertdialog").query()).toBeNull()
+    })
+
     const sheetGone = () =>
       expect
         .poll(() => document.querySelector('[data-slot="drawer-popup"]'))
