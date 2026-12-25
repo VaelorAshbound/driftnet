@@ -43,8 +43,7 @@ sideways.
   five tabs the `h1` is visually hidden.
 - **Pages under More** (and More itself) have one top bar: a glass capsule with
   the back arrow and the page's name beside it, "← Jobs" (the owner, 2026-12-15).
-  The name is the `h1` and takes focus when the page opens (going back, the link to
-  the page you left does, if it is on the screen: DN-40); the arrow's
+  The name is the `h1` and takes focus when the page opens; the arrow's
   accessible name says where it goes ("Back to More"). A page one level deeper (a
   run, a job, a Settings section) puts its own name there, "← Check job boards",
   and the arrow goes back one level ("Back to Jobs"). No separate back link or

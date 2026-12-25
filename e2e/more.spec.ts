@@ -28,8 +28,7 @@ test("in and out again by the arrow leaves no doubled history entry", async ({
   await expect(page).toHaveURL("/more/jobs")
   await link(page, "Back to More").click()
   await expect(page).toHaveURL("/more")
-  // The row you came from (DN-40).
-  await expect(link(page, "Jobs")).toBeFocused()
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
   await link(page, "Back to Today").click()
   await expect(page).toHaveURL("/")
   expect(await place(page)).toBe(start)
@@ -58,7 +57,7 @@ test("pressed twice at once, the arrow goes back one page", async ({
     arrow.click()
   })
   await expect(page).toHaveURL("/more")
-  await expect(link(page, "Jobs")).toBeFocused()
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused()
   await page.waitForTimeout(300)
   await expect(page).toHaveURL("/more")
   expect(errors).toEqual([])
