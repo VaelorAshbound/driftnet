@@ -11,7 +11,7 @@ import {
   ItemTitle,
 } from "#/components/ui/item"
 import { PlaceIcon } from "./place-icon"
-import { COMING, MORE_GROUPS } from "./places"
+import { COMING, coming, MORE_GROUPS } from "./places"
 
 /** The More page (docs/design/screens.md §1): every page that is no tab, in
  *  its group, then what is still coming. */
@@ -40,7 +40,7 @@ export function MoreHub() {
       <Group name="Coming later">
         {COMING.map((page) => (
           <li key={page.name}>
-            <Item className="text-muted-foreground">
+            <Item {...coming(page.name)} className="text-muted-foreground">
               <Label name={page.name} of={page.name} />
               <ItemActions>
                 <Badge variant="outline">Coming</Badge>

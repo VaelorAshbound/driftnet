@@ -3,7 +3,7 @@
 // another device.
 import { withCookie } from "./cookie-turn"
 import { kept } from "./kept"
-import { leaveSignedOut, stillSignedIn } from "./page-watch"
+import { leaveSignedOut, saysSignedOut, stillSignedIn } from "./page-watch"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -45,14 +45,14 @@ export function watchSession(
   let asked = -Infinity
   async function look() {
     const now = Date.now()
-    if (document.visibilityState !== "visible" || now - asked < OFTEN_ENOUGH)
-      return
+    // Staying signed out: you may come back from signing in, in another tab.
+    const isSoon = now - asked < OFTEN_ENOUGH && !saysSignedOut()
+    if (document.visibilityState !== "visible" || isSoon) return
     asked = now
     const status = await ask()
     if (status === 401) {
       await kept.forget()
-      // Staying: you may come back from signing in, in another tab.
-      if (!leaveSignedOut({ location })) asked = -Infinity
+      leaveSignedOut({ location })
     } else if (status === 200) stillSignedIn()
     else asked = -Infinity
   }

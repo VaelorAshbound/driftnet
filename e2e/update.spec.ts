@@ -94,6 +94,29 @@ test("ignored, it changes nothing and doesn't come back; the next one does", asy
   await expect(offer(page)).toBeVisible()
 })
 
+// A sheet or dialog listens for the key on the document, where React is too in
+// the built app. toast.browser.test.tsx has the sheet and the dialog (DN-36).
+test("Escape in the offer closes it, and goes no further", async ({
+  page,
+  app,
+}) => {
+  await openApp(page, app.url)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  const heard = await page.evaluateHandle(() => {
+    const keys: string[] = []
+    document.addEventListener("keydown", (event) => keys.push(event.key))
+    return keys
+  })
+  await page.keyboard.press("F6")
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Escape")
+  await expect(offer(page)).toHaveCount(0)
+  // F6 is the toasts’ own.
+  expect(await heard.jsonValue()).toEqual(["Tab"])
+})
+
 test("opened with the new version in it: not a word, and the worker follows", async ({
   page,
   app,

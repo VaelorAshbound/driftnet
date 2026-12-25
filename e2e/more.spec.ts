@@ -106,6 +106,14 @@ test("the hub: every page in its group, and what is still coming", async ({
   await expect(coming.getByRole("link")).toHaveCount(0)
   await expect(coming).toContainText(/Proof pages\s*Coming/)
   await expect(coming).toContainText(/Public audit\s*Coming/)
+  // Heard in one piece (DN-44).
+  await expect(coming.getByRole("list")).toMatchAriaSnapshot(`
+    - list:
+      - listitem:
+        - img "Proof pages, coming"
+      - listitem:
+        - img "Public audit, coming"
+  `)
 })
 
 test("from 1024px the menu lists them, so Today has no More button", async ({

@@ -7,7 +7,7 @@ import {
   vi,
 } from "vite-plus/test"
 import { newCookie } from "./cookie-turn"
-import { staysFor } from "./page-watch"
+import { leaveSignedOut, staysFor } from "./page-watch"
 import { sessionStatus, watchSession } from "./session-watch"
 import { toast } from "#/components/ui/toast"
 
@@ -93,6 +93,22 @@ describe("watchSession", () => {
     )
     await expect.poll(() => replace.mock.calls).toHaveLength(1)
     again()
+    forget()
+    vi.restoreAllMocks()
+  })
+
+  test("another part of the page found out: asked as you come back, however soon", async () => {
+    vi.spyOn(toast, "add").mockReturnValue("")
+    const close = vi.spyOn(toast, "close").mockReturnValue()
+    const { ask, away } = openPage(200)
+    await away(0)
+    expect(ask).toHaveBeenCalledOnce()
+    const forget = staysFor(() => true)
+    expect(leaveSignedOut(undefined)).toBe(false)
+    await away(1)
+    expect(ask).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+    await expect.poll(() => close.mock.calls).toEqual([["signed-out"]])
     forget()
     vi.restoreAllMocks()
   })
