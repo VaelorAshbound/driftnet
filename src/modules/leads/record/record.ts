@@ -87,17 +87,16 @@ async function record(
   sighting: Sighting
 ): Promise<Recorded> {
   const keys = keysOf(source, sighting)
-  const itself = await leadOfItem(tx, source, sighting.itemId)
-  const known = itself ?? (await leadOfIdentity(tx, keys))
+  const known = await findLead(tx, source, sighting.itemId, keys)
   if (known?.status === "dismissed") return { ok: false, reason: "DISMISSED" }
 
-  if (itself) {
+  if (known?.isByItem) {
     if (await seeAgain(tx, source, sighting)) {
-      await addTo(tx, itself.id, sighting, keys)
+      await addTo(tx, known.id, sighting, keys)
     }
     return {
       ok: true,
-      leadId: itself.id,
+      leadId: known.id,
       isNewLead: false,
       isNewSighting: false,
     }
@@ -108,39 +107,51 @@ async function record(
   return { ok: true, leadId, isNewLead: !known, isNewSighting: true }
 }
 
-// Locked until the end: who dismisses it now waits, or was first.
-const LEAD = { id: leads.id, status: leads.status }
-
-async function leadOfItem(tx: Queries, source: Source, itemId: string) {
-  const [lead] = await tx
-    .select(LEAD)
-    .from(leads)
-    .innerJoin(leadSightings, eq(leadSightings.leadId, leads.id))
+/** The lead that has this item already, or else this identity. Locked until
+ *  the end: who dismisses it now waits, or was first. In one question, since
+ *  others wait as long as this one asks. */
+async function findLead(
+  tx: Queries,
+  source: Source,
+  itemId: string,
+  keys: readonly LeadKey[]
+) {
+  const byItem = tx
+    .select({ leadId: leadSightings.leadId })
+    .from(leadSightings)
     .where(
       and(
         eq(leadSightings.sourceId, source.id),
         eq(leadSightings.itemId, itemId)
       )
     )
-    .for("update", { of: leads })
-  return lead
-}
-
-async function leadOfIdentity(tx: Queries, keys: readonly LeadKey[]) {
   const identity = keys.find((key) => key.isIdentity)
-  if (!identity) return undefined
+  const byIdentity =
+    identity &&
+    tx
+      .select({ leadId: leadKeys.leadId })
+      .from(leadKeys)
+      .where(
+        and(
+          eq(leadKeys.type, identity.type),
+          eq(leadKeys.value, identity.value),
+          leadKeys.isIdentity
+        )
+      )
   const [lead] = await tx
-    .select(LEAD)
+    .select({
+      id: leads.id,
+      status: leads.status,
+      isByItem: sql<boolean>`${byItem} is not null`,
+    })
     .from(leads)
-    .innerJoin(leadKeys, eq(leadKeys.leadId, leads.id))
     .where(
-      and(
-        eq(leadKeys.type, identity.type),
-        eq(leadKeys.value, identity.value),
-        leadKeys.isIdentity
+      eq(
+        leads.id,
+        byIdentity ? sql`coalesce(${byItem}, ${byIdentity})` : byItem
       )
     )
-    .for("update", { of: leads })
+    .for("update")
   return lead
 }
 
@@ -230,28 +241,36 @@ async function addTo(
 ) {
   const website = found.website ?? null
   const getsWebsite = sql`${leads.website} is null and ${website}::text is not null`
-  await tx
-    .update(leads)
-    .set({
-      lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
-      website: sql`coalesce(${leads.website}, ${website})`,
-      category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
-      country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
-      version: sql`${leads.version} + (${getsWebsite})::int`,
-    })
-    .where(eq(leads.id, leadId))
-  if (keys.length === 0) return
-  await tx
-    .insert(leadKeys)
-    // The lead has its identity: whatever else comes is only a hint.
-    .values(
-      keys.map(({ type, value }) => ({
-        type,
-        value,
-        isIdentity: false,
-        leadId,
-        cameWithId: leadId,
-      }))
-    )
-    .onConflictDoNothing()
+  const update = (from: Pick<Queries, "update">) =>
+    from
+      .update(leads)
+      .set({
+        lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
+        website: sql`coalesce(${leads.website}, ${website})`,
+        category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
+        country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+        version: sql`${leads.version} + (${getsWebsite})::int`,
+      })
+      .where(eq(leads.id, leadId))
+  if (keys.length === 0) {
+    await update(tx)
+    return
+  }
+  // The lead has its identity: whatever else comes is only a hint.
+  const hints = tx.$with("hints").as(
+    tx
+      .insert(leadKeys)
+      .values(
+        keys.map(({ type, value }) => ({
+          type,
+          value,
+          isIdentity: false,
+          leadId,
+          cameWithId: leadId,
+        }))
+      )
+      .onConflictDoNothing()
+      .returning({ id: leadKeys.id })
+  )
+  await update(tx.with(hints))
 }
