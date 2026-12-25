@@ -1,0 +1,134 @@
+// The leads module's tables (SPEC-leads L3). Every change here needs a
+// migration (AGENTS.md, "Database code").
+import { sql } from "void/db"
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "void/schema-pg"
+import type { Id } from "#/lib/ids.ts"
+import type { KeyType } from "./identity/keys.ts"
+import type { Facts, LeadKind, SightingFields } from "./record/sighting.ts"
+
+export type LeadId = Id<"Lead">
+
+export type LeadStatus =
+  | "new"
+  | "saved"
+  | "contacted"
+  | "talking"
+  | "won"
+  | "lost"
+  | "dismissed"
+
+const time = (name: string) =>
+  timestamp(name, { withTimezone: true, precision: 3 })
+
+const newId = <B extends string>() =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`)
+    .$type<Id<B>>()
+
+/** Whatever belongs to a lead goes with it. */
+const leadId = (name: string) =>
+  uuid(name)
+    .notNull()
+    .$type<LeadId>()
+    .references(() => leads.id, { onDelete: "cascade" })
+
+export const leads = pgTable(
+  "leads",
+  {
+    id: newId<"Lead">(),
+    kind: text("kind").notNull().$type<LeadKind>(),
+    name: text("name").notNull(),
+    website: text("website"),
+    category: text("category"),
+    country: text("country"),
+    status: text("status").notNull().default("new").$type<LeadStatus>(),
+    contactedAt: time("contacted_at"),
+    /** By any source: the 90 days count from here. */
+    lastSeenAt: time("last_seen_at").notNull(),
+    /** Not for a sighting: a source at work must not make a tap fail. */
+    version: integer("version").notNull().default(1),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check("leads_kind", sql`${table.kind} in ('business', 'person')`),
+    check(
+      "leads_status",
+      sql`${table.status} in ('new', 'saved', 'contacted', 'talking', 'won', 'lost', 'dismissed')`
+    ),
+  ]
+)
+
+/** What a lead is recognised by (ADR 0014). */
+export const leadKeys = pgTable(
+  "lead_keys",
+  {
+    id: newId<"LeadKey">(),
+    leadId: leadId("lead_id"),
+    /** The lead it was found for: taking leads apart puts it back there. */
+    cameWithId: leadId("came_with_id"),
+    type: text("type").notNull().$type<KeyType>(),
+    value: text("value").notNull(),
+    isIdentity: boolean("is_identity").notNull(),
+  },
+  (table) => [
+    // Two sources that find one business in the same second make one lead.
+    uniqueIndex("lead_keys_one_lead")
+      .on(table.type, table.value)
+      .where(sql`${table.isIdentity}`),
+    uniqueIndex("lead_keys_once").on(table.cameWithId, table.type, table.value),
+    index("lead_keys_value").on(table.type, table.value),
+    index("lead_keys_lead").on(table.leadId),
+    check(
+      "lead_keys_type",
+      sql`${table.type} in ('domain', 'page', 'email', 'profile', 'board', 'name')`
+    ),
+  ]
+)
+
+export const leadSightings = pgTable(
+  "lead_sightings",
+  {
+    id: newId<"Sighting">(),
+    leadId: leadId("lead_id"),
+    /** As in lead_keys. */
+    cameWithId: leadId("came_with_id"),
+    sourceId: text("source_id").notNull(),
+    itemId: text("item_id").notNull(),
+    kind: text("kind").notNull().$type<LeadKind>(),
+    name: text("name").notNull(),
+    website: text("website"),
+    email: text("email"),
+    profile: jsonb("profile").$type<NonNullable<SightingFields["profile"]>>(),
+    country: text("country"),
+    category: text("category"),
+    title: text("title"),
+    text: text("text"),
+    url: text("url"),
+    postedAt: time("posted_at"),
+    facts: jsonb("facts").notNull().$type<Facts>(),
+    firstSeenAt: time("first_seen_at").notNull(),
+    lastSeenAt: time("last_seen_at").notNull(),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("lead_sightings_item").on(table.sourceId, table.itemId),
+    // Read backwards for the newest first. With desc() Drizzle writes NULLS
+    // LAST, which isn't what ORDER BY … DESC asks for: Postgres would sort.
+    index("lead_sightings_newest").on(table.leadId, table.createdAt, table.id),
+    index("lead_sightings_came_with").on(table.cameWithId),
+    check("lead_sightings_kind", sql`${table.kind} in ('business', 'person')`),
+    check("lead_sightings_facts", sql`jsonb_typeof(${table.facts}) = 'object'`),
+  ]
+)
