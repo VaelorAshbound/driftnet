@@ -30,6 +30,7 @@ export { readSession, type SessionCheck } from "./auth/session.ts"
 export { timedFetch } from "./http/fetch.ts"
 export { type AiAccess, type AiTask, defineAiTask } from "./ai-spend/define.ts"
 export { type Bill, recordSpend } from "./ai-spend/bills.ts"
+export { tellCapNear } from "./ai-spend/cap-near.ts"
 export { reconcileSpend } from "./ai-spend/reconcile.ts"
 export { type AiAnswer, runAi } from "./ai-spend/run.ts"
 export {
