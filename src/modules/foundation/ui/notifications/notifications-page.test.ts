@@ -234,6 +234,235 @@ describe("other devices", () => {
   })
 })
 
+describe("what to send", () => {
+  test("a switch moves at once, and quick taps are all saved", async () => {
+    const { show, ours } = await open()
+    captureLogs()
+    const { page, flip } = await show()
+    flip("system", false)
+    flip("drafts-ready", false)
+    flip("system", true)
+    expect(page.state().mutedKinds).toEqual(["drafts-ready"])
+    await vi.waitFor(async () =>
+      expect((await ours.push.get({})).mutedKinds).toEqual(["drafts-ready"])
+    )
+    await vi.waitUntil(() => page.state().view?.version === 2)
+    expect(page.state().said).toBeNull()
+  })
+
+  test("another button while they are being saved", async () => {
+    const { show, server, ours } = await open("sent")
+    captureLogs()
+    const { page, flip, mark, turnOn, here } = await show()
+    const id = othersOf(page.state())[0]?.id ?? ""
+    let go = () => {}
+    server.holds = new Promise((resolve) => (go = resolve))
+    flip("system", false)
+    flip("drafts-ready", false)
+    const removing = mark("remove", id)
+    go()
+    await removing
+    await vi.waitUntil(() => page.state().view?.version === 2)
+    expect(othersOf(page.state())).toMatchObject([{ id, isRemoved: true }])
+
+    server.holds = new Promise((resolve) => (go = resolve))
+    flip("reply-received", false)
+    flip("payment-received", false)
+    const turning = turnOn()
+    go()
+    await turning
+    await vi.waitUntil(() => page.state().view?.version === 4)
+    expect(here()).toBe("on")
+    const all = ["system", "drafts-ready", "reply-received", "payment-received"]
+    expect(page.state().mutedKinds.toSorted()).toEqual(all.toSorted())
+    expect((await ours.push.get({})).mutedKinds.toSorted()).toEqual(
+      all.toSorted()
+    )
+  })
+
+  test("an answer from before the save doesn't turn it back", async () => {
+    const { show, server } = await open()
+    captureLogs()
+    const { page, flip, turnOn } = await show()
+    let save = () => {}
+    let answer = () => {}
+    server.before.set(2, new Promise((resolve) => (save = resolve)))
+    server.after.set(4, new Promise((resolve) => (answer = resolve)))
+    flip("system", false)
+    const turning = turnOn()
+    // Asked what there is, and read, while the switch is on its way.
+    await vi.waitUntil(() => server.read === 3)
+    save()
+    await vi.waitUntil(() => page.state().view?.version === 1)
+    answer()
+    await turning
+    expect(page.state().view?.version).toBe(1)
+    expect(page.state().mutedKinds).toEqual(["system"])
+  })
+
+  // Which question is which: 1 is the page, 2 the switch, 3 this browser and
+  // 4 what there is now.
+  test("another device's choice, found while this one turns on", async () => {
+    const { show, server, ours } = await open()
+    captureLogs()
+    const { page, flip, turnOn, here } = await show()
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    let subscribe = () => {}
+    let answer = () => {}
+    server.before.set(3, new Promise((resolve) => (subscribe = resolve)))
+    server.after.set(4, new Promise((resolve) => (answer = resolve)))
+    flip("drafts-ready", false)
+    const turning = turnOn()
+    await vi.waitUntil(() => server.asked === 4)
+    subscribe()
+    await vi.waitUntil(() => server.asked === 5)
+    answer()
+    await turning
+    await vi.waitUntil(() => page.state().mutedKinds.includes("system"))
+    expect(here()).toBe("on")
+    expect(page.state().mutedKinds).toEqual(["system"])
+    expect((await ours.push.get({})).mutedKinds).toEqual(["system"])
+  })
+
+  test.each([1, 2])(
+    "another device saves after the first of %i taps: it isn't lost",
+    async (taps) => {
+      const { show, server, ours } = await open()
+      captureLogs()
+      const { page, flip, turnOn } = await show()
+      let ask = () => {}
+      let save = () => {}
+      server.after.set(2, new Promise((resolve) => (save = resolve)))
+      server.before.set(4, new Promise((resolve) => (ask = resolve)))
+      flip("system", false)
+      if (taps === 2) flip("drafts-ready", false)
+      const turning = turnOn()
+      await vi.waitUntil(() => server.asked === 4)
+      const theirs = { mutedKinds: ["payment-received" as const] }
+      await ours.push.setMuted({ ...theirs, expectedVersion: 1 })
+      // The answer about what there is comes first, or last.
+      for (const go of taps === 2 ? [ask, save] : [save, ask]) {
+        go()
+        await new Promise((resolve) => setTimeout(resolve, 100))
+      }
+      await turning
+      await vi.waitUntil(
+        () => page.state().mutedKinds.join() === "payment-received"
+      )
+      expect(await ours.push.get({})).toMatchObject(theirs)
+    }
+  )
+
+  test("another device's choice, and a tap taken back meanwhile", async () => {
+    const { show, server, ours } = await open()
+    captureLogs()
+    const { page, flip, said } = await show()
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    let answer = () => {}
+    server.after.set(3, new Promise((resolve) => (answer = resolve)))
+    flip("drafts-ready", false)
+    await vi.waitUntil(() => server.asked === 3)
+    flip("drafts-ready", true)
+    answer()
+    await vi.waitUntil(said)
+    expect(page.state().mutedKinds).toEqual(["system"])
+    expect(page.state().view?.version).toBe(1)
+  })
+
+  test("removed while a conflict is looked at: it stays removed", async () => {
+    const { show, server, ours } = await open("sent")
+    captureLogs()
+    const { page, flip, mark } = await show()
+    const id = othersOf(page.state())[0]?.id ?? ""
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    let remove = () => {}
+    let answer = () => {}
+    server.before.set(4, new Promise((resolve) => (remove = resolve)))
+    server.after.set(5, new Promise((resolve) => (answer = resolve)))
+    // 3 is what there is, late because of the tap on Remove: asked again as 5.
+    server.after.set(
+      3,
+      vi.waitUntil(() => server.asked === 4).then(() => {})
+    )
+    flip("drafts-ready", false)
+    await vi.waitUntil(() => server.asked === 3)
+    const removing = mark("remove", id)
+    // The list is read, then the device removed; the list arrives last.
+    await vi.waitUntil(() => server.asked === 5 && server.read === 3)
+    remove()
+    await removing
+    answer()
+    await vi.waitUntil(() => page.state().mutedKinds.includes("system"))
+    expect(othersOf(page.state())).toMatchObject([{ id, isRemoved: true }])
+  })
+
+  test("a conflict, and then signed out: it stops asking", async () => {
+    const { show, server, ours } = await open()
+    captureLogs()
+    const { flip, replace } = await show()
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    let answer = () => {}
+    server.before.set(3, new Promise((resolve) => (answer = resolve)))
+    flip("drafts-ready", false)
+    await vi.waitUntil(() => server.asked === 3)
+    server.signedIn = false
+    answer()
+    await vi.waitUntil(() => replace.mock.calls.length > 0)
+    const { asked } = server
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(server.asked).toBeLessThanOrEqual(asked + 1)
+  })
+
+  test("a conflict, and then no answer: the switch goes back", async () => {
+    const { show, server, ours } = await open()
+    captureLogs()
+    const { page, flip, said } = await show()
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    server.worksFor = 1
+    flip("drafts-ready", false)
+    await vi.waitUntil(said)
+    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().mutedKinds).toEqual([])
+  })
+
+  test("changed on another device: you see the newest", async () => {
+    const { show, ours } = await open()
+    captureLogs()
+    const { page, flip, said } = await show()
+    await ours.push.setMuted({ mutedKinds: ["system"], expectedVersion: 0 })
+    flip("drafts-ready", false)
+    await vi.waitUntil(said)
+    expect(said()).toBe(
+      "These changed on another device. You’re seeing the newest."
+    )
+    expect(page.state().mutedKinds).toEqual(["system"])
+  })
+
+  test("saved, but the answer got lost: once more is no conflict", async () => {
+    const { show, server } = await open()
+    captureLogs()
+    const { page, flip, said } = await show()
+    server.loses = true
+    flip("system", false)
+    await vi.waitUntil(said)
+    expect(page.state().mutedKinds).toEqual([])
+    flip("system", false)
+    await vi.waitUntil(() => page.state().view?.version === 1)
+    expect(page.state().mutedKinds).toEqual(["system"])
+    expect(page.state().said).toBeNull()
+  })
+
+  test("not saved: the switch goes back, and it says so", async () => {
+    const { show, server } = await open()
+    const { page, flip, said } = await show()
+    server.works = false
+    flip("system", false)
+    await vi.waitUntil(said)
+    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().mutedKinds).toEqual([])
+  })
+})
+
 describe("the page", () => {
   test("that didn't load can be asked for again", async () => {
     const app = await open()
