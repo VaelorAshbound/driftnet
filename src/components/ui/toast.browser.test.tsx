@@ -134,6 +134,16 @@ describe("Toast", () => {
     }).toEqual({ bottom: 36, left: 64, right: 64 })
   })
 
+  // DN-44: TalkBack stopped at it, after the tabs, with nothing to say.
+  test("empty, the region takes no focus, so it is no stop", async () => {
+    render(<Offers manager={createToastManager()} />)
+    const viewport = slot(document.body, "toast-viewport")
+    expect(viewport.hasAttribute("tabindex")).toBe(false)
+    await removeOffer()
+    await arrived()
+    expect(viewport.getAttribute("tabindex")).toBe("-1")
+  })
+
   test("a polite live region named Messages waits before any toast", () => {
     render(<Offers manager={createToastManager()} />)
     const viewport = slot(document.body, "toast-viewport")
