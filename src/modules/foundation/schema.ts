@@ -87,13 +87,48 @@ export const jobRuns = pgTable(
   ]
 )
 
+/** A browser that gets notifications (SPEC-foundation C5). Whoever has all
+ *  three can't send to it without our key as well. */
+export const pushSubscriptions = pgTable("push_subscriptions", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  /** "Chrome on Android". */
+  deviceLabel: text("device_label").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+  /** Gets nothing since then; the nightly clean-up deletes it. */
+  removedAt: time("removed_at"),
+})
+
+/** What came in quiet hours and waits for their end. */
+export const heldNotifications = pgTable("held_notifications", {
+  /** Asking twice holds it once. */
+  dedupeKey: text("dedupe_key").primaryKey(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  url: text("url").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+})
+
 /** What the owner set, a row per section (SPEC-foundation C2). The legal name
  *  is one of them: legal.ts reads it, nothing else. */
 export const settings = pgTable(
   "settings",
   {
     section: text("section", {
-      enum: ["identity", "company", "offers", "goals", "schedule", "legal"],
+      enum: [
+        "identity",
+        "company",
+        "offers",
+        "goals",
+        "schedule",
+        "legal",
+        "notifications",
+      ],
     }).primaryKey(),
     value: jsonb("value").notNull(),
     /** One more with each save: a save from an older one is refused. */
@@ -103,7 +138,7 @@ export const settings = pgTable(
   (table) => [
     check(
       "settings_section",
-      sql`${table.section} in ('identity', 'company', 'offers', 'goals', 'schedule', 'legal')`
+      sql`${table.section} in ('identity', 'company', 'offers', 'goals', 'schedule', 'legal', 'notifications')`
     ),
   ]
 )
