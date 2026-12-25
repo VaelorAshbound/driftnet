@@ -21,11 +21,12 @@ export default defineConfig({
     routes: [{ pattern: "app.runtimedrift.dev", custom_domain: true }],
     workers_dev: false,
     preview_urls: false,
-    // Smart Placement (SPEC-foundation §8, owner 2026-12-12): Cloudflare runs
-    // the Worker where requests finish fastest, usually near Neon
-    // (aws-us-east-1), once it has seen enough traffic. Static files are
-    // always served nearest.
-    placement: { mode: "smart" },
+    // Beside Neon (aws-us-east-1): a page asks the database two to five times
+    // in a row, and from far away each of those trips is a long one.
+    // Not Smart Placement, which finds this place by itself only with steady
+    // traffic from several places ("INSUFFICIENT_INVOCATIONS", 2026-12-25).
+    // Static files are always served nearest.
+    placement: { region: "aws:us-east-1" },
     // /leads, not /leads/, for prerendered pages. None exist yet (every page
     // is server-rendered), so this only matters once one is added (gotchas,
     // "TanStack Start prerender under Void").
