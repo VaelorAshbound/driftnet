@@ -63,6 +63,13 @@ export const PERSONAL_DATA: Inventory = {
       erase: "delete",
     },
     {
+      table: "push_subscriptions",
+      module: "foundation",
+      columns: ["endpoint", "p256dh", "auth", "device_label"],
+      purpose: "where the owner's notifications go, a row per browser",
+      erase: "delete",
+    },
+    {
       table: "verifications",
       module: "foundation",
       columns: ["value"],
@@ -88,6 +95,11 @@ export const PERSONAL_DATA: Inventory = {
     },
   ],
   notPersonal: [
+    {
+      table: "held_notifications",
+      column: "body",
+      why: "counts, never who: it goes through Google's push service",
+    },
     { table: "users", column: "email_verified", why: "a yes or no" },
     {
       table: "idempotency_keys",
