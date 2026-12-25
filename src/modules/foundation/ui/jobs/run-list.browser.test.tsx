@@ -20,6 +20,7 @@ import RunList from "./run-list.tsx"
 // DN-21: how the Jobs pages look, and where the focus goes. What each answer
 // does: jobs-page.test.ts.
 afterEach(async () => {
+  vi.restoreAllMocks()
   await commands.emulateMedia({ reducedMotion: "no-preference" })
   await inTheme("light")
 })
@@ -145,6 +146,18 @@ test("the list, in both themes: axe, and contrast as drawn", async () => {
     })
     expect(await worstContrast(el)).toBeGreaterThanOrEqual(4.5)
   }
+})
+
+test("no connection: each button says why it is off", async () => {
+  const { el } = jobs(EVERY_KIND)
+  await expect.element(button("Retry Find new places")).toBeVisible()
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  window.dispatchEvent(new Event("offline"))
+  for (const name of ["Retry Find new places", "Dismiss Find new places"])
+    await expect
+      .element(button(name))
+      .toHaveAccessibleDescription(/need a connection/)
+  expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
 })
 
 test("one run, in both themes: axe, and contrast as drawn", async () => {

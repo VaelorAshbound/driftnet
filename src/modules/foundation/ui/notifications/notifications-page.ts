@@ -209,7 +209,7 @@ export function notificationsPage({
     loads += 1
     set({ busy: true, said: { card, text: "" }, focus: null })
     slow = setTimeout(() => {
-      // A switch that went back meanwhile has said so: that stays.
+      // A switch that went back meanwhile has said so: not over that.
       if (state.said?.card === card) tell(card, doing)
     }, SLOW)
   }
