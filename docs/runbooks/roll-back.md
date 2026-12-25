@@ -5,6 +5,10 @@
 1. Find the version to go back to: the Worker's Deployments page in the Cloudflare dashboard. It
    works on a phone.
 2. `pnpm exec void project rollback <version> --platform cloudflare`
+
+   Cloudflare can refuse this once a secret was set or changed after that version (error 10220).
+   Then deploy the old commit again, from a worktree, with `void deploy --platform cloudflare
+   --skip-migrations`: it runs with the secrets of now.
 3. **Leave the database as it is.** Every migration so far only adds, or changes rights that the
    earlier version doesn't use. Never undo one by hand.
 4. Going back to a version from before the background jobs (DN-21)? Look at the Worker's Settings,
