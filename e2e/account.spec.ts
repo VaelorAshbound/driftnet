@@ -7,6 +7,7 @@ import { test } from "./support/own-app"
 // the real server and a Resend of our own. One after the other: there is one
 // owner. The rules themselves: test/account.test.ts, test/change-email.test.ts.
 test.describe.configure({ mode: "serial" })
+test.use({ signsOthersOut: true })
 
 // Turnstile's own script takes a while the first time (sign-in.spec.ts).
 const expect = soon.configure({ timeout: 20_000 })
