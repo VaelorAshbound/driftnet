@@ -7,6 +7,7 @@ import {
   type RunnerDeps,
 } from "#/modules/foundation"
 import { jobRuns } from "../../src/modules/foundation/schema.ts"
+import { noAi } from "./context.ts"
 import { freshDatabase } from "./database.ts"
 
 export async function newJobs(...jobs: Job[]) {
@@ -16,6 +17,7 @@ export async function newJobs(...jobs: Job[]) {
     db,
     jobs,
     push: async () => ({ status: "sent", pushStatus: 201 }),
+    ai: noAi,
     send: async (message, delaySeconds) => {
       queue.push({ message, delaySeconds })
     },

@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vite-plus/test"
 import { enqueue, type RunnerDeps } from "#/modules/foundation"
+import { noAi } from "#test/support/context.ts"
 import { newJobs } from "#test/support/jobs.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { consume, JOBS, onTick } from "./jobs"
@@ -9,6 +10,7 @@ const NOW = Date.parse("2026-12-24T21:07:00Z")
 /** A database that can't be reached. */
 const noDatabase: RunnerDeps = {
   push: async () => ({ status: "sent", pushStatus: 201 }),
+  ai: noAi,
   jobs: JOBS,
   send: async () => undefined,
   db: {

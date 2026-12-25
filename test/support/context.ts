@@ -1,4 +1,4 @@
-import type { Mailer, RpcContext } from "#/modules/foundation"
+import type { AiAccess, Mailer, RpcContext } from "#/modules/foundation"
 
 /** For tests that send no mail. */
 export const noMail: Mailer = {
@@ -6,6 +6,16 @@ export const noMail: Mailer = {
     throw new Error("a mail in a test that expects none")
   },
   later: () => undefined,
+}
+
+/** For tests that ask no model. */
+export const noAi: AiAccess = {
+  model: async () => {
+    throw new Error("a model in a test that expects none")
+  },
+  usedThisMonth: async () => {
+    throw new Error("OpenRouter in a test that expects none")
+  },
 }
 
 /** For tests that start none. */
@@ -17,6 +27,7 @@ export const noJobs: RpcContext["jobs"] = {
   push: async () => {
     throw new Error("a push in a test that expects none")
   },
+  ai: noAi,
 }
 
 /** What a call brings, when the test is about something else. */

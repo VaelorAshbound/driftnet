@@ -1,6 +1,7 @@
 // Work that runs in the background (SPEC-foundation C3, ADR 0011).
 import type { z } from "zod"
 import type { Id } from "#/lib/ids.ts"
+import type { AiAccess } from "../ai-spend/define.ts"
 import type { AuthDatabase } from "../auth/adapter.ts"
 import type { Json } from "../idempotency/claim.ts"
 import type { ModuleId } from "../personal-data.ts"
@@ -28,8 +29,9 @@ export type JobContext = {
   signal: AbortSignal
 }
 
-/** For asking for another job, and for telling the owner something. */
-export type JobTools = Pick<RunnerDeps, "send" | "push">
+/** For asking for another job, telling the owner something, and asking a
+ *  model (runAi). */
+export type JobTools = Pick<RunnerDeps, "send" | "push" | "ai">
 
 /** What the runner needs of a job, whatever it is given to work on. */
 export type Job = {
@@ -90,4 +92,4 @@ export type JobsDeps = {
   send: (message: JobMessage, delaySeconds: number) => Promise<void>
 }
 
-export type RunnerDeps = JobsDeps & { push: PushSender }
+export type RunnerDeps = JobsDeps & { push: PushSender; ai: AiAccess }

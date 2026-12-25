@@ -1,6 +1,7 @@
 // Once an hour (crons/tick.ts): starts what is due by itself, and picks up
 // what a lost message or a dead Worker left behind.
 import { and, asc, eq, lt } from "void/db"
+import { reconcileIfNeeded } from "../ai-spend/reconcile.ts"
 import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
 import { tellOfFailures } from "../push/job-failed.ts"
@@ -50,9 +51,12 @@ export async function tick(deps: JobsDeps, now: Date): Promise<void> {
   const late = await announceLate(deps)
   const started = await startDue(deps, now)
   // Last, and never in the way of the work itself.
-  for (const look of [tellOfFailures, tellHeld])
-    await look(deps, now).catch((error: unknown) =>
-      log.warn("push.hourly.failed", { error })
-    )
+  const looks = [
+    ["push.hourly.failed", tellOfFailures],
+    ["push.hourly.failed", tellHeld],
+    ["spend.hourly.failed", reconcileIfNeeded],
+  ] as const
+  for (const [event, look] of looks)
+    await look(deps, now).catch((error: unknown) => log.warn(event, { error }))
   log.info("job.schedule.ticked", { started, late, lost })
 }

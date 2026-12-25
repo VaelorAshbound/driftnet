@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { eq } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, expect, test } from "vite-plus/test"
+import { noAi } from "../support/context.ts"
 import { z } from "zod"
 import {
   defineJob,
@@ -54,7 +55,7 @@ function newJob(maxAttempts = 2) {
   })
   const send = async (message: JobMessage) => void queue.push(message)
   const push: PushSender = async () => ({ status: "sent", pushStatus: 201 })
-  const deps = { db, jobs: [job], send, push }
+  const deps = { db, jobs: [job], send, push, ai: noAi }
   return { job, deps, queue, started: () => started }
 }
 
