@@ -4,6 +4,10 @@
 // server from here: the spike stores nothing. F20 (DN-23) replaces this
 // page with signed-in subscribe.
 
+import { keyBytes, sameKey } from "./push-key"
+
+export { keyBytes }
+
 export type PushState =
   | { kind: "checking" }
   /** No Push API, or no service worker (the dev server has none). */
@@ -45,19 +49,6 @@ export type PushEnv = {
   permission(): NotificationPermission
   requestPermission(): Promise<NotificationPermission>
   registration(): Promise<Registration | undefined>
-}
-
-/** A base64url key as the bytes PushManager.subscribe() takes. */
-export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
-  const binary = atob(base64url.replaceAll("-", "+").replaceAll("_", "/"))
-  return Uint8Array.from(binary, (char) => char.charCodeAt(0))
-}
-
-function sameKey(subscription: Subscription, key: Uint8Array): boolean {
-  const own = subscription.options.applicationServerKey
-  if (!own) return false
-  const bytes = new Uint8Array(own)
-  return bytes.length === key.length && bytes.every((b, i) => b === key[i])
 }
 
 function subscribed(subscription: Subscription): PushState {

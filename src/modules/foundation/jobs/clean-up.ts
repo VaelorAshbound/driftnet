@@ -6,6 +6,7 @@ import { timedQuery } from "../db.ts"
 import {
   idempotencyKeys,
   jobRuns,
+  pushSubscriptions,
   rateLimits,
   sessions,
   verifications,
@@ -47,6 +48,11 @@ export const cleanUp = defineJob({
     // Each says where from and on what: no longer than it is of use.
     await timedQuery("foundation.clean-up.sessions", async () =>
       db.delete(sessions).where(lt(sessions.expiresAt, daysAgo(1)))
+    )
+    await timedQuery("foundation.clean-up.push", async () =>
+      db
+        .delete(pushSubscriptions)
+        .where(lt(pushSubscriptions.removedAt, daysAgo(1)))
     )
     await timedQuery("foundation.clean-up.rate-limits", async () =>
       db
