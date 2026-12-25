@@ -22,6 +22,7 @@ import {
   lastActive,
   OTHERS,
 } from "./devices"
+import { OFFLINE_WHY } from "./passkeys-flow"
 
 /** Where you are signed in (docs/design/screens.md §3). */
 export function DevicesCard({
@@ -49,7 +50,7 @@ export function DevicesCard({
           {devices.map((device) => (
             <li key={device.sessionId}>
               <Device
-                {...{ device, at, off }}
+                {...{ device, at, off, offline }}
                 busy={busy === (device.isCurrent ? HERE : device.sessionId)}
                 gone={gone.includes(device.sessionId)}
                 signOut={
@@ -74,6 +75,7 @@ export function DevicesCard({
             className="w-full sm:w-fit"
             disabled={off}
             focusableWhenDisabled
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             onClick={actions.signOutOthers}
           >
             {busy === OTHERS ? <Spinner aria-label="Signing out" /> : null}
@@ -89,6 +91,7 @@ function Device({
   device: { sessionId, device, lastSeenAt, isCurrent },
   at,
   off,
+  offline,
   busy,
   gone,
   signOut,
@@ -98,6 +101,7 @@ function Device({
   at: number
   /** Nothing can start now. */
   off: boolean
+  offline: boolean
   busy: boolean
   /** It turned out to be signed out already. */
   gone: boolean
@@ -130,6 +134,7 @@ function Device({
             }
             disabled={off}
             focusableWhenDisabled
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             value={sessionId}
             onClick={signOut}
           >

@@ -100,6 +100,17 @@ describe("setting the cap", () => {
       isWrong: false,
     })
     expect(server.asked).toBe(asked)
+    connect(true)
+    expect(page.state().form?.error).toBe("")
+  })
+
+  test("Enter while it saves, just when the connection goes", async () => {
+    const { page, connect, settled } = await editing()
+    page.on.submit({ preventDefault: () => {} })
+    connect(false)
+    page.on.key({ key: "Enter" })
+    expect(page.state()).toMatchObject({ busy: true, form: { error: "" } })
+    await settled()
   })
 
   test("$0 turns AI off, and says so", async () => {

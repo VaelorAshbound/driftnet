@@ -82,6 +82,7 @@ export function RunActions({
               aria-label={`Retry ${title}`}
               disabled={off}
               focusableWhenDisabled
+              aria-describedby={offline ? OFFLINE_WHY : undefined}
               value={runId}
               onClick={page.on.retry}
             >
@@ -105,6 +106,7 @@ export function RunActions({
             }
             disabled={off}
             focusableWhenDisabled
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             value={runId}
             onClick={isDismissed ? page.on.undo : page.on.dismiss}
           >

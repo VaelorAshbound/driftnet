@@ -176,7 +176,13 @@ export function notificationsPage({
     const isNewer = (state.view?.version ?? 0) > got.value.version
     const { mutedKinds, version } =
       ((isKept || isNewer) && state.view) || got.value
+    // Allowed again in the browser: "blocked" isn't true any more.
+    const isOver =
+      !state.busy &&
+      state.said?.card === "here" &&
+      state.standing?.kind !== standing.kind
     set({
+      ...(isOver && { said: null }),
       standing,
       view: { ...got.value, mutedKinds, version },
       mutedKinds: isKept ? state.mutedKinds : mutedKinds,
@@ -202,7 +208,10 @@ export function notificationsPage({
   function start(card: CardName, doing: string) {
     loads += 1
     set({ busy: true, said: { card, text: "" }, focus: null })
-    slow = setTimeout(() => tell(card, doing), SLOW)
+    slow = setTimeout(() => {
+      // A switch that went back meanwhile has said so: that stays.
+      if (state.said?.card === card) tell(card, doing)
+    }, SLOW)
   }
   /** `now`: how the switches are after it. */
   const tell = (card: CardName, text: string, now = "") =>

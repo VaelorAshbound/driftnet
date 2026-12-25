@@ -32,6 +32,7 @@ import { AccountCard, Outcome } from "./account-card"
 import {
   NAME,
   OFFLINE,
+  OFFLINE_WHY,
   passkeysFlow,
   renameButton,
   TITLE,
@@ -73,6 +74,7 @@ export function PasskeysCard(how: Parameters<typeof passkeysFlow>[0]) {
             className="w-full sm:w-fit"
             disabled={off || !passkeys}
             focusableWhenDisabled
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             onClick={flow.add}
           >
             <PlusIcon aria-hidden="true" data-icon="inline-start" />
@@ -148,6 +150,7 @@ export function Rows({
                   aria-label={`Rename ${passkey.name}`}
                   disabled={off}
                   focusableWhenDisabled
+                  aria-describedby={state.offline ? OFFLINE_WHY : undefined}
                   value={passkey.id}
                   onClick={flow.onStartRename}
                 >
@@ -160,6 +163,7 @@ export function Rows({
                   aria-label={`Remove ${passkey.name}`}
                   disabled={off}
                   focusableWhenDisabled
+                  aria-describedby={state.offline ? OFFLINE_WHY : undefined}
                   value={passkey.id}
                   onClick={flow.onAskToRemove}
                 >
@@ -205,7 +209,12 @@ function Rename({
         <FieldError id="passkey-name-error">{nameProblem}</FieldError>
       </Field>
       <div className="flex gap-3">
-        <Button type="submit" disabled={busy || offline} focusableWhenDisabled>
+        <Button
+          type="submit"
+          disabled={busy || offline}
+          focusableWhenDisabled
+          aria-describedby={offline ? OFFLINE_WHY : undefined}
+        >
           {busy ? <Spinner aria-label="Saving" /> : null}
           Save
         </Button>

@@ -64,6 +64,37 @@ describe("this device", () => {
     expect(said()).toBe(text)
   })
 
+  test("refused, then allowed: it doesn't say blocked any more", async () => {
+    const { show } = await open()
+    const browser = newBrowser("phone", { answers: "denied" })
+    const { here, said, turnOn, comeBack, page } = await show(browser)
+    await turnOn()
+    expect(said()).toContain("blocks")
+    browser.notification.permission = "default"
+    comeBack()
+    await vi.waitUntil(() => here() === "off")
+    expect(page.state().said).toBeNull()
+  })
+
+  test("a switch that went back meanwhile keeps its words", async () => {
+    const { page, server, flip } = await on()
+    let answer = () => {}
+    const slow = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    server.works = false
+    flip("system", false)
+    server.works = true
+    server.before.set(server.asked + 1, slow)
+    page.on.test()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(page.state()).toMatchObject({ busy: true, said: { card: "kinds" } })
+    answer()
+    vi.useRealTimers()
+    await vi.waitUntil(() => !page.state().busy)
+  })
+
   test("allowed again in the browser: seen on coming back", async () => {
     const { show } = await open()
     const browser = newBrowser("phone")
@@ -112,7 +143,10 @@ describe("this device", () => {
     vi.useRealTimers()
     await vi.waitUntil(() => !page.state().busy)
     heard.length = 0
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
     await sendTest()
+    vi.advanceTimersByTime(1000)
+    vi.useRealTimers()
     expect(heard).not.toContain("Sending…")
     expect(said()).toBe("Sent. It should arrive in a few seconds.")
   })

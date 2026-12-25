@@ -72,6 +72,8 @@ function problem(cents: number): string | undefined {
   return undefined
 }
 
+const NO_CONNECTION = "Saving needs a connection."
+
 type Typed = { currentTarget: { value: string } }
 
 export type CostsPage = ReturnType<typeof costsPage>
@@ -294,7 +296,12 @@ export function costsPage({
     watch(on: PageHost) {
       host = on
       const stop = watchPage(on, {
-        offline: (offline) => set({ offline }),
+        offline: (offline) => {
+          const { form } = state
+          set({ offline })
+          if (!offline && form?.error === NO_CONNECTION)
+            set({ form: { ...form, error: "" } })
+        },
         look,
       })
       return () => {
@@ -317,8 +324,8 @@ export function costsPage({
       /** Without a connection Save is off, and Enter would do nothing. */
       key: ({ key }: { key: string }) => {
         const { form, offline } = state
-        if (key === "Enter" && form && offline)
-          complain(form, "Saving needs a connection.")
+        if (key === "Enter" && form && offline && !state.busy)
+          complain(form, NO_CONNECTION)
       },
     },
   }

@@ -146,7 +146,7 @@ function ByService({ view: { byService } }: { view: SpendSummary }) {
 
 /** On a narrow phone, or with large text, all but the total goes below the
  *  task's name. */
-const WIDE = "@max-xs:hidden"
+const ONLY_WIDE = "@max-xs:hidden"
 
 function ByTask({ view: { byTask } }: { view: SpendSummary }) {
   if (byTask.length === 0) return null
@@ -164,11 +164,11 @@ function ByTask({ view: { byTask } }: { view: SpendSummary }) {
           <thead>
             <tr>
               <th scope="col">Task</th>
-              <th scope="col" className={WIDE}>
+              <th scope="col" className={ONLY_WIDE}>
                 Calls
               </th>
               <th scope="col">Total</th>
-              <th scope="col" className={WIDE}>
+              <th scope="col" className={ONLY_WIDE}>
                 Each
               </th>
             </tr>
@@ -183,9 +183,9 @@ function ByTask({ view: { byTask } }: { view: SpendSummary }) {
                     {each(cents, calls)} each
                   </span>
                 </th>
-                <td className={WIDE}>{calls}</td>
+                <td className={ONLY_WIDE}>{calls}</td>
                 <td>{money(cents)}</td>
-                <td className={WIDE}>{each(cents, calls)}</td>
+                <td className={ONLY_WIDE}>{each(cents, calls)}</td>
               </tr>
             ))}
           </tbody>

@@ -173,12 +173,16 @@ test("on the way to 75 there is a 7: seen, and not read out", async () => {
   const heard = () =>
     [...el.querySelectorAll("output")].map((one) => one.textContent).join("")
   await expect.element(screen.getByRole("textbox")).toBeVisible()
+  const everHeard: string[] = []
+  const watcher = new MutationObserver(() => everHeard.push(heard()))
+  watcher.observe(el, { subtree: true, childList: true, characterData: true })
   type("7")
   await vi.waitUntil(seen)
   type("75")
   await vi.waitUntil(() => !seen())
   await new Promise((resolve) => setTimeout(resolve, 1200))
-  expect(heard()).not.toContain("AI pauses")
+  watcher.disconnect()
+  expect(everHeard.join()).not.toContain("AI pauses")
   type("7")
   await vi.waitUntil(() => heard().includes("AI pauses"), 3000)
   await expect

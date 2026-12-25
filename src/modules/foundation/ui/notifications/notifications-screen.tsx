@@ -211,6 +211,8 @@ export function WhatToSend({ page, state }: Parts) {
               name={kind}
               aria-describedby={`kind-${kind}-hint${offline ? ` ${OFFLINE_WHY}` : ""}`}
               checked={!state.mutedKinds.includes(kind)}
+              // Off for a moment isn't shown: all of them would flicker.
+              className={offline ? undefined : "aria-disabled:opacity-100"}
               // Not `disabled`, which would lose the focus: `flip` refuses.
               aria-disabled={offline || busy}
               onChange={page.on.flip}

@@ -24,6 +24,7 @@ test.each<[StateName, string[], string[]]>([
   [
     "ready",
     [
+      "Costs loaded.",
       "$23.40</span> of $60",
       "$35.40",
       "Held while 2 AI calls finish.",
