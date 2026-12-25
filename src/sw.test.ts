@@ -159,6 +159,41 @@ describe("src/sw.ts", () => {
     expect(unregister).toHaveBeenCalledOnce()
   })
 
+  // DN-60: the browser gives a new worker its turn when this one has nothing
+  // left to do.
+  test("saves pages for offline only while no newer worker waits", async () => {
+    const { global, fire } = workerGlobal()
+    const registration = { ...global.registration, waiting: null as unknown }
+    const entry = "/assets/a.js"
+    vi.stubGlobal("self", {
+      ...global,
+      registration,
+      __SW_MANIFEST: [{ url: entry, revision: null }],
+    })
+    const store = {
+      keys: async () => [],
+      match: async () => undefined,
+      put: async () => {},
+      delete: async () => true,
+    }
+    vi.stubGlobal("caches", { open: async () => store })
+    const asked = vi.fn<(path: string) => Promise<Response>>(
+      async () => new Response(entry)
+    )
+    vi.stubGlobal("fetch", asked)
+    await import("./sw.ts")
+    const save = () =>
+      fire("message", {
+        data: { type: "KEEP_PAGES", entry, paths: ["/", "/leads"] },
+        ports: [],
+      })
+    await save()
+    expect(asked.mock.calls.map(([path]) => path)).toEqual(["/", "/leads"])
+    registration.waiting = {}
+    await save()
+    expect(asked).toHaveBeenCalledTimes(2)
+  })
+
   test("listens for pushes and taps before Serwist adds its own", async () => {
     const worker = workerGlobal()
     vi.stubGlobal("self", worker.global)
