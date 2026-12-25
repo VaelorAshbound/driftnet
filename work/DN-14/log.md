@@ -144,3 +144,9 @@ swipe.spec.ts, 'flick after flick', failed in 3 of 4 GitHub jobs on code that ha
 
 ### 2026-12-25T04:50:19Z
 Owner's find on their phone (2026-12-25, Checkpoint B): on Settings > Identity the top bar came back over the fields after scrolling down. Cause: a page that scrolls less than the bar's height (111px with the phone's status bar) can't take the bar all the way out, and at the end of a scroll the bar then always settled back in. Fix: on such a page it doesn't settle, it moves with the page. Seen red in a unit test and in a browser test; the page's own length on the phone is read off the screenshot (about 110px).
+
+### 2026-12-25T05:11:21Z
+Owner, 2026-12-25 ('Yes to all 3'): near the top of any page the bar scrolls away with the page and never slides back over it; the two old tests that pinned the opposite may change. Settles in its own place there; from its own height on, in or out as before. A third test starts from 600px instead of 60 (assertions the same). Known: on iOS the bounce at the end of a page can still bring the bar back (no iPhone in use).
+
+### 2026-12-25T05:25:43Z
+Owner, 2026-12-25: 'Yes' to 'yes, you do it': exceptions W7 (two assertions in follow-scroll.test.ts) and W8 (DN-53, the place the Worker runs), and that I set the approval mark and the PR label for these two.
