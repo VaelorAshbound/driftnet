@@ -305,6 +305,9 @@ catalogs:
     tailwindcss:
       specifier: 4.3.5
       version: 4.3.5
+    tldts:
+      specifier: 7.6.10
+      version: 7.6.10
     typescript:
       specifier: 7.0.2
       version: 7.0.2
@@ -403,6 +406,9 @@ importers:
       serwist:
         specifier: 'catalog:'
         version: 9.6.0(browserslist@4.29.6)(typescript@7.0.2)
+      tldts:
+        specifier: 'catalog:'
+        version: 7.6.10
       void:
         specifier: 'catalog:'
         version: 1.14.0(patch_hash=7601ccce57eabc65135988b24e0ecbe436b7bbf827b5c506724c033c3bd12864)(@electric-sql/pglite@0.6.4)(@tanstack/react-start@1.170.1(@types/react@19.3.3)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2))(@types/node@24.19.5)(@types/pg@8.23.1)(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2)(yaml@2.9.1))(arktype@3.0.6)(kysely@0.29.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(valibot@1.6.0(typescript@7.0.2))(vitest@5.1.2)(workerd@1.20261208.1)(zod@4.6.7)
@@ -5310,11 +5316,18 @@ packages:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
+  tldts-core@7.6.10:
+    resolution: {integrity: sha512-vzgx1/xfJPXPeq9CsQn1iWvAAlwRiMuy62EXUNo8Sxgb5T2BHKhSt0uFLmx0OCTIECZS5qwaRz1IdolM4UneRA==}
+
   tldts-core@7.6.7:
     resolution: {integrity: sha512-XKwBJNIoQbr1fSjG8c5XMlmRX4MEuSRSqKfwf/F7sfhRVAWR/azbpUdPJCnKo2c3T9bemDgCKPqAAH30Lr9k2A==}
 
   tldts-icann@7.6.7:
     resolution: {integrity: sha512-D8hG9/cO+cnxUtSUDlxanQz9aVv4lUKcCwt+fDKwQ3R0ZVcZy9WkrwDsNEu+PjaTXdFoNZrJK7+Ml+MCCPq8cg==}
+
+  tldts@7.6.10:
+    resolution: {integrity: sha512-wtF8fVtodOhD/V/JmDIE9HrE1y6tTaLWlCQXHiJ3C7dMEMQqd6QPVMnY4zHlYaLwHZ27vrNSMkb2HAGgPobH7Q==}
+    hasBin: true
 
   toidentifier@1.0.1:
     resolution: {integrity: sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA==}
@@ -10056,11 +10069,17 @@ snapshots:
 
   tinyrainbow@3.2.1: {}
 
+  tldts-core@7.6.10: {}
+
   tldts-core@7.6.7: {}
 
   tldts-icann@7.6.7:
     dependencies:
       tldts-core: 7.6.7
+
+  tldts@7.6.10:
+    dependencies:
+      tldts-core: 7.6.10
 
   toidentifier@1.0.1: {}
 
