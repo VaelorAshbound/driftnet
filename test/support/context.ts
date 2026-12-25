@@ -1,3 +1,4 @@
+import { newId } from "#/lib/ids.ts"
 import type { AiAccess, Mailer, RpcContext } from "#/modules/foundation"
 
 /** For tests that send no mail. */
@@ -44,3 +45,18 @@ export const callOf = (more: Partial<RpcContext> = {}): RpcContext => ({
 })
 
 export const tellNobody = async () => undefined
+
+/** The same, by the owner, signed in. */
+export const ownersCall = (more: Partial<RpcContext> = {}): RpcContext =>
+  callOf({
+    readSession: async () => ({
+      session: {
+        ownerId: newId<"Owner">(),
+        sessionId: newId<"Session">(),
+        method: "passkey",
+        expiresAt: new Date("2099-01-01"),
+      },
+      cookies: [],
+    }),
+    ...more,
+  })

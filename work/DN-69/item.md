@@ -1,11 +1,11 @@
 ---
 id: DN-69
 title: "L7: The Leads list"
-phase: backlog
+phase: build
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-25T23:38:06Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M

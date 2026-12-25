@@ -3,9 +3,8 @@ import { call, ORPCError } from "@orpc/server"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
-import { newId } from "#/lib/ids.ts"
 import { recordSightings, SightingInput, type Source } from "#/modules/leads"
-import { callOf } from "../../../../test/support/context.ts"
+import { callOf, ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
 import { plansOf } from "../../../../test/support/explain.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
@@ -29,19 +28,7 @@ let db: PgliteDatabase
 beforeEach(async () => {
   db = await freshDatabase()
 })
-const context = () =>
-  callOf({
-    db,
-    readSession: async () => ({
-      session: {
-        ownerId: newId<"Owner">(),
-        sessionId: newId<"Session">(),
-        method: "passkey",
-        expiresAt: new Date("2027-01-01"),
-      },
-      cookies: [],
-    }),
-  })
+const context = () => ownersCall({ db })
 type ListInput = InferContractRouterInputs<typeof leadsContract>["lead"]["list"]
 const list = (input: Partial<ListInput> & { view?: LeadView } = {}) =>
   call(procedures.list, { view: "new", ...input }, { context: context() })
