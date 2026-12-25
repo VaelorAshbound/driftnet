@@ -1,11 +1,11 @@
 # Foundation: acceptance
 
 The 12 success criteria of `SPEC-foundation.md`, checked on 2026-12-25 against the live version
-`aef3da7`. "Proof" names what anyone can run again. Open boxes wait for the owner or a deploy.
+`aef3da7`. "Proof" names what anyone can run again. Accepted by the owner on 2026-12-25.
 
 | # | What | Proof | State |
 |---|------|-------|-------|
-| 1 | Installs, opens on its own with icon and splash | the owner's phone and desktop | phone: yes; desktop: open |
+| 1 | Installs, opens on its own with icon and splash | the owner's phone and desktop | yes |
 | 2 | Passkey, password with a code, sign-up closed | `test/sign-in.test.ts` ("sign-up is closed: 403"), `e2e/auth.spec.ts`, `test/passkey.test.ts` | tests: yes; fingerprint on the phone: yes; on the desktop: not tried by hand (owner, 2026-12-25) |
 | 3 | A failed job: a row, a push, and its tap opens it | `src/server/jobs.test.ts`, `test/db/push.test.ts`, a made-up job in production (2026-12-25) | yes |
 | 4 | Settings save and read back; the legal name on no public route | `test/db/settings.test.ts`, `settings/checks.test.ts`, `test/boundaries.test.ts` | yes |
@@ -35,7 +35,7 @@ Seen in Workers Observability, from real use: `foundation.request.completed`,
 The others tell of failures, AI calls and mails. Those need a failure, the OpenRouter key or the
 Resend key; until then `expectLogged` in their tests is the proof.
 
-## Open
+## Checked on the owner's devices
 
 - [x] Sign in with the fingerprint on the phone (2026-12-25)
 - The same on the desktop: dropped by the owner (2026-12-25). `e2e/passkey.spec.ts` does it in desktop
