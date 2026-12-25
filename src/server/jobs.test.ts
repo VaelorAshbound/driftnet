@@ -27,8 +27,9 @@ test("every job has an id of its own, and one with a schedule needs nothing", ()
   )
 })
 
-test("quiet hours can end", () => {
+test("a job that gives up can be told about, and quiet hours can end", () => {
   const ids = JOBS.map(({ id }) => id)
+  expect(ids).toContain("foundation.tell-job-failed")
   expect(ids).toContain("foundation.quiet-summary")
 })
 

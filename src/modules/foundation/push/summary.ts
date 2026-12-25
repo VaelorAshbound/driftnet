@@ -1,14 +1,20 @@
 // Once quiet hours are over: what came meanwhile, as one notification.
-import { asc, inArray } from "void/db"
+import { and, asc, eq, inArray, lt } from "void/db"
 import { z } from "zod"
 import { timedQuery } from "../db.ts"
-import { defineJob } from "../jobs/define.ts"
+import { defineJob, type JobsDeps } from "../jobs/define.ts"
 import { hashOf } from "../idempotency/claim.ts"
-import { heldNotifications } from "../schema.ts"
+import { enqueue } from "../jobs/enqueue.ts"
+import { log } from "../log.ts"
+import { heldNotifications, jobRuns } from "../schema.ts"
 import { deliver } from "./deliver.ts"
 import { isPlace } from "./places.ts"
 import { quietNow, readPreferences } from "./preferences.ts"
 import type { PushPayload } from "./send.ts"
+
+const HOUR_MS = 60 * 60 * 1000
+/** What nobody took for so long is old news: the app has it. */
+const KEPT_MS = 48 * HOUR_MS
 
 /** It comes this long after quiet hours: one that is being held in their last
  *  second is still in it. */
@@ -84,3 +90,47 @@ export const quietSummary = defineJob({
     }
   },
 })
+
+/** Once an hour: what is still held although it isn't quiet. Its summary
+ *  failed for good, or waits for an end that was moved since. */
+export async function tellHeld(deps: JobsDeps, now: Date) {
+  if (!deps.jobs.some(({ id }) => id === quietSummary.id)) return
+  const { db } = deps
+  const old = new Date(now.getTime() - KEPT_MS)
+  const dropped = await timedQuery("foundation.push.drop-held", () =>
+    db
+      .delete(heldNotifications)
+      .where(lt(heldNotifications.createdAt, old))
+      .returning({ kind: heldNotifications.kind })
+  )
+  if (dropped.length > 0)
+    log.warn("push.notification.dropped", { held: dropped.length })
+  const [held] = await timedQuery("foundation.push.still-held", () =>
+    db.select().from(heldNotifications).limit(1)
+  )
+  if (!held || (await quietNow(db))) return
+  // One that runs before the next look does it.
+  const [coming] = await timedQuery("foundation.push.summary-coming", () =>
+    db
+      .select({ id: jobRuns.id })
+      .from(jobRuns)
+      .where(
+        and(
+          eq(jobRuns.jobId, quietSummary.id),
+          inArray(jobRuns.status, ["queued", "running"]),
+          lt(jobRuns.dueAt, new Date(now.getTime() + HOUR_MS))
+        )
+      )
+      .limit(1)
+  )
+  if (coming) return
+  const hour = new Date(Math.floor(now.getTime() / HOUR_MS) * HOUR_MS)
+  const until = hour.toISOString()
+  // Not the end of quiet hours: that one's key is used up.
+  await enqueue(
+    deps,
+    quietSummary,
+    { until },
+    { idempotencyKey: `late:${until}` }
+  )
+}

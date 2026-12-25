@@ -7,6 +7,7 @@ import { redactError, redactText } from "#/lib/redact.ts"
 import { timedQuery } from "../db.ts"
 import { log, withLogContext } from "../log.ts"
 import { jobRuns } from "../schema.ts"
+import { tellOfFailure } from "../push/job-failed.ts"
 import {
   type JobOutcome,
   type JobRunId,
@@ -219,6 +220,7 @@ export async function runMessage(
       await announce(deps, { runId, attempt: attempt + 1 }, afterSeconds)
     } else if (status === "failed") {
       log.error("job.run.failed", { ...line, errorCode, error })
+      await tellOfFailure(deps, run)
     } else log.info("job.run.finished", { ...line, outcome: status })
   })
 }

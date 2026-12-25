@@ -9,6 +9,7 @@ export type AuthQueries = Pick<
   "insert" | "select" | "update" | "delete"
 >
 export type AuthDatabase = AuthQueries & {
+  selectDistinctOn: PgDatabase<PgQueryResultHKT>["selectDistinctOn"]
   transaction<T>(work: (tx: AuthQueries) => Promise<T>): Promise<T>
 }
 

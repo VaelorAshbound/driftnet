@@ -38,6 +38,7 @@ export {
   type SendOutcome,
   type VapidKeys,
 } from "./push/send.ts"
+export { tellJobFailed } from "./push/job-failed.ts"
 export { notify, type Notification, type Notified } from "./push/notify.ts"
 export { quietSummary } from "./push/summary.ts"
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
