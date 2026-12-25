@@ -3,6 +3,7 @@ import { call, ORPCError } from "@orpc/server"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { toCursor } from "#/lib/page.ts"
 import { recordSightings, SightingInput, type Source } from "#/modules/leads"
 import { callOf, ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
@@ -100,23 +101,34 @@ describe("lead.list", () => {
     expect(names(await list({ view }))).toEqual(expected)
   })
 
-  test("in pages: none is lost or comes twice while new ones arrive", async () => {
-    for (const name of ["a", "b", "c", "d", "e"]) await find(name)
-    // Of one moment: the id decides.
-    await db.update(leads).set({ createdAt: JUNE })
-    const first = await list({ limit: 2 })
-    await find("f")
-    const second = await list({ limit: 2, cursor: first.nextCursor ?? "" })
-    const third = await list({ limit: 2, cursor: second.nextCursor ?? "" })
-    expect([first, second, third].flatMap(names)).toEqual([
-      "e",
-      "d",
-      "c",
-      "b",
-      "a",
-    ])
-    expect(third.nextCursor).toBeNull()
-  })
+  test.each<[LeadView, LeadStatus, LeadStatus]>([
+    ["new", "new", "new"],
+    ["closed", "won", "lost"],
+  ])(
+    "%s in pages: none is lost or comes twice while new ones arrive",
+    async (view, one, other) => {
+      for (const [i, name] of ["a", "b", "c", "d", "e"].entries())
+        await set(await find(name), {
+          status: i % 2 === 0 ? one : other,
+          // Of one moment: the id decides.
+          createdAt: JUNE,
+        })
+      const next = (page?: Awaited<ReturnType<typeof list>>) =>
+        list({ view, limit: 2, cursor: page?.nextCursor ?? undefined })
+      const first = await next()
+      await set(await find("f"), { status: one })
+      const second = await next(first)
+      const third = await next(second)
+      expect([first, second, third].flatMap(names)).toEqual([
+        "e",
+        "d",
+        "c",
+        "b",
+        "a",
+      ])
+      expect(third.nextCursor).toBeNull()
+    }
+  )
 
   test("the newest sighting speaks, in one line of 200", async () => {
     const website = "https://larkhaven.example"
@@ -129,6 +141,8 @@ describe("lead.list", () => {
     })
     await find("3", { source: board, website, text: "👍".repeat(300) })
     expect((await newest())?.line).toBe("👍".repeat(100))
+    await find("both", { source: board, website, title: "Title", text: "Text" })
+    expect((await newest())?.line).toBe("Title")
     await find("4", { source: board, website })
     expect((await newest())?.line).toBeNull()
   })
@@ -143,7 +157,8 @@ describe("lead.list", () => {
     beforeEach(async () => {
       await find("Larkhaven Bakery", { website: "https://bread.example" })
       await find("100% Wool", { website: "https://wool.example" })
-      await find("Müller_Söhne")
+      await find("Back\\slash")
+      await find("Mu\u0308ller_Söhne", { website: "https://müller.example" })
     })
     test.each([
       ["part of a name, in any case", "HAVEN b", ["Larkhaven Bakery"]],
@@ -156,12 +171,14 @@ describe("lead.list", () => {
       ],
       ["a sign that means anything to Postgres", "%", ["100% Wool"]],
       ["the other one", "_", ["Müller_Söhne"]],
-      ["the one before them", "\\", []],
+      ["the one before them", "\\", ["Back\\slash"]],
+      ["a website's letters", "müller.ex", ["Müller_Söhne"]],
+      ["pasted from a table", "100%\twool\n", ["100% Wool"]],
       ["spaces around it", "  wool ", ["100% Wool"]],
       [
         "only spaces: everything",
         "  ",
-        ["Müller_Söhne", "100% Wool", "Larkhaven Bakery"],
+        ["Müller_Söhne", "Back\\slash", "100% Wool", "Larkhaven Bakery"],
       ],
       ["nothing like it", "zebra", []],
     ])("%s", async (_, search, expected) => {
@@ -182,6 +199,7 @@ describe("lead.list", () => {
       "only the board",
       "both",
     ])
+    expect(names(await list({ sourceId: "radar.made_up" }))).toEqual([])
   })
 
   test.each([
@@ -195,12 +213,30 @@ describe("lead.list", () => {
     await expect(list(input)).rejects.toThrow(ORPCError)
   })
 
-  test("the index has the order: nothing is sorted before the page", async () => {
-    await find("a")
-    const [plan] = await plansOf(db, () => list())
-    expect(plan).toContain("Index Scan Backward using leads_in_view")
-    expect(plan).toContain("lead_sightings_newest")
-  })
+  test.each<[LeadView, number]>([
+    ["new", 1],
+    ["in-contact", 2],
+    ["closed", 2],
+  ])(
+    "the index has the order of %s: nothing is sorted",
+    async (view, scans) => {
+      const cursor = toCursor({ createdAt: JUNE, id: await find("a") })
+      const plans = await plansOf(db, async () => {
+        await list({ view })
+        await list({ view, cursor })
+      })
+      expect(plans).toHaveLength(2)
+      for (const plan of plans) {
+        const leadsRead = plan.split("Backward using leads_in_view").length - 1
+        expect(leadsRead).toBe(scans)
+        expect(plan).toContain("lead_sightings_newest")
+        // Two are merged by a "Sort Key"; a step that sorts is another thing.
+        expect(plan).not.toMatch(/-> +(Incremental )?Sort /)
+      }
+      // The second page starts at its place.
+      expect(plans[1]).toMatch(/Index Cond:.*ROW\(created_at, id\) </)
+    }
+  )
 })
 
 describe("lead.overview", () => {

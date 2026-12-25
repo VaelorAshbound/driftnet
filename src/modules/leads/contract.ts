@@ -49,14 +49,14 @@ const LeadListInput = PageInput.extend({
   search: z
     .string()
     .max(100)
-    .regex(/^[^\p{Cc}\p{Cs}]*$/u)
-    .transform((text) => text.normalize("NFC").trim())
+    .transform((text) => text.normalize("NFC").replace(/\s+/g, " ").trim())
+    .pipe(z.string().regex(/^[^\p{Cc}\p{Cs}]*$/u))
     .optional(),
   /** Any of its sightings is from there. */
   sourceId: z
     .string()
     .max(100)
-    .regex(/^[a-z-]+\.[a-z0-9-]+$/)
+    .regex(/^[a-z-]+\.[\w-]+$/)
     .optional(),
 })
 export type LeadListInput = z.output<typeof LeadListInput>

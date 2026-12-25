@@ -69,6 +69,7 @@ const line = (max: number) =>
     .transform((text) =>
       cut(
         visible(text)
+          .normalize("NFC")
           .replace(/[\p{Cc}\s]+/gu, " ")
           .trim(),
         max
