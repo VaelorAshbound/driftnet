@@ -28,6 +28,7 @@ const given = (status: LeadStatus, more: object = {}) =>
     kind: "business",
     name: "Marked name",
     lastSeenAt: NOV,
+    changedAt: NOV,
     status,
     ...more,
   })
@@ -112,7 +113,12 @@ describe("moveLead", () => {
         kind: "person",
         name: "Jordan",
       } as const
-      const row = { ...other, lastSeenAt: NOV, status: "dismissed" } as const
+      const row = {
+        ...other,
+        lastSeenAt: NOV,
+        changedAt: NOV,
+        status: "dismissed",
+      } as const
       const [before] = await db.insert(leads).values(row).returning()
       await contacted()
       const [after] = await db
@@ -198,9 +204,13 @@ describe("addLeadEvent", () => {
   test("another key, another type or another lead is another line", async () => {
     await given("contacted")
     const other = newId<"Lead">()
-    await db
-      .insert(leads)
-      .values({ id: other, kind: "person", name: "Jordan", lastSeenAt: NOV })
+    await db.insert(leads).values({
+      id: other,
+      kind: "person",
+      name: "Jordan",
+      lastSeenAt: NOV,
+      changedAt: NOV,
+    })
     const lines = [
       event,
       { ...event, key: "message-2" },

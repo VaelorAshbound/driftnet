@@ -10,8 +10,8 @@ import {
   SightingInput,
   type Source,
 } from "#/modules/leads"
-import { newId } from "#/lib/ids.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
+import { plansOf } from "../../../../test/support/explain.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leads } from "../schema.ts"
 
@@ -115,19 +115,12 @@ describe("readLeadChanges", () => {
   })
 
   test("the index starts at the cursor, and nothing is sorted", async () => {
-    const { rows } = await db.transaction(async (tx) => {
-      await tx.execute("set local enable_seqscan = off")
-      await tx.execute("set local enable_bitmapscan = off")
-      return tx.execute(
-        `explain select * from leads
-          where changed_at < now() - interval '1 minute'
-            and (changed_at, id) > (now() - interval '1 day', '${newId()}')
-          order by changed_at, id limit 25`
-      )
-    })
-    const plan = JSON.stringify(rows)
+    await find("a")
+    await later("2 minutes")
+    const { cursor } = await readLeadChanges(db, { cursor: null })
+    const [plan] = await plansOf(db, () => readLeadChanges(db, { cursor }))
     expect(plan).toMatch(
-      /using leads_changed.*Index Cond.*ROW\(changed_at, id\)/
+      /using leads_changed.*\n.*Index Cond.*ROW\(changed_at, id\)/
     )
     expect(plan).not.toContain("Sort")
   })
@@ -233,4 +226,16 @@ test("a write that changes a lead has 30 seconds to be saved", async () => {
     return [before, await limit()]
   })
   expect(limits).toEqual(["0", "30s"])
+})
+
+test("a change has the time of its write, not of a slow transaction's start", async () => {
+  const leadId = await find("a")
+  await db.transaction(async (tx) => {
+    await tx.execute("select pg_sleep(0.05)")
+    await moveLead(tx, { leadId, to: "contacted", by: "outreach", at: JULY })
+    const { rows } = await tx.execute(
+      "select changed_at > now() + interval '40 ms' as is_later from leads"
+    )
+    expect(rows).toEqual([{ is_later: true }])
+  })
 })

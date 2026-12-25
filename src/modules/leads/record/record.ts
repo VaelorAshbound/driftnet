@@ -1,7 +1,7 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, lt, sql } from "void/db"
+import { and, eq, lt, type SQL, sql } from "void/db"
 import { log, timedQuery } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
@@ -254,9 +254,9 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
   const words = Object.keys(content).map(
     (field) => leadSightings[field as keyof typeof content]
   )
-  const all = (version: "old" | "new") =>
+  const all = (version: SQL) =>
     sql.join(
-      words.map(({ name }) => sql`${sql.raw(version)}.${sql.identifier(name)}`),
+      words.map(({ name }) => sql`${version}.${sql.identifier(name)}`),
       sql`, `
     )
   const [seen] = await tx
@@ -270,7 +270,7 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
       )
     )
     .returning({
-      isChanged: sql<boolean>`(${all("old")}) is distinct from (${all("new")})`,
+      isChanged: sql<boolean>`(${all(sql`old`)}) is distinct from (${all(sql`new`)})`,
     })
   return seen
 }
