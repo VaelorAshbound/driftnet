@@ -117,6 +117,17 @@ describe("sendMail", () => {
     ).toEqual(["wrong-code/2026-12-24T17", "wrong-code/2026-12-24T18"])
   })
 
+  test.each([
+    "https://mail.example.com",
+    "http://localhost.example.com",
+    "http://localhost@example.com",
+    "not a url",
+  ])("only a test's own, on this machine: %s gets nothing", async (url) => {
+    captureLogs()
+    expect(await sendMail({ ...config, url }, to, mail)).toBe(true)
+    expect(resend.mock.calls[0]?.[0].url).toBe("https://api.resend.com/emails")
+  })
+
   test("a test's own Resend", async () => {
     captureLogs()
     await sendMail({ ...config, url: "http://localhost:4319" }, to, mail)

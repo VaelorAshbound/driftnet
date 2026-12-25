@@ -26,6 +26,11 @@ const RESEND = "https://api.resend.com"
 const PATIENCE_MS = 10_000
 const TRIES = 2
 
+/** RESEND_URL is for the tests' stand-in on this machine. Whoever got to set
+ *  it in production would read the key and every link. */
+const isHere = (url: string) =>
+  ["localhost", "127.0.0.1"].includes(URL.parse(url)?.hostname ?? "")
+
 const Sent = z.object({ id: z.string() })
 /** Its message can hold the address; its name is one of a few. */
 const Refusal = z.object({ name: z.string().regex(/^[a-z_]{1,60}$/) })
@@ -64,13 +69,14 @@ export async function sendMail(
     return false
   }
   if (!apiKey || !from) return failed({ reason: "not-set-up" })
+  const resend = url && isHere(url) ? url : RESEND
   const body = JSON.stringify({ from, to: [to], subject, ...renderMail(mail) })
   // The same for both tries: Resend sends a mail with it only once, for a day.
   const hour = new Date().toISOString().slice(0, 13)
   const key = mail.hourly ? `${template}/${hour}` : crypto.randomUUID()
   for (let tried = 1; ; tried += 1) {
     const outcome = await attempt(
-      new Request(`${url || RESEND}/emails`, {
+      new Request(`${resend}/emails`, {
         method: "POST",
         headers: {
           authorization: `Bearer ${apiKey}`,
