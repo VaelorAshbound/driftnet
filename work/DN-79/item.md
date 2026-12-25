@@ -14,7 +14,7 @@ Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 Table `lead_tombstones`, the keyed hash with `LEAD_HASH_KEY`, `lead.erase` with its question, and the refusal in `recordSightings` and `lead.add`. The test that every `lead_id` in the database cascades.
 
 ## Acceptance criteria
-- [ ] After deleting, no table has a row of the lead or of those joined into it, and the tombstone holds nothing readable; on request, neither a source, the form nor a changed website brings it back, by none of its keys; without a request only you can
+- [ ] After deleting, no table has a row of the lead or of those joined into it, and the tombstone holds nothing readable; on request, neither a source, the form nor a changed website brings it back, by none of its keys, nor with a new website and the old profile; without a request only you can
 - [ ] A sighting and a `lead.add` at the same moment as the deletion don't bring it back (DB test); without `LEAD_HASH_KEY` recording, adding and deleting throw and log `leads.hash-key.missing` (error), and `docs/runbooks/lead-hash-key.md` says what to do; a planted column with a lead's id and no cascade fails the test
 - [ ] The question says what goes and can't be undone; `src/modules/leads/forget/**` is on Stryker's critical list; Instrumentation: `leads.lead.erased` with the reason (asserted)
 
