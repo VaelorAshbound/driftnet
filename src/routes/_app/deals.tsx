@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { HandshakeIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { EmptyScreen, TabScreen, screenTitle } from "#/components/shell/screen"
 
 export const Route = createFileRoute("/_app/deals")({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_app/deals")({
 function DealsScreen() {
   return (
     <TabScreen name="Deals">
-      <EmptyScreen icon={<HandshakeIcon />} title="No deals yet">
+      <EmptyScreen icon={<PlaceIcon of="/deals" />} title="No deals yet">
         When a lead says yes, its deal, invoice and payment are tracked here.
       </EmptyScreen>
     </TabScreen>

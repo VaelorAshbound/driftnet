@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { HouseIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { EmptyScreen, TabScreen, screenTitle } from "#/components/shell/screen"
 import { MoreButton } from "#/components/shell/top-bar"
 
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_app/")({
 function TodayScreen() {
   return (
     <TabScreen name="Today" top={<MoreButton />}>
-      <EmptyScreen icon={<HouseIcon />} title="All clear">
+      <EmptyScreen icon={<PlaceIcon of="/" />} title="All clear">
         Drafts to approve, new replies and money coming in show up here, once
         the engine runs.
       </EmptyScreen>

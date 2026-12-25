@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
+import { PlaceIcon } from "./place-icon"
 import { TABS } from "./places"
 import { toTop } from "./to-top"
 
@@ -30,7 +31,7 @@ export function TabBar() {
       )}
     >
       <ul className="flex">
-        {TABS.map(({ to, name, Icon }) => (
+        {TABS.map(({ to, name }) => (
           <li key={to}>
             <Link
               to={to}
@@ -48,7 +49,7 @@ export function TabBar() {
                 "focus-visible:not-aria-[current=page]:z-1"
               )}
             >
-              <Icon aria-hidden="true" className="size-6.5" />
+              <PlaceIcon of={to} aria-hidden="true" className="size-6.5" />
               <span className="sr-only">{name}</span>
             </Link>
           </li>
@@ -80,9 +81,9 @@ function TabLens() {
         "forced-colors:bg-[SelectedItem] forced-colors:text-[SelectedItemText]"
       )}
     >
-      {TABS.map(({ to, Icon }) => (
+      {TABS.map(({ to }) => (
         <span key={to} className={place}>
-          <Icon weight="fill" className="size-6.5" />
+          <PlaceIcon of={to} weight="fill" className="size-6.5" />
         </span>
       ))}
     </div>

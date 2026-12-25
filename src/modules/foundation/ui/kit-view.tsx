@@ -2,13 +2,13 @@ import {
   CaretRightIcon,
   GearSixIcon,
   KeyIcon,
-  PaperPlaneTiltIcon,
   PlusIcon,
   TrashIcon,
   UsersThreeIcon,
   WarningCircleIcon,
   WifiSlashIcon,
 } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import {
   type ChangeEventHandler,
   type ComponentProps,
@@ -274,7 +274,11 @@ function Buttons() {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm">Small</Button>
           <Button>
-            <PaperPlaneTiltIcon data-icon="inline-start" aria-hidden="true" />
+            <PlaceIcon
+              of="/approve"
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
             With an icon
           </Button>
           <Button size="icon" aria-label="Add a lead">
