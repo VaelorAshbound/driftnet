@@ -15,6 +15,14 @@ export type Moved =
   | { ok: true; changed: boolean; status: LeadStatus }
   | { ok: false; reason: "NOT_FOUND" | "DISMISSED" }
 
+/** What the timeline says. */
+const TITLES: Record<ModuleStatus, string> = {
+  contacted: "Contacted",
+  talking: "Talking",
+  won: "Won",
+  lost: "Lost",
+}
+
 /** Forward only, and safe to send again. Who is about to write to a lead asks
  *  here first and writes only on `ok`: a dismissal in the same moment comes
  *  before, and nothing goes out, or after. */
@@ -70,12 +78,4 @@ async function moveOnce(
     title: TITLES[to],
   })
   return { from, moved: { ok: true, changed: true, status: to } }
-}
-
-/** What the timeline says. */
-const TITLES: Record<ModuleStatus, string> = {
-  contacted: "Contacted",
-  talking: "Talking",
-  won: "Won",
-  lost: "Lost",
 }
