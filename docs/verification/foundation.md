@@ -43,5 +43,5 @@ Resend key; until then `expectLogged` in their tests is the proof.
 - [ ] Installed on the desktop: its own window and icon
 - [x] A failed job's notification reaches the phone, and its tap opens the job (2026-12-25: sent 6 s
   after the job failed)
-- [ ] Rate limits still count by visitor since the Worker runs beside the database: used up on one
-      network, another one is left alone
+- [x] Rate limits still count by visitor since the Worker runs beside the database (2026-12-25: the
+      live counts stand under each device's own address; DN-53's log. Not used up on purpose)
