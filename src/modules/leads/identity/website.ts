@@ -1,5 +1,10 @@
 import { parse } from "tldts"
-import { BUILDERS, platformOf } from "./platforms.ts"
+import {
+  BUILDERS,
+  isBuildersOwn,
+  isPlaceholder,
+  platformOf,
+} from "./platforms.ts"
 
 const MAX_URL = 2048
 
@@ -7,8 +12,11 @@ const LIST = { allowPrivateDomains: true, extraSuffixes: { private: BUILDERS } }
 
 /** What somebody registered: `larkhaven.co.uk`, `larkhaven.myshopify.com`.
  *  Null for a number, one word, or an ending by itself. */
-export const registrable = (host: string): string | null =>
-  parse(host.replace(/^www\./, ""), LIST).domain
+export function registrable(host: string): string | null {
+  const { domain } = parse(host.replace(/^www\./, ""), LIST)
+  // "n.a." isn't a website: no ending has one letter.
+  return domain && /\.[^.]{2,}$/.test(domain) ? domain : null
+}
 
 /** An http(s) link, or null. One with a name or a password in it isn't kept. */
 export function linkOf(text: string): string | null {
@@ -44,7 +52,11 @@ export function siteKey(website: string): SiteKey | null {
   const host = hostOf(website)
   // A builder's own address has no owner, but can have pages: medium.com/@…
   const domain = registrable(host) ?? host
-  const parts = url.pathname.split("/").filter(Boolean)
+  const parts = url.pathname
+    .replace(/%40/g, "@")
+    .replace(/%7e/gi, "~")
+    .split("/")
+    .filter(Boolean)
   const platform = platformOf(domain)
   if (platform) {
     const account = platform.account(parts, url)
@@ -55,5 +67,12 @@ export function siteKey(website: string): SiteKey | null {
   if (/^[@~]/.test(head)) {
     return head.length > 1 ? page(host, head.toLowerCase()) : null
   }
+  if (isPlaceholder(domain) || isShared(domain)) return null
   return { type: "domain", value: domain }
+}
+
+/** `app.acuityscheduling.com` belongs to no customer. */
+function isShared(domain: string): boolean {
+  const { isPrivate, domainWithoutSuffix } = parse(domain, LIST)
+  return isPrivate === true && isBuildersOwn(domainWithoutSuffix ?? "")
 }
