@@ -1,11 +1,11 @@
 ---
 id: DN-24
 title: "F21: AI and spend control (C4): tasks, reserve-then-settle, ledger, caps"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-25T01:58:34Z
+updated: 2026-12-25T12:15:15Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
