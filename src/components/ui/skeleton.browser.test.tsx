@@ -8,6 +8,7 @@ import {
   slot,
   tokenColour,
 } from "#test/browser/harness.ts"
+import { LoadingSays } from "#/components/shell/loading-says"
 import { Separator } from "./separator"
 import { LoadingStatus, Skeleton } from "./skeleton"
 
@@ -74,6 +75,33 @@ describe("Loading (A9)", () => {
     await userEvent.click(page.getByRole("button", { name: "Finish loading" }))
     expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
   })
+})
+
+// What a live region comes with isn't read, only what changes in it.
+test("a screen that comes while loading is heard in the shell's region", async () => {
+  function Shell() {
+    const [isThere, setIsThere] = useState(false)
+    return (
+      <>
+        <LoadingSays />
+        <button type="button" onClick={() => setIsThere(true)}>
+          Go
+        </button>
+        {isThere ? <Leads /> : null}
+      </>
+    )
+  }
+  const region = slot(render(<Shell />), "loading-says")
+  expect([region.getAttribute("aria-live"), region.textContent]).toEqual([
+    "polite",
+    "",
+  ])
+  await userEvent.click(page.getByRole("button", { name: "Go" }))
+  await expect.poll(() => region.textContent).toBe("Loading leads")
+  await userEvent.click(page.getByRole("button", { name: "Finish loading" }))
+  // The line itself says "Leads loaded."
+  await expect.poll(() => region.textContent).toBe("")
+  expect(region.isConnected).toBe(true)
 })
 
 describe("Skeleton (tokens.md: Shape, Motion)", () => {

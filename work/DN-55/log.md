@@ -9,3 +9,6 @@ Reviewed by a separate agent: changes requested, done. 'Blocked' goes once it is
 
 ### 2026-12-25T06:24:48Z
 Second review of the fixes: APPROVE. Correction: only the 'Sending…' timer can't go over another card's words; an action that ends still does, as before DN-55 (one message for the screen). New: Jobs and Devices are tested offline, each button gives its reason (46 of 46 in those two files).
+
+### 2026-12-25T12:17:28Z
+The toasts' region is 'Messages' (W9, owner's yes 12:1xZ). 'Loading …': the shell has one region from the first paint (loading-says.tsx); a status line that comes with its words has them said there after 400 ms, if it is still loading. Changes later are still read from the line itself, so nothing is said twice.

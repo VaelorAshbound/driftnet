@@ -104,6 +104,7 @@ The floor guard ignores a row whose date has passed.
 | W6 | assertion-removed | scripts/ci-jobs.test.ts | DN-48: the mutation test gets a job of its own, in three parts, because the sign-in code has 316 mutants and one job was cut off at 10 minutes. Two counts in the test that guards CI go up: `check:full` has five parts instead of four, and `mutation` joins the jobs that run in parts. The files, the 70% and the 10 minutes stay. Owner approved 2026-12-24. | owner | 2027-01-31 |
 | W7 | assertion-removed | src/components/shell/follow-scroll.test.ts | DN-14: near the top of a page the top bar scrolls away with the page and no longer slides back over it (the owner's find on Identity). Two tests pinned the opposite; new ones pin the new rule. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W8 | assertion-removed | {test/worker-config.test,e2e/built-worker.spec}.ts | DN-53: the Worker runs beside the database (`aws:us-east-1`) instead of Smart Placement, which never got enough traffic to work. One line in each test names the new place; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
+| W9 | assertion-removed | src/components/ui/{toast.test,toast.browser.test}.tsx | DN-55: the toasts' region is called "Messages" instead of "Notifications", which is also a screen's name. One line in each test names it; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 
 ## Tools and versions
 

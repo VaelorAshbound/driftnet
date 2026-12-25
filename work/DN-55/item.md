@@ -22,6 +22,6 @@ Notifications, Costs and the offline bar: 0 critical, 1 serious, 7 moderate, 5 m
 - [x] A save that failed doesn't call the amount wrong; Enter offline says why
 - [x] Jobs says "offline" once
 - [x] Twice as large text on a narrow phone: nothing cut off (measured, it was)
-- [ ] The toasts' region is called "Notifications", like the screen: two tests on main expect that
-  name, so it needs an exception row and the owner's yes
-- [ ] A region for "Loading" that is there before the screen is, on every screen
+- [x] The toasts' region is called "Messages" (it was "Notifications", like the screen): exception W9,
+  approved by the owner
+- [x] A region for "Loading" that is there before the screen is, on every screen

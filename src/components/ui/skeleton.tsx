@@ -1,4 +1,5 @@
-import type * as React from "react"
+import * as React from "react"
+import { sayLoading } from "#/lib/loading-says"
 import { cn } from "#/lib/utils"
 
 // shadcn's base-nova Skeleton, restyled to docs/design/tokens.md (DN-13 T7):
@@ -21,19 +22,25 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 // arrived. Render this from the first paint, keep it mounted, and change
 // its words when the content is in ("Loading leads" → "Leads loaded."): a
 // screen reader reads the change, politely. Unmounting it, or mounting it
-// with the final words, says nothing. Put it beside the aria-busy region,
+// with the final words, says nothing. Its first words come with it, so the
+// shell says those, when they begin with "Loading" (loading-says.ts). Put it beside the aria-busy region,
 // not inside: some screen readers hold back what changes inside a busy one.
 // An <output> is a status (polite) without a role attribute.
 function LoadingStatus({
   className,
+  children = "",
   ...props
-}: React.ComponentProps<"output">) {
+}: React.ComponentProps<"output"> & { children?: string }) {
+  const came = React.useRef(true)
+  React.useEffect(() => sayLoading(children, came), [children])
   return (
     <output
       data-slot="loading-status"
       className={cn("sr-only", className)}
       {...props}
-    />
+    >
+      {children}
+    </output>
   )
 }
 
