@@ -5,7 +5,7 @@ import { type ModuleId, visible } from "#/modules/foundation"
 import { isReadable } from "#/lib/readable"
 import { z } from "zod"
 import { linkOf, websiteOf } from "../identity/website.ts"
-import type { LeadKind } from "../contract.ts"
+import type { SightingFields } from "../contract.ts"
 
 /** A source, defined once by the module that reads it. */
 export type Source = {
@@ -14,44 +14,12 @@ export type Source = {
   name: string
 }
 
-export type Facts =
-  | {
-      type: "place"
-      address?: string
-      city?: string
-      region?: string
-      phone?: string
-    }
-  | { type: "post" }
-  | {
-      type: "job"
-      pay?: string
-      work?: "freelance" | "contract" | "temporary" | "gig"
-      isRemote?: boolean
-    }
-  | { type: "launch"; tagline?: string }
-  | { type: "by-hand" }
+/** One that was taken out of the code still has its sightings. */
+export const nameOf = (
+  sources: readonly Source[],
+  sourceId: string | undefined
+) => sources.find(({ id }) => id === sourceId)?.name ?? "An earlier source"
 
-export type SightingFields = {
-  /** The source's own id for it. */
-  itemId: string
-  /** When the source was read, not when this is called. */
-  seenAt: Date
-  kind: LeadKind
-  name: string
-  website?: string
-  email?: string
-  /** Who posted it. `network` and not the source: two sources can read one. */
-  profile?: { network: string; account: string; name?: string; url?: string }
-  country?: string
-  category?: string
-  title?: string
-  text?: string
-  /** Where to see it. */
-  url?: string
-  postedAt?: Date
-  facts: Facts
-}
 /** Only `SightingInput.parse()` makes one: what wasn't checked doesn't
  *  compile. */
 export type Sighting = SightingFields & z.$brand<"Sighting">

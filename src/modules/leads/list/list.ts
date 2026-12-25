@@ -1,15 +1,4 @@
-import {
-  and,
-  count,
-  desc,
-  eq,
-  exists,
-  ilike,
-  inArray,
-  lt,
-  or,
-  sql,
-} from "void/db"
+import { and, count, desc, eq, exists, ilike, inArray, or, sql } from "void/db"
 import { type Page, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
 import type {
@@ -20,7 +9,8 @@ import type {
   LeadView,
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
-import { cut, type Source } from "../record/sighting.ts"
+import { isAfter } from "../newest.ts"
+import { cut, nameOf, type Source } from "../record/sighting.ts"
 import { leads, leadSightings } from "../schema.ts"
 
 const STATUSES: Record<LeadView, readonly LeadStatus[]> = {
@@ -57,12 +47,6 @@ export async function listLeads(
           )
         )
     )
-  const isAfter =
-    cursor &&
-    or(
-      lt(leads.createdAt, cursor.createdAt),
-      and(eq(leads.createdAt, cursor.createdAt), lt(leads.id, cursor.id))
-    )
   // The page first, so that only its rows look for their newest sighting.
   const page = db
     .select({
@@ -81,7 +65,7 @@ export async function listLeads(
         inArray(leads.status, [...STATUSES[view]]),
         search ? having(search) : undefined,
         seenBy || undefined,
-        isAfter
+        isAfter(leads, cursor)
       )
     )
     .orderBy(desc(leads.createdAt), desc(leads.id))
@@ -123,10 +107,6 @@ export async function listLeads(
     nextCursor,
   }
 }
-
-/** One that was taken out of the code still has its sightings. */
-const nameOf = (sources: readonly Source[], sourceId: string | undefined) =>
-  sources.find(({ id }) => id === sourceId)?.name ?? "An earlier source"
 
 const oneLine = (text: string | null | undefined) =>
   cut(text?.replace(/\s+/g, " ").trim() ?? "", 200) || null

@@ -1,11 +1,11 @@
 ---
 id: DN-73
 title: "L11: A lead's page: who, where found, what happened"
-phase: backlog
+phase: build
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-25T23:50:48Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M

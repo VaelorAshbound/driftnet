@@ -6,3 +6,6 @@ From DN-66's review: whoever writes an identity key must lock the lead first, an
 
 ### 2026-12-25T23:10:36Z
 From DN-66's review: after waiting for a lock, findLead has the lead id from before the wait. It must check then whether that lead was joined into another.
+
+### 2026-12-25T23:50:48Z
+lead/lead.ts: leadOf is the one place that has to follow an old id to the lead that stayed.

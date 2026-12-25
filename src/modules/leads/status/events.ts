@@ -1,6 +1,9 @@
-import { and, eq } from "void/db"
+import { and, desc, eq } from "void/db"
+import { type Page, type PageAsked, toPage } from "#/lib/page.ts"
 import { type ModuleId, timedQuery } from "#/modules/foundation"
+import type { LeadEvent } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
+import { isAfter } from "../newest.ts"
 import { leadEvents, type LeadId, leads } from "../schema.ts"
 
 export type LeadEventInput = {
@@ -82,4 +85,26 @@ async function addOnce(
   return JSON.stringify(before) === JSON.stringify(line)
     ? { ok: true, isNew: false }
     : { ok: false, reason: "IDEMPOTENCY_KEY_REUSED" }
+}
+
+/** Newest first, by when a line was written: that is how they were told. */
+export async function readTimeline(
+  db: Queries,
+  leadId: LeadId,
+  { cursor, limit }: PageAsked
+): Promise<Page<LeadEvent>> {
+  const { id, type, at, createdAt, title, detail, url } = leadEvents
+  const rows = await timedQuery("leads.timeline", () =>
+    db
+      .select({ id, type, at, createdAt, title, detail, url })
+      .from(leadEvents)
+      .where(and(eq(leadEvents.leadId, leadId), isAfter(leadEvents, cursor)))
+      .orderBy(desc(createdAt), desc(id))
+      .limit(limit + 1)
+  )
+  const { items, nextCursor } = toPage(rows, limit)
+  return {
+    items: items.map(({ id: eventId, ...line }) => ({ eventId, ...line })),
+    nextCursor,
+  }
 }

@@ -52,6 +52,9 @@ export const PageInput = z.object({
   limit: z.int().min(1).max(100).default(25),
 })
 
+/** The same, in the handler. */
+export type PageAsked = z.output<typeof PageInput>
+
 /** What every list answers, for a contract's `.output()`. */
 export const pageSchema = <T extends z.ZodType>(item: T) =>
   z.object({ items: z.array(item), nextCursor: z.string().nullable() })

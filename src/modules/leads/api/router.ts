@@ -1,6 +1,7 @@
 import { implement } from "@orpc/server"
 import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
+import { getLead, getSightings, getTimeline } from "../lead/lead.ts"
 import { listLeads, readOverview } from "../list/list.ts"
 import { addLead } from "../record/add.ts"
 import type { LeadsAccess } from "../record/record.ts"
@@ -16,6 +17,15 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
     ),
     overview: owner.lead.overview.handler(({ context: { db } }) =>
       readOverview({ db, sources })
+    ),
+    get: owner.lead.get.handler(({ context: { db }, input }) =>
+      getLead({ db, sources }, input.leadId)
+    ),
+    sightings: owner.lead.sightings.handler(({ context: { db }, input }) =>
+      getSightings({ db, sources }, input)
+    ),
+    timeline: owner.lead.timeline.handler(({ context: { db }, input }) =>
+      getTimeline({ db }, input)
     ),
     add: owner.lead.add.handler(async ({ context, input }) => {
       const answer = await addLead(context.db, input)

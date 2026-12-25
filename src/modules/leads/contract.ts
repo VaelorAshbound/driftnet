@@ -26,16 +26,29 @@ export type LeadStatus = z.infer<typeof LeadStatus>
 const LeadView = z.enum(["new", "saved", "in-contact", "closed", "dismissed"])
 export type LeadView = z.infer<typeof LeadView>
 
-const LeadRow = z.object({
+const Lead = z.object({
   leadId,
   kind: LeadKind,
   name: z.string(),
   /** http or https */
   website: z.string().nullable(),
+  /** A slug, from the source. */
+  category: z.string().nullable(),
+  /** ISO 3166-1 alpha-2, in capitals. */
+  country: z.string().nullable(),
   status: LeadStatus,
+  contactedAt: z.date().nullable(),
   lastSeenAt: z.date(),
   createdAt: z.date(),
   version: z.int(),
+})
+export type Lead = z.infer<typeof Lead>
+
+const LeadRow = Lead.omit({
+  category: true,
+  country: true,
+  contactedAt: true,
+}).extend({
   /** Its newest sighting. */
   newest: z.object({
     sourceName: z.string(),
@@ -69,6 +82,87 @@ const LeadOverview = z.object({
 })
 export type LeadOverview = z.infer<typeof LeadOverview>
 
+const Facts = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("place"),
+    address: z.string().optional(),
+    city: z.string().optional(),
+    region: z.string().optional(),
+    phone: z.string().optional(),
+  }),
+  z.object({ type: z.literal("post") }),
+  z.object({
+    type: z.literal("job"),
+    pay: z.string().optional(),
+    work: z.enum(["freelance", "contract", "temporary", "gig"]).optional(),
+    isRemote: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal("launch"), tagline: z.string().optional() }),
+  z.object({ type: z.literal("by-hand") }),
+])
+export type Facts = z.infer<typeof Facts>
+
+/** What a source said, cleaned (record/sighting.ts). Strangers wrote it. */
+const SightingFields = z.object({
+  /** The source's own id for it. */
+  itemId: z.string(),
+  /** When the source was read, not when this is called. */
+  seenAt: z.date(),
+  kind: LeadKind,
+  name: z.string(),
+  website: z.string().optional(),
+  email: z.string().optional(),
+  /** Who posted it. `network` and not the source: two sources can read one. */
+  profile: z
+    .object({
+      network: z.string(),
+      account: z.string(),
+      name: z.string().optional(),
+      url: z.string().optional(),
+    })
+    .optional(),
+  country: z.string().optional(),
+  category: z.string().optional(),
+  title: z.string().optional(),
+  text: z.string().optional(),
+  /** Where to see it. */
+  url: z.string().optional(),
+  postedAt: z.date().optional(),
+  facts: Facts,
+})
+export type SightingFields = z.infer<typeof SightingFields>
+
+const StoredSighting = SightingFields.extend({
+  sightingId: idSchema<"Sighting">(),
+  sourceId: z.string(),
+  createdAt: z.date(),
+})
+export type StoredSighting = z.infer<typeof StoredSighting>
+
+const ShownSighting = StoredSighting.extend({ sourceName: z.string() })
+export type ShownSighting = z.infer<typeof ShownSighting>
+
+/** The lead's own page. */
+const LeadPage = Lead.extend({
+  /** The first page of them. */
+  sightings: pageSchema(ShownSighting),
+})
+export type LeadPage = z.infer<typeof LeadPage>
+
+/** A line of its timeline. */
+const LeadEvent = z.object({
+  eventId: idSchema<"LeadEvent">(),
+  type: z.string(),
+  /** When it happened. */
+  at: z.date(),
+  createdAt: z.date(),
+  title: z.string(),
+  detail: z.string().nullable(),
+  /** A page of the app. */
+  url: z.string().nullable(),
+})
+export type LeadEvent = z.infer<typeof LeadEvent>
+
 /** One of the two at least. */
 export const AddLead = z
   .object({
@@ -96,6 +190,14 @@ export const leadsContract = {
   lead: {
     list: contractBase.input(LeadListInput).output(pageSchema(LeadRow)),
     overview: contractBase.output(LeadOverview),
+    get: contractBase.input(z.object({ leadId })).output(LeadPage),
+    /** Those after the first page. */
+    sightings: contractBase
+      .input(PageInput.extend({ leadId }))
+      .output(pageSchema(ShownSighting)),
+    timeline: contractBase
+      .input(PageInput.extend({ leadId }))
+      .output(pageSchema(LeadEvent)),
     add: contractBase.input(AddLead).output(Added),
     /** Any status, from the version the owner saw. */
     setStatus: contractBase
