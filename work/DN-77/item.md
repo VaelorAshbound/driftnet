@@ -11,7 +11,7 @@ updated: 2026-12-25T21:35:51Z
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 
 ## Description
-`same.join` and `same.takeApart`, without a screen: what moves, which status counts, what goes back, and old ids that keep working. Table `lead_joins`: when, and what the lead that stayed had before.
+`same.join` and `same.takeApart`, without a screen: what moves, which status counts, what goes back, and old ids that keep working. Table `lead_joins`: when, and what the lead that stayed had before; `leads.taken_apart_at`.
 
 ## Acceptance criteria
 - [ ] Join, then take apart: both leads are as before, field by field but for `version`; notes go back too, and a dismissed lead is dismissed again; no question returns; a sighting of the joined one in between, and a `contactedAt` that only one of them has from a module, come out right; what was added after the join stays with the one that stayed (DB test)
