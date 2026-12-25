@@ -340,3 +340,29 @@ describe("a page load", () => {
     expect(notKept().headers.get("content-security-policy")).not.toBe(csp)
   })
 })
+
+// DN-60: the browser lets a new worker take over only when this one has
+// nothing left to do, the emergency one too.
+test("a new version is waiting: no more pages are kept, only the one at hand", async () => {
+  const store = newStore()
+  const asked: string[] = []
+  let isWaiting = false
+  const kept = keeper({
+    open: async () => store,
+    files: [ENTRY],
+    ask: async (path) => {
+      asked.push(path)
+      isWaiting = path === "/leads"
+      return html()
+    },
+    isReplaced: () => isWaiting,
+  })
+  const answers: unknown[] = []
+  await kept.hear({
+    data: { type: "KEEP_PAGES", entry: ENTRY, paths: ["/", "/leads", "/more"] },
+    ports: [{ postMessage: (one) => answers.push(one) }],
+  })
+  expect(asked).toEqual(["/", "/leads"])
+  expect(store.held.size).toBe(2)
+  expect(answers).toEqual([null])
+})

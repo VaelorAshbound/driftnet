@@ -27,6 +27,7 @@ declare const self: {
   location: { origin: string }
   registration: {
     scope: string
+    waiting: object | null
     unregister(): Promise<boolean>
     showNotification(title: string, options: Shown["options"]): Promise<void>
   }
@@ -68,7 +69,11 @@ const cacheName = `${self.__SW_CACHE_ID}-precache-${self.registration.scope}`
 
 // What can be read offline (DN-26, ADR 0013): beside the build's own files, so
 // it goes when they go.
-const kept = keeper({ open: () => caches.open(cacheName), files })
+const kept = keeper({
+  open: () => caches.open(cacheName),
+  files,
+  isReplaced: () => Boolean(self.registration.waiting),
+})
 
 // A page asks whether its code is this build's (DN-14, ADR 0002). Serwist
 // itself hears SKIP_WAITING, when you tap Update.

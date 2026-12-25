@@ -45,10 +45,13 @@ export function keeper({
   files,
   ask = (path) =>
     fetch(path, { credentials: "same-origin", cache: "no-store" }),
+  isReplaced = () => false,
 }: {
   open: () => Promise<Store>
   files: Files
   ask?: (path: string) => Promise<Response>
+  /** Whether a newer worker waits for this one to have nothing left to do. */
+  isReplaced?: () => boolean
 }) {
   const names = new Set(
     files.map((file) => (typeof file === "string" ? file : file.url))
@@ -102,6 +105,9 @@ export function keeper({
     const mine = life
     await drop((_, kept) => !isWithin(kept, KEPT_MS))
     for (const path of paths) {
+      // The newer one, the emergency one too, takes over only after this
+      // work, and starts with nothing kept (DN-60).
+      if (isReplaced()) return
       if (isOpenToAll(path) || (await get("page", path, DAY_MS))) continue
       const response = await ask(path)
       const { ok, redirected, headers } = response
