@@ -21,7 +21,7 @@ import appCss from "#/styles/app.css?url"
 // The Latin file of the font is on every page: fetch it with the CSS, not
 // after (tokens.md, Type; audit A5). Same file the stylesheet points at.
 import fontLatin from "@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url"
-import { pageCsp } from "#/lib/csp"
+import { pageCsp, pageHeaders } from "#/lib/csp"
 import { errorReporter } from "#/modules/foundation/ui/error-reporting"
 import { NotFound, pageTitle } from "#/modules/foundation/ui/not-found"
 import { registerServiceWorker } from "#/modules/foundation/ui/service-worker"
@@ -81,9 +81,7 @@ export const Route = createRootRoute({
   // byte for byte (docs/adr/0013).
   headers: ({ ssr }) => ({
     "Cache-Control": "private, no-store",
-    ...(ssr?.nonce
-      ? { "Content-Security-Policy": pageCsp(ssr.nonce) }
-      : undefined),
+    ...(ssr?.nonce ? pageHeaders(pageCsp(ssr.nonce)) : undefined),
   }),
   // The document shell wraps the page, the error page and the 404 alike,
   // so a crash still gets the nonced scripts and the head.

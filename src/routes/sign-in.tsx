@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { signInCsp } from "#/lib/csp"
+import { pageHeaders, signInCsp } from "#/lib/csp"
 import { pageAfter, WHYS } from "#/lib/sign-in-page"
 import { SignIn } from "#/modules/foundation/ui/sign-in/sign-in"
 
@@ -9,9 +9,7 @@ import { SignIn } from "#/modules/foundation/ui/sign-in/sign-in"
 export const Route = createFileRoute("/sign-in")({
   head: () => ({ meta: [{ title: "Sign in · Driftnet" }] }),
   headers: ({ ssr }) =>
-    ssr?.nonce
-      ? { "Content-Security-Policy": signInCsp(ssr.nonce) }
-      : undefined,
+    ssr?.nonce ? pageHeaders(signInCsp(ssr.nonce)) : undefined,
   validateSearch: ({ why }: Record<string, unknown>) => ({
     why: WHYS.find((one) => one === why),
   }),

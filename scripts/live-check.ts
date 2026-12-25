@@ -15,7 +15,13 @@
 // Uses two of HEALTH_LIMITER's 30 requests a minute.
 import { existsSync, readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
-import { NO_CONTENT_CSP, signInCsp, SW_CSP } from "../src/lib/csp.ts"
+import {
+  NO_CONTENT_CSP,
+  signInCsp,
+  SW_CSP,
+  pageHeaders,
+  withReports,
+} from "../src/lib/csp.ts"
 import { signInFor } from "../src/lib/sign-in-page.ts"
 import { siteKeyFor, TOKEN_HEADER } from "../src/lib/turnstile.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
@@ -76,12 +82,20 @@ function problems(res: Response, text: string, want: Expect): string[] {
     const policy = res.headers.get("content-security-policy") ?? ""
     const nonce = nonceOf(policy)
     const expected = {
-      page: signInCsp(nonce || "x"),
+      page: withReports(signInCsp(nonce || "x")),
       none: NO_CONTENT_CSP,
       worker: SW_CSP,
     }[want.csp]
     if (policy !== expected) out.push("Content-Security-Policy wrong")
-    if (want.csp === "page") out.push(...scriptProblems(text, nonce))
+    if (want.csp === "page") {
+      for (const [name, value] of Object.entries(pageHeaders("")))
+        if (
+          name !== "Content-Security-Policy" &&
+          res.headers.get(name) !== value
+        )
+          out.push(`${name} missing or wrong`)
+      out.push(...scriptProblems(text, nonce))
+    }
     if (res.headers.has("clear-site-data"))
       out.push(
         "Clear-Site-Data set: an emergency build left in place? (ADR 0002)"

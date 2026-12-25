@@ -35,6 +35,25 @@ export function signInCsp(nonce: string): string {
   return `${pageCsp(nonce)}; frame-src https://challenges.cloudflare.com`
 }
 
+/** Where the browser reports what it refused (src/server/csp-reports.ts). */
+export const REPORTING_ENDPOINTS = 'csp="/api/csp-reports"'
+
+/** `policy`, and what it refuses is reported (DN-31). */
+export const withReports = (policy: string) => `${policy}; report-to csp`
+
+/**
+ * What a page is sent with its policy. Trusted Types only report: a text put
+ * where a script or HTML is expected (DOM XSS), or an address no policy
+ * vouched for (trusted-script-url.ts), shows in the logs and still works.
+ */
+export const pageHeaders = (policy: string) => ({
+  "Content-Security-Policy": withReports(policy),
+  "Content-Security-Policy-Report-Only": withReports(
+    "require-trusted-types-for 'script'"
+  ),
+  "Reporting-Endpoints": REPORTING_ENDPOINTS,
+})
+
 /** For any answer that is not a page: it may load and run nothing. */
 export const NO_CONTENT_CSP =
   "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"

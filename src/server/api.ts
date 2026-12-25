@@ -11,6 +11,7 @@ import {
 } from "#/modules/foundation"
 import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
+import { cspReports, type CspReportsEnv } from "./csp-reports"
 import { createHealth, type HealthEnv } from "./health"
 import { API_NOT_FOUND } from "./not-found"
 import { rateKey } from "./rate-limit"
@@ -33,6 +34,7 @@ export const appRouter = { foundation: foundationRouter } satisfies RpcRouter
 export type ApiEnv = {
   Bindings: AuthEnv["Bindings"] &
     ClientErrorsEnv["Bindings"] &
+    CspReportsEnv["Bindings"] &
     HealthEnv["Bindings"] &
     PushSpikeEnv["Bindings"]
 }
@@ -77,6 +79,7 @@ export function createApi({
     .onError(apiErrorHandler)
     .route("/health", createHealth(pingDatabase))
     .route("/client-errors", clientErrors)
+    .route("/csp-reports", cspReports)
     .route(
       "/auth",
       createAuthRoutes(askAuth, (notice) => tellOwner(db, mailer, notice))

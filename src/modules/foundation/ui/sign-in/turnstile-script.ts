@@ -2,10 +2,8 @@
 // (their docs: no copy, no proxy), so the page's policy lets it in by nonce
 // (src/lib/csp.ts).
 import { inTime } from "#/lib/in-time"
+import { trustedScriptUrl } from "#/lib/trusted-script-url"
 import type { Turnstile } from "./human-check"
-
-const SCRIPT =
-  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
 
 /** The parts of `window` it needs (fakes in the tests). */
 export type ScriptHost = {
@@ -21,7 +19,9 @@ const loading = new WeakMap<ScriptHost, Promise<Turnstile>>()
 
 async function load(host: ScriptHost): Promise<Turnstile> {
   const script = host.document.createElement("script")
-  script.src = SCRIPT
+  script.src = trustedScriptUrl(
+    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+  )
   script.async = true
   script.nonce = host.document.querySelector("script[nonce]")?.nonce ?? ""
   const loaded = new Promise<Turnstile>((resolve, reject) => {

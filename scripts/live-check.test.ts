@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { NO_CONTENT_CSP, signInCsp } from "../src/lib/csp.ts"
+import { NO_CONTENT_CSP, signInCsp, withReports } from "../src/lib/csp.ts"
 import { SECURITY_HEADERS } from "../src/server/security-headers.ts"
 import { HEALTH_TOKEN_MIN_LENGTH } from "../src/server/health.ts"
 import {
@@ -21,9 +21,16 @@ function headersFor(csp: string, extra: Record<string, string> = {}) {
   return { ...SECURITY_HEADERS, "content-security-policy": csp, ...extra }
 }
 
+const REPORTING = {
+  "content-security-policy-report-only":
+    "require-trusted-types-for 'script'; report-to csp",
+  "reporting-endpoints": 'csp="/api/csp-reports"',
+}
+
 const signInPage = (): Route => ({
   status: 200,
-  headers: headersFor(signInCsp(NONCE), {
+  headers: headersFor(withReports(signInCsp(NONCE)), {
+    ...REPORTING,
     "content-type": "text/html; charset=utf-8",
     "cache-control": "private, no-store",
     "x-request-id": "req-1",
@@ -243,6 +250,17 @@ describe("liveChecks: every expectation is checked", () => {
     expect(name).toBe(check)
     expect(detail).toContain("Content-Security-Policy wrong")
   })
+
+  // DN-31: without them nobody hears that the policy broke a page.
+  test.each(["Content-Security-Policy-Report-Only", "Reporting-Endpoints"])(
+    "a page without %s is noticed",
+    async (header) => {
+      const routes = healthyRoutes()
+      delete route(routes, HOME).headers[header.toLowerCase()]
+      const { detail } = await onlyFailure(routes)
+      expect(detail).toContain(`${header} missing or wrong`)
+    }
+  )
 
   test("pages are asked for as a browser would", async () => {
     const accepts = new Map<string, string | null>()

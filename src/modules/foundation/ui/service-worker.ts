@@ -3,6 +3,7 @@
 // failed install (one precached file that 404s) never rejects: the only
 // sign is an installing worker that turns "redundant" without ever having
 // installed. Reports go to /api/client-errors (kind "serviceworker").
+import { trustedScriptUrl } from "#/lib/trusted-script-url"
 import type { ClientErrorReport } from "../contract.ts"
 
 type Worker = EventTarget & { state: string }
@@ -57,7 +58,10 @@ export async function registerServiceWorker(
 
   // updateViaCache "none": update checks for /sw.js skip the HTTP cache.
   const registration = await container
-    .register("/sw.js", { scope: "/", updateViaCache: "none" })
+    .register(trustedScriptUrl("/sw.js"), {
+      scope: "/",
+      updateViaCache: "none",
+    })
     .catch((error: unknown) => {
       const reason =
         error instanceof Error
