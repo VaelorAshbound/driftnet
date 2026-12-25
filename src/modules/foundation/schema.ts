@@ -87,6 +87,27 @@ export const jobRuns = pgTable(
   ]
 )
 
+/** What the owner set, a row per section (SPEC-foundation C2). The legal name
+ *  is one of them: legal.ts reads it, nothing else. */
+export const settings = pgTable(
+  "settings",
+  {
+    section: text("section", {
+      enum: ["identity", "company", "offers", "goals", "schedule", "legal"],
+    }).primaryKey(),
+    value: jsonb("value").notNull(),
+    /** One more with each save: a save from an older one is refused. */
+    version: integer("version").notNull().default(1),
+    updatedAt: time("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      "settings_section",
+      sql`${table.section} in ('identity', 'company', 'offers', 'goals', 'schedule', 'legal')`
+    ),
+  ]
+)
+
 // Sign-in (SPEC-foundation C1). Better Auth reads and writes these seven: their
 // columns are its columns (auth/tables.test.ts), the rules are ours.
 
