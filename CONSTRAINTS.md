@@ -107,6 +107,7 @@ The floor guard ignores a row whose date has passed.
 | W9 | assertion-removed | src/components/ui/{toast.test,toast.browser.test}.tsx | DN-55: the toasts' region is called "Messages" instead of "Notifications", which is also a screen's name. One line in each test names it; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W10 | assertion-removed | scripts/lib/service-worker.test.ts | DN-43: the app stores only the icons it shows itself (a notification's two), 410 kB less at every update. The test that lists the stored files names those two instead of any icon, and three that must stay out. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W11 | assertion-removed | e2e/more.spec.ts | DN-40: going back puts the focus on the link to the page just left, instead of on the screen's name, so the next Tab goes on from there. Two lines after "Back to More" name the link; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
+| W12 | assertion-removed | e2e/slide.spec.ts | DN-40, the same as W11 in the test of the slide: after going back from Jobs to More the focus is on the link to Jobs. One line; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 
 ## Tools and versions
 
