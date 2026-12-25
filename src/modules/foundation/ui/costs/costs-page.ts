@@ -21,6 +21,8 @@ type Cap = { capCents: number; version: number }
 export type CapForm = {
   text: string
   error: string
+  /** The amount can't be a cap. Else the error is about the save. */
+  isWrong: boolean
   /** Said at once, the `nth` time: the focus is in the field already, and a
    *  screen reader says nothing when it stays. 0: the focus brings it. */
   aloud: number
@@ -172,7 +174,14 @@ export function costsPage({
     const text = capCents === 0 ? "" : cap(capCents).slice(1)
     forget()
     set({
-      form: { text, error: "", aloud: 0, version, theirs: null },
+      form: {
+        text,
+        error: "",
+        isWrong: false,
+        aloud: 0,
+        version,
+        theirs: null,
+      },
       said: "",
       focus: { field: CAP_FIELD },
     })
@@ -183,7 +192,7 @@ export function costsPage({
     if (!form || state.busy) return
     // No message before the first Save, then as you type.
     const error = form.error && (problem(centsOf(text)) ?? "")
-    set({ form: { ...form, text, error, aloud: 0 } })
+    set({ form: { ...form, text, error, isWrong: error !== "", aloud: 0 } })
   }
 
   /** Closes the form; what had the focus is gone with it. */
@@ -210,12 +219,12 @@ export function costsPage({
   }
 
   /** At the field, whether the focus was there (Enter) or not. */
-  function complain(form: CapForm, error: string) {
+  function complain(form: CapForm, error: string, isWrong = false) {
     complaints += 1
     const aloud = focused() === CAP_FIELD ? complaints : 0
     set({
       busy: false,
-      form: { ...form, error, aloud },
+      form: { ...form, error, isWrong, aloud },
       focus: { field: CAP_FIELD },
     })
   }
@@ -243,7 +252,7 @@ export function costsPage({
     put(theirs)
     set({
       busy: false,
-      form: { ...form, error: "", theirs },
+      form: { ...form, error: "", isWrong: false, theirs },
       focus: { field: CAP_CHANGED },
     })
   }
@@ -254,10 +263,15 @@ export function costsPage({
     if (!form || isStopped()) return
     const capCents = centsOf(form.text)
     const error = problem(capCents)
-    if (error) return complain(form, error)
+    if (error) return complain(form, error, true)
     // An answer that is on its way would come too late.
     forget()
-    set({ busy: true, said: "", focus: null, form: { ...form, error: "" } })
+    set({
+      busy: true,
+      said: "",
+      focus: null,
+      form: { ...form, error: "", isWrong: false },
+    })
     const expectedVersion = form.theirs?.version ?? form.version
     const got = await api((ours) =>
       ours.spend.setCap({ capCents, expectedVersion })
@@ -299,6 +313,12 @@ export function costsPage({
       submit: (event: { preventDefault(): void }) => {
         event.preventDefault()
         void save()
+      },
+      /** Without a connection Save is off, and Enter would do nothing. */
+      key: ({ key }: { key: string }) => {
+        const { form, offline } = state
+        if (key === "Enter" && form && offline)
+          complain(form, "Saving needs a connection.")
       },
     },
   }

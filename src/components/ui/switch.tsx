@@ -36,7 +36,7 @@ function Switch({
         "checked:before:translate-x-5 checked:before:bg-brand-foreground",
         "after:absolute after:-inset-[7px] after:content-['']",
         focusRing,
-        "disabled:cursor-not-allowed disabled:opacity-50",
+        "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         invalidRing,
         "contrast-more:border-2 contrast-more:border-foreground contrast-more:before:left-[2px] contrast-more:after:-inset-2 contrast-more:aria-invalid:border-destructive",
         "forced-colors:before:bg-[ButtonText] forced-colors:checked:bg-[SelectedItem] forced-colors:checked:before:bg-[SelectedItemText]",

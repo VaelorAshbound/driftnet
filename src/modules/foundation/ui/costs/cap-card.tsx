@@ -80,7 +80,7 @@ function Figures({ view }: { view: SpendSummary }) {
         {cap(capCents)}
       </p>
       <Meter view={view} />
-      <dl className="grid grid-cols-3 gap-x-3">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(4.5rem,1fr))] gap-x-3">
         {Object.entries(amounts).map(([name, cents]) => (
           <div key={name}>
             <dt className="text-meta text-muted-foreground">{name}</dt>

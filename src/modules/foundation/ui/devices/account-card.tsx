@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from "#/components/ui/card"
 import { Skeleton } from "#/components/ui/skeleton"
 import { signInFor } from "#/lib/sign-in-page"
 import type { AccountState, CardName } from "./account-page"
-import { OFFLINE } from "./passkeys-flow"
+import { OFFLINE, OFFLINE_WHY } from "./passkeys-flow"
 
 /** Its name takes the focus when what had it is gone. */
 export function AccountCard({
@@ -70,7 +70,7 @@ export function WhatCame({
       {/* On the first card, and where you are typing: once is enough. The
           passkeys' card says it aloud. */}
       {offline && (card === "devices" || card === form) ? (
-        <p>{OFFLINE}</p>
+        <p id={card === "devices" ? OFFLINE_WHY : undefined}>{OFFLINE}</p>
       ) : null}
     </>
   )

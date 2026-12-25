@@ -24,7 +24,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { Switch } from "#/components/ui/switch"
 import type { PushView } from "../../contract"
 import { AccountCard, Waiting } from "../devices/account-card"
-import { OFFLINE } from "../devices/passkeys-flow"
+import { OFFLINE, OFFLINE_WHY } from "../devices/passkeys-flow"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
@@ -56,7 +56,7 @@ export default function NotificationsScreen({
   return (
     <>
       <LoadingStatus>
-        {view || failed ? "" : "Loading notifications"}
+        {view ? "Notifications loaded." : failed ? "" : "Loading notifications"}
       </LoadingStatus>
       {failed ? (
         <Card>
@@ -144,6 +144,7 @@ export function ThisDevice({ page, state }: Parts) {
     type: "button" as const,
     disabled: busy || offline,
     focusableWhenDisabled: true,
+    "aria-describedby": offline ? OFFLINE_WHY : undefined,
     className: "w-full sm:w-fit",
   }
   const spinner = busy ? (
@@ -158,7 +159,7 @@ export function ThisDevice({ page, state }: Parts) {
       <CardContent className="flex flex-col gap-4">
         <HowTo here={here} />
         <Said card="here" state={state} />
-        {offline ? <p>{OFFLINE}</p> : null}
+        {offline ? <p id={OFFLINE_WHY}>{OFFLINE}</p> : null}
         {here === "off" || here === "stopped" ? (
           <Button {...props} onClick={page.on.turnOn}>
             {spinner}
@@ -189,6 +190,7 @@ export function ThisDevice({ page, state }: Parts) {
 const KINDS_TITLE = "notifications-kinds"
 
 export function WhatToSend({ page, state }: Parts) {
+  const { offline, busy } = state
   return (
     <AccountCard
       id={KINDS_TITLE}
@@ -197,8 +199,8 @@ export function WhatToSend({ page, state }: Parts) {
     >
       <CardContent className="flex flex-col gap-5">
         {KINDS.map(({ kind, title, hint }) => (
-          <Field key={kind} orientation="horizontal">
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Field key={kind} orientation="horizontal" className="flex-wrap">
+            <div className="flex min-w-0 flex-1 basis-40 flex-col gap-1">
               <FieldLabel htmlFor={`kind-${kind}`}>{title}</FieldLabel>
               <FieldDescription id={`kind-${kind}-hint`}>
                 {hint}
@@ -207,9 +209,10 @@ export function WhatToSend({ page, state }: Parts) {
             <Switch
               id={`kind-${kind}`}
               name={kind}
-              aria-describedby={`kind-${kind}-hint`}
+              aria-describedby={`kind-${kind}-hint${offline ? ` ${OFFLINE_WHY}` : ""}`}
               checked={!state.mutedKinds.includes(kind)}
-              disabled={state.offline}
+              // Not `disabled`, which would lose the focus: `flip` refuses.
+              aria-disabled={offline || busy}
               onChange={page.on.flip}
             />
           </Field>
@@ -239,8 +242,8 @@ export const QuietHours = ({ view }: { view: PushView }) => (
   </AccountCard>
 )
 
-const since = (at: Date) =>
-  `Since ${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(at)}`
+const day = (at: Date) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(at)
 
 export function OtherDevices({ page, state }: Parts) {
   const devices = othersOf(state)
@@ -250,6 +253,7 @@ export function OtherDevices({ page, state }: Parts) {
     variant: "ghost" as const,
     disabled: state.busy || state.offline,
     focusableWhenDisabled: true,
+    "aria-describedby": state.offline ? OFFLINE_WHY : undefined,
   }
   return (
     <AccountCard
@@ -261,16 +265,17 @@ export function OtherDevices({ page, state }: Parts) {
       <ul className="list-[''] divide-y border-t">
         {devices.map(({ id, label, createdAt, isRemoved }) => (
           <li key={id}>
-            <Item className="flex-nowrap rounded-none">
+            <Item className="rounded-none">
               <ItemMedia variant="icon">
                 <DevicesIcon aria-hidden="true" />
               </ItemMedia>
-              <ItemContent className="min-w-0">
+              {/* With large text the button goes below. */}
+              <ItemContent className="min-w-0 basis-24">
                 <ItemTitle className="line-clamp-none wrap-anywhere">
                   {label}
                 </ItemTitle>
                 <ItemDescription>
-                  {isRemoved ? "Removed" : since(createdAt)}
+                  {isRemoved ? "Removed" : `Since ${day(createdAt)}`}
                 </ItemDescription>
               </ItemContent>
               <ItemActions>
@@ -279,7 +284,7 @@ export function OtherDevices({ page, state }: Parts) {
                     {...props}
                     id={undoId(id)}
                     value={id}
-                    aria-label={`Undo: ${label}`}
+                    aria-label={`Undo: ${label}, since ${day(createdAt)}`}
                     onClick={page.on.undo}
                   >
                     Undo
@@ -289,7 +294,8 @@ export function OtherDevices({ page, state }: Parts) {
                     {...props}
                     id={removeId(id)}
                     value={id}
-                    aria-label={`Remove ${label}`}
+                    // Two may have the same name.
+                    aria-label={`Remove ${label}, since ${day(createdAt)}`}
                     onClick={page.on.remove}
                   >
                     Remove

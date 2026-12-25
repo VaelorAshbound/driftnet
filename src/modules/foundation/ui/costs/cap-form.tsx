@@ -1,4 +1,5 @@
 // Setting the monthly cap (docs/design/screens.md §4, "Set the cap").
+import { useEffect, useState } from "react"
 import { Button } from "#/components/ui/button"
 import {
   Field,
@@ -10,7 +11,7 @@ import { Input } from "#/components/ui/input"
 import { Spinner } from "#/components/ui/spinner"
 import { capLevel } from "#/lib/spend-cap"
 import type { SpendSummary } from "../../contract"
-import { OFFLINE } from "../devices/passkeys-flow"
+import { OFFLINE, OFFLINE_WHY } from "../devices/passkeys-flow"
 import { centsOf } from "../settings/draft"
 import {
   CAP_CHANGED,
@@ -44,7 +45,7 @@ export function CapControl({
     <>
       {/* There before its words, or a screen reader misses them. */}
       <output className="block text-body empty:sr-only">{said}</output>
-      {offline ? <p>{OFFLINE}</p> : null}
+      {offline ? <p id={OFFLINE_WHY}>{OFFLINE}</p> : null}
       {form ? (
         <CapForm {...{ page, form, busy, offline, view }} />
       ) : (
@@ -56,6 +57,7 @@ export function CapControl({
           }
           disabled={offline}
           focusableWhenDisabled
+          aria-describedby={offline ? OFFLINE_WHY : undefined}
           className="w-full sm:w-fit"
           onClick={page.on.edit}
         >
@@ -66,9 +68,32 @@ export function CapControl({
   )
 }
 
+const PAUSES = "costs-cap-pauses"
+const DONE_TYPING = 1000
+
+/** In sight at once. Read out when you stop typing: on the way to 75 there is
+ *  a 7, for which it is true. */
+function Pauses({ text }: { text: string }) {
+  const [said, setSaid] = useState("")
+  useEffect(() => {
+    const timer = setTimeout(setSaid, DONE_TYPING, text)
+    return () => clearTimeout(timer)
+  }, [text])
+  return (
+    <>
+      {text ? (
+        <p id={PAUSES} aria-hidden="true">
+          {text}
+        </p>
+      ) : null}
+      <output className="sr-only">{said}</output>
+    </>
+  )
+}
+
 function CapForm({
   page,
-  form: { text, error, aloud, theirs },
+  form: { text, error, isWrong, aloud, theirs },
   busy,
   offline,
   view: { spentCents },
@@ -82,7 +107,11 @@ function CapForm({
   const about = [error && "costs-cap-error", "costs-cap-hint"]
   const cents = centsOf(text)
   const mine = Number.isNaN(cents) ? "" : ` (${cap(cents)})`
-  const off = { disabled: busy || offline, focusableWhenDisabled: true }
+  const pauses =
+    cents <= spentCents && spentCents > 0
+      ? `${money(spentCents)} is already spent this month, so AI pauses as soon as you save.`
+      : ""
+  const why = [offline && OFFLINE_WHY, pauses && PAUSES].filter(Boolean)
   return (
     <form
       method="post"
@@ -100,9 +129,10 @@ function CapForm({
           autoComplete="off"
           value={text}
           readOnly={busy}
-          aria-invalid={error !== ""}
+          aria-invalid={isWrong}
           aria-describedby={about.filter(Boolean).join(" ")}
           onChange={page.on.type}
+          onKeyDown={page.on.key}
         />
         {/* Said once: by the focus that Save puts on the field, or as an alert
             when it is there already. */}
@@ -118,19 +148,20 @@ function CapForm({
           counted, not stopped.
         </FieldDescription>
       </Field>
-      {/* Said when it comes true, not at each key. */}
-      <output className="block text-body empty:sr-only">
-        {cents <= spentCents && spentCents > 0
-          ? `${money(spentCents)} is already spent this month, so AI pauses as soon as you save.`
-          : ""}
-      </output>
+      <Pauses text={pauses} />
+      <output className="sr-only">{busy ? "Saving…" : ""}</output>
       {theirs ? (
         <h3 id={CAP_CHANGED} tabIndex={-1} className="text-body-strong">
           The cap changed on another device: {cap(theirs.capCents)}.
         </h3>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" {...off}>
+        <Button
+          type="submit"
+          disabled={busy || offline}
+          focusableWhenDisabled
+          aria-describedby={why.join(" ") || undefined}
+        >
           {busy ? (
             <Spinner aria-hidden="true" data-icon="inline-start" />
           ) : null}

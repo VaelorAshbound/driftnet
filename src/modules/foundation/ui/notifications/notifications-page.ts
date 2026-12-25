@@ -13,6 +13,7 @@ import {
   thisBrowser,
   type ThisBrowser,
 } from "./this-browser"
+import { KINDS } from "./words"
 
 export const HERE = "notifications-here"
 export const OTHERS = "notifications-others"
@@ -88,6 +89,29 @@ const isSame = (
   a: readonly NotificationKind[],
   b: readonly NotificationKind[]
 ) => a.length === b.length && a.every((kind) => b.includes(kind))
+
+/** Those that aren't as they were: "“Payments” is on again." */
+const howTheyAre = (
+  before: readonly NotificationKind[],
+  now: readonly NotificationKind[],
+  when: "again" | "now"
+) =>
+  KINDS.filter(({ kind }) => before.includes(kind) !== now.includes(kind))
+    .map(
+      ({ kind, title }) =>
+        `“${title}” is ${now.includes(kind) ? "off" : "on"} ${when}.`
+    )
+    .join(" ")
+
+/** Asked for, and the browser didn't. */
+const NOT_ON = {
+  off: "Nothing changed. Notifications are still off.",
+  blocked: "This browser blocks them. How to allow them is in this card.",
+  unsupported: "It didn’t work in this browser.",
+}
+
+/** Until then nobody wonders. */
+const SLOW = 500
 
 /** A button's: its value is the device's id. */
 type Pressed = { currentTarget: { value: string } }
@@ -173,17 +197,22 @@ export function notificationsPage({
 
   const isStopped = () => state.busy || state.offline || !state.view
 
-  function start(card: CardName) {
+  let slow: ReturnType<typeof setTimeout> | undefined
+  /** `doing`: said when it takes a while. */
+  function start(card: CardName, doing: string) {
     loads += 1
     set({ busy: true, said: { card, text: "" }, focus: null })
+    slow = setTimeout(tell, SLOW, card, doing)
   }
   const tell = (card: CardName, text: string) => set({ said: { card, text } })
-  const end = (card: CardName, text: string, field?: string) =>
+  const end = (card: CardName, text: string, field?: string) => {
+    clearTimeout(slow)
     set({
       busy: false,
       said: { card, text },
       focus: field ? { field } : null,
     })
+  }
 
   function refused(card: CardName, no: Refused) {
     if (no.kind === "signed-out") leaveSignedOut(host)
@@ -193,16 +222,16 @@ export function notificationsPage({
   async function turnOn() {
     if (isStopped()) return
     const isDead = hereOf(state) === "stopped"
-    start("here")
+    start("here", "Turning on…")
     const now = await browser?.turnOn(isDead).catch(() => null)
     if (!now) return refused("here", { kind: "failed" })
     if (now.kind !== "subscribed") {
       set({ standing: now })
-      const text =
-        now.kind === "off"
-          ? "Nothing changed. Notifications are still off."
-          : ""
-      return end("here", text, now.kind === "off" ? undefined : HERE)
+      return end(
+        "here",
+        NOT_ON[now.kind],
+        now.kind === "off" ? undefined : HERE
+      )
     }
     const subscription = now.subscription.toJSON() as never
     const got = await api((ours) =>
@@ -230,7 +259,7 @@ export function notificationsPage({
   async function turnOff() {
     const device = here()
     if (isStopped() || !device) return
-    start("here")
+    start("here", "Turning off…")
     const got = await api((ours) =>
       ours.push.remove({ id: device.id, isRemoved: true })
     )
@@ -245,7 +274,7 @@ export function notificationsPage({
   async function test() {
     const device = here()
     if (isStopped() || !device) return
-    start("here")
+    start("here", "Sending…")
     const got = await api((ours) => ours.push.test({ id: device.id }))
     const isGone =
       got.kind === "missing" ||
@@ -262,7 +291,7 @@ export function notificationsPage({
     const device = othersOf(state).find((one) => one.id === id)
     const { view } = state
     if (isStopped() || !device || !view) return
-    start("others")
+    start("others", isRemoved ? "Removing…" : "Undoing…")
     const got = await api((ours) => ours.push.remove({ id, isRemoved }))
     if (got.kind !== "done") return refused("others", got)
     const { isRemoved: _was, ...plain } = device
@@ -293,16 +322,18 @@ export function notificationsPage({
   /** Back to what our server has. */
   function giveUp(no: Refused) {
     hasConflict = false
+    const now = howTheyAre(state.mutedKinds, shown(), "again")
     set({ mutedKinds: shown() })
     if (no.kind === "signed-out") leaveSignedOut(host)
-    tell("kinds", words(no))
+    tell("kinds", `${words(no)} ${now}`)
   }
 
   /** Until our server has what the switches show; a tap meanwhile goes with
    *  the next one. */
   async function saveKinds() {
     isSaving = true
-    let isOverruled = false
+    /** What another device made of them. */
+    let overruled = ""
     const isOver = () => !hasConflict && isSame(state.mutedKinds, shown())
     while (!isOver()) {
       // Read again each time: a device may have come or gone meanwhile.
@@ -313,7 +344,7 @@ export function notificationsPage({
         const isThere = await ask()
         // The same as wanted: the answer to this device's own change was lost
         // on the way, and it is that other device.
-        isOverruled = isThere && !isSame(state.mutedKinds, wanted)
+        overruled = isThere ? howTheyAre(wanted, state.mutedKinds, "now") : ""
         if (!isThere) giveUp({ kind: "failed" })
         continue
       }
@@ -323,7 +354,7 @@ export function notificationsPage({
       )
       if (got.kind === "conflict") hasConflict = true
       else if (got.kind !== "done") {
-        isOverruled = false
+        overruled = ""
         giveUp(got)
       } else {
         const { version: saved } = got.value
@@ -333,11 +364,8 @@ export function notificationsPage({
       }
     }
     isSaving = false
-    if (isOverruled)
-      tell(
-        "kinds",
-        "These changed on another device. You’re seeing the newest."
-      )
+    if (overruled)
+      tell("kinds", `These changed on another device. ${overruled}`)
   }
 
   function flip(kind: NotificationKind, isOn: boolean) {

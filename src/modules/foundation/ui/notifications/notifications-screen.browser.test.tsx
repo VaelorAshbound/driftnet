@@ -3,9 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { commands, page as screen, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  cutOff,
   inTheme,
   render,
   wallpaperReady,
+  withLargeText,
   worstContrast,
 } from "#test/browser/harness.ts"
 import { anyRouter } from "#test/support/any-router.ts"
@@ -82,4 +84,25 @@ test("on a narrow phone with large text nothing is cut off", async () => {
   const { el } = open("one removed")
   await expect.element(screen.getByRole("heading").first()).toBeVisible()
   expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth)
+  await withLargeText(async () => {
+    await screen.screenshot({
+      path: `../../../../../.vitest/notifications-one-removed-large.png`,
+    })
+    expect(cutOff(el)).toEqual([])
+  })
+})
+
+test("offline each control says why it is off, and a switch keeps the focus", async () => {
+  const { on } = open("offline")
+  const replies = screen.getByRole("switch", { name: "Replies", exact: true })
+  await expect
+    .element(replies)
+    .toHaveAccessibleDescription(/ Changes here need a connection\.$/)
+  await expect.element(replies).toHaveAttribute("aria-disabled", "true")
+  ;(replies.element() as HTMLElement).focus()
+  await expect.element(replies).toHaveFocus()
+  // The store refuses it (notifications-page.test.ts), and it stays as it was.
+  await userEvent.keyboard(" ")
+  expect(on.flip).toHaveBeenCalledOnce()
+  await expect.element(replies).toBeChecked()
 })

@@ -50,7 +50,11 @@ describe("this device", () => {
   })
 
   test.each([
-    ["denied", "blocked", ""],
+    [
+      "denied",
+      "blocked",
+      "This browser blocks them. How to allow them is in this card.",
+    ],
     ["default", "off", "Nothing changed. Notifications are still off."],
   ] as const)("the answer was %s", async (answers, kind, text) => {
     const { show } = await open()
@@ -92,6 +96,25 @@ describe("this device", () => {
     server.works = true
     await turnOn()
     expect(here()).toBe("on")
+  })
+
+  test("one that takes a while says what it is at, a quick one doesn't", async () => {
+    const { page, said, test: sendTest, browser, answerOf } = await on()
+    const heard: string[] = []
+    page.subscribe(() => heard.push(said() ?? ""))
+    answerOf(browser.subscription()?.endpoint ?? "", "sent")
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    page.on.test()
+    vi.advanceTimersByTime(499)
+    expect(said()).toBe("")
+    vi.advanceTimersByTime(1)
+    expect(said()).toBe("Sending…")
+    vi.useRealTimers()
+    await vi.waitUntil(() => !page.state().busy)
+    heard.length = 0
+    await sendTest()
+    expect(heard).not.toContain("Sending…")
+    expect(said()).toBe("Sent. It should arrive in a few seconds.")
   })
 
   test("a push service that doesn't answer: try again", async () => {
@@ -421,7 +444,9 @@ describe("what to send", () => {
     server.worksFor = 1
     flip("drafts-ready", false)
     await vi.waitUntil(said)
-    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(said()).toBe(
+      "That didn’t go through. Try again. “Drafts to approve” is on again."
+    )
     expect(page.state().mutedKinds).toEqual([])
   })
 
@@ -433,7 +458,7 @@ describe("what to send", () => {
     flip("drafts-ready", false)
     await vi.waitUntil(said)
     expect(said()).toBe(
-      "These changed on another device. You’re seeing the newest."
+      "These changed on another device. “Drafts to approve” is on now. “Driftnet itself” is off now."
     )
     expect(page.state().mutedKinds).toEqual(["system"])
   })
@@ -458,7 +483,9 @@ describe("what to send", () => {
     server.works = false
     flip("system", false)
     await vi.waitUntil(said)
-    expect(said()).toBe("That didn’t go through. Try again.")
+    expect(said()).toBe(
+      "That didn’t go through. Try again. “Driftnet itself” is on again."
+    )
     expect(page.state().mutedKinds).toEqual([])
   })
 })

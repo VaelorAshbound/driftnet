@@ -22,6 +22,7 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import type { JobRun } from "../../contract"
+import { OFFLINE_WHY } from "../devices/passkeys-flow"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
@@ -98,7 +99,10 @@ function Chips({ page, state: { only, overview, offline } }: Props) {
     unfinished: overview?.unfinished ?? 0,
   }
   return (
-    <fieldset disabled={offline}>
+    <fieldset
+      disabled={offline}
+      aria-describedby={offline ? OFFLINE_WHY : undefined}
+    >
       <legend className="sr-only">Show</legend>
       <SegmentedControl>
         {CHIPS.map((chip) => {
@@ -160,6 +164,7 @@ function Runs({ page, state }: Props) {
             aria-label="Job"
             value={jobId}
             disabled={offline || !overview}
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             onChange={page.on.job}
           >
             <NativeSelectOption value="">All jobs</NativeSelectOption>

@@ -28,7 +28,9 @@ export default function CostsScreen({ page: given }: { page?: CostsPage }) {
   useEffect(() => focusField(focus, document), [focus])
   return (
     <>
-      <LoadingStatus>{view || failed ? "" : "Loading costs"}</LoadingStatus>
+      <LoadingStatus>
+        {view ? "Costs loaded." : failed ? "" : "Loading costs"}
+      </LoadingStatus>
       {failed ? (
         <Card>
           <CardContent className="flex flex-col items-start gap-4">
@@ -50,7 +52,7 @@ export default function CostsScreen({ page: given }: { page?: CostsPage }) {
           {view.months.length > 1 ? (
             <Card>
               <CardContent className="flex flex-col gap-2">
-                <Field orientation="horizontal">
+                <Field orientation="horizontal" className="flex-wrap">
                   <FieldLabel htmlFor={MONTH}>Month</FieldLabel>
                   <NativeSelect
                     id={MONTH}
@@ -142,6 +144,10 @@ function ByService({ view: { byService } }: { view: SpendSummary }) {
   )
 }
 
+/** On a narrow phone, or with large text, all but the total goes below the
+ *  task's name. */
+const WIDE = "@max-xs:hidden"
+
 function ByTask({ view: { byTask } }: { view: SpendSummary }) {
   if (byTask.length === 0) return null
   return (
@@ -150,7 +156,7 @@ function ByTask({ view: { byTask } }: { view: SpendSummary }) {
       title="By AI task"
       hint="What each kind of question to the AI cost."
     >
-      <CardContent>
+      <CardContent className="@container">
         <table
           aria-labelledby="costs-tasks"
           className="w-full tabular-nums [&_td]:py-3 [&_td]:pl-3 [&_td]:text-right [&_td]:whitespace-nowrap [&_th]:font-normal [&_thead_th]:pb-1 [&_thead_th]:pl-3 [&_thead_th]:whitespace-nowrap [&_thead_th]:text-right [&_thead_th]:text-meta [&_thead_th]:text-muted-foreground [&_thead_th:first-child]:pl-0 [&_thead_th:first-child]:text-left"
@@ -158,20 +164,28 @@ function ByTask({ view: { byTask } }: { view: SpendSummary }) {
           <thead>
             <tr>
               <th scope="col">Task</th>
-              <th scope="col">Calls</th>
+              <th scope="col" className={WIDE}>
+                Calls
+              </th>
               <th scope="col">Total</th>
-              <th scope="col">Each</th>
+              <th scope="col" className={WIDE}>
+                Each
+              </th>
             </tr>
           </thead>
           <tbody>
             {byTask.map(({ task, calls, cents }) => (
               <tr key={task} className="border-t align-baseline">
-                <th scope="row" className="py-3 text-left">
+                <th scope="row" className="py-3 text-left wrap-anywhere">
                   {taskName(task)}
+                  <span className="block text-meta text-muted-foreground @xs:hidden">
+                    {calls} {calls === 1 ? "call" : "calls"},{" "}
+                    {each(cents, calls)} each
+                  </span>
                 </th>
-                <td>{calls}</td>
+                <td className={WIDE}>{calls}</td>
                 <td>{money(cents)}</td>
-                <td>{each(cents, calls)}</td>
+                <td className={WIDE}>{each(cents, calls)}</td>
               </tr>
             ))}
           </tbody>
