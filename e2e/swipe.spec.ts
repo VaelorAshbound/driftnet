@@ -375,6 +375,33 @@ test.describe("a tab whose code has not arrived", () => {
   })
 })
 
+// DN-57: the swipe asked for its tab once this one was back in its place,
+// after the tap, and won.
+test.describe("two tabs whose code has not arrived", () => {
+  test.use({ serviceWorkers: "block" })
+  test("the one tapped after the swipe is the one that opens", async ({
+    page,
+  }) => {
+    let free = () => {}
+    const held = new Promise<void>((done) => (free = done))
+    await page.route(/\/assets\/(approve|deals)-[^/]*\.js$/, async (route) => {
+      await held
+      return route.continue()
+    })
+    await open(page, "/leads")
+    const hand = await fingers(page)
+    await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 }, 6)
+    await hand.lift()
+    await page.getByRole("link", { name: "Deals" }).tap()
+    // Longer than the way back takes.
+    await page.waitForTimeout(500)
+    await expect(page).toHaveURL("/deals")
+    free()
+    await expect.poll(() => seen(page)).toMatchObject({ ...AT_REST, at: 4 })
+    await expect(page).toHaveURL("/deals")
+  })
+})
+
 test("up and down stays the browser's, however far the finger goes sideways", async ({
   page,
 }) => {
