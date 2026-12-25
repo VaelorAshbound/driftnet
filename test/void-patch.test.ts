@@ -43,6 +43,15 @@ describe("the Void patch", () => {
   })
 })
 
+// DN-58: the deploy builds queues/ and crons/ on their own and copies one file
+// of it into the Worker. Once they reached the AI SDK, which imports parts of
+// itself later, there were three: Cloudflare refused the upload (10021).
+test("the deploy builds the jobs' code as the one file it copies", () => {
+  const source = readFileSync(join(dist, wrappers[0] ?? ""), "utf8")
+  const build = source.split('fileName: "__void_handlers"')[1]?.split("});")[0]
+  expect(build).toContain("output: { codeSplitting: false }")
+})
+
 // DN-16: on Void's own platform the wrapper also gets POST /__void/migrate
 // once db/migrations has files. Not patched out, since a deploy straight to
 // Cloudflare, which ours is, never asks for it. Ours run before the deploy, as
