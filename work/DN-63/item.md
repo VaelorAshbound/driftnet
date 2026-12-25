@@ -1,11 +1,11 @@
 ---
 id: DN-63
 title: "L1: Who is who: what a sighting is recognised by"
-phase: backlog
+phase: build
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-25T22:08:42Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
