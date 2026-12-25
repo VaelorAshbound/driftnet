@@ -6,6 +6,7 @@ import { idSchema, type Id } from "#/lib/ids.ts"
 import { PageInput, pageSchema } from "#/lib/page.ts"
 import { isReadable } from "#/lib/readable.ts"
 import { isTimeZone } from "#/lib/time-zone.ts"
+import { PushSubscriptionInput } from "#/lib/push-subscription.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
  *  (SPEC-foundation C0). `data` is the only extra that reaches the client. */
@@ -257,6 +258,28 @@ export const NotificationPreferences = z.object({
   mutedKinds: z.array(NotificationKind).max(NotificationKind.options.length),
 })
 
+/** What the Notifications screen shows. A device's address stays with us:
+ *  whoever knows it could try to send to it. */
+export const PushView = z.object({
+  devices: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      createdAt: z.date(),
+      isThis: z.boolean(),
+    })
+  ),
+  mutedKinds: NotificationPreferences.shape.mutedKinds,
+  /** Of what is muted: 0 while nothing was ever chosen. */
+  version: z.int().nonnegative(),
+  quietHours: z
+    .object({ start: z.string(), end: z.string(), timeZone: z.string() })
+    .nullable(),
+  quietUntil: z.date().nullable(),
+})
+export type PushView = z.infer<typeof PushView>
+const PushDevice = z.object({ id: z.uuid() })
+
 /** The version it was changed from: anything newer is a CONFLICT. */
 const expectedVersion = z.int().nonnegative()
 const change = <S extends SectionName>(section: S) =>
@@ -314,6 +337,32 @@ export const foundationContract = {
     ),
     update: contractBase
       .input(LegalIdentity.extend({ expectedVersion }))
+      .output(Saved),
+  },
+  push: {
+    /** `endpoint`: this browser's own, so that it is told which one it is. */
+    get: contractBase
+      .input(z.object({ endpoint: z.string().max(2048).optional() }))
+      .output(PushView),
+    subscribe: contractBase
+      .input(
+        z.object({
+          subscription: PushSubscriptionInput,
+          deviceLabel: z.string().trim().min(1).max(60).refine(isReadable),
+        })
+      )
+      .output(PushDevice),
+    /** `isRemoved: false` takes it back, for a day. Whether that changed
+     *  anything. */
+    remove: contractBase
+      .input(PushDevice.extend({ isRemoved: z.boolean() }))
+      .output(z.object({ changed: z.boolean() })),
+    /** `expired`: that browser gets nothing any more, and is off the list. */
+    test: contractBase
+      .input(PushDevice)
+      .output(z.object({ status: z.enum(["sent", "expired"]) })),
+    setMuted: contractBase
+      .input(NotificationPreferences.extend({ expectedVersion }))
       .output(Saved),
   },
   session: {

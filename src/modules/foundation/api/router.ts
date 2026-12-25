@@ -21,6 +21,8 @@ import {
   retryRun,
 } from "../jobs/owner.ts"
 import { readLegalName, saveLegalName } from "../legal.ts"
+import { readPush, sendTest, setRemoved, subscribe } from "../push/devices.ts"
+import { savePreferences } from "../push/preferences.ts"
 import { readAllSettings, saveSettings } from "../settings/settings.ts"
 import { sharedError } from "./errors.ts"
 import { openToAll, ownerOnly, type RpcContext } from "./access.ts"
@@ -105,6 +107,23 @@ export const foundationRouter = {
     get: owner.legal.get.handler(({ context }) => readLegalName(context.db)),
     update: owner.legal.update.handler(({ context, input }) =>
       saveLegalName(context.db, input)
+    ),
+  },
+  push: {
+    get: owner.push.get.handler(({ context, input }) =>
+      readPush(context.db, input.endpoint)
+    ),
+    subscribe: owner.push.subscribe.handler(({ context, input }) =>
+      subscribe(context.db, input)
+    ),
+    remove: owner.push.remove.handler(async ({ context, input }) => ({
+      changed: await setRemoved(context.db, input.id, input.isRemoved),
+    })),
+    test: owner.push.test.handler(({ context, input }) =>
+      sendTest(jobsOf(context), input.id)
+    ),
+    setMuted: owner.push.setMuted.handler(({ context, input }) =>
+      savePreferences(context.db, input)
     ),
   },
   session: {
