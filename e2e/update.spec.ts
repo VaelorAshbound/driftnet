@@ -163,6 +163,39 @@ test("two old windows: the one left behind catches up at its next screen", async
   expect(await state(other)).toMatchObject({ entry: app.entry() })
 })
 
+// The browser asked once more, and "stay" kept the page but not the text.
+test("left behind with something typed: asked once, and back is one step", async ({
+  page,
+  context,
+  app,
+}) => {
+  await openApp(page, app.url)
+  const other = await context.newPage()
+  await openApp(other, `${app.url}/more/settings/company`)
+  let browserAsked = 0
+  other.on("dialog", (dialog) => {
+    browserAsked += 1
+    void dialog.accept()
+  })
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect
+    .poll(() => state(page).catch(() => null))
+    .toMatchObject({ entry: app.entry(), waiting: false })
+  await other.getByRole("textbox").first().fill("Example Studio Ltd")
+  await other.getByRole("link", { name: "Back to Settings" }).click()
+  await other.getByRole("button", { name: "Discard changes" }).click()
+  await expect(other).toHaveURL(`${app.url}/more/settings`)
+  await expect
+    .poll(() => state(other).catch(() => null))
+    .toMatchObject({ entry: app.entry() })
+  expect(browserAsked).toBe(0)
+  await other.goBack()
+  await expect(other).toHaveURL(`${app.url}/more/settings/company`)
+})
+
 test("a new window beside an old one, two versions later: not a word in the new one", async ({
   page,
   context,

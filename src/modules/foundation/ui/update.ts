@@ -267,12 +267,14 @@ type Goes = {
       pathChanged: boolean
     }) => void
   ): () => void
+  navigate(options: {
+    href: string
+    reloadDocument: true
+    replace: true
+    ignoreBlocker: true
+  }): Promise<void> | void
 }
 type Container = EventTarget & { controller: Worker | null }
-type Window = {
-  location: { assign(url: string): void }
-  navigator: { onLine: boolean }
-}
 
 /**
  * A window that another one left behind: the new version took over there, and
@@ -287,7 +289,7 @@ export function catchUp(
   container: Container | undefined = navigator.serviceWorker as
     | Container
     | undefined,
-  page: Window = window
+  on: { onLine: boolean } = navigator
 ): () => void {
   if (!container) return () => {}
   let isBehind = false
@@ -301,12 +303,23 @@ export function catchUp(
   }
   const onWorker = () => void onChange()
   container.addEventListener("controllerchange", onWorker)
-  // Not reload(): the address changes only after this.
   const forget = router.subscribe(
     "onBeforeLoad",
-    ({ fromLocation, toLocation, pathChanged }) => {
-      if (isBehind && fromLocation && pathChanged && page.navigator.onLine)
-        page.location.assign(toLocation.href)
+    ({ fromLocation, toLocation: { href }, pathChanged }) => {
+      if (!isBehind || !fromLocation || !pathChanged || !on.onLine) return
+      // The router puts the address in the history right after this; the
+      // page takes that entry's place. Whether to leave what you typed was
+      // asked by now: the browser doesn't ask again, where "stay" would keep
+      // the page and lose the text.
+      queueMicrotask(
+        () =>
+          void router.navigate({
+            href,
+            reloadDocument: true,
+            replace: true,
+            ignoreBlocker: true,
+          })
+      )
     }
   )
   return () => {

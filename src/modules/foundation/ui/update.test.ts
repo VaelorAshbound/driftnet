@@ -462,7 +462,7 @@ describe("catchUp", () => {
   function window(first: FakeWorker | null, online = true) {
     const container = Object.assign(new EventTarget(), { controller: first })
     let go: (went: Went & { toLocation: { href: string } }) => void = () => {}
-    const assign = vi.fn<(url: string) => void>()
+    const navigate = vi.fn<(options: object) => Promise<void>>()
     const stop = catchUp(
       ENTRY,
       {
@@ -470,15 +470,19 @@ describe("catchUp", () => {
           go = listener
           return () => (go = () => {})
         },
+        navigate,
       },
       container,
-      { location: { assign }, navigator: { onLine: online } }
+      { onLine: online }
     )
     return {
-      assign,
+      navigate,
       stop,
-      go: (went: Went = { fromLocation: {}, pathChanged: true }) =>
-        go({ ...went, toLocation }),
+      /** To another screen; and what is left to do right after. */
+      go: async (went: Went = { fromLocation: {}, pathChanged: true }) => {
+        go({ ...went, toLocation })
+        await Promise.resolve()
+      },
       replacedBy: async (worker: FakeWorker) => {
         container.controller = worker
         container.dispatchEvent(new Event("controllerchange"))
@@ -488,44 +492,57 @@ describe("catchUp", () => {
   }
 
   test("left behind, it gets the new version at its next screen, not before", async () => {
-    const { assign, go, replacedBy } = window(new FakeWorker())
-    go()
+    const { navigate, go, replacedBy } = window(new FakeWorker())
+    await go()
     await replacedBy(new FakeWorker(false))
-    go({ pathChanged: true })
-    go({ fromLocation: {}, pathChanged: false })
-    expect(assign).not.toHaveBeenCalled()
-    go()
-    // The address is still the old screen's: a reload would stay on that.
-    expect(assign).toHaveBeenCalledExactlyOnceWith("/leads?tab=new")
+    await go({ pathChanged: true })
+    await go({ fromLocation: {}, pathChanged: false })
+    expect(navigate).not.toHaveBeenCalled()
+    await go()
+    // You were asked already whether to leave what you typed, and the entry
+    // in the history is there.
+    expect(navigate).toHaveBeenCalledExactlyOnceWith({
+      href: "/leads?tab=new",
+      reloadDocument: true,
+      replace: true,
+      ignoreBlocker: true,
+    })
   })
 
   test("the new worker is this page's own, or its first: nothing to get", async () => {
     const current = window(new FakeWorker())
     await current.replacedBy(new FakeWorker(true))
-    current.go()
+    await current.go()
     const first = window(null)
     await first.replacedBy(new FakeWorker(false))
-    first.go()
-    expect(current.assign).not.toHaveBeenCalled()
-    expect(first.assign).not.toHaveBeenCalled()
+    await first.go()
+    expect(current.navigate).not.toHaveBeenCalled()
+    expect(first.navigate).not.toHaveBeenCalled()
+    // The one after that is.
+    await first.replacedBy(new FakeWorker(false))
+    await first.go()
+    expect(first.navigate).toHaveBeenCalledOnce()
   })
 
   test("not without a connection, nor once it is stopped", async () => {
     const offline = window(new FakeWorker(), false)
     await offline.replacedBy(new FakeWorker(false))
-    offline.go()
-    expect(offline.assign).not.toHaveBeenCalled()
+    await offline.go()
+    expect(offline.navigate).not.toHaveBeenCalled()
     const stopped = window(new FakeWorker())
-    stopped.stop()
     await stopped.replacedBy(new FakeWorker(false))
-    stopped.go()
-    expect(stopped.assign).not.toHaveBeenCalled()
+    stopped.stop()
+    await stopped.go()
+    expect(stopped.navigate).not.toHaveBeenCalled()
+    const asked = new FakeWorker(false)
+    await stopped.replacedBy(asked)
+    expect(asked.heard).toEqual([])
   })
 
   test("a browser without workers has nothing to catch up with", () => {
     const subscribe = vi.fn<() => () => void>()
-    const page = { location: { assign() {} }, navigator: { onLine: true } }
-    catchUp(ENTRY, { subscribe }, undefined, page)()
+    const navigate = async () => {}
+    catchUp(ENTRY, { subscribe, navigate }, undefined)()
     expect(subscribe).not.toHaveBeenCalled()
   })
 })
