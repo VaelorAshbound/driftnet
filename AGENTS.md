@@ -96,6 +96,10 @@ pnpm live-check         after a deploy: asks the live app what a visitor would a
                         and the patched-out Void routes. Other host:
                         `pnpm live-check -- --origin <URL>`. Never prints a body
                         or the token.
+pnpm emergency-check    before an emergency deploy (ADR 0002): builds with
+                        DRIFTNET_SW_KILL=1 and checks that pages clear the site's
+                        data and /sw.js is the kill worker, then that a normal
+                        build, which it leaves in dist/, does neither
 pnpm lighthouse         Lighthouse CI, mobile, three runs each of Today
                         (signed in) and the sign-in page, against the built
                         Worker (run `vp build` first; check:full does)
