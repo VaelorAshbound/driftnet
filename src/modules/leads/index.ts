@@ -10,6 +10,12 @@ export {
   type Source,
 } from "./record/sighting.ts"
 export {
+  type LeadsAccess,
+  type LeadsDeps,
+  type Recorded,
+  recordSightings,
+} from "./record/record.ts"
+export {
   type Lead,
   readLead,
   readSightings,
