@@ -366,3 +366,29 @@ test("a new version is waiting: no more pages are kept, only the one at hand", a
   expect(store.held.size).toBe(2)
   expect(answers).toEqual([null])
 })
+
+test("a page that hangs is given up after ten seconds, and is nothing to report", async () => {
+  const limit = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockReturnValue(
+      AbortSignal.abort(new DOMException("too late", "TimeoutError"))
+    )
+  const ask = vi.fn<typeof fetch>(async (_path, init) => {
+    init?.signal?.throwIfAborted()
+    return html()
+  })
+  vi.stubGlobal("fetch", ask)
+  const store = newStore()
+  const kept = keeper({ open: async () => store, files: [ENTRY] })
+  const answers: unknown[] = []
+  await kept.hear({
+    data: { type: "KEEP_PAGES", entry: ENTRY, paths: ["/"] },
+    ports: [{ postMessage: (one) => answers.push(one) }],
+  })
+  expect(limit).toHaveBeenCalledWith(10_000)
+  expect(ask).toHaveBeenCalledOnce()
+  expect(answers).toEqual([null])
+  expect(store.held.size).toBe(0)
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})

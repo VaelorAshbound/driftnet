@@ -18,6 +18,8 @@ const DAY_MS = 24 * 60 * 60_000
 export const KEPT_MS = 7 * DAY_MS
 const MOST = { page: 40, answer: 40 }
 const MOST_CHARS = 1_000_000
+/** A page that hangs would hold up the next version for minutes (DN-60). */
+const PAGE_WITHIN = 10_000
 
 /** No route of ours, so nothing else is ever stored or asked for there. */
 const PLACE = "/__kept/"
@@ -44,7 +46,11 @@ export function keeper({
   open,
   files,
   ask = (path) =>
-    fetch(path, { credentials: "same-origin", cache: "no-store" }),
+    fetch(path, {
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: AbortSignal.timeout(PAGE_WITHIN),
+    }),
   isReplaced = () => false,
 }: {
   open: () => Promise<Store>
@@ -122,11 +128,14 @@ export function keeper({
   }
 
   /** The page is told what went wrong: it reports it (sw.* has no way to
-   *  our log). No connection is nothing wrong. */
+   *  our log). No connection, or a slow one, is nothing wrong. */
   const failureOf = (work: Promise<unknown>): Promise<KeepFailure> =>
     work.then(
       () => null,
-      (error: Error) => (error instanceof TypeError ? null : error.name)
+      (error: Error) =>
+        error instanceof TypeError || error.name === "TimeoutError"
+          ? null
+          : error.name
     )
 
   return {
