@@ -12,3 +12,9 @@ phase: backlog -> build
 
 ### 2026-12-25T02:23:31Z
 Built and reviewed (two rounds, APPROVE; every finding fixed). Evidence: check:task 2,988 tests, changed lines 99.4%; test:db spend 3/3 on Neon (20 calls at once with one cent left: one goes out); the AI SDK and OpenRouter provider run in workerd with a made-up answer (cost read, a 402 is free). No real model was asked and no key used. No screen, so no a11y or webperf check. ADR 0012. First version held the lock for five trips to the database and timed out with 20 callers: now one database function.
+
+### 2026-12-25T02:58:29Z
+PRs #178-#181 opened, stacked on #176. #178 is over the size rule because of Drizzle's snapshot: waits for the owner, like #169.
+
+### 2026-12-25T03:27:41Z
+#179: 'mutation 3' was cut off at 10 min: define.ts ran at load in every test file through the sample task (13 of 14 mutants static, all 635 tests each). The sample is now a plain object.

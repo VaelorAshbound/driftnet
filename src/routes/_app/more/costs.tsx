@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { CoinsIcon } from "@phosphor-icons/react"
-import { EmptyScreen, PageScreen, screenTitle } from "#/components/shell/screen"
+import { lazy, Suspense } from "react"
+import { PageScreen, screenTitle } from "#/components/shell/screen"
+import { Card } from "#/components/ui/card"
+import { Waiting } from "#/modules/foundation/ui/devices/account-card"
+
+// After the page itself, which stays under its 160 kB (.size-limit.mjs).
+const Costs = lazy(() => import("#/modules/foundation/ui/costs/costs-screen"))
 
 export const Route = createFileRoute("/_app/more/costs")({
   head: () => screenTitle("Costs"),
@@ -10,10 +15,15 @@ export const Route = createFileRoute("/_app/more/costs")({
 function CostsScreen() {
   return (
     <PageScreen name="Costs">
-      <EmptyScreen icon={<CoinsIcon />} title="No costs yet">
-        What the AI and services cost will be counted here, against your monthly
-        cap.
-      </EmptyScreen>
+      <Suspense
+        fallback={
+          <Card>
+            <Waiting />
+          </Card>
+        }
+      >
+        <Costs />
+      </Suspense>
     </PageScreen>
   )
 }

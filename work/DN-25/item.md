@@ -1,11 +1,11 @@
 ---
 id: DN-25
 title: "F22: Costs screen: month spend vs budget"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-25T02:47:02Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: S

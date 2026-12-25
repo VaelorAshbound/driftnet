@@ -320,14 +320,14 @@ quietly in the Runs card's header. No separate note.
 | Ready | "$23.40 of $60" with a meter (spent, held, left); "Held while 2 AI calls finish. Unused money comes back."; the amount waiting for OpenRouter's numbers; a forecast line | `spend.summary` |
 | By service | Bars for AI, browser runs, email, database; "The cap stops AI only. The others are counted here and never stopped." | `spend.summary.byService` |
 | By AI task | Table: task, calls, total, each | `spend.summary.byTask` (gap: calls) |
-| What it bought | Sites audited and first emails drafted this month, with the price of each | (gap) |
+| What it bought | Sites audited and first emails drafted this month, with the price of each. Not built: it comes with those modules | (gap) |
 | Chart (Per job) | Spend by day so far, the forecast dashed, the cap dashed and named; a "Move through the month" slider moves the crosshair; Show as a table | (gap: per-day series) |
 | No cap | "AI drafts and audits are off until you set one. Without a cap the limit is $0." Set a cap | `capCents: 0` |
-| Near (80%) | "82% of the cap is used. At $60, AI drafts and audits pause until 1 January. You got one notification at 80%." | `spentCents ≥ 0.8 × capCents` |
-| Reached | Meter in red; "AI paused today at 13:40 until 1 January", then what is paused (drafts, reply sorting, AI checks in audits) and what still runs; Raise the cap | `spentCents ≥ capCents` (gap: when it paused) |
+| Near (80%) | "82% of the cap is used. AI pauses when the next call might not fit under $60, until 1 January." | `spentCents ≥ 0.8 × capCents` |
+| Reached | Meter in red; "AI is paused until 1 January. Or until you raise the cap. Everything that isn't AI goes on."; Raise the cap | `spentCents ≥ capCents` |
 | Set the cap | Field in dollars; over $1,000 refused; a cap below the spent amount warns that AI pauses on save; "Saving…", then "Cap saved: $75 a month." | `spend.setCap({ capCents, expectedVersion })`, `VALIDATION_FAILED` |
 | Changed elsewhere | "The cap changed on another device: $80." Use theirs / Keep mine | `spend.setCap` → `CONFLICT` |
-| Last month | Month menu; "Cap then" instead of "Left" | `spend.summary({ month })` |
+| Last month | Month menu; what it cost in all, without a cap: the one of then isn't kept | `spend.summary({ month })` |
 | Offline / load failed | As Jobs | — |
 
 ### Contract gaps found (to settle before the build)
@@ -338,12 +338,12 @@ quietly in the Runs card's header. No separate note.
 3. **C3: dismiss.** Settled (DN-21): `jobs.dismiss({ runId, isDismissed })`.
 4. **C3: retention.** Settled (DN-21): the page shows 14 days, plus
    each job's latest run and undismissed failures (owner answer 3).
-5. **C4: per-day series.** `spend.summary` has no spend by day for the chart
-   and forecast.
-6. **C4: call counts and unknown amount.** `byTask` has no call count, and
-   there is no amount for calls whose cost OpenRouter hasn't reported yet.
+5. **C4: per-day series.** Not needed: only the Per job variant's chart asked
+   for it. The forecast line reckons with the month so far.
+6. **C4: call counts and unknown amount.** Settled (DN-25): `byTask` has
+   `calls`, and there is `unknownCents`.
 7. **C4: what it bought.** Sites audited and first emails drafted per month
    come from other modules (audit, outreach); a read model or a count per
    task is needed.
 8. **C5: cap warning push.** A "system" push at 80% of the cap, once a month
-   (owner answer 1).
+   (owner answer 1). Settled (DN-25): `foundation.tell-cap-near`.
