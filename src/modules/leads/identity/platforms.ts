@@ -9,80 +9,57 @@ type Platform = { name: string; account: Account }
 /** Sites that give each customer a subdomain, and that the Public Suffix List
  *  doesn't know (7.6.10 of tldts): `larkhaven.weebly.com` is a domain of its
  *  own, as `larkhaven.myshopify.com` is by the list. */
-export const BUILDERS = [
-  "acuityscheduling.com",
-  "angelfire.com",
-  "as.me",
-  "b12sites.com",
-  "bamboohr.com",
-  "bandcamp.com",
-  "bigcartel.com",
-  "breezy.hr",
-  "business.site",
-  "canva.site",
-  "clickfunnels.com",
-  "company.site",
-  "constantcontactsites.com",
-  "durable.co",
-  "ecwid.com",
-  "edan.io",
-  "glitch.me",
-  "glossgenius.com",
-  "godaddysites.com",
-  "gumroad.com",
-  "homestead.com",
-  "hostingersite.com",
-  "hs-sites.com",
-  "hubspotpagebuilder.com",
-  "itch.io",
-  "jimdofree.com",
-  "jimdosite.com",
-  "livejournal.com",
-  "medium.com",
-  "menufy.com",
-  "multiscreensite.com",
-  "mykajabi.com",
-  "mystrikingly.com",
-  "podia.com",
-  "poynt.site",
-  "recruitee.com",
-  "setmore.com",
-  "simplybook.me",
-  "site123.me",
-  "squarespace.com",
-  "strikingly.com",
-  "substack.com",
-  "super.site",
-  "teachable.com",
-  "teamtailor.com",
-  "thinkific.com",
-  "toast.site",
-  "tripod.com",
-  "tumblr.com",
-  "typeform.com",
-  "typepad.com",
-  "ueniweb.com",
-  "webador.com",
-  "webnode.page",
-  "weebly.com",
-  "wordpress.com",
-  "zyrosite.com",
-]
+export const BUILDERS =
+  `acuityscheduling.com angelfire.com applytojob.com as.me b12sites.com
+  bamboohr.com bandcamp.com beehiiv.com bigcartel.com blogspot.ca breezy.hr
+  bsky.social business.site canva.site cargo.site ck.page clickfunnels.com
+  company.site constantcontactsites.com dudaone.com durable.co ecwid.com
+  edan.io faire.com format.com freshteam.com gamma.site getbento.com ghost.io
+  glitch.me glossgenius.com godaddysites.com gumroad.com homestead.com
+  hostingersite.com hs-sites.com hubspotpagebuilder.com icims.com itch.io
+  janeapp.com jimdo.com jimdofree.com jimdosite.com jobs.personio.com
+  jobs.personio.de kit.com kw.com livejournal.com mailchimpsites.com
+  medium.com menufy.com multiscreensite.com mykajabi.com myportfolio.com
+  mystrikingly.com pinpointhq.com pixieset.com podia.com poynt.site
+  recruitee.com setmore.com shopsettings.com simplybook.me site123.me
+  smugmug.com squarespace.com squarespacescheduling.com strikingly.com
+  substack.com super.site teachable.com teamtailor.com thinkific.com
+  toast.site tripod.com tumblr.com typeform.com typepad.com ueniweb.com
+  vpweb.com webador.com webnode.com webnode.page webs.com webstarts.com
+  weebly.com wordpress.com zenfolio.com zohorecruit.com zohosites.com
+  zyrosite.com`.split(/\s+/)
+
+/** Addresses that a builder keeps for itself: `open.substack.com/pub/…`,
+ *  `form.typeform.com/to/…`. All its customers share them. */
+const ITS_OWN = new Set(
+  `account accounts admin api app apps blog book booking bookings checkout
+  docs form forms help link login members my open support`.split(/\s+/)
+)
+export const isBuildersOwn = (name: string): boolean => ITS_OWN.has(name)
+
+/** What a template says until somebody changes it. */
+const UNCHANGED = new Set(
+  `domain.com example.com example.org mysite.com mywebsite.com website.com
+  yourcompany.com yourdomain.com yoursite.com yourwebsite.com`.split(/\s+/)
+)
+export const isPlaceholder = (domain: string): boolean => UNCHANGED.has(domain)
 
 /** Parts of a path that are never somebody's name, on any of them. One letter
  *  isn't either: `calendly.com/d/…`, `t.me/s/…`. */
 const NOBODY = new Set(
-  `about accounts add ads app apps blog bookmarks business categories
-  category checkpoint collections compose contact dashboard datasets
-  dialog direct directory discover docs embed enterprise events explore
-  features feed friends gallery games gaming gigs groups hashtag help home
-  intent invite jobs joinchat legal live login marketplace media memories
-  messages models notes notifications oneclick-ui orgs papers permalink
-  photo photos pin places plugins policies post posts pricing privacy
-  public recover reel reels reviews search settings share share_channel
-  sharer shop shots signin signup spaces sponsors status store stories
-  story tag tagged tags team terms topics tos trending tv user users video
-  videos view watch`.split(/\s+/)
+  `_u about accounts add addlist addstickers ads app apps bepatron blog
+  bookmarks boost business careers categories category ch channel channels
+  checkpoint collections commerce company compose contact cw dashboard
+  datasets dialog direct directory discover docs donate embed enterprise event
+  events explore features feed friends fundraisers gallery games gaming gigs
+  groups hashtag help home ideas intent invite invites jobs join joinchat
+  legal live login marketplace me media memories message messages models ni
+  notes notifications ondemand oneclick-ui orgs papers permalink photo photos
+  pin places plugins policies post posts pricing privacy profile public qr
+  recover reel reels reviews search settings share share_channel sharer shop
+  shots showcase signin signup spaces sponsors status store stories story tag
+  tagged tags team terms topics tos trending tv unavailable unlock user users
+  video videos view watch`.split(/\s+/)
 )
 
 const named = (part: string | undefined): string | null => {
@@ -93,6 +70,12 @@ const named = (part: string | undefined): string | null => {
 
 /** `linktr.ee/larkhaven` */
 const first: Account = ([part]) => named(part)
+
+/** Where a profile is all there is in the path: more is a folder of theirs. */
+const alone: Account = (parts) => (parts.length === 1 ? named(parts[0]) : null)
+
+/** `wa.me/15550100200`: the others are short links. */
+const phone: Account = ([part = ""]) => /^\d+$/.exec(part)?.[0] ?? null
 
 /** `social.example/@larkhaven`; without the sign it is another page. */
 const at: Account = ([part]) =>
@@ -156,8 +139,10 @@ const google: Account = (parts, url) => {
   if (url.hostname === "sites.google.com")
     return under("view", "site")(parts, url)
   if (url.hostname !== "play.google.com") return null
-  const app = url.searchParams.get("id")
-  return parts.at(-1) === "details" && app ? `app/${app}` : null
+  if (parts.at(-1) !== "details") return null
+  // Decoded, so it could hold anything: only what an app's id can be.
+  const app = url.searchParams.get("id") ?? ""
+  return /^[a-z]\w*(?:\.\w+)+$/i.test(app) ? `app/${app}` : null
 }
 
 const RULES: [Account, string][] = [
@@ -171,38 +156,50 @@ const RULES: [Account, string][] = [
   [under("biz"), "yelp.com"],
   [under("user", "u"), "reddit.com"],
   [under("company"), "wellfound.com"],
-  [under("companies"), "ycombinator.com himalayas.app"],
+  [under("companies"), "ycombinator.com himalayas.app workatastartup.com"],
   [under("organization", "person"), "crunchbase.com"],
   [either(at, under("products")), "producthunt.com"],
   [snapchat, "snapchat.com"],
   [at, "tiktok.com threads.com medium.com substack.com"],
+  [phone, "wa.me"],
+  [alone, "instagram.com patreon.com vimeo.com"],
   [
     first,
-    `instagram.com x.com pinterest.com github.com gitlab.com bitbucket.org
-    huggingface.co t.me wa.me twitch.tv vimeo.com soundcloud.com
-    behance.net dribbble.com patreon.com ko-fi.com buymeacoffee.com
-    linktr.ee beacons.ai bio.link bio.site lnk.bio linkin.bio taplink.cc
-    allmylinks.com solo.to campsite.bio msha.ke hoo.be about.me heylink.me
-    direct.me stan.store milkshake.app g.page calendly.com cal.com vagaro.com
-    fiverr.com tumblr.com lever.co greenhouse.io ashbyhq.com workable.com
-    smartrecruiters.com`,
+    `x.com pinterest.com github.com gitlab.com bitbucket.org huggingface.co
+    t.me twitch.tv soundcloud.com behance.net dribbble.com ko-fi.com
+    buymeacoffee.com linktr.ee beacons.ai bio.link bio.site lnk.bio linkin.bio
+    taplink.cc allmylinks.com solo.to campsite.bio msha.ke hoo.be about.me
+    heylink.me direct.me stan.store milkshake.app g.page calendly.com cal.com
+    vagaro.com fiverr.com tumblr.com lever.co greenhouse.io ashbyhq.com
+    workable.com smartrecruiters.com flow.page linkpop.com bento.me link.me
+    linkr.bio bmc.link`,
   ],
   // Shops, bookings, maps, lists, files, and links that hide where they go.
   [
     nobodys,
-    `a.co airbnb.ca airbnb.com airtable.com amazon.ca amazon.com amzn.to
-    angi.com bbb.org bit.ly booking.com booksy.com buff.ly chownow.com
-    clover.com craigslist.org cutt.ly discord.com discord.gg doordash.com
-    dropbox.com dub.sh ebay.ca ebay.com eventbrite.ca eventbrite.com
-    expedia.com foursquare.com fresha.com gofundme.com goo.gl grubhub.com
-    homeadvisor.com houzz.com indeed.com instacart.com is.gd jobicy.com
-    kickstarter.com lnkd.in meetup.com mindbodyonline.com nextdoor.com
-    notion.so opentable.ca opentable.com order.online ow.ly rb.gy realtor.ca
-    realtor.com rebrand.ly remoteok.com remotejobs.org shopify.com shorturl.at
-    skipthedishes.com squareup.com styleseat.com t.co thumbtack.com tiny.cc
-    tinyurl.com toasttab.com trib.al tripadvisor.ca tripadvisor.com
-    ubereats.com upwork.com weworkremotely.com whatsapp.com wix.com
-    yellowpages.ca yellowpages.com youtu.be zillow.com zomato.com`,
+    `1drv.ms a.co airbnb.com airtable.com alignable.com amazon.com amzn.to
+    angel.co angi.com app.google archive.org bbb.org bit.ly booking.com
+    booksy.com buff.ly calendar.app.google canva.com careers-page.com
+    cargocollective.com chownow.com clover.com craigslist.org cutt.ly
+    depop.com discord.com discord.gg discordapp.com doordash.com dropbox.com
+    dub.sh ebay.com etsy.me eventbrite.com expedia.com exploretock.com
+    fb.watch forms.gle foursquare.com fresha.com g.co getjobber.com
+    glassdoor.com gofund.me gofundme.com goo.gl googleapis.com grubhub.com
+    gusto.com homeadvisor.com homestars.com housecallpro.com houzz.com
+    hubspot.com ig.me indeed.com instacart.com instagr.am is.gd issuu.com
+    jobicy.com jobvite.com jotform.com kickstarter.com kijiji.ca lnkd.in
+    mailchi.mp manta.com mapquest.com maps.apple meetup.com mindbodyonline.com
+    myspace.com myworkdayjobs.com nextdoor.com notion.so opentable.com
+    order.online ow.ly paylocity.com pin.it popl.co psychologytoday.com
+    qrco.de rb.gy realtor.ca realtor.com rebrand.ly redbubble.com redd.it
+    remotejobs.org remoteok.com resy.com rippling.com schedulicity.com
+    search.app share.google shop.app shopify.com shorturl.at skipthedishes.com
+    slicelife.com spotify.com square.link squareup.com storage.googleapis.com
+    styleseat.com t.co t.ly theknot.com thumbtack.com tiny.cc tinyurl.com
+    toasttab.com tr.ee trib.al tripadvisor.com ubereats.com upwork.com wa.link
+    weddingwire.ca weddingwire.com weworkremotely.com whatsapp.com wix.com
+    yellowpages.ca yellowpages.com yelp.to youtu.be zeffy.com zillow.com
+    ziprecruiter.com zomato.com`,
   ],
 ]
 
@@ -212,12 +209,9 @@ const ALSO: Record<string, string> = {
   "fb.me": "facebook.com",
   "m.me": "facebook.com",
   "messenger.com": "facebook.com",
-  "pinterest.ca": "pinterest.com",
-  "pinterest.co.uk": "pinterest.com",
   "telegram.me": "t.me",
   "threads.net": "threads.com",
   "twitter.com": "x.com",
-  "yelp.ca": "yelp.com",
 }
 
 const PLATFORMS = new Map<string, Platform>(
@@ -226,5 +220,15 @@ const PLATFORMS = new Map<string, Platform>(
   )
 )
 
+/** Those with an address in each country: `google.ca`, `yelp.co.uk`. */
+const WORLDWIDE = new Set(
+  `airbnb amazon ebay eventbrite glassdoor google indeed nextdoor opentable
+  pinterest tripadvisor yelp`.split(/\s+/)
+)
+function worldwide(domain: string): string | undefined {
+  const name = /^([a-z]+)\.(?:com?\.)?[a-z]{2}$/.exec(domain)?.[1]
+  return name && WORLDWIDE.has(name) ? `${name}.com` : undefined
+}
+
 export const platformOf = (domain: string): Platform | undefined =>
-  PLATFORMS.get(ALSO[domain] ?? domain)
+  PLATFORMS.get(ALSO[domain] ?? worldwide(domain) ?? domain)

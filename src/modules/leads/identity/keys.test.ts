@@ -156,6 +156,8 @@ const SAME: [string, Given, Given][] = [
 ]
 
 const DIFFERENT: [string, Given, Given][] = [
+  ["a plus counts", job("C++ Studio"), job("C Studio")],
+  ["a letter that has a mark", job("Край"), job("Краи")],
   [
     "two sites, one name",
     site("https://larkhaven.example"),
@@ -344,6 +346,12 @@ const ASKS: [string, Given, Given, Reason[]][] = [
     ["name"],
   ],
   [
+    "one name, and an address where many have one",
+    { email: "jordan@gmail.com" },
+    site("https://larkhaven.example"),
+    ["name"],
+  ],
+  [
     "one name on two boards",
     job("Example Studio Ltd"),
     job("Example Studio", { source: "himalayas" }),
@@ -387,8 +395,27 @@ const ASKS: [string, Given, Given, Reason[]][] = [
   ],
 ]
 
-test("at least 60 pairs", () => {
-  expect(SAME.length + DIFFERENT.length + ASKS.length).toBeGreaterThan(60)
+test.each([
+  "Confidential Client",
+  "Confidential Inc",
+  "Company Confidential",
+  "Confidentiel",
+  "Anonymous Employer",
+  "Undisclosed",
+  "Not disclosed",
+  "Not specified",
+  "N/A",
+  "Private Advertiser",
+  "Private Company Ltd",
+  "Our client",
+  "Hiring Company",
+  "Stealth AI Startup",
+  "Startup",
+  "Various",
+  "TBD",
+  "Self-employed",
+])("many companies, one board: %s", (name) => {
+  expect(compare(keys(job(name)), keys(job(name)))).toEqual([])
 })
 
 describe.each([
