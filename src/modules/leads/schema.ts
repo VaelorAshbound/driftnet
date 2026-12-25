@@ -14,6 +14,7 @@ import {
   uuid,
 } from "void/schema-pg"
 import type { Id } from "#/lib/ids.ts"
+import type { ModuleId } from "#/modules/foundation"
 import type { KeyType } from "./identity/keys.ts"
 import type { Facts, LeadKind, SightingFields } from "./record/sighting.ts"
 
@@ -55,6 +56,8 @@ export const leads = pgTable(
     country: text("country"),
     status: text("status").notNull().default("new").$type<LeadStatus>(),
     contactedAt: time("contacted_at"),
+    /** Who set it. By a module it is sure, by the owner it can be a wrong tap. */
+    contactedBy: text("contacted_by").$type<ModuleId | "owner">(),
     /** By any source: the 90 days count from here. */
     lastSeenAt: time("last_seen_at").notNull(),
     /** Not for a sighting: a source at work must not make a tap fail. */
@@ -63,6 +66,10 @@ export const leads = pgTable(
   },
   (table) => [
     check("leads_kind", sql`${table.kind} in ('business', 'person')`),
+    check(
+      "leads_contacted",
+      sql`(${table.contactedAt} is null) = (${table.contactedBy} is null)`
+    ),
     check(
       "leads_status",
       sql`${table.status} in ('new', 'saved', 'contacted', 'talking', 'won', 'lost', 'dismissed')`
@@ -130,5 +137,43 @@ export const leadSightings = pgTable(
     index("lead_sightings_came_with").on(table.cameWithId),
     check("lead_sightings_kind", sql`${table.kind} in ('business', 'person')`),
     check("lead_sightings_facts", sql`jsonb_typeof(${table.facts}) = 'object'`),
+  ]
+)
+
+/** A lead's timeline: what modules and the owner did. */
+export const leadEvents = pgTable(
+  "lead_events",
+  {
+    id: newId<"LeadEvent">(),
+    leadId: leadId("lead_id"),
+    /** As in lead_keys. */
+    cameWithId: leadId("came_with_id"),
+    /** What the caller said, so that a retry finds its line after a join. No
+     *  foreign key: the line stays when that lead goes. */
+    calledWithId: uuid("called_with_id").notNull().$type<LeadId>(),
+    type: text("type").notNull(),
+    key: text("key").notNull(),
+    at: time("at").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail"),
+    url: text("url"),
+    /** When it is written, not when its transaction began: two that wait for
+     *  each other stay in order. */
+    createdAt: time("created_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    uniqueIndex("lead_events_once").on(
+      table.calledWithId,
+      table.type,
+      table.key
+    ),
+    index("lead_events_newest").on(table.leadId, table.createdAt, table.id),
+    index("lead_events_came_with").on(table.cameWithId),
+    check("lead_events_title", sql`char_length(${table.title}) <= 120`),
+    check("lead_events_detail", sql`char_length(${table.detail}) <= 500`),
+    // A page of the app, never another site.
+    check("lead_events_url", sql`${table.url} ~ '^/(?![/\\\\])[^[:cntrl:]]*$'`),
   ]
 )

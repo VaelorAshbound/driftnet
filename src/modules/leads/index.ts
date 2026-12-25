@@ -21,3 +21,9 @@ export {
   readSightings,
   type StoredSighting,
 } from "./record/read.ts"
+export { type LeadMove, type Moved, moveLead } from "./status/move.ts"
+export {
+  addLeadEvent,
+  type EventAdded,
+  type LeadEventInput,
+} from "./status/events.ts"

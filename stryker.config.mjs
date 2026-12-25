@@ -7,6 +7,7 @@ export const CRITICAL = [
   "src/modules/foundation/auth/**/*.ts",
   "src/modules/foundation/idempotency/**/*.ts",
   "src/modules/leads/identity/**/*.ts",
+  "src/modules/leads/status/**/*.ts",
   "src/modules/outreach/send/**/*.ts",
   "src/modules/pipeline/money/**/*.ts",
   "src/server/auth*.ts",
