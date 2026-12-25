@@ -4,7 +4,6 @@ import { CaretRightIcon } from "@phosphor-icons/react"
 import { Link } from "@tanstack/react-router"
 import { useEffect, useSyncExternalStore } from "react"
 import { Badge } from "#/components/ui/badge"
-import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import {
   Item,
@@ -15,6 +14,7 @@ import {
 } from "#/components/ui/item"
 import { Progress } from "#/components/ui/progress"
 import { LoadingStatus } from "#/components/ui/skeleton"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
   linesOf,
@@ -45,15 +45,11 @@ export default function SettingsSections({
       {failed ? (
         <Card>
           <CardContent className="flex flex-col items-start gap-4">
-            <p role="alert">Settings didn’t load.</p>
-            <Button
+            <DidNotLoad
+              what="Settings"
               id={TRY_AGAIN}
-              type="button"
-              variant="secondary"
-              onClick={page.tryAgain}
-            >
-              Try again
-            </Button>
+              onAgain={page.tryAgain}
+            />
           </CardContent>
         </Card>
       ) : null}

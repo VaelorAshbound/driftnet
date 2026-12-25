@@ -18,6 +18,7 @@ import { FieldGroup } from "#/components/ui/field"
 import { LoadingStatus } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { hoursOf } from "./checks"
 import { SettingsField } from "./fields"
@@ -62,15 +63,11 @@ export default function SectionForm({
               <TheForm {...{ page, state }} />
             ) : (
               <div className="flex flex-col items-start gap-4">
-                <p role="alert">Settings didn’t load.</p>
-                <Button
+                <DidNotLoad
+                  what="Settings"
                   id={TRY_AGAIN}
-                  type="button"
-                  variant="secondary"
-                  onClick={page.on.tryAgain}
-                >
-                  Try again
-                </Button>
+                  onAgain={page.on.tryAgain}
+                />
               </div>
             )}
           </CardContent>

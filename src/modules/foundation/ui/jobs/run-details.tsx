@@ -11,6 +11,7 @@ import { Button } from "#/components/ui/button"
 import { Card, CardContent, CardHeader } from "#/components/ui/card"
 import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import type { JobRun } from "../../contract"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
   jobsPage,
@@ -64,17 +65,11 @@ export default function RunDetails({
               </p>
             ) : null}
             {failed ? (
-              <>
-                <p role="alert">The run didn’t load.</p>
-                <Button
-                  id={TRY_AGAIN}
-                  type="button"
-                  variant="secondary"
-                  onClick={page.on.tryAgain}
-                >
-                  Try again
-                </Button>
-              </>
+              <DidNotLoad
+                what="The run"
+                id={TRY_AGAIN}
+                onAgain={page.on.tryAgain}
+              />
             ) : null}
             {run || missing || failed ? null : <Loading />}
           </CardContent>

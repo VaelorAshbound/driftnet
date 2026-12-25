@@ -1,11 +1,11 @@
 // What the Notifications screen shows and does (DN-23). Its looks:
 // notifications-screen.tsx.
-import { signInFor } from "#/lib/sign-in-page"
 import { VAPID_PUBLIC_KEY } from "#/lib/vapid"
 import { deviceName } from "../../auth/device-name"
 import type { NotificationKind, PushView } from "../../contract"
 import { type Refused, tooManyTries } from "../auth-call"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi } from "../rpc-call"
 import {
   type PushWindow,
@@ -111,16 +111,10 @@ export function notificationsPage({
   /** Another device was first. Until the next answer, the switches show what
    *  can't be saved any more. */
   let hasConflict = false
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<NotificationsState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
-  }
-
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
-  function leave() {
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+    changed()
   }
 
   /** What there is to show: whether it came. When it is asked for again
@@ -143,7 +137,7 @@ export function notificationsPage({
     if (mine !== loads) return newest.nth > mine ? newest.answer : true
     if (got.kind === "signed-out") {
       hasConflict = false
-      leave()
+      leaveSignedOut(host)
       return true
     }
     if (got.kind !== "done") {
@@ -192,7 +186,7 @@ export function notificationsPage({
     })
 
   function refused(card: CardName, no: Refused) {
-    if (no.kind === "signed-out") leave()
+    if (no.kind === "signed-out") leaveSignedOut(host)
     end(card, words(no))
   }
 
@@ -300,7 +294,7 @@ export function notificationsPage({
   function giveUp(no: Refused) {
     hasConflict = false
     set({ mutedKinds: shown() })
-    if (no.kind === "signed-out") leave()
+    if (no.kind === "signed-out") leaveSignedOut(host)
     tell("kinds", words(no))
   }
 
@@ -356,10 +350,7 @@ export function notificationsPage({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     watch(on: PageHost & PushWindow) {
       host = on
       browser = thisBrowser(on, publicKey)

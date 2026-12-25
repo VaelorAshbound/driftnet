@@ -1,10 +1,10 @@
 // What the Costs screen shows and does (DN-25). Its looks: costs-screen.tsx.
-import { signInFor } from "#/lib/sign-in-page"
 import { MAX_CAP_CENTS } from "#/lib/spend-cap"
 import type { SpendSummary } from "../../contract"
 import { type Refused, tooManyTries } from "../auth-call"
 import { errorReporter, toReport } from "../error-reporting"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi } from "../rpc-call"
 import { centsOf } from "../settings/draft"
 import { cap } from "./words"
@@ -88,16 +88,10 @@ export function costsPage({
   /** The last time it was asked what to show: an older answer is late. */
   let loads = 0
   let complaints = 0
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<CostsState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
-  }
-
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
-  function leave() {
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+    changed()
   }
 
   const read = (month?: string) =>
@@ -124,7 +118,7 @@ export function costsPage({
     // Another one takes over.
     if (mine !== loads) return true
     if (got.kind === "signed-out") {
-      leave()
+      leaveSignedOut(host)
       return true
     }
     if (got.kind === "done") {
@@ -227,7 +221,7 @@ export function costsPage({
   }
 
   function refused(form: CapForm, no: Refused) {
-    if (no.kind === "signed-out") leave()
+    if (no.kind === "signed-out") leaveSignedOut(host)
     const error =
       no.kind === "conflict"
         ? "The cap changed on another device, and that didn’t load. Try again."
@@ -282,10 +276,7 @@ export function costsPage({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     watch(on: PageHost) {
       host = on
       const stop = watchPage(on, {

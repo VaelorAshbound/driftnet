@@ -1,13 +1,13 @@
 // The owner's passkeys without their looks (DN-18): the list, and what
 // adding, renaming and removing one does. passkeys-card.tsx draws it.
-import { signInFor } from "#/lib/sign-in-page"
 import type { PasskeyRow } from "../../auth/passkey"
 import { callAuth, tooManyTries, type Refused, type Send } from "../auth-call"
 import { withCookie } from "../cookie-turn"
 import { deviceMemory } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
 import { sendForm } from "../form"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import type { PasskeyAnswer } from "../passkey"
 
 export const NAME = "passkey-name"
@@ -106,10 +106,10 @@ export function passkeysFlow({
    *  yours is older than it. */
   let loads = 0
   let askedAt = 0
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<PasskeysState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
+    changed()
   }
 
   const change = async (
@@ -118,12 +118,6 @@ export function passkeysFlow({
   ): Promise<Done | Refused> => {
     const answer = await withCookie(() => callAuth(path, body, {}, send))
     return "refused" in answer ? answer.refused : { kind: "done" }
-  }
-
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
-  function leave() {
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
   }
 
   /** False when it didn't come. */
@@ -147,7 +141,7 @@ export function passkeysFlow({
     // It needn't wait a minute to be asked for again.
     askedAt = 0
     if (answer.refused.kind !== "signed-out") return false
-    leave()
+    leaveSignedOut(host)
     return true
   }
 
@@ -167,7 +161,7 @@ export function passkeysFlow({
 
   /** It ended without what you asked for. */
   function ended(outcome: Exclude<Outcome, Done>) {
-    if (outcome.kind === "signed-out") return leave()
+    if (outcome.kind === "signed-out") return leaveSignedOut(host)
     set({ busy: false, open: false, said: words(outcome), focus: null })
   }
 
@@ -337,10 +331,7 @@ export function passkeysFlow({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     load,
     add,
     askToRemove,

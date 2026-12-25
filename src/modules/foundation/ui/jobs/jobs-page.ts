@@ -1,10 +1,10 @@
 // The runs of the background jobs (DN-21): the list, or one of them, kept up
 // to date while something runs, and what can be done about a failed one.
-import { signInFor } from "#/lib/sign-in-page"
 import type { JobRun, JobsOverview } from "../../contract"
 import { tooManyTries, type Refused } from "../auth-call"
 import { connection } from "../connection"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi, type Got } from "../rpc-call"
 
 type RunId = JobRun["runId"]
@@ -148,17 +148,15 @@ export function jobsPage({
   let timer: ReturnType<typeof setTimeout> | undefined
   /** Runs you did something about stay in sight, whatever the filter says. */
   const touched = new Set<string>()
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<JobsState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
+    changed()
   }
 
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
   function leave() {
     loads += 1
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+    leaveSignedOut(host)
   }
 
   const readOne = async (id: string): Promise<Got<JobRun> | Refused> =>
@@ -445,10 +443,7 @@ export function jobsPage({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     watch,
     on,
     tryAgain,

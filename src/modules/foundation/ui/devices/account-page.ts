@@ -2,13 +2,13 @@
 // thing at a time, and "Confirm it's you" for what a thief would do. Each
 // card's own part: devices.ts and its neighbours. Passkeys have a flow of
 // their own (passkeys-flow.ts).
-import { signInFor } from "#/lib/sign-in-page"
 import type { Account, SignedInDevice } from "../../contract"
 import type { Refused } from "../auth-call"
 import { onNewCookie } from "../cookie-turn"
 import { deviceMemory } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi, type Got } from "../rpc-call"
 import { words, type Said } from "./passkeys-flow"
 
@@ -90,10 +90,10 @@ export function accountPage({
   /** What to show was asked for, and hasn't come. */
   let waiting = false
   let asking = new AbortController()
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<AccountState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
+    changed()
   }
 
   const leaveFor = (address: string) => {
@@ -101,10 +101,9 @@ export function accountPage({
     loads += 1
     host?.location.replace(address)
   }
-  /** Nobody is signed in any more: the same way out as session-watch.ts. */
   function leave() {
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    leaveFor(signInFor(`${pathname}${search}`, "signed-out"))
+    loads += 1
+    leaveSignedOut(host)
   }
 
   /** Whether it came. */
@@ -270,10 +269,7 @@ export function accountPage({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     set,
     load,
     act,

@@ -4,9 +4,9 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react"
-import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { LoadingStatus } from "#/components/ui/skeleton"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { accountPage } from "./account-page"
 import { CONFIRM, DeviceDialog } from "./device-dialog"
@@ -36,15 +36,11 @@ export default function AccountCards({
       {failed ? (
         <Card>
           <CardContent className="flex flex-col gap-4">
-            <p role="alert">Your devices and sign-in details didn’t load.</p>
-            <Button
+            <DidNotLoad
+              what="Your devices and sign-in details"
               id={TRY_AGAIN}
-              type="button"
-              variant="secondary"
-              onClick={tryAgain}
-            >
-              Try again
-            </Button>
+              onAgain={tryAgain}
+            />
           </CardContent>
         </Card>
       ) : (

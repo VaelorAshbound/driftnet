@@ -1,9 +1,9 @@
 // A page opens on the strength of a cookie (ADR 0008). Whether that sign-in
 // still counts is asked here, from the page: it may have been signed out from
 // another device.
-import { signInFor } from "#/lib/sign-in-page"
 import { withCookie } from "./cookie-turn"
 import { kept } from "./kept"
+import { leaveSignedOut } from "./page-watch"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -50,9 +50,7 @@ export function watchSession(
     const status = await ask()
     if (status === 401) {
       await kept.forget()
-      location.replace(
-        signInFor(`${location.pathname}${location.search}`, "signed-out")
-      )
+      leaveSignedOut({ location })
     } else if (status !== 200) asked = -Infinity
   }
   const onChange = () => void look()
