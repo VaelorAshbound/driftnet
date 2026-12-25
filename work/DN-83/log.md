@@ -6,3 +6,6 @@ Owner 2026-12-25: yes to making db a required check on main; save the old rulese
 
 ### 2026-12-25T22:07:46Z
 Test added in scripts/ci-jobs.test.ts; it fails on four planted weakenings (skipped for the owner, a step that may fail, waiting for another job, tests replaced). No assertion on main changed. check:task 0, 3252 tests; zizmor clean. Old ruleset 29364419 on main: one required check, context constraints, integration_id 15368, strict false; to undo DN-83, remove the db entry again.
+
+### 2026-12-25T22:18:00Z
+Review round 1 (separate agent): 1 Required, fixed. The test stayed green when test:db itself, the step's shell, quoted YAML keys or the job's defaults were weakened; it now pins the job's head, its last step, the script and the test files word for word, and 7 planted weakenings fail it. Left: with all 5 Neon branches in use, db goes red until a rerun; GitHub counts skipped as passed per its docs, a merged PR with a skipped db wasn't seen here.

@@ -22,8 +22,9 @@ concurrency:
   cancel-in-progress: true
 
 # `pnpm check:full` in parts, side by side (DN-38): one job took 9 of its 10
-# minutes. `constraints` at the end is the check a merge needs; a test
-# (scripts/ci-jobs.test.ts) keeps the parts and check:full the same.
+# minutes. `constraints` at the end stands for all of them; a merge needs it
+# and `db` (DN-83). scripts/ci-jobs.test.ts keeps the parts and check:full
+# the same.
 # No check gets a token: they run Lighthouse, Chrome and their dependencies
 # (DN-6 security review). Only the approval step in `checks` has one. zizmor runs offline in `checks`; the zizmor job
 # below runs it online.
@@ -236,8 +237,7 @@ jobs:
   # cannot read or change production. Fork PRs and Dependabot runs get no
   # environment secrets, so the job is skipped there instead of failing;
   # a dependency bump is DB-tested on the push to main after its merge.
-  # A merge needs this job too (DN-83), and GitHub counts skipped as passed:
-  # scripts/ci-jobs.test.ts pins when it may be skipped.
+  # A merge needs this job too (DN-83): scripts/ci-jobs.test.ts pins it.
   db:
     name: db
     if: >-
