@@ -1,11 +1,11 @@
 ---
 id: DN-21
 title: "F18: Jobs runtime (C3): defineJob, enqueue, job_runs, failure path, jobs screen"
-phase: build
+phase: done
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-24T22:57:11Z
+updated: 2026-12-25T10:12:43Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
@@ -19,12 +19,12 @@ Hand-declared Void queues with full Cloudflare names, dev queue() export next to
       claim's answer got lost) ends as a failed run on the jobs screen, "nobody knows whether it
       happened": `claim()` alone answers CONFLICT for ever, and only logs it (DN-16 review)
 - [x] Workers test: queue consumer failure path writes the row before rethrow
-- [ ] In production the test cron ran (job_runs row) after deploy
+- [x] In production the test cron ran (job_runs row) after deploy
 - [x] Instrumentation: `job.run.started` / `job.run.finished` / `job.run.failed` with jobId, runId, attempt, durationMs; `cron.tick` per schedule (asserted with `expectLogged`)
 
 ## Verification
 - [x] pnpm test:db jobs
-- [ ] deploy; check job_runs on main
+- [x] deploy; check job_runs on main
 
 ## Dependencies
 DN-16, DN-20

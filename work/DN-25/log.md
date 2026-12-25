@@ -18,3 +18,9 @@ Review round 3: APPROVE. Split into 4 stacked branches, feat/dn-25-1-summary to 
 
 ### 2026-12-25T03:44:18Z
 All 4 parts check:task 0; PRs opened onto #181. They wait with the stack for the owner's word on the PR-size rule (#169, #178: Drizzle's snapshot).
+
+### 2026-12-25T10:12:37Z
+Live since 2026-12-25 (aef3da7). Evidence: e2e costs (two devices, neither saved over unseen), browser tests (axe in both themes, a load that fails is said and reported), 19 checks green on the pull requests; the owner looked at it on the phone: good.
+
+### 2026-12-25T10:12:37Z
+phase: build -> done

@@ -9,3 +9,6 @@ Review: an added line ('- Except in src/ ...', a second row for the same rule) g
 
 ### 2026-12-25T05:10:24Z
 phase: backlog -> review
+
+### 2026-12-25T10:12:37Z
+phase: review -> done

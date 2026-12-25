@@ -23,7 +23,7 @@ push_subscriptions table, subscribe/unsubscribe/test, preferences with mutes, no
 
 ## Verification
 - [x] pnpm test:db push
-- [ ] owner device check
+- [x] owner device check
 
 ## Dependencies
 DN-9, DN-21, DN-22

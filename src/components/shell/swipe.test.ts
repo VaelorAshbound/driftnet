@@ -345,6 +345,22 @@ describe("swipeTabs", () => {
     expect(left()).toEqual(NOTHING)
   })
 
+  test("a tab tapped before it is back in its place is the one that opens", async () => {
+    const { down, move, up, now, log, settle, page, left } = app("/leads", {
+      arrived: false,
+    })
+    down()
+    move(-20)
+    move(-229)
+    up()
+    // Its address is there at once, its screen comes later.
+    page.location.pathname = "/deals"
+    await settle()
+    expect(log.slice(2)).toEqual([])
+    expect(now()).toEqual(REST)
+    expect(left()).toEqual(NOTHING)
+  })
+
   test("a short flick is enough, and goes on as fast as the finger", async () => {
     const { down, move, up, log, settle } = app()
     down()

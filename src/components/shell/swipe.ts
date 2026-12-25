@@ -183,7 +183,8 @@ export function swipeTabs(
     pages.rest = [leaves, move(layer, x < 0 ? width : -width)]
     pages.landing = side !== 0
     const landed = () => {
-      const isHere = main.isConnected
+      // A tab tapped meanwhile has the address before it has its screen.
+      const isHere = main.isConnected && here() === index
       if (!isHere || !side) clear()
       if (!isHere || !beside || !wanted) return
       opening = side !== 0
