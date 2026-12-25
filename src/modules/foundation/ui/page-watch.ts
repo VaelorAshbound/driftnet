@@ -26,6 +26,9 @@ export function staysFor(hasSomething: () => boolean): () => void {
 /** The toast that says so. It comes only when it is needed. */
 let said: Promise<typeof import("./signed-out")> | undefined
 
+/** Whether the page says so now. Not only session-watch.ts finds out. */
+export const saysSignedOut = () => said !== undefined
+
 /** Nobody is signed in any more: to the sign-in page, which leads back here.
  *  Not while that would lose something (DN-51): then the page stays, and says
  *  what to do. Whether it leaves. */
@@ -34,7 +37,11 @@ export function leaveSignedOut(
 ): boolean {
   if ([...typed].some((hasSomething) => hasSomething())) {
     said ??= import("./signed-out")
-    void said.then(({ saySignedOut }) => saySignedOut())
+    said.then(
+      ({ saySignedOut }) => saySignedOut(),
+      // Its file didn't come: the next one to find out tries again.
+      () => (said = undefined)
+    )
     return false
   }
   const { pathname, search } = on?.location ?? { pathname: "/", search: "" }
@@ -44,7 +51,10 @@ export function leaveSignedOut(
 
 /** You are, or are again: what was said about it is over. */
 export function stillSignedIn() {
-  void said?.then(({ saySignedIn }) => saySignedIn())
+  said?.then(
+    ({ saySignedIn }) => saySignedIn(),
+    () => {}
+  )
   said = undefined
 }
 
