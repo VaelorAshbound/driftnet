@@ -9,3 +9,6 @@ Class tables merged as #101 and live (fifth deploy, 2026-12-23T16:53Z). Main wit
 
 ### 2026-12-25T10:47:57Z
 Sign-in page's JavaScript 159.6 -> 155.7 kB, no other page heavier: the places' icons left places.ts (which every page loads through route-error.tsx) for place-icon.tsx. Tried and dropped: rolldown codeSplitting groups (every page 7-10 kB heavier), and a separate file while screens still imported the same icons (ten tiny files, pages +2.2 kB).
+
+### 2026-12-25T17:12:55Z
+Live 2026-12-25T17:10Z (Worker f6502848): zstd on HTML, JS and CSS, HTTP/3 answers, no Vary: Origin on JS or CSS. Of the icons only icon-192 is still in the service worker's list. Lighthouse on the live sign-in page: 99 / 100 / 100, LCP 1.1 to 1.4 s, CLS 0. Open: only 0-RTT, the owner's choice.

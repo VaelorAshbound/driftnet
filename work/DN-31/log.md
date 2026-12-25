@@ -12,3 +12,9 @@ phase: backlog -> review
 
 ### 2026-12-25T15:16:14Z
 Owner said yes to the two changed lines (W13). All 32 browser spec files pass, on desktop and (where they run there) phone. Two boxes wait for the deploy: seen in Workers Observability by name, and no Trusted Types report from Turnstile's own script.
+
+### 2026-12-25T17:12:48Z
+Live 2026-12-25T17:10Z (Worker f6502848). On the live sign-in page, with the real Turnstile: no violation and no Trusted Types report by itself. One refused picture (example.com) on purpose: the browser blocked it, and csp.violation.reported showed in Workers Observability with its directive and address. The pages behind the sign-in: zero reports in the browser tests, not looked at live.
+
+### 2026-12-25T17:12:48Z
+phase: review -> done
