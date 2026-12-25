@@ -1,9 +1,10 @@
 import { useBlocker } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { Button } from "#/components/ui/button"
-import { unlessGoing } from "../leaving"
 import { codesAtStake, leaveAfterAll } from "./account-forms"
 import type { AccountPage, AccountState } from "./account-page"
+import { unlessGoing } from "../leaving"
+import { staysFor } from "../page-watch"
 import { DeviceDialog } from "./device-dialog"
 
 /** Your old codes are dead, and the new ones only on this page: leaving asks
@@ -21,6 +22,7 @@ export function KeepCodes({
     enableBeforeUnload: unlessGoing(stays),
     withResolver: true,
   })
+  useEffect(() => staysFor(stays), [stays])
   useEffect(() => leaveAfterAll(state, proceed), [state, proceed])
   return (
     <DeviceDialog

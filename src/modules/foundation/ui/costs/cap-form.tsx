@@ -12,6 +12,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { capLevel } from "#/lib/spend-cap"
 import type { SpendSummary } from "../../contract"
 import { OFFLINE, OFFLINE_WHY } from "../devices/passkeys-flow"
+import { staysFor } from "../page-watch"
 import { centsOf } from "../settings/draft"
 import {
   CAP_CHANGED,
@@ -112,6 +113,7 @@ function CapForm({
       ? `${money(spentCents)} is already spent this month, so AI pauses as soon as you save.`
       : ""
   const why = [offline && OFFLINE_WHY, pauses && PAUSES].filter(Boolean)
+  useEffect(() => staysFor(page.hasTyped), [page])
   return (
     <form
       method="post"

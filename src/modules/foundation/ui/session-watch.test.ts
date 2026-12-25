@@ -7,7 +7,9 @@ import {
   vi,
 } from "vite-plus/test"
 import { newCookie } from "./cookie-turn"
+import { staysFor } from "./page-watch"
 import { sessionStatus, watchSession } from "./session-watch"
+import { toast } from "#/components/ui/toast"
 
 const MINUTE = 60_000
 
@@ -53,6 +55,46 @@ describe("watchSession", () => {
     expect(replace).toHaveBeenCalledExactlyOnceWith(
       "/sign-in?next=%2Fleads%3Ftab%3Dnew&why=signed-out"
     )
+  })
+
+  // DN-51: the text was lost, or the browser asked in words of its own.
+  test("something typed: it stays, says so, and is over once you are back", async () => {
+    vi.useRealTimers()
+    const add = vi.spyOn(toast, "add").mockReturnValue("")
+    const close = vi.spyOn(toast, "close").mockReturnValue()
+    let isTyped = true
+    const forget = staysFor(() => isTyped)
+    let status = 401
+    const document = Object.assign(new EventTarget(), {
+      visibilityState: "visible" as const,
+    })
+    const replace = vi.fn<(url: string) => void>()
+    const stop = watchSession(
+      { document, location: { pathname: "/", search: "", replace } },
+      async () => status
+    )
+    await expect.poll(() => add.mock.calls).toHaveLength(1)
+    expect(add.mock.calls[0]?.[0]).toMatchObject({
+      title: "You’re signed out. What’s on this page stays here.",
+      timeout: 0,
+    })
+    expect(replace).not.toHaveBeenCalled()
+    // Signed in, in the other tab: asked as you come back, however soon.
+    status = 200
+    document.dispatchEvent(new Event("visibilitychange"))
+    await expect.poll(() => close.mock.calls).toEqual([["signed-out"]])
+    stop()
+
+    status = 401
+    isTyped = false
+    const again = watchSession(
+      { document, location: { pathname: "/", search: "", replace } },
+      async () => status
+    )
+    await expect.poll(() => replace.mock.calls).toHaveLength(1)
+    again()
+    forget()
+    vi.restoreAllMocks()
   })
 
   test("still signed in: the page stays", async () => {

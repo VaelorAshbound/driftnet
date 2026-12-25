@@ -14,10 +14,38 @@ export type PageHost = Pick<
   >
 }
 
-/** Nobody is signed in any more: to the sign-in page, which leads back here. */
-export function leaveSignedOut(on: Pick<PageHost, "location"> | undefined) {
+/** Whether leaving would lose something, asked of each part of the page. */
+const typed = new Set<() => boolean>()
+
+/** As an effect, where something is typed or shown only once. */
+export function staysFor(hasSomething: () => boolean): () => void {
+  typed.add(hasSomething)
+  return () => void typed.delete(hasSomething)
+}
+
+/** The toast that says so. It comes only when it is needed. */
+let said: Promise<typeof import("./signed-out")> | undefined
+
+/** Nobody is signed in any more: to the sign-in page, which leads back here.
+ *  Not while that would lose something (DN-51): then the page stays, and says
+ *  what to do. Whether it leaves. */
+export function leaveSignedOut(
+  on: Pick<PageHost, "location"> | undefined
+): boolean {
+  if ([...typed].some((hasSomething) => hasSomething())) {
+    said ??= import("./signed-out")
+    void said.then(({ saySignedOut }) => saySignedOut())
+    return false
+  }
   const { pathname, search } = on?.location ?? { pathname: "/", search: "" }
   on?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+  return true
+}
+
+/** You are, or are again: what was said about it is over. */
+export function stillSignedIn() {
+  void said?.then(({ saySignedIn }) => saySignedIn())
+  said = undefined
 }
 
 /** `false`: it didn't come. */

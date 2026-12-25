@@ -3,7 +3,7 @@
 // another device.
 import { withCookie } from "./cookie-turn"
 import { kept } from "./kept"
-import { leaveSignedOut } from "./page-watch"
+import { leaveSignedOut, stillSignedIn } from "./page-watch"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -34,7 +34,8 @@ export async function sessionStatus(): Promise<number> {
 
 /**
  * Asks when the page opens and when you come back to it, and leaves for the
- * sign-in page when nobody is signed in any more. Any other answer than yes
+ * sign-in page when nobody is signed in any more, unless something typed
+ * would be lost. Any other answer than yes
  * or no is asked again the next time you come back.
  */
 export function watchSession(
@@ -50,8 +51,10 @@ export function watchSession(
     const status = await ask()
     if (status === 401) {
       await kept.forget()
-      leaveSignedOut({ location })
-    } else if (status !== 200) asked = -Infinity
+      // Staying: you may come back from signing in, in another tab.
+      if (!leaveSignedOut({ location })) asked = -Infinity
+    } else if (status === 200) stillSignedIn()
+    else asked = -Infinity
   }
   const onChange = () => void look()
   onChange()

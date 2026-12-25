@@ -163,7 +163,8 @@ export function passkeysFlow({
 
   /** It ended without what you asked for. */
   function ended(outcome: Exclude<Outcome, Done>) {
-    if (outcome.kind === "signed-out") return leaveSignedOut(host)
+    // It may have to stay: new backup codes are on the same page.
+    if (outcome.kind === "signed-out" && leaveSignedOut(host)) return
     set({ busy: false, open: false, said: words(outcome), focus: null })
   }
 

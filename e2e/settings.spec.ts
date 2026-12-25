@@ -81,6 +81,56 @@ test("saved on one device while another has it open: nothing is lost", async ({
   await second.close()
 })
 
+// DN-51: it left for the sign-in page, and the text was gone.
+test("signed out with something typed: it stays, with a way to sign in", async ({
+  browser,
+  app: { origin, signedIn },
+}) => {
+  const owner = await browser.newContext({
+    baseURL: origin,
+    storageState: signedIn,
+    viewport: { width: 412, height: 869 },
+    serviceWorkers: "block",
+  })
+  const page = await owner.newPage()
+  await open(page, "/more/settings/company")
+  const name = page.getByRole("textbox").first()
+  await name.fill("Example Studio Ltd")
+  // Signed out from another device; the page asks when you come back to it.
+  let isSignedIn = false
+  await page.route("**/api/rpc/foundation/session/current", (route) =>
+    route.fulfill({ status: isSignedIn ? 200 : 401, body: "{}" })
+  )
+  const comeBack = () =>
+    page.evaluate(() => {
+      const now = Date.now()
+      Date.now = () => now + 6 * 60_000
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+  await comeBack()
+  const signIn = page.getByRole("link", { name: "Sign in, in a new tab" })
+  await expect(signIn).toBeVisible()
+  await expect(signIn).toHaveAttribute("href", "/sign-in")
+  await expect(signIn).toHaveAttribute("target", "_blank")
+  await expect(name).toHaveValue("Example Studio Ltd")
+  await expect(page).toHaveURL("/more/settings/company")
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations).toEqual([])
+
+  isSignedIn = true
+  await comeBack()
+  await expect(signIn).toBeHidden()
+
+  // Nothing typed: there is nothing to stay for.
+  await button(page, "Discard").click()
+  isSignedIn = false
+  await comeBack()
+  await expect(page).toHaveURL(
+    "/sign-in?next=%2Fmore%2Fsettings%2Fcompany&why=signed-out"
+  )
+  await owner.close()
+})
+
 test("the legal name is on its own page, and nowhere else", async ({
   browser,
   playwright,

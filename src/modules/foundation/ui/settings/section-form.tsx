@@ -21,6 +21,7 @@ import { cn } from "#/lib/utils"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { unlessGoing } from "../leaving"
+import { staysFor } from "../page-watch"
 import { hoursOf } from "./checks"
 import { SettingsField } from "./fields"
 import { OffersEditor } from "./offers-editor"
@@ -215,6 +216,7 @@ function LeaveQuestion({ page }: { page: SectionPage }) {
     enableBeforeUnload: unlessGoing(page.isDirty),
     withResolver: true,
   })
+  useEffect(() => staysFor(page.isDirty), [page])
   return (
     <AlertDialog open={status === "blocked"} onOpenChange={reset}>
       <AlertDialogContent>

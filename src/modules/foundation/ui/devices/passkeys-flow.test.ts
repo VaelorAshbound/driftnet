@@ -5,7 +5,8 @@ import { captureLogs } from "#test/support/logs.ts"
 import { useOwner } from "#test/support/sign-in.ts"
 import { passkeys, sessions } from "../../schema.ts"
 import { devicePasskeys } from "../device-passkeys.ts"
-import { lookAgain, type PageHost } from "../page-watch.ts"
+import { toast } from "#/components/ui/toast"
+import { lookAgain, type PageHost, staysFor } from "../page-watch.ts"
 import {
   DIALOG,
   NAME,
@@ -493,6 +494,21 @@ describe("on a sign-in of a while ago", () => {
     expect(flow.state()).toMatchObject({ open: false, said: { again: true } })
     expect(await owner.db.$count(passkeys)).toBe(1)
   })
+})
+
+// DN-51: new backup codes are shown once, on the same page.
+test("signed out with something to lose on the page: it stays, not busy", async () => {
+  const { flow, first, replace } = await card({ count: 1 })
+  const add = vi.spyOn(toast, "add").mockReturnValue("")
+  const forget = staysFor(() => true)
+  await owner.db.delete(sessions)
+  flow.askToRemove(first().id)
+  await flow.remove()
+  expect(replace).not.toHaveBeenCalled()
+  expect(flow.state().busy).toBe(false)
+  await expect.poll(() => add.mock.calls.length).toBeGreaterThan(0)
+  forget()
+  add.mockRestore()
 })
 
 test("signed out meanwhile, whatever you press leads to the sign-in page", async () => {
