@@ -99,7 +99,7 @@ export async function setStatus(
 type StoredLead = typeof leads.$inferSelect
 
 /** Until the transaction ends nobody else changes it. */
-async function lockLead(
+export async function lockLead(
   tx: Queries,
   leadId: LeadId
 ): Promise<StoredLead | undefined> {
@@ -112,7 +112,7 @@ async function lockLead(
 }
 
 /** The new status and its line in the timeline; the new version. */
-async function saveMove(
+export async function saveMove(
   tx: Queries,
   lead: StoredLead,
   move: { to: LeadStatus; by: ModuleId | "owner"; at: Date }

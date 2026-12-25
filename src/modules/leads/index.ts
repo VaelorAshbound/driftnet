@@ -9,6 +9,7 @@ export {
   SightingInput,
   type Source,
 } from "./record/sighting.ts"
+export { BY_HAND } from "./record/add.ts"
 export {
   type LeadsAccess,
   type LeadsDeps,

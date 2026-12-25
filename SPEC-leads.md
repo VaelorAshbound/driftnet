@@ -459,7 +459,9 @@ export type Updated =
 | `leads.note.save` | `{ leadId, noteId, text, expectedVersion }` | `{ version }` | `NOT_FOUND`, `CONFLICT` |
 | `leads.note.remove` | `{ noteId, isRemoved }`, undone within a day | `{ changed: boolean }` | `NOT_FOUND` |
 
-Input that doesn't fit is `VALIDATION_FAILED`, also a 101st note. What makes each write safe to
+An entry by hand is a sighting like any other, of the source "Added by hand": for a known lead its
+days start again, and what the lead has stays. With only a website, that is its name until a better one
+is given. Input that doesn't fit is `VALIDATION_FAILED`, also a 101st note. What makes each write safe to
 send again:
 
 | Write | The second time |

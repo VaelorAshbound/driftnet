@@ -1,4 +1,4 @@
-import type { Source } from "#/modules/leads"
+import { BY_HAND, type Source } from "#/modules/leads"
 
 /** Every module's sources. */
-export const SOURCES: readonly Source[] = []
+export const SOURCES: readonly Source[] = [BY_HAND]
