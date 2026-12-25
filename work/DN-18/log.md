@@ -27,3 +27,6 @@ Split into seven stacked pull requests, #129 to #135, each under 1000 lines and 
 
 ### 2026-12-24T22:57:11Z
 Merged: #129 to #135. Left: the deploy (the owner's login) and the owner's check on the Xiaomi and the desktop.
+
+### 2026-12-25T02:58:29Z
+#177 merged: two dialog tests waited for the fade to end; CI on main green (b74610a).
