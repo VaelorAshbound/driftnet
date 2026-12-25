@@ -14,7 +14,7 @@ and `monochrome-512` (both in notifications). The phone's system reads the other
 the worker. Lossless squeezing saves only 15%.
 
 ## Acceptance criteria
-- [ ] The precache list has only the icons the app or its worker asks for (`isPrecached`,
-      `scripts/lib/service-worker.ts`); about 370 kB less at every update.
-- [ ] The test that lists the stored files changes with it: the owner approves that (floor guard).
-- [ ] Installing and notifications work as before (`e2e/install.spec.ts`, `e2e/push.spec.ts`).
+- [x] The precache list has only the icons the app or its worker asks for (`isPrecached`,
+      `scripts/lib/service-worker.ts`); about 410 kB less at every update.
+- [x] The test that lists the stored files changes with it: the owner approves that (floor guard).
+- [x] Installing and notifications work as before (`e2e/install.spec.ts`, `e2e/push.spec.ts`).

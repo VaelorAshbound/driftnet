@@ -19,12 +19,16 @@ type PublicFile = { path: string; content: string | Uint8Array }
 
 // The public files that are part of the app. An allowlist: the host
 // doesn't serve _headers, _redirects or dotfiles, and one file in the list
-// that it doesn't serve fails every install (review of PR #29).
-const isPrecached = (path: string) =>
-  !path.split("/").some((part) => part.startsWith(".")) &&
-  (path === "favicon.svg" ||
-    path === "manifest.webmanifest" ||
-    path.startsWith("icons/"))
+// that it doesn't serve fails every install (review of PR #29). Of the icons
+// only what a notification shows (src/sw-push.ts): the others are the phone's
+// to fetch, at install, and were 410 kB of every update (DN-43).
+const PRECACHED = new Set([
+  "favicon.svg",
+  "manifest.webmanifest",
+  "icons/icon-192.png",
+  "icons/monochrome-512.png",
+])
+const isPrecached = (path: string) => PRECACHED.has(path)
 
 /**
  * Hashed build files (`assets/…`) need no revision: a new build is a new
