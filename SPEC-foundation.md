@@ -484,37 +484,55 @@ their first attempt, same key; otherwise `CONFLICT`), `jobs.dismiss({ runId, isD
 ### C4. AI and spend control
 
 ```ts
-export function defineAiTask<I, O>(def: {
+export function defineAiTask<I, O>(task: {
   id: `${ModuleId}.${string}`;      // e.g. "outreach.draft-first-email"
   input: z.ZodType<I>;
   output: z.ZodType<O>;
   model: string;                    // OpenRouter id; changeable in settings per task
+  instructions: string;             // what the model is and does
+  prompt: (input: I) => {
+    question: string;               // ours; too long for maxInputChars → INPUT_TOO_LARGE
+    material?: string;              // strangers' words: cleaned, cut, marked as reading
+  };
   maxInputChars: number;            // bounds the worst case
   maxOutputTokens: number;
   worstCaseCents: number;           // reserved before the call
 }): AiTask<I, O>;
 
-export function runAi<I, O>(task: AiTask<I, O>, input: I, opts: { idempotencyKey: string }):
-  Promise<
-    | { ok: true; output: O; costCents: number }
-    | { ok: false; reason: "SPEND_CAP_REACHED" | "INPUT_TOO_LARGE" | "INVALID_OUTPUT" | "UPSTREAM_FAILED"; costCents: number }
-  >;
+/** In a job: `deps` are its `db`, and the `ai` it is given. */
+export function runAi<I, O>(
+  deps, task: AiTask<I, O>, input: I, opts: { idempotencyKey: string; signal?: AbortSignal }
+): Promise<
+  | { ok: true; output: O; costCents: number }
+  | { ok: false; reason: "SPEND_CAP_REACHED" | "INPUT_TOO_LARGE" | "INVALID_OUTPUT" | "UPSTREAM_FAILED"; costCents: number }
+>;
 
 /** Non-AI costs (browser runs, email sends, paid APIs) go through the same ledger. */
-export function recordSpend(entry: {
+export function recordSpend(db, bill: {
   service: "openrouter" | "browser-run" | "email" | "neon" | "other";
-  cents: number; idempotencyKey: string; note?: string;
+  cents: number;                    // may be a fraction: a mail costs less than one
+  idempotencyKey: string; note?: string;
 }): Promise<void>;
 ```
 
-- Flow: reserve `worstCaseCents` under a Postgres advisory lock → call → settle with the
-  real cost from AI SDK step usage (also when the output fails its schema) → release the
-  difference. A call whose outcome is **unknown** (timeout, crash) keeps its full
-  reservation as spent until a nightly job reconciles it with OpenRouter's usage.
+- Why it works this way: ADR 0012. Flow: set `worstCaseCents` aside under a Postgres advisory lock
+  → call, once → settle with the real cost from AI SDK step usage (also when the output fails its
+  schema) → the difference is free again. A call whose outcome is **unknown** (timeout, crash)
+  keeps its full reservation as spent until the job `foundation.reconcile-spend` compares it with
+  OpenRouter's usage of this month; the hourly look starts it, once a day at most.
+- The same `idempotencyKey` gives the same answer for a week, for nothing. While the first is on
+  its way it throws `CONFLICT`; with another input, `IDEMPOTENCY_KEY_REUSED`. After a failure it
+  is a new call.
 - Input is cleaned of every `\p{Cf}` character except U+200C/U+200D before any model sees
-  it (gotchas, prompt injection) and cut to `maxInputChars`.
-- Caps: one monthly cap overall plus optional per-task caps, read field by field,
-  fallback `$0`.
+  it (gotchas, prompt injection).
+- Caps (section `spend` of the settings: `capCents`, `taskCapsCents`, `models`): one monthly cap
+  over everything in the ledger, plus optional per-task caps, read field by field, fallback `$0`.
+  Months are UTC's. Reaching it stops AI only; other bills are counted, never stopped.
+- Logged, never with what was asked or answered: `ai.call.finished` (task, model, tokens, cost,
+  outcome), `.replayed`, `.refused`; `spend.cap.reached`, `.unreadable`;
+  `spend.reservation.exceeded`; `spend.month.reconciled` with the difference;
+  `spend.month.unexplained`; `spend.cost.unrecorded`; `spend.bill.recorded`;
+  `spend.hourly.failed`.
 
 UI contract: `spend.summary({ month }) → { capCents, spentCents, reservedCents, byService[], byTask[] }`,
 `spend.setCap({ capCents, expectedVersion })`.

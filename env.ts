@@ -21,6 +21,9 @@ export default defineEnv({
   MAIL_FROM: string().optional(),
   // Another Resend: end-to-end tests have their own. Never set when deployed.
   RESEND_URL: string().optional(),
+  // The AI models (DN-24, ADR 0012): an OpenRouter key with a hard credit
+  // limit of its own. Unset, nothing that needs a model runs.
+  OPENROUTER_API_KEY: string().optional(),
   // POST /api/spike/push (src/server/push-spike.ts, DN-9): the owner's token,
   // sent in the x-push-spike-token header. Unset, the route opens for nobody.
   PUSH_SPIKE_TOKEN: string().optional(),
