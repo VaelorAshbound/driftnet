@@ -2,6 +2,8 @@ import {
   cleanUp,
   type Job,
   type JobsDeps,
+  quietSummary,
+  type RunnerDeps,
   log,
   runMessage,
   tick,
@@ -9,12 +11,12 @@ import {
 } from "#/modules/foundation"
 
 /** Every module's jobs. */
-export const JOBS: readonly Job[] = [cleanUp]
+export const JOBS: readonly Job[] = [cleanUp, quietSummary]
 
 /** What a queue brings. A message whose run is settled is done with; one
  *  that throws, the queue brings again. */
 export async function consume(
-  deps: JobsDeps,
+  deps: RunnerDeps,
   batch: { messages: readonly { body: unknown; ack: () => void }[] }
 ): Promise<void> {
   for (const message of batch.messages) {

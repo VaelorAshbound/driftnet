@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vite-plus/test"
-import { enqueue, type JobsDeps } from "#/modules/foundation"
+import { enqueue, type RunnerDeps } from "#/modules/foundation"
 import { newJobs } from "#test/support/jobs.ts"
 import { captureLogs } from "#test/support/logs.ts"
 import { consume, JOBS, onTick } from "./jobs"
@@ -7,14 +7,15 @@ import { consume, JOBS, onTick } from "./jobs"
 const NOW = Date.parse("2026-12-24T21:07:00Z")
 
 /** A database that can't be reached. */
-const noDatabase: JobsDeps = {
+const noDatabase: RunnerDeps = {
+  push: async () => ({ status: "sent", pushStatus: 201 }),
   jobs: JOBS,
   send: async () => undefined,
   db: {
     update: () => {
       throw new Error("no connection")
     },
-  } as unknown as JobsDeps["db"],
+  } as unknown as RunnerDeps["db"],
 }
 
 test("every job has an id of its own, and one with a schedule needs nothing", () => {
@@ -24,6 +25,11 @@ test("every job has an id of its own, and one with a schedule needs nothing", ()
   expect(scheduled.map((job) => typeof job.prepare({}))).toEqual(
     scheduled.map(() => "function")
   )
+})
+
+test("quiet hours can end", () => {
+  const ids = JOBS.map(({ id }) => id)
+  expect(ids).toContain("foundation.quiet-summary")
 })
 
 test("the hourly look starts the clean-up, and the queue's message runs it", async () => {

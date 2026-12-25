@@ -14,6 +14,9 @@ export const noJobs: RpcContext["jobs"] = {
   send: async () => {
     throw new Error("a job in a test that expects none")
   },
+  push: async () => {
+    throw new Error("a push in a test that expects none")
+  },
 }
 
 /** What a call brings, when the test is about something else. */

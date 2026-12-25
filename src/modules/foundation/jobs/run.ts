@@ -7,7 +7,13 @@ import { redactError, redactText } from "#/lib/redact.ts"
 import { timedQuery } from "../db.ts"
 import { log, withLogContext } from "../log.ts"
 import { jobRuns } from "../schema.ts"
-import type { JobOutcome, JobRunId, JobsDeps } from "./define.ts"
+import {
+  type JobOutcome,
+  type JobRunId,
+  type JobsDeps,
+  MAX_DELAY_SECONDS,
+  type RunnerDeps,
+} from "./define.ts"
 import { announce } from "./enqueue.ts"
 
 const Message = z.object({
@@ -16,7 +22,6 @@ const Message = z.object({
 })
 
 const MAX_REASON = 300
-const MAX_DELAY_SECONDS = 12 * 60 * 60
 const HOUR = 60 * 60
 
 /** 30 seconds, 2 minutes, 8, 32, then every hour. */
@@ -112,7 +117,10 @@ function endOfThrown(error: unknown, attempt: number, isLast: boolean): End {
   return { ...what, status: "queued", afterSeconds, error }
 }
 
-async function work({ db, jobs }: JobsDeps, run: Run): Promise<End> {
+async function work(
+  { db, jobs, send, push }: RunnerDeps,
+  run: Run
+): Promise<End> {
   const job = jobs.find(({ id }) => id === run.jobId)
   if (!job) return failed("UNKNOWN_JOB", "This job no longer exists.")
   const go = job.prepare(run.payload)
@@ -122,14 +130,17 @@ async function work({ db, jobs }: JobsDeps, run: Run): Promise<End> {
   const stop = new AbortController()
   try {
     const outcome = await inTime(
-      go({
-        runId: run.id as JobRunId,
-        attempt: run.attempt,
-        isLastAttempt,
-        idempotencyKey: run.idempotencyKey,
-        db,
-        signal: stop.signal,
-      }),
+      go(
+        {
+          runId: run.id as JobRunId,
+          attempt: run.attempt,
+          isLastAttempt,
+          idempotencyKey: run.idempotencyKey,
+          db,
+          signal: stop.signal,
+        },
+        { send, push }
+      ),
       job.timeoutSeconds * 1000
     )
     return endOf(outcome, run.attempt, isLastAttempt)
@@ -176,7 +187,10 @@ async function settle(db: JobsDeps["db"], run: Run, end: End) {
  * asked: then nothing has started, or nobody knows how it ended, and the
  * queue may bring the message again.
  */
-export async function runMessage(deps: JobsDeps, body: unknown): Promise<void> {
+export async function runMessage(
+  deps: RunnerDeps,
+  body: unknown
+): Promise<void> {
   const { success, data } = Message.safeParse(body)
   if (!success) {
     log.error("job.message.unreadable")
@@ -203,9 +217,9 @@ export async function runMessage(deps: JobsDeps, body: unknown): Promise<void> {
     if (afterSeconds !== undefined) {
       log.warn("job.run.retrying", { ...line, afterSeconds, errorCode, error })
       await announce(deps, { runId, attempt: attempt + 1 }, afterSeconds)
-    } else if (status === "failed")
+    } else if (status === "failed") {
       log.error("job.run.failed", { ...line, errorCode, error })
-    else log.info("job.run.finished", { ...line, outcome: status })
+    } else log.info("job.run.finished", { ...line, outcome: status })
   })
 }
 

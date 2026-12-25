@@ -415,11 +415,11 @@ test.each([
 describe("only the attempt that is at it ends a run", () => {
   test("the first message again, while it waits for the second", async () => {
     let started = 0
-    const { queue, row, db, jobs, send } = await asked(async () => {
+    const { queue, row, db, jobs, send, push } = await asked(async () => {
       started++
       return { status: "retry", afterSeconds: 60, reason: "Busy" }
     })
-    const deps = { db, jobs, send }
+    const deps = { db, jobs, send, push }
     const first = queue[0]?.message
     await runMessage(deps, first)
     await runMessage(deps, first)
@@ -457,7 +457,7 @@ describe("only the attempt that is at it ends a run", () => {
 })
 
 test("when how it went can't be written down, it tries once more", async () => {
-  const { db, queue, row, jobs, send } = await asked(done)
+  const { db, queue, row, jobs, send, push } = await asked(done)
   let failures = 1
   let updates = 0
   const shaky = new Proxy(db, {
@@ -468,7 +468,7 @@ test("when how it went can't be written down, it tries once more", async () => {
       return Reflect.get(target, name) as unknown
     },
   })
-  await runMessage({ db: shaky, jobs, send }, queue[0]?.message)
+  await runMessage({ db: shaky, jobs, send, push }, queue[0]?.message)
   expect(updates).toBe(3)
   expect((await row()).status).toBe("done")
 })

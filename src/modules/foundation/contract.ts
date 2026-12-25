@@ -244,6 +244,19 @@ export type Settings = z.infer<typeof Settings>
 export const LegalIdentity = z.object({ legalName: Line(200) })
 export type LegalIdentity = z.infer<typeof LegalIdentity>
 
+/** What the phone may say (C5). */
+export const NotificationKind = z.enum([
+  "drafts-ready",
+  "reply-received",
+  "payment-received",
+  "job-failed",
+  "system",
+])
+export type NotificationKind = z.infer<typeof NotificationKind>
+export const NotificationPreferences = z.object({
+  mutedKinds: z.array(NotificationKind).max(NotificationKind.options.length),
+})
+
 /** The version it was changed from: anything newer is a CONFLICT. */
 const expectedVersion = z.int().nonnegative()
 const change = <S extends SectionName>(section: S) =>
