@@ -1,7 +1,7 @@
 ---
 id: DN-53
 title: The Worker runs beside the database
-phase: backlog
+phase: review
 priority: medium
 origin: DN-6
 created: 2026-12-25T05:27:41Z
@@ -14,3 +14,6 @@ traffic is too little, and it looks only at places that get traffic.
 
 - [x] `placement: { region: "aws:us-east-1" }`, and the build carries it
 - [ ] After the deploy: settings/get, account/get and the first page load measured against before
+- [ ] After the deploy: the `cf-placement` header says `remote-…`, and `cf-connecting-ip` is still
+  the visitor's (every rate limit counts by it): a limit used up on one network leaves another one
+  alone
