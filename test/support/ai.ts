@@ -1,7 +1,7 @@
 // A model that says and costs what a test wants. Nothing goes out.
 import { MockLanguageModelV4 } from "ai/test"
 import { z } from "zod"
-import { type AiAccess, defineAiTask } from "#/modules/foundation"
+import type { AiAccess, AiTask } from "#/modules/foundation"
 
 type Call = Parameters<MockLanguageModelV4["doGenerate"]>[0]
 
@@ -15,7 +15,12 @@ export type Said = {
 
 export const DRAFT = JSON.stringify({ subject: "Your site" })
 
-export const draft = defineAiTask({
+// Not by defineAiTask: what runs while a file loads can't be told apart from
+// its tests, and the mutation test would run all of them for each mutant.
+export const draft: AiTask<
+  { name: string; page?: string | undefined },
+  { subject: string }
+> = {
   id: "outreach.test-draft",
   input: z.object({ name: z.string(), page: z.string().optional() }),
   output: z.object({ subject: z.string() }),
@@ -25,7 +30,7 @@ export const draft = defineAiTask({
   maxInputChars: 400,
   maxOutputTokens: 50,
   worstCaseCents: 1,
-})
+}
 
 export function fakeAi(
   answer: (call: Call) => Said | Promise<Said> = () => ({})
