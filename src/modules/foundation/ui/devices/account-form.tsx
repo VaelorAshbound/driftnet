@@ -5,6 +5,7 @@ import { Field, FieldError, FieldLabel } from "#/components/ui/field"
 import { Spinner } from "#/components/ui/spinner"
 import { PasswordInput } from "../password-input"
 import type { AccountState } from "./account-page"
+import { OFFLINE_WHY } from "./passkeys-flow"
 
 /** What a field needs to say what is wrong with it. */
 export function aboutField(id: string, { problems }: AccountState) {
@@ -99,6 +100,7 @@ export function FormEnd({
         type="submit"
         disabled={offline || busy !== null}
         focusableWhenDisabled
+        aria-describedby={offline ? OFFLINE_WHY : undefined}
       >
         {busy === id ? <Spinner aria-label={doing} /> : null}
         {children}
@@ -139,6 +141,7 @@ export function CardButton({
       className="w-full sm:w-fit"
       disabled={offline || busy !== null}
       focusableWhenDisabled
+      aria-describedby={offline ? OFFLINE_WHY : undefined}
       onClick={onClick}
     >
       {busy === id && doing ? <Spinner aria-label={doing} /> : null}

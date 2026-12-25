@@ -16,6 +16,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import { timeOf } from "#/lib/when-loaded"
 import type { JobRun } from "../../contract"
+import { OFFLINE_WHY } from "../devices/passkeys-flow"
 import { idOf, type JobsPage, type JobsState } from "./jobs-page"
 import { clock, faceOf, runLine, type Face } from "./words"
 
@@ -81,6 +82,7 @@ export function RunActions({
               aria-label={`Retry ${title}`}
               disabled={off}
               focusableWhenDisabled
+              aria-describedby={offline ? OFFLINE_WHY : undefined}
               value={runId}
               onClick={page.on.retry}
             >
@@ -104,6 +106,7 @@ export function RunActions({
             }
             disabled={off}
             focusableWhenDisabled
+            aria-describedby={offline ? OFFLINE_WHY : undefined}
             value={runId}
             onClick={isDismissed ? page.on.undo : page.on.dismiss}
           >
@@ -125,13 +128,14 @@ export const Offline = ({
   what: string | null
   state: Pick<JobsState, "at" | "keptAt">
 }) => (
-  <Alert polite>
+  // Not a status: the frame says that you are offline (offline-bar.tsx).
+  <Alert role={undefined}>
     <AlertTitle>Offline</AlertTitle>
     <AlertDescription>
       {what
         ? `Showing ${what} as of ${keptAt ? timeOf(keptAt) : clock(new Date(at))}. `
         : ""}
-      Changes need a connection.
+      <span id={OFFLINE_WHY}>Changes need a connection.</span>
     </AlertDescription>
   </Alert>
 )

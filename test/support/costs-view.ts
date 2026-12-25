@@ -25,7 +25,14 @@ export const VIEW: SpendSummary = {
 }
 const nothing = { byService: [], byTask: [], unknownCents: 0, heldCents: 0 }
 const EMPTY = { ...VIEW, ...nothing, heldCalls: 0, spentCents: 0 }
-const form = { text: "75", error: "", aloud: 0, version: 1, theirs: null }
+const form = {
+  text: "75",
+  error: "",
+  isWrong: false,
+  aloud: 0,
+  version: 1,
+  theirs: null,
+}
 
 /** Every state of the screen, by what docs/design/screens.md calls it. */
 export const STATES = {
@@ -40,7 +47,12 @@ export const STATES = {
   "below what is spent": { view: VIEW, form: { ...form, text: "20" } },
   "not a cap": {
     view: VIEW,
-    form: { ...form, text: "1001", error: "Up to $1,000 a month." },
+    form: {
+      ...form,
+      text: "1001",
+      error: "Up to $1,000 a month.",
+      isWrong: true,
+    },
   },
   saving: { view: VIEW, form, busy: true },
   saved: { view: VIEW, said: "Cap saved: $60 a month." },

@@ -274,6 +274,17 @@ test("Cancel: nothing changed, and the focus is back", async () => {
     .toHaveAttribute("href", "/sign-in?next=%2Fmore%2Fdevices")
 })
 
+test("no connection: each button says why it is off", async () => {
+  cards([HERE, LAPTOP, OLD])
+  await expect.element(others()).toBeVisible()
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+  window.dispatchEvent(new Event("offline"))
+  for (const name of [/^Sign out all other/, /^Sign out this device/])
+    await expect
+      .element(screen.getByRole("button", { name }))
+      .toHaveAccessibleDescription("Changes here need a connection.")
+})
+
 test("no connection: said, and nothing can start", async () => {
   cards([HERE, LAPTOP, OLD])
   await expect.element(others()).toBeVisible()

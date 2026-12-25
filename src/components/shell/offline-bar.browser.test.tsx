@@ -66,3 +66,37 @@ test.each([300, 380])("nothing sticks out at %d pixels", async (width) => {
   expect(lineCount(again)).toBe(1)
   expect(again.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)
 })
+
+test.each([true, false])(
+  "back online with the focus on Try now: %s",
+  async (hasFocus) => {
+    let state: Connection = { is: "offline", loadedAt: AT }
+    let changed = () => {}
+    const el = render(
+      <div>
+        <h1 tabIndex={-1} data-screen-name="">
+          Costs
+        </h1>
+        <OfflineBar
+          of={{
+            ...connection,
+            state: () => state,
+            subscribe: (listener) => {
+              changed = listener
+              return () => {}
+            },
+          }}
+        />
+      </div>
+    )
+    const button = page.getByRole("button", { name: "Try now" })
+    await expect.element(button).toBeVisible()
+    if (hasFocus) (button.element() as HTMLElement).focus()
+    state = { is: "back", loadedAt: null }
+    changed()
+    await expect.element(page.getByText("Back online.")).toBeVisible()
+    expect(document.activeElement).toBe(
+      hasFocus ? el.querySelector("h1") : document.body
+    )
+  }
+)

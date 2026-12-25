@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { WifiHighIcon, WifiSlashIcon } from "@phosphor-icons/react"
 import { useLocation } from "@tanstack/react-router"
 import { Alert, AlertAction, AlertTitle } from "#/components/ui/alert"
@@ -6,6 +6,7 @@ import { Button } from "#/components/ui/button"
 import { whenLoaded } from "#/lib/when-loaded"
 import { connection } from "#/modules/foundation/ui/connection"
 import { kept } from "#/modules/foundation/ui/kept"
+import { focusScreen } from "./focus"
 import { pressRefresh } from "./refresh"
 
 type Props = {
@@ -19,6 +20,29 @@ const useConnection = (of: typeof connection) =>
 
 const fadesIn =
   "transition-opacity duration-(--duration-base) starting:opacity-0"
+
+/** It goes when the connection comes back. Focus on it goes to the screen's
+ *  name then, not nowhere. */
+function TryNow() {
+  const button = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    const mine = button.current
+    return () => {
+      if (mine && document.activeElement === mine) focusScreen(document)
+    }
+  }, [])
+  return (
+    <Button
+      ref={button}
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={pressRefresh}
+    >
+      Try now
+    </Button>
+  )
+}
 
 const LOST = {
   offline: "Offline.",
@@ -50,9 +74,7 @@ export function OfflineBar({ of = connection, isSaid = false }: Props) {
           : `Showing what was loaded ${whenLoaded(loadedAt)}.`}
       </p>
       <AlertAction>
-        <Button type="button" variant="ghost" size="sm" onClick={pressRefresh}>
-          Try now
-        </Button>
+        <TryNow />
       </AlertAction>
     </Alert>
   )

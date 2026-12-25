@@ -1,7 +1,7 @@
 ---
 id: DN-54
 title: One way out, one small store, one 'didn't load' for all screens
-phase: backlog
+phase: review
 priority: medium
 origin: DN-26
 created: 2026-12-25T05:32:07Z

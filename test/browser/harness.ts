@@ -858,3 +858,22 @@ export async function failuresInStates(
   }
   return failures
 }
+
+/** The same with text twice as large, as a phone's settings make it. */
+export async function withLargeText<T>(look: () => T | Promise<T>): Promise<T> {
+  const root = document.documentElement
+  root.style.fontSize = "200%"
+  try {
+    await frames()
+    return await look()
+  } finally {
+    root.style.fontSize = ""
+  }
+}
+
+/** The cards that hide a part of what is in them. The page around them
+ *  doesn't get wider by it, so its own width says nothing. */
+export const cutOff = (el: HTMLElement): string[] =>
+  [...el.querySelectorAll<HTMLElement>("[data-slot=card]")]
+    .filter((card) => card.scrollWidth > card.clientWidth)
+    .map((card) => card.innerText.slice(0, 40))

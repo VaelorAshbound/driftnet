@@ -50,7 +50,11 @@ describe("this device", () => {
   })
 
   test.each([
-    ["denied", "blocked", ""],
+    [
+      "denied",
+      "blocked",
+      "This browser blocks them. How to allow them is in this card.",
+    ],
     ["default", "off", "Nothing changed. Notifications are still off."],
   ] as const)("the answer was %s", async (answers, kind, text) => {
     const { show } = await open()
@@ -58,6 +62,37 @@ describe("this device", () => {
     await turnOn()
     expect(here()).toBe(kind)
     expect(said()).toBe(text)
+  })
+
+  test("refused, then allowed: it doesn't say blocked any more", async () => {
+    const { show } = await open()
+    const browser = newBrowser("phone", { answers: "denied" })
+    const { here, said, turnOn, comeBack, page } = await show(browser)
+    await turnOn()
+    expect(said()).toContain("blocks")
+    browser.notification.permission = "default"
+    comeBack()
+    await vi.waitUntil(() => here() === "off")
+    expect(page.state().said).toBeNull()
+  })
+
+  test("a switch that went back meanwhile keeps its words", async () => {
+    const { page, server, flip } = await on()
+    let answer = () => {}
+    const slow = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    server.works = false
+    flip("system", false)
+    server.works = true
+    server.before.set(server.asked + 1, slow)
+    page.on.test()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(page.state()).toMatchObject({ busy: true, said: { card: "kinds" } })
+    answer()
+    vi.useRealTimers()
+    await vi.waitUntil(() => !page.state().busy)
   })
 
   test("allowed again in the browser: seen on coming back", async () => {
@@ -92,6 +127,28 @@ describe("this device", () => {
     server.works = true
     await turnOn()
     expect(here()).toBe("on")
+  })
+
+  test("one that takes a while says what it is at, a quick one doesn't", async () => {
+    const { page, said, test: sendTest, browser, answerOf } = await on()
+    const heard: string[] = []
+    page.subscribe(() => heard.push(said() ?? ""))
+    answerOf(browser.subscription()?.endpoint ?? "", "sent")
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    page.on.test()
+    vi.advanceTimersByTime(499)
+    expect(said()).toBe("")
+    vi.advanceTimersByTime(1)
+    expect(said()).toBe("Sending…")
+    vi.useRealTimers()
+    await vi.waitUntil(() => !page.state().busy)
+    heard.length = 0
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    await sendTest()
+    vi.advanceTimersByTime(1000)
+    vi.useRealTimers()
+    expect(heard).not.toContain("Sending…")
+    expect(said()).toBe("Sent. It should arrive in a few seconds.")
   })
 
   test("a push service that doesn't answer: try again", async () => {
@@ -422,6 +479,7 @@ describe("what to send", () => {
     flip("drafts-ready", false)
     await vi.waitUntil(said)
     expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().said?.now).toBe("“Drafts to approve” is on again.")
     expect(page.state().mutedKinds).toEqual([])
   })
 
@@ -434,6 +492,9 @@ describe("what to send", () => {
     await vi.waitUntil(said)
     expect(said()).toBe(
       "These changed on another device. You’re seeing the newest."
+    )
+    expect(page.state().said?.now).toBe(
+      "“Drafts to approve” is on now. “Driftnet itself” is off now."
     )
     expect(page.state().mutedKinds).toEqual(["system"])
   })
@@ -459,6 +520,7 @@ describe("what to send", () => {
     flip("system", false)
     await vi.waitUntil(said)
     expect(said()).toBe("That didn’t go through. Try again.")
+    expect(page.state().said?.now).toBe("“Driftnet itself” is on again.")
     expect(page.state().mutedKinds).toEqual([])
   })
 })

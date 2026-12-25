@@ -71,6 +71,48 @@ describe("setting the cap", () => {
     expect(page.state().form?.aloud).toBe(0)
   })
 
+  test("a save that fails doesn't call the amount wrong", async () => {
+    const { page, type, save, server } = await editing()
+    type("1001")
+    await save()
+    expect(page.state().form?.isWrong).toBe(true)
+    type("75")
+    expect(page.state().form?.isWrong).toBe(false)
+    server.works = false
+    await save()
+    expect(page.state().form).toMatchObject({
+      error: "It wasn’t saved. Try again.",
+      isWrong: false,
+    })
+  })
+
+  test("Enter without a connection says why nothing happens", async () => {
+    const { page, connect, server } = await editing()
+    page.on.key({ key: "Enter" })
+    expect(page.state().form?.error).toBe("")
+    connect(false)
+    const { asked } = server
+    page.on.key({ key: "7" })
+    expect(page.state().form?.error).toBe("")
+    page.on.key({ key: "Enter" })
+    expect(page.state().form).toMatchObject({
+      error: "Saving needs a connection.",
+      isWrong: false,
+    })
+    expect(server.asked).toBe(asked)
+    connect(true)
+    expect(page.state().form?.error).toBe("")
+  })
+
+  test("Enter while it saves, just when the connection goes", async () => {
+    const { page, connect, settled } = await editing()
+    page.on.submit({ preventDefault: () => {} })
+    connect(false)
+    page.on.key({ key: "Enter" })
+    expect(page.state()).toMatchObject({ busy: true, form: { error: "" } })
+    await settled()
+  })
+
   test("$0 turns AI off, and says so", async () => {
     const { page, type, save } = await editing()
     type("0")

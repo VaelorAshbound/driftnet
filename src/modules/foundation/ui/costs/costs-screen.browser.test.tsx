@@ -2,9 +2,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { commands, page as screen, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
+  cutOff,
   inTheme,
   render,
   wallpaperReady,
+  withLargeText,
   worstContrast,
 } from "#test/browser/harness.ts"
 import { STATES, type StateName } from "#test/support/costs-view.ts"
@@ -81,6 +83,12 @@ test("on a narrow phone with large text nothing is cut off", async () => {
     const { el } = open(name)
     await expect.element(screen.getByRole("heading").first()).toBeVisible()
     expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth)
+    await withLargeText(async () => {
+      await screen.screenshot({
+        path: `../../../../../.vitest/costs-${name.replaceAll(" ", "-")}-large.png`,
+      })
+      expect(cutOff(el)).toEqual([])
+    })
   }
 })
 
@@ -142,4 +150,42 @@ test("a first cap: the line that says so was there before", async () => {
   const said = screen.getByText("The cap is $60 now.")
   await expect.element(said).toBeInTheDocument()
   expect(lines).toContain(said.element())
+})
+
+test("on the way to 75 there is a 7: seen, and not read out", async () => {
+  const page = costsPage()
+  let state: CostsState = { ...page.state(), ...STATES["set the cap"] }
+  let changed = () => {}
+  const type = (text: string) => {
+    state = { ...state, form: state.form && { ...state.form, text } }
+    changed()
+  }
+  const el = draw({
+    ...page,
+    state: () => state,
+    watch: () => () => {},
+    subscribe: (listener) => {
+      changed = listener
+      return () => {}
+    },
+  })
+  const seen = () => el.querySelector("#costs-cap-pauses")?.textContent
+  const heard = () =>
+    [...el.querySelectorAll("output")].map((one) => one.textContent).join("")
+  await expect.element(screen.getByRole("textbox")).toBeVisible()
+  const everHeard: string[] = []
+  const watcher = new MutationObserver(() => everHeard.push(heard()))
+  watcher.observe(el, { subtree: true, childList: true, characterData: true })
+  type("7")
+  await vi.waitUntil(seen)
+  type("75")
+  await vi.waitUntil(() => !seen())
+  await new Promise((resolve) => setTimeout(resolve, 1200))
+  watcher.disconnect()
+  expect(everHeard.join()).not.toContain("AI pauses")
+  type("7")
+  await vi.waitUntil(() => heard().includes("AI pauses"), 3000)
+  await expect
+    .element(screen.getByRole("button", { name: "Save cap" }))
+    .toHaveAccessibleDescription(/AI pauses as soon as you save/)
 })
