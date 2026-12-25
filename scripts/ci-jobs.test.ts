@@ -114,3 +114,54 @@ test("no part is conditional or allowed to fail", () => {
   )
   expect(loose).toEqual([])
 })
+
+// DN-83: a merge needs `db` too, and GitHub counts a skipped job as passed.
+test("the database tests are skipped only where there are no secrets", () => {
+  // Word for word, as above.
+  expect(jobs.get("db")?.split("    steps:\n")[0]?.trim()).toBe(
+    `
+  db:
+    name: db
+    if: >-
+      (github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository) &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      branch-id: \${{ steps.branch.outputs.branch-id }}
+    environment:
+      name: neon-ci
+      deployment: false
+`.trim()
+  )
+})
+
+test("the database tests can't fail unnoticed", () => {
+  const db = jobs.get("db") ?? ""
+  // A step before it that fails softly leaves it without a database, and
+  // test/db/setup.ts throws.
+  expect(db.slice(db.lastIndexOf("      - ")).trim()).toBe(
+    `
+      - name: DB tests (pnpm test:db)
+        env:
+          TEST_DATABASE_URL: \${{ steps.branch.outputs.database-url }}
+        run: pnpm test:db
+`.trim()
+  )
+  expect(scripts["test:db"]).toBe(
+    "NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2500 vp test run --config vitest.db.config.ts"
+  )
+  expect(read("vitest.db.config.ts")).toContain(
+    `
+  test: {
+    include: ["test/db/**/*.test.ts"],
+    globalSetup: ["test/db/setup.ts"],
+    testTimeout: 10_000,
+    hookTimeout: 10_000,
+  },
+`
+  )
+  // A shell for every step could swallow what it says.
+  expect(workflow).not.toMatch(/^ *["']?defaults["']? *:/m)
+})
