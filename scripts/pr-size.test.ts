@@ -12,6 +12,16 @@ describe("PR size", () => {
     expect(countChangedLines(numstat)).toBe(16)
   })
 
+  test("nor Drizzle's snapshots, which hold the whole schema each time", () => {
+    const numstat = [
+      "1100\t0\tdb/migrations/meta/20261225001202_snapshot.json",
+      "40\t0\tdb/migrations/20261225001202_push.sql",
+      "7\t1\tdb/migrations/meta/_journal.json",
+      "2\t0\tsrc/db/migrations/meta/1_snapshot.json",
+    ].join("\n")
+    expect(countChangedLines(numstat)).toBe(50)
+  })
+
   test.each([
     [299, "ok"],
     [300, "warn"],

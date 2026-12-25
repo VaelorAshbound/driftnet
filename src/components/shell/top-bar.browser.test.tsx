@@ -176,9 +176,9 @@ describe("the bar", () => {
         <Card className="h-[3000px] shrink-0" />
       </PageScreen>
     )
-    scrollTo(0, 60)
+    scrollTo(0, 600)
     await frames(4)
-    scrollTo(0, 59)
+    scrollTo(0, 500)
     await expect.poll(() => top(control)).toBe(12)
     expect(control.contains(document.elementFromPoint(40, 36))).toBe(true)
   })
@@ -250,6 +250,31 @@ describe("with the scroll", () => {
     await scrollBy(25)
     expect(top(row)).toBe(-25)
     drag.abort()
+  })
+
+  test("a page just too short for it to leave: it stays off the content", async () => {
+    await page.viewport(400, 800)
+    const { row } = await show(
+      <PageScreen name="Identity">
+        <div className="h-[860px] shrink-0" />
+      </PageScreen>
+    )
+    // Its height, to a page that scrolls 60px: most of the bar, not all.
+    const { scrollHeight } = document.documentElement
+    await page.viewport(400, scrollHeight - 60)
+    await scrollBy(500)
+    expect(scrollY).toBe(60)
+    // Longer than the bar takes to settle.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(top(row)).toBe(-60)
+  })
+
+  test("near the top of a long page it stays off the content too", async () => {
+    const { row } = await show(jobs)
+    await scrollBy(60)
+    // Longer than the bar takes to settle.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(top(row)).toBe(-60)
   })
 
   test("it settles in 200ms on --ease-out", async () => {
