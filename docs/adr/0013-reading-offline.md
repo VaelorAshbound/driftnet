@@ -23,7 +23,8 @@ data: each screen asks for it, with POST calls to `/api/rpc`.
 - **Pages.** Once the app runs, the page names the app's screens and where it is. The worker
   fetches each one once a day and keeps it with its own CSP header. It must be a 200, not
   redirected, and of the page's own build. The pages open to anyone (sign-in, links in mails) are
-  never kept.
+  never kept. When a newer worker waits, it stops after the page it is at: the browser lets the
+  new one, the emergency one too, take over only when this one has nothing left to do (DN-60).
 - **Answers.** Every call passes through `ui/kept.ts`. Those on a list of six read procedures are
   kept as they came; when the call can't reach us, the screen gets the kept one.
 - **Never kept:** the legal name, the account, the list of sign-ins. The list names what may be

@@ -201,7 +201,8 @@ itself if such a page comes then (ADR 0013).
   anyway. The quiet takeover happens later.
 - Two windows that both run the new version (the installed app and a tab) keep
   the old worker, its push code included, until one of them closes and you come
-  back to the other. Nothing says so.
+  back to the other. Nothing says so. Until then no page is kept anew for
+  reading offline either (DN-60).
 - If the toasts' file fails to load once, that page shows no toasts until it is
   reloaded. A toast must never be the only way to do something.
 
