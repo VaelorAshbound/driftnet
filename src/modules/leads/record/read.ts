@@ -35,7 +35,7 @@ export async function readLead(
     db.select().from(leads).where(eq(leads.id, leadId))
   )
   if (!row) return { ok: false, reason: "NOT_FOUND" }
-  const { id, ...lead } = row
+  const { id, contactedBy: _, ...lead } = row
   return { ok: true, lead: { leadId: id, ...lead } }
 }
 
