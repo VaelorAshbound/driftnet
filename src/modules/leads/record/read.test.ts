@@ -90,12 +90,14 @@ test("what belongs to a lead goes with it", async () => {
 })
 
 test("the newest come straight from the index, without sorting", async () => {
-  await db.execute("set enable_seqscan = off")
-  await db.execute("set enable_bitmapscan = off")
-  const { rows } = await db.execute(
-    `explain select * from lead_sightings where lead_id = '${leadId}'
-      order by created_at desc, id desc limit 21`
-  )
+  const { rows } = await db.transaction(async (tx) => {
+    await tx.execute("set local enable_seqscan = off")
+    await tx.execute("set local enable_bitmapscan = off")
+    return tx.execute(
+      `explain select * from lead_sightings where lead_id = '${leadId}'
+        order by created_at desc, id desc limit 21`
+    )
+  })
   const plan = JSON.stringify(rows)
   expect(plan).toContain("Backward using lead_sightings_newest")
   expect(plan).not.toContain("Sort")
