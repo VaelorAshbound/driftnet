@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app/more/jobs")({
 
 function JobsScreen() {
   return (
-    <PageScreen name="Jobs">
+    <PageScreen name="Jobs" saysOffline>
       <Suspense fallback={<WaitingCard />}>
         <RunList />
       </Suspense>

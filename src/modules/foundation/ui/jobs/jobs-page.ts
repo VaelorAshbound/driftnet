@@ -3,6 +3,7 @@
 import { signInFor } from "#/lib/sign-in-page"
 import type { JobRun, JobsOverview } from "../../contract"
 import { tooManyTries, type Refused } from "../auth-call"
+import { connection } from "../connection"
 import { type PageHost, watchPage } from "../page-watch"
 import { callApi, type Got } from "../rpc-call"
 
@@ -16,6 +17,8 @@ export type JobsState = Filter & {
   overview: JobsOverview | null
   /** When they came: what "ago" counts from. */
   at: number
+  /** When they came to the device, if they were read from there. */
+  keptAt: number | null
   /** They didn't come. */
   failed: boolean
   /** The one run that was asked for isn't there. */
@@ -42,6 +45,7 @@ const START: JobsState = {
   runs: null,
   overview: null,
   at: 0,
+  keptAt: null,
   failed: false,
   missing: false,
   stale: false,
@@ -116,12 +120,16 @@ export function jobsPage({
   runId,
   from,
   api = callApi,
+  isKept = false,
 }: {
   /** Only this one. */
   runId?: string
   /** The list it was opened from: it knows it already. */
   from?: { state: () => JobsState }
   api?: typeof callApi
+  /** Its last answers are kept on the device (kept.ts): there is something to
+   *  ask for without a connection. */
+  isKept?: boolean
 } = {}) {
   const known = from?.state()
   const opened = known?.runs?.find((run) => run.runId === runId)
@@ -131,6 +139,7 @@ export function jobsPage({
         runs: [opened],
         overview: known?.overview ?? null,
         at: known?.at ?? 0,
+        keptAt: known?.keptAt ?? null,
       }
     : START
   let host: Host | undefined
@@ -223,9 +232,11 @@ export function jobsPage({
     const mine = ++loads
     clearTimeout(timer)
     set({ failed: false })
+    let keptAt: number | null = null
     const [overview, runs] = await Promise.all([
       api((ours) => ours.jobs.overview()),
-      readRuns(),
+      // Their own time: the overview may come from our server after them.
+      readRuns().finally(() => (keptAt = connection.asOf())),
     ])
     // Another one takes over.
     if (mine !== loads) return true
@@ -238,6 +249,7 @@ export function jobsPage({
         ...runs.value,
         overview: overview.value,
         at: Date.now(),
+        keptAt,
         stale: false,
         missing: false,
         unseen: above(runs.value.runs),
@@ -260,7 +272,8 @@ export function jobsPage({
   /** Not while nobody looks: a database that is asked never sleeps. */
   async function look(): Promise<boolean> {
     const seen = host?.document.visibilityState === "visible"
-    return !seen || state.offline || state.busy !== null || load()
+    const isAway = state.offline && !(isKept && state.runs === null)
+    return !seen || isAway || state.busy !== null || load()
   }
 
   /** After a load that failed. Its button goes, so the focus has to. */
@@ -450,4 +463,4 @@ export function jobsPage({
 }
 
 /** The list keeps its runs while you look at one of them, and its place. */
-export const listPage = jobsPage()
+export const listPage = jobsPage({ isKept: true })

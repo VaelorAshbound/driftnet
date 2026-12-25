@@ -9,6 +9,7 @@ import {
   EmptyTitle,
 } from "#/components/ui/empty"
 import { cn } from "#/lib/utils"
+import { OfflineBar } from "./offline-bar"
 import { MORE } from "./places"
 import { slideScreen } from "./slide"
 import { TopBar, sides, type Up } from "./top-bar"
@@ -67,6 +68,7 @@ export function TabScreen({
       <h1 id={beside ? undefined : "screen-name"} className="sr-only">
         {name}
       </h1>
+      <OfflineBar />
       {children}
     </Main>
   )
@@ -74,16 +76,18 @@ export function TabScreen({
 
 /** More, and the pages under it: the top bar shows their name and leads one
  *  level up, to More unless the page says otherwise. `action` is a button
- *  at its right end. */
+ *  at its right end. `saysOffline`: the page has words of its own for that. */
 export function PageScreen({
   name,
   up = MORE,
   action,
+  saysOffline,
   children,
-}: ScreenProps & { up?: Up; action?: ReactNode }) {
+}: ScreenProps & { up?: Up; action?: ReactNode; saysOffline?: boolean }) {
   return (
     <Main>
       <TopBar name={name} up={up} action={action} />
+      <OfflineBar isSaid={saysOffline} />
       {children}
     </Main>
   )

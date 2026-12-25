@@ -3,6 +3,7 @@
 // another device.
 import { signInFor } from "#/lib/sign-in-page"
 import { withCookie } from "./cookie-turn"
+import { kept } from "./kept"
 
 const OFTEN_ENOUGH = 5 * 60_000
 
@@ -47,11 +48,12 @@ export function watchSession(
       return
     asked = now
     const status = await ask()
-    if (status === 401)
+    if (status === 401) {
+      await kept.forget()
       location.replace(
         signInFor(`${location.pathname}${location.search}`, "signed-out")
       )
-    else if (status !== 200) asked = -Infinity
+    } else if (status !== 200) asked = -Infinity
   }
   const onChange = () => void look()
   onChange()

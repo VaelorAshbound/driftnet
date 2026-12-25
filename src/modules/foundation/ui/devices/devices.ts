@@ -3,6 +3,7 @@
 import { SIGN_IN } from "#/lib/sign-in-page"
 import type { SignedInDevice } from "../../contract"
 import { callAuth, type Refused } from "../auth-call"
+import { kept } from "../kept"
 import type { Got } from "../rpc-call"
 import type { AccountPage } from "./account-page"
 
@@ -76,9 +77,9 @@ export function devicesActions(page: AccountPage) {
       HERE,
       async (): Promise<Got<unknown> | Refused> => {
         const told = await callAuth("/sign-out", {})
-        return "refused" in told
-          ? told.refused
-          : { kind: "done", value: told.body }
+        if ("refused" in told) return told.refused
+        await kept.forget()
+        return { kind: "done", value: told.body }
       }
     )
     if (answer) page.leaveFor(SIGN_IN)

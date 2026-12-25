@@ -4,6 +4,7 @@ import { cn } from "#/lib/utils"
 import { skipToContent } from "./focus"
 import { noMenuOnHold } from "./hold"
 import { Menu } from "./menu"
+import { OfflineSays } from "./offline-bar"
 import { RefreshButton } from "./refresh-button"
 import { TabBar } from "./tab-bar"
 import { TabSwipe } from "./tab-swipe"
@@ -29,6 +30,7 @@ export function Frame({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <RefreshButton />
+      <OfflineSays />
       <Menu />
       {children}
       <TabSwipe />
