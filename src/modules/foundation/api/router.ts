@@ -1,5 +1,7 @@
 import { implement } from "@orpc/server"
 import { foundationContract, type OwnerSession } from "../contract.ts"
+import { saveCap } from "../ai-spend/caps.ts"
+import { readSpend } from "../ai-spend/summary.ts"
 import { readAccount } from "../auth/account.ts"
 import {
   askToChangeEmail,
@@ -124,6 +126,14 @@ export const foundationRouter = {
     ),
     setMuted: owner.push.setMuted.handler(({ context, input }) =>
       savePreferences(context.db, input)
+    ),
+  },
+  spend: {
+    summary: owner.spend.summary.handler(({ context, input }) =>
+      readSpend(context.db, input.month)
+    ),
+    setCap: owner.spend.setCap.handler(({ context, input }) =>
+      saveCap(context.db, input)
     ),
   },
   session: {

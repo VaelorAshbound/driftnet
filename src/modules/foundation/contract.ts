@@ -6,6 +6,7 @@ import { idSchema, type Id } from "#/lib/ids.ts"
 import { PageInput, pageSchema } from "#/lib/page.ts"
 import { isReadable } from "#/lib/readable.ts"
 import { isTimeZone } from "#/lib/time-zone.ts"
+import { MAX_CAP_CENTS } from "#/lib/spend-cap.ts"
 import { PushSubscriptionInput } from "#/lib/push-subscription.ts"
 
 /** Every error code the API answers with, its HTTP status and a default text
@@ -280,6 +281,39 @@ export const PushView = z.object({
 export type PushView = z.infer<typeof PushView>
 const PushDevice = z.object({ id: z.uuid() })
 
+/** As in "2026-12". Months are UTC's. */
+const Month = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/)
+const Cents = z.int().nonnegative()
+
+/** What a month has cost (C4). */
+export const SpendSummary = z.object({
+  month: Month,
+  /** This month first, then those that cost something. */
+  months: z.array(Month),
+  /** The server's clock. */
+  asOf: z.date(),
+  /** Of now, whatever the month: 0 while there is none. */
+  capCents: Cents,
+  version: z.int().nonnegative(),
+  spentCents: Cents,
+  /** Part of what is spent: calls of which nobody knows the cost yet count as
+   *  the most they could be. */
+  unknownCents: Cents,
+  /** Set aside for calls that are on their way. */
+  heldCents: Cents,
+  heldCalls: z.int().nonnegative(),
+  byService: z.array(
+    z.object({
+      service: z.enum(["openrouter", "browser-run", "email", "neon", "other"]),
+      cents: Cents,
+    })
+  ),
+  byTask: z.array(
+    z.object({ task: z.string(), calls: z.int().nonnegative(), cents: Cents })
+  ),
+})
+export type SpendSummary = z.infer<typeof SpendSummary>
+
 /** The version it was changed from: anything newer is a CONFLICT. */
 const expectedVersion = z.int().nonnegative()
 const change = <S extends SectionName>(section: S) =>
@@ -363,6 +397,14 @@ export const foundationContract = {
       .output(z.object({ status: z.enum(["sent", "expired"]) })),
     setMuted: contractBase
       .input(NotificationPreferences.extend({ expectedVersion }))
+      .output(Saved),
+  },
+  spend: {
+    summary: contractBase
+      .input(z.object({ month: Month.optional() }))
+      .output(SpendSummary),
+    setCap: contractBase
+      .input(z.object({ capCents: Cents.max(MAX_CAP_CENTS), expectedVersion }))
       .output(Saved),
   },
   session: {
