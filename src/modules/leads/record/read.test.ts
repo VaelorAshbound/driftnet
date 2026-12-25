@@ -88,3 +88,15 @@ test("what belongs to a lead goes with it", async () => {
   })
   expect(await db.$count(leadKeys)).toBe(0)
 })
+
+test("the newest come straight from the index, without sorting", async () => {
+  await db.execute("set enable_seqscan = off")
+  await db.execute("set enable_bitmapscan = off")
+  const { rows } = await db.execute(
+    `explain select * from lead_sightings where lead_id = '${leadId}'
+      order by created_at desc, id desc limit 21`
+  )
+  const plan = JSON.stringify(rows)
+  expect(plan).toContain("Backward using lead_sightings_newest")
+  expect(plan).not.toContain("Sort")
+})

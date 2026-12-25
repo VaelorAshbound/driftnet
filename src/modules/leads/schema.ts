@@ -133,11 +133,9 @@ export const leadSightings = pgTable(
   },
   (table) => [
     uniqueIndex("lead_sightings_item").on(table.sourceId, table.itemId),
-    index("lead_sightings_newest").on(
-      table.leadId,
-      table.createdAt.desc(),
-      table.id.desc()
-    ),
+    // Read backwards for the newest first. With desc() Drizzle writes NULLS
+    // LAST, which isn't what ORDER BY … DESC asks for: Postgres would sort.
+    index("lead_sightings_newest").on(table.leadId, table.createdAt, table.id),
     index("lead_sightings_came_with").on(table.cameWithId),
     check("lead_sightings_kind", sql`${table.kind} in ('business', 'person')`),
     check("lead_sightings_facts", sql`jsonb_typeof(${table.facts}) = 'object'`),
