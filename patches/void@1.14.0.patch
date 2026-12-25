@@ -1,8 +1,18 @@
 diff --git a/dist/wrapper-8bxC2J82.mjs b/dist/wrapper-8bxC2J82.mjs
-index abff67dfccb56be2bb22d068c88029fff731a3ee..e1d2f5de1674a609a7208973ed207c5bb4440942 100644
+index abff67dfccb56be2bb22d068c88029fff731a3ee..9059effcaf5a52bd60b8641c1708f3870b06a579 100644
 --- a/dist/wrapper-8bxC2J82.mjs
 +++ b/dist/wrapper-8bxC2J82.mjs
-@@ -472,9 +472,9 @@ function generateWrapperSource(renamedEntry, handlersModule, features, migration
+@@ -148,7 +148,8 @@ async function generateWrapper(workerDir, workerMain, root, features) {
+ 					formats: ["es"],
+ 					fileName: "__void_handlers"
+ 				},
+-				rollupOptions: { external: [/^cloudflare:/, /^node:/] },
++				// driftnet patch (DN-58): one file, since only one is copied into the Worker.
++				rollupOptions: { external: [/^cloudflare:/, /^node:/], output: { codeSplitting: false } },
+ 				minify: false,
+ 				target: "esnext"
+ 			}
+@@ -472,9 +473,9 @@ function generateWrapperSource(renamedEntry, handlersModule, features, migration
  		lines.push("async function wrappedFetch(request, env, ctx) {", "  const url = new URL(request.url);");
  		if (features.isr) lines.push("  env.__VOID_ISR_DEPLOYMENT_ID ??= __voidIsrDeploymentId;", "  env.__VOID_ISR_HOST = url.hostname;");
  		if (features.readiness || features.crons.length > 0 || features.queues.length > 0 || features.hasMigrations) lines.push("  if (request.method === \"GET\" && url.pathname === \"/__void/ready\") {", "    if (typeof original?.fetch !== \"function\") {", "      return Response.json({ ready: false, error: \"worker entry has no fetch handler\" }, { status: 503, headers: { \"cache-control\": \"no-store\" } });", "    }", `    return Response.json({ ready: true${features.versionMetadataBinding ? `, versionId: env[${JSON.stringify(features.versionMetadataBinding)}]?.id` : ""} }${features.versionMetadataBinding ? ", { headers: { \"cache-control\": \"no-store\" } }" : ""});`, "  }");
