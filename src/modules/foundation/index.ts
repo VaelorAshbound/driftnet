@@ -54,6 +54,8 @@ export { enqueue, type Enqueued } from "./jobs/enqueue.ts"
 export { runMessage } from "./jobs/run.ts"
 export type { Schedule } from "./jobs/schedule.ts"
 export { tick } from "./jobs/tick.ts"
+export { readSettings } from "./settings/settings.ts"
+export type { Offer, SectionName, SectionValue } from "./contract.ts"
 export {
   MODULE_IDS,
   PERSONAL_DATA,

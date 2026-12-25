@@ -1,11 +1,11 @@
 ---
 id: DN-22
 title: "F19: Settings (C2): sections, versions, legal identity, settings screens"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-24T21:46:55Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M

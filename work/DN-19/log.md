@@ -24,3 +24,9 @@ Step 1, sessions: session.list, revoke and revokeOthers as our own procedures (B
 
 ### 2026-12-24T20:01:36Z
 Cards on Sign-in and devices (branch feat/dn-19-cards): signed-in devices, password, backup codes, email, and Confirm it's you for all of them. Decisions: (1) TanStack Query not yet: about 13 kB in the router would break the 160 kB budget of /sign-in (159.8 now), and two reads on one lazy page don't need it; it comes with the first real list. (2) A new sign-in waits for what was asked with the old cookie and holds later questions back (ui/cookie-turn.ts), so a late 'signed out' can't clear the new cookie. (3) sign-in files cut in parts (#143) and the mutation test in eight parts (#141): the limit and the 70% stayed. (4) New backup codes are saved through a blob, never a data: link, which would stay in the list of downloads. Accepted: session.revoke one by one needs no fresh sign-in; no total limit on guesses at the current password, only a rate limit.
+
+### 2026-12-24T22:57:11Z
+Merged: #137 to #151, 19 checks green on each, reviewed by a separate agent. Evidence: e2e account.spec (reset, change-email with both mails, the other device signed out in two browser contexts); the procedure-kind test refuses a planted unchecked procedure; mail.sent, mail.failed and session.revoked asserted with expectLogged, without addresses. Accepted knowingly: a question that hangs over 5 s can still clear a new cookie; no total limit on guesses at the current password, only a rate limit; revoking one device needs no fresh sign-in. No real mail has been sent: that waits for the owner's Resend key and MAIL_FROM.
+
+### 2026-12-24T22:57:11Z
+phase: build -> done

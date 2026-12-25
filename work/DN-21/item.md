@@ -1,11 +1,11 @@
 ---
 id: DN-21
 title: "F18: Jobs runtime (C3): defineJob, enqueue, job_runs, failure path, jobs screen"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-3
 created: 2026-12-12T12:45:58Z
-updated: 2026-12-12T12:45:58Z
+updated: 2026-12-24T22:57:11Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Plan: tasks/foundation/plan.md · Size: M
