@@ -6,3 +6,9 @@ Done. With something typed (settings sections, the spending cap, codes not saved
 
 ### 2026-12-25T13:50:50Z
 Second review: the message could stay up to five minutes after signing in again when another part of the page had found out first (Costs, Devices). Now any return asks while it shows; and a message whose file didn't come is tried again.
+
+### 2026-12-25T14:49:37Z
+phase: backlog -> done
+
+### 2026-12-25T14:49:37Z
+Merged 2026-12-25, all checks green on the pull request and on main. Not live yet: waits for the next deploy.

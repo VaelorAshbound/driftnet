@@ -1,11 +1,11 @@
 ---
 id: DN-33
 title: "Emergency build check: DRIFTNET_SW_KILL reaches the built Worker"
-phase: backlog
+phase: done
 priority: medium
 origin: DN-32
 created: 2026-12-14T06:37:32Z
-updated: 2026-12-14T06:37:32Z
+updated: 2026-12-25T14:49:37Z
 ---
 
 From the DN-32 review (finding 3). The chain `DRIFTNET_SW_KILL=1` → vite `define` → `__DRIFTNET_SW_KILL__` → `handleRequest(..., { emergency })` is only unit-tested at `handleRequest`; the built Worker was checked once by hand.
