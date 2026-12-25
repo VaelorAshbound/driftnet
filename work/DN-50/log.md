@@ -12,3 +12,9 @@ Found by repeating the test: the router also reloads by itself for a missing fil
 
 ### 2026-12-25T13:50:50Z
 Second review: a page stopped on its way out asks again after ten seconds.
+
+### 2026-12-25T14:49:37Z
+phase: backlog -> done
+
+### 2026-12-25T14:49:37Z
+Merged 2026-12-25, all checks green on the pull request and on main. Not live yet: waits for the next deploy.

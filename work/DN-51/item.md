@@ -1,11 +1,11 @@
 ---
 id: DN-51
 title: "Signed out while something is typed: stay on the page"
-phase: backlog
+phase: done
 priority: low
 origin: DN-22
 created: 2026-12-24T23:18:45Z
-updated: 2026-12-24T23:18:45Z
+updated: 2026-12-25T14:49:37Z
 ---
 
 You come back to the window with something typed in Settings, and the sign-in has ended:
