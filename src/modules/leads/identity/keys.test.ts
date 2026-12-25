@@ -38,6 +38,8 @@ const job = (name: string, more: Given = {}): Given => ({
 const hn = { network: "hacker-news", account: "jordansample" }
 
 const SAME: [string, Given, Given][] = [
+  ["marks on one letter", job("Phở Lark"), job("Pho Lark")],
+  ["only an article", job("The"), job("the")],
   [
     "the same site",
     site("https://larkhaven.example"),
@@ -400,6 +402,17 @@ test.each([
   "Confidential Inc",
   "Company Confidential",
   "Confidentiel",
+  "Entreprise confidentielle",
+  "Compagnie anonyme",
+  "Private Employer",
+  "Private Client",
+  "Unknown Employer",
+  "Company Name",
+  "Not available",
+  "Not provided",
+  "Hidden",
+  "Unnamed",
+  "Client",
   "Anonymous Employer",
   "Undisclosed",
   "Not disclosed",
