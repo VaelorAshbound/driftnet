@@ -1,6 +1,7 @@
 import { useBlocker } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { Button } from "#/components/ui/button"
+import { unlessGoing } from "../leaving"
 import { codesAtStake, leaveAfterAll } from "./account-forms"
 import type { AccountPage, AccountState } from "./account-page"
 import { DeviceDialog } from "./device-dialog"
@@ -17,7 +18,7 @@ export function KeepCodes({
   const [stays] = useState(() => () => codesAtStake(page.state()))
   const { status, proceed, reset } = useBlocker({
     shouldBlockFn: stays,
-    enableBeforeUnload: stays,
+    enableBeforeUnload: unlessGoing(stays),
     withResolver: true,
   })
   useEffect(() => leaveAfterAll(state, proceed), [state, proceed])

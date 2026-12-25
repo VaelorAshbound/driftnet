@@ -9,6 +9,7 @@ import { renderToString } from "react-dom/server"
 import { expect, test } from "vite-plus/test"
 import { TABS } from "./places.ts"
 import { TabScreen } from "./screen.tsx"
+import { tabsBeside } from "./swipe.ts"
 import { hands, TabBeside, TabSwipe } from "./tab-swipe.tsx"
 
 const [, LEADS] = TABS
@@ -92,6 +93,14 @@ test("a tab whose code isn't here shows once it is, if still wanted", async () =
   show(LEADS)
   await today.arrives("in full")
   expect(shown.slice(3)).toEqual([undefined, "Leads"])
+})
+
+test("beside a tab are one or two others, beside another page none", () => {
+  const names = (path: string) => tabsBeside(path).map(({ name }) => name)
+  expect(names("/")).toEqual(["Leads"])
+  expect(names("/leads")).toEqual(["Today", "Approve"])
+  expect(names("/deals")).toEqual(["Inbox"])
+  expect(names("/more/jobs")).toEqual([])
 })
 
 /** The server's HTML of `what`, in an app whose Leads has this screen. */

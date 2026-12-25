@@ -105,6 +105,12 @@ async function filmed(page: Page) {
     ])
 }
 
+/** The browser never has nothing to do: only a finger asks for the code. */
+const neverIdle = (page: Page) =>
+  page.addInitScript(() => {
+    window.requestIdleCallback = () => 0
+  })
+
 /** Beside Leads: the code of Approve is here and has started, asked for by a
  *  finger that only came down. What a film misses then is our own doing. */
 async function approveIsHere(
@@ -210,6 +216,7 @@ test("flick after flick, from the first tab to the last and back", async ({
 test("the next tab is never missing and never there twice, in any frame", async ({
   page,
 }) => {
+  await neverIdle(page)
   await open(page, "/leads")
   await page.evaluate(() => {
     document.body.style.minHeight = "2000px"
@@ -234,6 +241,7 @@ test("the next tab is never missing and never there twice, in any frame", async 
 test("a swipe that goes back never shows the other tab over this one", async ({
   page,
 }) => {
+  await neverIdle(page)
   await open(page, "/leads")
   const hand = await fingers(page)
   await approveIsHere(page, hand)
@@ -318,12 +326,55 @@ test("going back with a finger on the page lets go of it", async ({ page }) => {
   await expect(page).toHaveURL("/leads")
 })
 
+// DN-50: the first swipe could start before the code of the tab beside it.
+test.describe("the first swipe after opening the app", () => {
+  test.use({ serviceWorkers: "block" })
+  for (const slower of [1, 6])
+    test(`shows no bare wallpaper, ${slower} times slowed down`, async ({
+      page,
+    }) => {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: slower })
+      const asked: string[] = []
+      page.on("request", (request) => asked.push(request.url()))
+      const here = (name: string) =>
+        asked.filter((url) => url.includes(`/assets/${name}-`)).length
+      await open(page, "/leads")
+      // Nobody has touched it.
+      await expect.poll(() => here("approve")).toBe(1)
+      await page.waitForLoadState("networkidle")
+      // Only the two beside it (docs/adr/0002, "Updates").
+      expect([here("inbox"), here("deals")]).toEqual([0, 0])
+      await page.evaluate(() => {
+        const bare: number[] = []
+        Object.assign(window, { bare })
+        const look = () => {
+          const x = document.querySelector("#main")?.getBoundingClientRect().x
+          const beside = document.querySelector("[data-slot=beside]")
+          if (x && !beside?.querySelector("h1")) bare.push(x)
+          requestAnimationFrame(look)
+        }
+        requestAnimationFrame(look)
+      })
+      const hand = await fingers(page)
+      await hand.drag({ x: 330, y: 300 }, { x: -200, y: 0 })
+      expect((await seen(page)).beside?.name).toBe("Approve")
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { bare: number[] }).bare
+        )
+      ).toEqual([])
+      await hand.lift()
+    })
+})
+
 test.describe("a tab whose code has not arrived", () => {
   test.use({ serviceWorkers: "block" })
   test("is asked for as the finger comes down, before it moves", async ({
     page,
     context,
   }) => {
+    await neverIdle(page)
     await open(page, "/leads")
     const approve = page.waitForResponse(/\/assets\/approve-/)
     const hand = await fingers(page)
@@ -388,6 +439,7 @@ test.describe("two tabs whose code has not arrived", () => {
       await held
       return route.continue()
     })
+    await neverIdle(page)
     await open(page, "/leads")
     const hand = await fingers(page)
     await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 }, 6)

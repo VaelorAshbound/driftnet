@@ -1,13 +1,15 @@
-import { Suspense, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import { flushSync } from "react-dom"
 import {
   type AnyRouter,
   CatchBoundary,
   type RouteComponent,
+  useLocation,
   useRouter,
 } from "@tanstack/react-router"
+import { whenIdle } from "#/lib/when-idle"
 import { BesideContext } from "./screen"
-import { type Hands, swipeTabs, type Tab } from "./swipe"
+import { type Hands, swipeTabs, type Tab, tabsBeside } from "./swipe"
 
 /** What a swipe does with the app. */
 export function hands(
@@ -18,8 +20,6 @@ export function hands(
   const screenOf = ({ to }: Tab): RouteComponent | undefined =>
     router.routesByPath[to]?.options.component
   return {
-    // Not all five as the app starts: a window left on an old version gets
-    // the new one when it needs a file that is gone (docs/adr/0002).
     fetch: (tab) => void screenOf(tab)?.preload?.(),
     show(tab) {
       wanted = tab
@@ -45,6 +45,16 @@ export function hands(
   }
 }
 
+/** Gets the code of the two tabs beside this one once the page is at rest:
+ *  the first swipe can be faster than their code (DN-50). */
+function useTabsBeside({ fetch }: Pick<Hands, "fetch">) {
+  const path = useLocation({ select: ({ pathname }) => pathname })
+  useEffect(
+    () => whenIdle(() => tabsBeside(path).forEach(fetch)),
+    [path, fetch]
+  )
+}
+
 /**
  * The tab beside the one you're on, while a finger swipes to it (swipe.ts):
  * its own screen, in a window of its own over the wallpaper, at its top,
@@ -54,9 +64,11 @@ export function TabSwipe() {
   const router = useRouter()
   const [tab, setTab] = useState<Tab>()
   // One for good: another would let go of the pages under the finger.
+  const [own] = useState(() => hands(router, setTab))
   const [swipe] = useState(
-    () => (layer: HTMLElement | null) => swipeTabs(layer, hands(router, setTab))
+    () => (layer: HTMLElement | null) => swipeTabs(layer, own)
   )
+  useTabsBeside(own)
   return (
     <div
       ref={swipe}

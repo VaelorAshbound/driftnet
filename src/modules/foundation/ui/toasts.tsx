@@ -1,9 +1,10 @@
+import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { Toaster } from "#/components/ui/toast"
 import { MORE, MORE_PAGES, TABS } from "#/components/shell/places"
 import { kept } from "./kept"
 import { TITLES } from "./settings/section-titles"
-import { offerUpdate, startWatching } from "./update"
+import { catchUp, offerUpdate, startWatching } from "./update"
 
 /** What can be opened without a connection (DN-26), once you have been in the
  *  app; a page of its own, like a run, once you have been there. */
@@ -19,7 +20,9 @@ const PAGES = [
  * needs it to draw.
  */
 export default function Toasts({ entry }: { entry: string }) {
+  const router = useRouter()
   useEffect(() => startWatching(entry, offerUpdate), [entry])
+  useEffect(() => catchUp(entry, router), [entry, router])
   useEffect(() => kept.start(entry, PAGES), [entry])
   return <Toaster />
 }

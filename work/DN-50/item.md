@@ -18,5 +18,5 @@ says why it isn't fetched as the app starts).
 
 ## Acceptance
 
-- [ ] The owner picks one, or leaves it.
-- [ ] The first swipe after opening the app shows no bare wallpaper, also 6 times slowed down.
+- [x] The owner picks one, or leaves it (left to me, 2026-12-25: see the log).
+- [x] The first swipe after opening the app shows no bare wallpaper, also 6 times slowed down.

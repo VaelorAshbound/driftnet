@@ -5,6 +5,7 @@
 import { toast } from "#/components/ui/toast"
 import { inTime, TooLate } from "#/lib/in-time"
 import { connection } from "./connection"
+import { pageGoes } from "./leaving"
 import { lookAgain } from "./page-watch"
 
 type Worker = EventTarget & {
@@ -255,6 +256,79 @@ export async function refresh(
       type: "error",
     })
     return false
+  }
+}
+
+type Goes = {
+  subscribe(
+    type: "onBeforeLoad",
+    listener: (event: {
+      fromLocation?: object
+      toLocation: { href: string }
+      pathChanged: boolean
+    }) => void
+  ): () => void
+  navigate(options: {
+    href: string
+    reloadDocument: true
+    replace: true
+    ignoreBlocker: true
+  }): Promise<void> | void
+}
+type Container = EventTarget & { controller: Worker | null }
+
+/**
+ * A window that another one left behind: the new version took over there, and
+ * this one's files are gone from the server and the cache. At its next screen
+ * it loads the new version, as an effect. Until then it stays as it is, with
+ * what you typed. The screens beside a tab are here already (tab-swipe.tsx),
+ * so a missing file alone would tell it too late.
+ */
+export function catchUp(
+  entry: string,
+  router: Goes,
+  container: Container | undefined = navigator.serviceWorker as
+    | Container
+    | undefined,
+  on: { onLine: boolean } = navigator,
+  goes: () => void = pageGoes
+): () => void {
+  if (!container) return () => {}
+  let isBehind = false
+  let had = container.controller
+  const onChange = async () => {
+    const { controller } = container
+    // The first one a page gets is no update.
+    const isNew = had && controller && !(await isCurrent(controller, entry))
+    had = controller
+    if (isNew) isBehind = true
+  }
+  const onWorker = () => void onChange()
+  container.addEventListener("controllerchange", onWorker)
+  const forget = router.subscribe(
+    "onBeforeLoad",
+    ({ fromLocation, toLocation: { href }, pathChanged }) => {
+      if (!isBehind || !fromLocation || !pathChanged || !on.onLine) return
+      // Whether to leave what you typed was asked by now. The browser would
+      // ask again, where "stay" keeps the page and loses the text; and once
+      // more when the router reloads for a file that is gone.
+      goes()
+      // The router puts the address in the history right after this; the
+      // page takes that entry's place.
+      queueMicrotask(
+        () =>
+          void router.navigate({
+            href,
+            reloadDocument: true,
+            replace: true,
+            ignoreBlocker: true,
+          })
+      )
+    }
+  )
+  return () => {
+    container.removeEventListener("controllerchange", onWorker)
+    forget()
   }
 }
 
