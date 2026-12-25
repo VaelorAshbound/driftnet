@@ -12,6 +12,7 @@ import {
 import { newId } from "#/lib/ids.ts"
 import { addLeadEvent, type LeadId, moveLead } from "#/modules/leads"
 import { leadEvents, leads } from "../../src/modules/leads/schema.ts"
+import { setStatus } from "../../src/modules/leads/status/move.ts"
 
 // DN-67 acceptance, where the races are real. The rest is in
 // src/modules/leads/status/.
@@ -126,6 +127,28 @@ test("one move from many calls: it happens once", async () => {
   const answers = await Promise.all(Array.from({ length: RIVALS }, contact))
   const changed = answers.filter((answer) => answer.ok && answer.changed)
   expect(changed).toHaveLength(1)
+  expect(await db.$count(leadEvents, eq(leadEvents.leadId, leadId))).toBe(1)
+})
+
+test("the owner on many devices at once: one is first, the others hear it", async () => {
+  const answers = await Promise.all(
+    Array.from({ length: RIVALS }, (_, i) =>
+      setStatus(db, {
+        leadId,
+        status: i % 2 === 0 ? "saved" : "dismissed",
+        expectedVersion: 1,
+      })
+    )
+  )
+  expect(answers.filter((answer) => answer.ok)).toEqual([
+    { ok: true, version: 2 },
+  ])
+  expect(answers.filter((answer) => !answer.ok)).toEqual(
+    Array.from({ length: RIVALS - 1 }, () => ({
+      ok: false,
+      reason: "CONFLICT",
+    }))
+  )
   expect(await db.$count(leadEvents, eq(leadEvents.leadId, leadId))).toBe(1)
 })
 

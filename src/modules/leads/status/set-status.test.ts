@@ -1,7 +1,7 @@
 import { call } from "@orpc/server"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
-import { eq } from "drizzle-orm"
-import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { eq, ne } from "drizzle-orm"
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test"
 import { newId } from "#/lib/ids.ts"
 import { type LeadStatus, moveLead } from "#/modules/leads"
 import { callOf, ownersCall } from "../../../../test/support/context.ts"
@@ -16,8 +16,22 @@ const leadId = newId<"Lead">()
 const { setStatus } = leadsRouter({ sources: [] }).lead
 
 let db: PgliteDatabase
+const others = async () =>
+  JSON.stringify(await db.select().from(leads).where(ne(leads.id, leadId)))
+let othersBefore: string
 beforeEach(async () => {
   db = await freshDatabase()
+  await db.insert(leads).values({
+    kind: "person",
+    name: "Somebody else",
+    status: "saved",
+    lastSeenAt: NOV,
+    changedAt: NOV,
+  })
+  othersBefore = await others()
+})
+afterEach(async () => {
+  if ((await others()) !== othersBefore) throw new Error("another lead changed")
 })
 
 const given = (status: LeadStatus, more: object = {}) =>
@@ -101,8 +115,14 @@ describe("lead.setStatus", () => {
 
   test("a wrong tap on contacted is taken back, a module's word isn't", async () => {
     await given("new")
+    const before = Date.now()
     await set("contacted", 1)
-    expect((await leadNow())?.contactedBy).toBe("owner")
+    const { contactedAt, contactedBy } = (await leadNow()) ?? {}
+    expect(contactedBy).toBe("owner")
+    // Now, and the timeline has the same moment.
+    expect(contactedAt?.getTime()).toBeGreaterThanOrEqual(before)
+    const [line] = await db.select().from(leadEvents)
+    expect(line?.at).toEqual(contactedAt)
     await set("new", 2)
     expect((await leadNow())?.contactedAt).toBeNull()
     await moveLead(db, { leadId, to: "contacted", by: "outreach", at: DEC })
