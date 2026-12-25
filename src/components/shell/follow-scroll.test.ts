@@ -17,6 +17,8 @@ function page(y = 0, reduced = false) {
   const bar = {
     offsetHeight: BAR,
     querySelector: () => NAME,
+    hasFocus: false,
+    matches: (selector: string) => selector === ":focus-within" && bar.hasFocus,
     animate: (frames: unknown) => slides.push(frames),
     addEventListener: on,
     removeEventListener: off,
@@ -120,11 +122,50 @@ describe("followScroll", () => {
     }
   )
 
-  test("near the top it always settles in view", () => {
+  test.each([20, 60, BAR - 1])(
+    "near the top, %ipx down: it stays off the content",
+    (y) => {
+      const { writes, slides, scroll, end } = page()
+      scroll(y)
+      end()
+      expect([writes, slides]).toEqual([[], []])
+    }
+  )
+
+  // Less than half of it shows at 60px, more at 40px.
+  test.each([60, 40])(
+    "scrolled back up to %ipx: it settles in its own place",
+    (back) => {
+      const { writes, slides, scroll, end } = page()
+      scroll(90, back)
+      end()
+      expect(writes).toEqual(["90px", `${BAR}px`])
+      expect(slides).toEqual([{ translate: ["0 22px", "0 0"] }])
+    }
+  )
+
+  test("from its height on, it settles in view again", () => {
     const { writes, scroll, end } = page()
+    scroll(1000, BAR - 20, BAR)
+    end()
+    expect(writes.at(-1)).toBe(`${BAR + BAR}px`)
+  })
+
+  test("larger text near the top leaves a focused arrow in view", () => {
+    const { bar, writes, scroll, focus, resize } = page()
+    scroll(40)
+    bar.hasFocus = true
+    focus()
+    resize(100)
+    expect(writes).toEqual([`${40 + BAR}px`, "140px"])
+  })
+
+  test("opened near the top, it is in its own place", () => {
+    const { writes, slides, scroll, end } = page(30)
     scroll(60)
     end()
-    expect(writes).toEqual([`${60 + BAR}px`])
+    expect(writes).toEqual([`${BAR}px`])
+    expect(slides).toEqual([])
   })
 
   test("in full view or gone, the end of a scroll changes nothing", () => {
@@ -198,10 +239,10 @@ describe("followScroll", () => {
   test("larger text makes it taller: all of it leaves", () => {
     const { bar, writes, scroll, end } = page()
     bar.offsetHeight = 100
-    // 80 of its 100px are gone, not all of it.
-    scroll(80)
+    // 80 of its 100px are gone, not all of it: up again, those 80 come back.
+    scroll(1000, 920)
     end()
-    expect(writes).toEqual(["180px"])
+    expect(writes).toEqual(["1000px", "1020px"])
   })
 
   test("under reduced motion it settles at once", () => {
