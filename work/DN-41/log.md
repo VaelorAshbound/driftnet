@@ -6,3 +6,6 @@ Class tables baked in: at most 146.3 kB of JavaScript per route (was 153.8 on ma
 
 ### 2026-12-23T16:56:15Z
 Class tables merged as #101 and live (fifth deploy, 2026-12-23T16:53Z). Main with both PRs: at most 146.5 kB per route. Open here: the unused icons, 0-RTT, the header checks.
+
+### 2026-12-25T10:47:57Z
+Sign-in page's JavaScript 159.6 -> 155.7 kB, no other page heavier: the places' icons left places.ts (which every page loads through route-error.tsx) for place-icon.tsx. Tried and dropped: rolldown codeSplitting groups (every page 7-10 kB heavier), and a separate file while screens still imported the same icons (ten tiny files, pages +2.2 kB).

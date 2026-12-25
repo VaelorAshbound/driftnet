@@ -1,4 +1,4 @@
-import { DevicesIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { useState } from "react"
 import { Button } from "#/components/ui/button"
 import { CardContent } from "#/components/ui/card"
@@ -112,7 +112,7 @@ function Device({
   return (
     <Item className="flex-nowrap rounded-none">
       <ItemMedia variant="icon">
-        <DevicesIcon aria-hidden="true" />
+        <PlaceIcon of="/more/devices" aria-hidden="true" />
       </ItemMedia>
       <ItemContent className="min-w-0">
         <ItemTitle className="line-clamp-none wrap-anywhere">

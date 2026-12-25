@@ -1,10 +1,7 @@
 // The Notifications screen (docs/design/screens.md §3). What it does is
 // notifications-page.ts's.
-import {
-  BellRingingIcon,
-  DevicesIcon,
-  PaperPlaneTiltIcon,
-} from "@phosphor-icons/react"
+import { BellRingingIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { Link } from "@tanstack/react-router"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert"
@@ -170,7 +167,8 @@ export function ThisDevice({ page, state }: Parts) {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button {...props} variant="secondary" onClick={page.on.test}>
               {spinner ?? (
-                <PaperPlaneTiltIcon
+                <PlaceIcon
+                  of="/approve"
                   aria-hidden="true"
                   data-icon="inline-start"
                 />
@@ -269,7 +267,7 @@ export function OtherDevices({ page, state }: Parts) {
           <li key={id}>
             <Item className="rounded-none">
               <ItemMedia variant="icon">
-                <DevicesIcon aria-hidden="true" />
+                <PlaceIcon of="/more/devices" aria-hidden="true" />
               </ItemMedia>
               {/* With large text the button goes below. */}
               <ItemContent className="min-w-0 basis-24">
