@@ -11,7 +11,7 @@ updated: 2026-12-25T21:35:51Z
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 
 ## Description
-Table `lead_notes`, `note.save` and `note.remove`; write, change and remove on the lead's page, and the note in Add.
+Table `lead_notes` (with the lead each note came with), `note.save` and `note.remove`; write, change and remove on the lead's page, and the note in Add.
 
 ## Acceptance criteria
 - [ ] A note sent twice is one note; changed on two devices gives the choice Settings gives; removed can be undone within a day
