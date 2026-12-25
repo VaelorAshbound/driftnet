@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres"
 import { eq, inArray, like } from "drizzle-orm"
 import pg from "pg"
 import { afterAll, beforeAll, expect, test } from "vite-plus/test"
+import { noAi } from "../support/context.ts"
 import {
   type JobMessage,
   notify,
@@ -43,7 +44,11 @@ function newDeps() {
     return { status: "sent", pushStatus: 201 }
   }
   const send = async (message: JobMessage) => void queue.push(message)
-  return { deps: { db, jobs: [quietSummary], send, push }, said, queue }
+  return {
+    deps: { db, jobs: [quietSummary], send, push, ai: noAi },
+    said,
+    queue,
+  }
 }
 
 const about = (what: string, title = "3 drafts are ready") =>

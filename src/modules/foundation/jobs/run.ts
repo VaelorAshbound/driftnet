@@ -119,7 +119,7 @@ function endOfThrown(error: unknown, attempt: number, isLast: boolean): End {
 }
 
 async function work(
-  { db, jobs, send, push }: RunnerDeps,
+  { db, jobs, send, push, ai }: RunnerDeps,
   run: Run
 ): Promise<End> {
   const job = jobs.find(({ id }) => id === run.jobId)
@@ -140,7 +140,7 @@ async function work(
           db,
           signal: stop.signal,
         },
-        { send, push }
+        { send, push, ai }
       ),
       job.timeoutSeconds * 1000
     )
