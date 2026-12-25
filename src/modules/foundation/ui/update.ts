@@ -5,6 +5,7 @@
 import { toast } from "#/components/ui/toast"
 import { inTime, TooLate } from "#/lib/in-time"
 import { connection } from "./connection"
+import { pageGoes } from "./leaving"
 import { lookAgain } from "./page-watch"
 
 type Worker = EventTarget & {
@@ -289,7 +290,8 @@ export function catchUp(
   container: Container | undefined = navigator.serviceWorker as
     | Container
     | undefined,
-  on: { onLine: boolean } = navigator
+  on: { onLine: boolean } = navigator,
+  goes: () => void = pageGoes
 ): () => void {
   if (!container) return () => {}
   let isBehind = false
@@ -307,10 +309,12 @@ export function catchUp(
     "onBeforeLoad",
     ({ fromLocation, toLocation: { href }, pathChanged }) => {
       if (!isBehind || !fromLocation || !pathChanged || !on.onLine) return
+      // Whether to leave what you typed was asked by now. The browser would
+      // ask again, where "stay" keeps the page and loses the text; and once
+      // more when the router reloads for a file that is gone.
+      goes()
       // The router puts the address in the history right after this; the
-      // page takes that entry's place. Whether to leave what you typed was
-      // asked by now: the browser doesn't ask again, where "stay" would keep
-      // the page and lose the text.
+      // page takes that entry's place.
       queueMicrotask(
         () =>
           void router.navigate({

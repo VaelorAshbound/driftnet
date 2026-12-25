@@ -6,3 +6,6 @@ Chosen for the owner (they said: do all, on your own): the code of the two tabs 
 
 ### 2026-12-25T13:03:53Z
 Reviewed by a separate agent: one finding, fixed. A window left behind asked twice whether to leave, and staying the second time lost the text; it also added a step back. It now loads the page in place of the router's own entry, without a second question. e2e/update.spec.ts: both cases, twice each.
+
+### 2026-12-25T13:22:44Z
+Found by repeating the test: the router also reloads by itself for a missing file, and that asked again. The forms now know when the page is being replaced (ui/leaving.ts): 12 of 12 repeats pass.

@@ -20,6 +20,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
+import { unlessGoing } from "../leaving"
 import { hoursOf } from "./checks"
 import { SettingsField } from "./fields"
 import { OffersEditor } from "./offers-editor"
@@ -211,7 +212,7 @@ function Hours({ page }: { page: SectionPage }) {
 function LeaveQuestion({ page }: { page: SectionPage }) {
   const { status, proceed, reset } = useBlocker({
     shouldBlockFn: page.isDirty,
-    enableBeforeUnload: page.isDirty,
+    enableBeforeUnload: unlessGoing(page.isDirty),
     withResolver: true,
   })
   return (

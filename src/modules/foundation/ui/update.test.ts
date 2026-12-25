@@ -462,6 +462,7 @@ describe("catchUp", () => {
   function window(first: FakeWorker | null, online = true) {
     const container = Object.assign(new EventTarget(), { controller: first })
     let go: (went: Went & { toLocation: { href: string } }) => void = () => {}
+    const goes = vi.fn<() => void>()
     const navigate = vi.fn<(options: object) => Promise<void>>()
     const stop = catchUp(
       ENTRY,
@@ -473,10 +474,12 @@ describe("catchUp", () => {
         navigate,
       },
       container,
-      { onLine: online }
+      { onLine: online },
+      goes
     )
     return {
       navigate,
+      goes,
       stop,
       /** To another screen; and what is left to do right after. */
       go: async (went: Went = { fromLocation: {}, pathChanged: true }) => {
@@ -492,13 +495,15 @@ describe("catchUp", () => {
   }
 
   test("left behind, it gets the new version at its next screen, not before", async () => {
-    const { navigate, go, replacedBy } = window(new FakeWorker())
+    const { navigate, goes, go, replacedBy } = window(new FakeWorker())
     await go()
     await replacedBy(new FakeWorker(false))
     await go({ pathChanged: true })
     await go({ fromLocation: {}, pathChanged: false })
     expect(navigate).not.toHaveBeenCalled()
+    expect(goes).not.toHaveBeenCalled()
     await go()
+    expect(goes).toHaveBeenCalledOnce()
     // You were asked already whether to leave what you typed, and the entry
     // in the history is there.
     expect(navigate).toHaveBeenCalledExactlyOnceWith({
