@@ -169,6 +169,40 @@ test("the emergency worker removes the worker and every cache", async ({
   ).toBeNull()
 })
 
+// DN-60: right after opening, the worker saves some twenty pages to read
+// offline. A second each held the emergency worker up for eighteen.
+test("the emergency worker doesn't wait for pages that are being saved", async ({
+  page,
+}) => {
+  let saved = 0
+  await page.context().route("**/*", async (route) => {
+    const request = route.request()
+    const { pathname } = new URL(request.url())
+    if (request.serviceWorker() && !/\.\w+$/.test(pathname)) {
+      saved += 1
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+    }
+    await route.continue()
+  })
+  await tellWhenRegistered(page.context())
+  await page.goto("/")
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await registered(page)
+  await expect.poll(() => saved).toBeGreaterThan(0)
+  await page.evaluate(() =>
+    navigator.serviceWorker.register("/sw-kill.js", { scope: "/" })
+  )
+  const left = () =>
+    page.evaluate(
+      async () =>
+        [
+          ...(await navigator.serviceWorker.getRegistrations()),
+          ...(await caches.keys()),
+        ].length
+    )
+  await expect.poll(left, { timeout: 10_000 }).toBe(0)
+})
+
 test("a new version waits while a page is open", async ({ page }) => {
   // An open screen keeps the build files it loaded, so the next version
   // must not take over under it (skipWaiting: false; ship check M1). A page
