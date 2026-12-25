@@ -20,16 +20,14 @@ import type { Facts, LeadKind, SightingFields } from "./record/sighting.ts"
 
 export type LeadId = Id<"Lead">
 
-const LEAD_STATUSES = [
-  "new",
-  "saved",
-  "contacted",
-  "talking",
-  "won",
-  "lost",
-  "dismissed",
-] as const
-export type LeadStatus = (typeof LEAD_STATUSES)[number]
+export type LeadStatus =
+  | "new"
+  | "saved"
+  | "contacted"
+  | "talking"
+  | "won"
+  | "lost"
+  | "dismissed"
 
 const time = (name: string) =>
   timestamp(name, { withTimezone: true, precision: 3 })

@@ -118,6 +118,13 @@ describe("a find nobody had", () => {
     })
   })
 
+  test("a person is a person", async () => {
+    const { leadId } = await recordOne(map, { kind: "person" })
+    expect((await leadOf(leadId)).kind).toBe("person")
+    const { items } = await readSightings(db, leadId, {})
+    expect(items[0]?.kind).toBe("person")
+  })
+
   test("what a source didn't say isn't there", async () => {
     const { leadId } = await recordOne(map, { website: undefined })
     const { items } = await readSightings(db, leadId, {})
@@ -128,10 +135,13 @@ describe("a find nobody had", () => {
 
 describe("the same business again", () => {
   test("from another source: one lead, two sightings", async () => {
-    const first = await recordOne(map)
+    const first = await recordOne(map, { country: "CA", category: "bakery" })
     const second = await recordOne(board, {
       itemId: "job-7",
       name: "Larkhaven",
+      kind: "person",
+      country: "US",
+      category: "cafe",
       email: "jobs@larkhaven.example",
       seenAt: JULY,
     })
@@ -143,6 +153,9 @@ describe("the same business again", () => {
     })
     expect(await leadOf(first.leadId)).toMatchObject({
       name: "Larkhaven Bakery",
+      kind: "business",
+      country: "CA",
+      category: "bakery",
       lastSeenAt: JULY,
       version: 1,
     })
@@ -185,6 +198,24 @@ describe("the same business again", () => {
     expect((await leadOf(leadId)).lastSeenAt).toEqual(JULY)
     const [row] = await db.select().from(leadSightings)
     expect(row?.firstSeenAt).toEqual(JUNE)
+  })
+
+  test("two sources can have one id: each has its own item", async () => {
+    await recordOne(map, { title: "Map" })
+    const other = await recordOne(board, {
+      title: "Board",
+      website: "https://studio.example",
+    })
+    await recordOne(map, { title: "Map, later", seenAt: JULY })
+    const { items } = await readSightings(db, other.leadId, {})
+    expect(items).toMatchObject([{ title: "Board", seenAt: JUNE }])
+  })
+
+  test("what is only a hint on another lead joins nobody", async () => {
+    const { leadId } = await recordOne(map, { email: "x@studio.example" })
+    const studio = await recordOne(board, { website: "https://studio.example" })
+    expect(studio.isNewLead).toBe(true)
+    expect(studio.leadId).not.toBe(leadId)
   })
 
   test("a job that ran late changes nothing", async () => {
@@ -244,6 +275,53 @@ describe("the same business again", () => {
     })
   })
 
+  test("a lead without an identity gets the first one it shows", async () => {
+    const { leadId } = await recordOne(map, { website: undefined })
+    await recordOne(map, { seenAt: JULY })
+    expect(await keysOfLead(leadId)).toEqual([
+      "=domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+    expect((await recordOne(board)).leadId).toBe(leadId)
+  })
+
+  test("one that has its identity takes no second one", async () => {
+    const { leadId } = await recordOne(map)
+    const website = "https://moved.example"
+    await recordOne(map, { website, seenAt: JULY })
+    expect(await keysOfLead(leadId)).toContain("?domain moved.example")
+    expect((await recordOne(board, { website })).isNewLead).toBe(true)
+  })
+
+  test("nor when another run gave it one while this one waited", async () => {
+    const { leadId } = await recordOne(map, { website: undefined })
+    await db.execute(`create function rival() returns trigger
+      language plpgsql as $$ begin
+        insert into lead_keys (type, value, is_identity, lead_id, came_with_id)
+          values ('domain', 'first.example', true, new.lead_id, new.lead_id);
+        return new;
+      end $$`)
+    await db.execute(`create trigger first before update on lead_sightings
+      for each row execute function rival()`)
+    await recordOne(map, { seenAt: JULY })
+    expect(await keysOfLead(leadId)).toEqual([
+      "=domain first.example",
+      "?domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+  })
+
+  test("unless another lead has it: then it is a hint", async () => {
+    const { leadId } = await recordOne(map, { website: undefined })
+    const holder = await recordOne(board)
+    await recordOne(map, { seenAt: JULY })
+    expect(await keysOfLead(leadId)).toEqual([
+      "?domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+    expect((await recordOne(map, { itemId: "2" })).leadId).toBe(holder.leadId)
+  })
+
   test("a lead that nothing recognises is found by its item", async () => {
     const nobody = { name: "Confidential", website: undefined }
     const { leadId } = await recordOne(board, nobody)
@@ -280,6 +358,8 @@ describe("refused", () => {
 
   test("more than 100 at once, and nothing is saved", async () => {
     const many = Array.from({ length: 101 }, (_, i) => seen({ itemId: `${i}` }))
+    expect(await record(map, ...many.slice(0, 100))).toHaveLength(100)
+    await db.delete(leads)
     await expect(record(map, ...many)).rejects.toThrow("at most 100")
     expect(await db.$count(leads)).toBe(0)
   })
@@ -308,10 +388,14 @@ describe("somebody else was first", () => {
     "in %s: it starts over, and leaves nothing of the first try",
     async (table) => {
       await comeSecond(table, 1)
-      expect(await recordOne(map)).toMatchObject({ isNewLead: true })
+      const answer = await recordOne(map)
+      expect(answer.isNewLead).toBe(true)
       expect(await db.$count(leads)).toBe(1)
       expect(await db.$count(leadSightings)).toBe(1)
-      expect(await db.$count(leadKeys)).toBe(2)
+      expect(await keysOfLead(answer.leadId)).toEqual([
+        "=domain larkhaven.example",
+        "?name larkhaven bakery",
+      ])
     }
   )
 
@@ -350,7 +434,7 @@ describe("logged", () => {
       newLeads: 1,
       newSightings: 2,
       refused: 1,
-      failed: 0,
+      notSaved: 0,
     })
     logs.expectLogged("leads.sightings.recorded", {
       given: 1,
@@ -373,7 +457,7 @@ describe("logged", () => {
       level: "warn",
       given: 3,
       newSightings: 1,
-      failed: 2,
+      notSaved: 2,
     })
   })
 })

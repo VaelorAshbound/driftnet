@@ -47,14 +47,15 @@ export async function recordSightings(
 
 function report(source: Source, given: number, recorded: Recorded[]) {
   const saved = recorded.filter((one) => one.ok)
-  const failed = given - recorded.length
-  log[failed > 0 ? "warn" : "info"]("leads.sightings.recorded", {
+  // The one that failed, and those after it.
+  const notSaved = given - recorded.length
+  log[notSaved > 0 ? "warn" : "info"]("leads.sightings.recorded", {
     source: source.id,
     given,
     newLeads: saved.filter((one) => one.isNewLead).length,
     newSightings: saved.filter((one) => one.isNewSighting).length,
     refused: recorded.length - saved.length,
-    failed,
+    notSaved,
   })
 }
 
@@ -92,6 +93,9 @@ async function record(
 
   if (known?.isByItem) {
     if (await seeAgain(tx, source, sighting)) {
+      // Another lead may have it already: then it is a hint like the others.
+      if (!(await hasIdentity(tx, known.id)))
+        await takeIdentity(tx, known.id, keys)
       await addTo(tx, known.id, sighting, keys)
     }
     return {
@@ -165,16 +169,35 @@ async function makeLead(
     .values({ kind, name, website, category, country, lastSeenAt: seenAt })
     .returning({ id: leads.id })
   if (!lead) throw new Error("the new lead has no id")
-  const identity = keys.find((key) => key.isIdentity)
-  if (identity) {
-    const mine = await tx
-      .insert(leadKeys)
-      .values({ ...identity, leadId: lead.id, cameWithId: lead.id })
-      .onConflictDoNothing()
-      .returning({ id: leadKeys.id })
-    if (mine.length === 0) throw new CameSecond()
-  }
+  if (!(await takeIdentity(tx, lead.id, keys))) throw new CameSecond()
   return lead.id
+}
+
+/** Only true for as long as the lead is locked. findLead can't tell: what it
+ *  reads beside the lead is from before it waited for the lock. */
+async function hasIdentity(tx: Queries, leadId: LeadId): Promise<boolean> {
+  const [identity] = await tx
+    .select({ id: leadKeys.id })
+    .from(leadKeys)
+    .where(and(eq(leadKeys.leadId, leadId), leadKeys.isIdentity))
+    .limit(1)
+  return identity !== undefined
+}
+
+/** False when another lead has it, or this one has it as a hint already. */
+async function takeIdentity(
+  tx: Queries,
+  leadId: LeadId,
+  keys: readonly LeadKey[]
+): Promise<boolean> {
+  const identity = keys.find((key) => key.isIdentity)
+  if (!identity) return true
+  const mine = await tx
+    .insert(leadKeys)
+    .values({ ...identity, leadId, cameWithId: leadId })
+    .onConflictDoNothing()
+    .returning({ id: leadKeys.id })
+  return mine.length > 0
 }
 
 /** What the source said, a null for what it didn't. */
@@ -256,7 +279,7 @@ async function addTo(
     await update(tx)
     return
   }
-  // The lead has its identity: whatever else comes is only a hint.
+  // What isn't the lead's identity by now is a hint.
   const hints = tx.$with("hints").as(
     tx
       .insert(leadKeys)
