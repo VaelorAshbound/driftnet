@@ -7,6 +7,7 @@ import { withCookie } from "../cookie-turn"
 import { deviceMemory } from "../device-memory"
 import { devicePasskeys } from "../device-passkeys"
 import { sendForm } from "../form"
+import { type PageHost, watchPage } from "../page-watch"
 import type { PasskeyAnswer } from "../passkey"
 
 export const NAME = "passkey-name"
@@ -77,14 +78,6 @@ export function words(outcome: Exclude<Outcome, Done>): Said {
   }
 }
 
-/** The parts of `window` it uses (fakes in the tests). */
-type Host = {
-  navigator: { onLine: boolean }
-  location: Pick<Location, "pathname" | "search" | "replace">
-  addEventListener(type: string, listener: () => void): void
-  removeEventListener(type: string, listener: () => void): void
-}
-
 /** A row's button: its value is the passkey's id. */
 type Pressed = { currentTarget: { value: string } }
 
@@ -103,7 +96,10 @@ export function passkeysFlow({
   /** What was started last. One that was cancelled changes nothing more. */
   let current = 0
   let asking = new AbortController()
-  let host: Host | undefined
+  let host: PageHost | undefined
+  /** The last list that was asked for. One that comes after a change of
+   *  yours is older than it. */
+  let loads = 0
   const listeners = new Set<() => void>()
   const set = (next: Partial<PasskeysState>) => {
     state = { ...state, ...next }
@@ -124,14 +120,32 @@ export function passkeysFlow({
     host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
   }
 
-  async function load() {
+  /** Whether it came. */
+  async function ask(): Promise<boolean> {
+    const mine = ++loads
     set({ failed: false })
     const path = "/passkey/list-user-passkeys"
     const answer = await withCookie(() => callAuth(path, undefined, {}, send))
-    if (!("refused" in answer))
-      return set({ passkeys: answer.body as PasskeyRow[] })
-    if (answer.refused.kind === "signed-out") return leave()
-    set({ failed: true, passkeys: null })
+    if (mine !== loads) return true
+    if (!("refused" in answer)) {
+      set({ passkeys: answer.body as PasskeyRow[] })
+      return true
+    }
+    if (answer.refused.kind === "signed-out") leave()
+    return false
+  }
+
+  async function load() {
+    if (!(await ask())) set({ failed: true, passkeys: null })
+  }
+
+  /** What is there already stays when it doesn't come, and nothing you are
+   *  at is disturbed. */
+  async function look(): Promise<boolean> {
+    if (state.busy || state.open || state.renaming) return true
+    const came = await ask()
+    if (!came) set({ failed: !state.passkeys })
+    return came
   }
 
   /** It ended without what you asked for. */
@@ -207,6 +221,7 @@ export function passkeysFlow({
     if (!target || state.busy || state.offline) return
     const { id, name, credentialId } = target
     const mine = ++current
+    loads += 1
     const outcome = await sensitive(() => {
       set({ busy: true })
       return change("/passkey/delete-passkey", { id })
@@ -249,6 +264,7 @@ export function passkeysFlow({
     const name = typeof field === "string" ? field.trim() : ""
     if (!name)
       return set({ nameProblem: "Give it a name.", focus: { field: NAME } })
+    loads += 1
     set({ busy: true, nameProblem: null, said: null })
     const outcome = await change("/passkey/update-passkey", { id, name })
     if (outcome.kind !== "done") return ended(outcome)
@@ -275,20 +291,17 @@ export function passkeysFlow({
     set({ open: false, said: dialog === "remove" ? null : said, focus: null })
   }
 
-  /** The connection, and the list as soon as there is one. */
-  function watch(on: Host) {
+  /** The connection, and the list: as soon as there is one, on Refresh, and
+   *  when you come back. */
+  function watch(on: PageHost) {
     host = on
-    const connection = () => {
-      set({ offline: !on.navigator.onLine })
-      if (!state.offline && !state.passkeys) void load()
-    }
-    connection()
-    on.addEventListener("online", connection)
-    on.addEventListener("offline", connection)
+    const stop = watchPage(on, {
+      offline: (offline) => set({ offline }),
+      look: async () => state.offline || look(),
+    })
     return () => {
+      stop()
       asking.abort()
-      on.removeEventListener("online", connection)
-      on.removeEventListener("offline", connection)
     }
   }
 

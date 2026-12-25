@@ -5,6 +5,7 @@ import { captureLogs } from "#test/support/logs.ts"
 import { useOwner } from "#test/support/sign-in.ts"
 import { passkeys, sessions } from "../../schema.ts"
 import { devicePasskeys } from "../device-passkeys.ts"
+import { lookAgain, type PageHost } from "../page-watch.ts"
 import {
   DIALOG,
   NAME,
@@ -37,13 +38,17 @@ async function card({ count = 0, onLine = true, signedIn = true } = {}) {
   const flow = passkeysFlow({ memory })
   const replace = vi.fn<(to: string | URL) => void>()
   const listeners = new Map<string, () => void>()
-  const host = {
-    navigator: { onLine },
-    location: { pathname: "/more/devices", search: "", replace },
+  const on = {
     addEventListener: (type: string, listener: () => void) =>
       void listeners.set(type, listener),
     removeEventListener: (type: string) => void listeners.delete(type),
   }
+  const host = {
+    ...on,
+    navigator: { onLine },
+    location: { pathname: "/more/devices", search: "", replace },
+    document: { ...on, visibilityState: "visible" as const },
+  } as unknown as PageHost & { navigator: { onLine: boolean } }
   leave = flow.watch(host)
   const happens = (type: string) => listeners.get(type)?.()
   if (onLine && signedIn)
@@ -264,9 +269,14 @@ describe("one thing at a time", () => {
     flow.askToRemove(first().id)
     flow.startRename(first().id)
     expect(flow.state()).toMatchObject({ open: false, renaming: null })
+    expect(mine.visits).toEqual([])
 
     host.navigator.onLine = true
     happens("online")
+    // Back: it asks for the list again, and for nothing else.
+    await vi.waitUntil(() => mine.visits.length > 0)
+    expect(mine.visits).toEqual([expect.stringContaining("list-user-passkeys")])
+    mine.visits = []
     flow.startRename(first().id)
     host.navigator.onLine = false
     happens("offline")
@@ -511,5 +521,46 @@ test("too many tries: it says how long", async () => {
   await flow.remove()
   expect(flow.state().said).toEqual({
     text: "Too many tries. Try again in 2 minutes.",
+  })
+})
+
+describe("Refresh, or coming back to the page", () => {
+  test("shows what another device changed", async () => {
+    const { names, first, happens } = await card({ count: 2 })
+    const { id } = first()
+    await owner.db.update(passkeys).set({ name: "Phone" })
+    expect(await lookAgain()).toBe(true)
+    expect(names()).toEqual(["Phone", "Phone"])
+    await owner.db.delete(passkeys).where(ne(passkeys.id, id))
+    happens("visibilitychange")
+    await vi.waitUntil(() => names()?.length === 1)
+  })
+
+  test("that didn't come says so, and the list stays", async () => {
+    const { flow, names } = await card({ count: 1 })
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("no answer")))
+    expect(await lookAgain()).toBe(false)
+    expect(names()).toHaveLength(1)
+    expect(flow.state().failed).toBe(false)
+  })
+
+  test("leaves an open name and an open dialog alone", async () => {
+    const { flow, first } = await card({ count: 1 })
+    const asked = vi.spyOn(globalThis, "fetch")
+    flow.startRename(first().id)
+    expect(await lookAgain()).toBe(true)
+    flow.stopRename()
+    flow.askToRemove(first().id)
+    expect(await lookAgain()).toBe(true)
+    expect(asked).not.toHaveBeenCalled()
+  })
+
+  test("a late answer doesn't bring an old name back", async () => {
+    const { flow, first, names, rename } = await card({ count: 1 })
+    const looked = lookAgain()
+    flow.startRename(first().id)
+    await rename("Phone")
+    await looked
+    expect(names()).toEqual(["Phone"])
   })
 })
