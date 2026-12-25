@@ -1,0 +1,374 @@
+import type { PgliteDatabase } from "drizzle-orm/pglite"
+import { eq } from "drizzle-orm"
+import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { newId } from "#/lib/ids.ts"
+import {
+  readLead,
+  readSightings,
+  recordSightings,
+  SightingInput,
+  type LeadId,
+  type Recorded,
+  type Source,
+} from "#/modules/leads"
+import { freshDatabase } from "../../../../test/support/database.ts"
+import { captureLogs } from "../../../../test/support/logs.ts"
+import { leadKeys, leads, leadSightings } from "../schema.ts"
+
+const map: Source = { id: "sources-places.map", name: "The map" }
+const board: Source = { id: "sources-jobs.board", name: "A job board" }
+const access = { hashKey: () => "made up", sources: [map, board] }
+
+let db: PgliteDatabase
+beforeEach(async () => {
+  db = await freshDatabase()
+})
+
+const JUNE = new Date("2026-06-01")
+const JULY = new Date("2026-07-01")
+
+const seen = (more: object = {}) =>
+  SightingInput.parse({
+    itemId: "1",
+    seenAt: JUNE,
+    kind: "business",
+    name: "Larkhaven Bakery",
+    website: "https://larkhaven.example",
+    facts: { type: "place" },
+    ...more,
+  })
+const record = (source: Source, ...sightings: ReturnType<typeof seen>[]) =>
+  recordSightings({ db, leads: access }, source, sightings)
+
+async function recordOne(source: Source, more: object = {}) {
+  const [answer] = await record(source, seen(more))
+  if (!answer?.ok) throw new Error("it was refused")
+  return answer
+}
+const leadOf = async (leadId: LeadId) => {
+  const answer = await readLead(db, leadId)
+  if (!answer.ok) throw new Error("no such lead")
+  return answer.lead
+}
+const keysOfLead = async (leadId: LeadId) => {
+  const rows = await db
+    .select()
+    .from(leadKeys)
+    .where(eq(leadKeys.leadId, leadId))
+  return rows
+    .map(
+      ({ type, value, isIdentity }) =>
+        `${isIdentity ? "=" : "?"}${type} ${value}`
+    )
+    .toSorted()
+}
+const dismiss = (leadId: LeadId) =>
+  db.update(leads).set({ status: "dismissed" }).where(eq(leads.id, leadId))
+
+describe("a find nobody had", () => {
+  test("is a new lead with one sighting", async () => {
+    const answer = await recordOne(map, { country: "ca", category: "bakery" })
+    expect(answer).toMatchObject({ isNewLead: true, isNewSighting: true })
+    expect(await leadOf(answer.leadId)).toEqual({
+      leadId: answer.leadId,
+      kind: "business",
+      name: "Larkhaven Bakery",
+      website: "https://larkhaven.example/",
+      category: "bakery",
+      country: "CA",
+      status: "new",
+      contactedAt: null,
+      lastSeenAt: JUNE,
+      createdAt: expect.any(Date),
+      version: 1,
+    })
+    expect(await keysOfLead(answer.leadId)).toEqual([
+      "=domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+  })
+
+  test("comes back as it was given", async () => {
+    const given = seen({
+      email: "owner@example.com",
+      profile: { network: "hacker-news", account: "jordansample" },
+      country: "CA",
+      category: "bakery",
+      title: "A title",
+      text: "Two\nlines",
+      url: "https://social.example/1",
+      postedAt: new Date("2026-05-31"),
+      facts: { type: "place", city: "Larkhaven" },
+    })
+    const [answer] = await record(map, given)
+    const page = await readSightings(
+      db,
+      (answer as { leadId: LeadId }).leadId,
+      {}
+    )
+    expect(page).toEqual({
+      items: [
+        {
+          ...given,
+          sightingId: expect.any(String),
+          sourceId: map.id,
+          createdAt: expect.any(Date),
+        },
+      ],
+      nextCursor: null,
+    })
+  })
+
+  test("what a source didn't say isn't there", async () => {
+    const { leadId } = await recordOne(map, { website: undefined })
+    const { items } = await readSightings(db, leadId, {})
+    expect(items[0]).not.toHaveProperty("website")
+    expect(items[0]).not.toHaveProperty("profile")
+  })
+})
+
+describe("the same business again", () => {
+  test("from another source: one lead, two sightings", async () => {
+    const first = await recordOne(map)
+    const second = await recordOne(board, {
+      itemId: "job-7",
+      name: "Larkhaven",
+      email: "jobs@larkhaven.example",
+      seenAt: JULY,
+    })
+    expect(second).toEqual({
+      ok: true,
+      leadId: first.leadId,
+      isNewLead: false,
+      isNewSighting: true,
+    })
+    expect(await leadOf(first.leadId)).toMatchObject({
+      name: "Larkhaven Bakery",
+      lastSeenAt: JULY,
+      version: 1,
+    })
+    expect(await keysOfLead(first.leadId)).toEqual([
+      "=domain larkhaven.example",
+      "?email jobs@larkhaven.example",
+      "?name larkhaven",
+      "?name larkhaven bakery",
+    ])
+  })
+
+  test("the same batch twice changes no count", async () => {
+    const batch = [
+      seen(),
+      seen({ itemId: "2", website: "https://studio.example" }),
+      seen({ itemId: "3", website: undefined }),
+    ]
+    const first = await record(map, ...batch)
+    const again = await record(map, ...batch)
+    expect(first.map((one) => one.ok && one.isNewLead)).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect(again).toEqual(
+      first.map((one) => ({ ...one, isNewLead: false, isNewSighting: false }))
+    )
+    expect(await db.$count(leads)).toBe(3)
+    expect(await db.$count(leadSightings)).toBe(3)
+    expect(await db.$count(leadKeys)).toBe(5)
+  })
+
+  test("a later look brings the item up to date", async () => {
+    const { leadId } = await recordOne(map, { title: "Old", text: "Old" })
+    await recordOne(map, { title: "New", text: undefined, seenAt: JULY })
+    const { items } = await readSightings(db, leadId, {})
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ title: "New", seenAt: JULY })
+    expect(items[0]).not.toHaveProperty("text")
+    expect((await leadOf(leadId)).lastSeenAt).toEqual(JULY)
+    const [row] = await db.select().from(leadSightings)
+    expect(row?.firstSeenAt).toEqual(JUNE)
+  })
+
+  test("a job that ran late changes nothing", async () => {
+    const { leadId } = await recordOne(map, { title: "New", seenAt: JULY })
+    await recordOne(map, {
+      title: "Old",
+      website: "https://studio.example",
+      seenAt: JUNE,
+    })
+    const { items } = await readSightings(db, leadId, {})
+    expect(items[0]).toMatchObject({ title: "New", seenAt: JULY })
+    expect((await leadOf(leadId)).lastSeenAt).toEqual(JULY)
+    expect(await keysOfLead(leadId)).toHaveLength(2)
+  })
+
+  test("an old find of a known lead doesn't make it older", async () => {
+    const { leadId } = await recordOne(map, { seenAt: JULY })
+    await recordOne(board, { seenAt: JUNE })
+    expect((await leadOf(leadId)).lastSeenAt).toEqual(JULY)
+  })
+
+  test("an item with another website stays with its lead", async () => {
+    const { leadId } = await recordOne(map)
+    const other = await recordOne(board, { website: "https://studio.example" })
+    const moved = await recordOne(map, {
+      website: "https://studio.example",
+      seenAt: JULY,
+    })
+    expect(moved.leadId).toBe(leadId)
+    expect(moved.leadId).not.toBe(other.leadId)
+    expect(await leadOf(leadId)).toMatchObject({
+      website: "https://larkhaven.example/",
+      version: 1,
+    })
+    expect(await keysOfLead(leadId)).toEqual([
+      "=domain larkhaven.example",
+      "?domain studio.example",
+      "?name larkhaven bakery",
+    ])
+  })
+
+  test("what the lead didn't have yet is filled in, once", async () => {
+    const without = { website: undefined, email: "owner@example.com" }
+    const { leadId } = await recordOne(map, without)
+    await recordOne(map, {
+      ...without,
+      website: "https://larkhaven.example",
+      country: "CA",
+      category: "bakery",
+      seenAt: JULY,
+    })
+    expect(await leadOf(leadId)).toMatchObject({
+      website: "https://larkhaven.example/",
+      country: "CA",
+      category: "bakery",
+      version: 2,
+    })
+  })
+
+  test("a name alone makes a lead each time", async () => {
+    const a = await recordOne(map, { website: undefined })
+    const b = await recordOne(map, { website: undefined, itemId: "2" })
+    expect(a.leadId).not.toBe(b.leadId)
+  })
+})
+
+describe("refused", () => {
+  test("a dismissed lead isn't seen again, the others are saved", async () => {
+    const { leadId } = await recordOne(map)
+    await dismiss(leadId)
+    const answers = await record(
+      map,
+      seen({ seenAt: JULY, title: "New" }),
+      seen({ itemId: "2", seenAt: JULY }),
+      seen({ itemId: "3", website: "https://studio.example" })
+    )
+    const no: Recorded = { ok: false, reason: "DISMISSED" }
+    expect(answers).toEqual([no, no, expect.objectContaining({ ok: true })])
+    expect(await leadOf(leadId)).toMatchObject({ lastSeenAt: JUNE })
+    const { items } = await readSightings(db, leadId, {})
+    expect(items).toHaveLength(1)
+    expect(items[0]).toMatchObject({ seenAt: JUNE })
+  })
+
+  test("more than 100 at once, and nothing is saved", async () => {
+    const many = Array.from({ length: 101 }, (_, i) => seen({ itemId: `${i}` }))
+    await expect(record(map, ...many)).rejects.toThrow("at most 100")
+    expect(await db.$count(leads)).toBe(0)
+  })
+
+  test("a source that isn't on the list", async () => {
+    const stranger: Source = { id: "radar.unknown", name: "Unknown" }
+    await expect(record(stranger, seen())).rejects.toThrow("radar.unknown")
+  })
+})
+
+describe("readLead", () => {
+  test("no such lead", async () => {
+    expect(await readLead(db, newId<"Lead">())).toEqual({
+      ok: false,
+      reason: "NOT_FOUND",
+    })
+  })
+})
+
+describe("readSightings", () => {
+  test("newest first, in pages, each once", async () => {
+    const { leadId } = await recordOne(map, { itemId: "0" })
+    for (const itemId of ["1", "2", "3", "4"]) await recordOne(map, { itemId })
+    const read: string[] = []
+    let cursor: string | undefined
+    for (;;) {
+      const page = await readSightings(db, leadId, { cursor, limit: 2 })
+      read.push(...page.items.map((item) => item.itemId))
+      if (page.nextCursor === null) break
+      cursor = page.nextCursor
+    }
+    expect(read).toEqual(["4", "3", "2", "1", "0"])
+  })
+
+  test("of a lead that is gone: nothing", async () => {
+    const { leadId } = await recordOne(map)
+    await db.delete(leads).where(eq(leads.id, leadId))
+    expect(await readSightings(db, leadId, {})).toEqual({
+      items: [],
+      nextCursor: null,
+    })
+    expect(await db.$count(leadKeys)).toBe(0)
+  })
+})
+
+describe("logged", () => {
+  test("which source, and how many, and nothing about anybody", async () => {
+    const { leadId } = await recordOne(map)
+    await dismiss(leadId)
+    const logs = captureLogs()
+    const marked = {
+      itemId: "Marked-item",
+      name: "Marked name",
+      website: "https://marked.example",
+      email: "marked@example.com",
+      title: "Marked title",
+      text: "Marked text",
+      profile: { network: "bluesky", account: "marked" },
+    }
+    await record(
+      map,
+      seen(marked),
+      seen(),
+      seen({ ...marked, itemId: "Marked-2" })
+    )
+    await record(map, seen(marked))
+    logs.expectLogged("leads.sightings.recorded", {
+      level: "info",
+      source: map.id,
+      given: 3,
+      newLeads: 1,
+      newSightings: 2,
+      refused: 1,
+      failed: 0,
+    })
+    logs.expectLogged("leads.sightings.recorded", {
+      given: 1,
+      newLeads: 0,
+      newSightings: 0,
+      refused: 0,
+    })
+    expect(JSON.stringify(logs.lines)).not.toMatch(/marked/i)
+  })
+
+  test("a database that fails: it throws, those before are saved and counted", async () => {
+    const logs = captureLogs()
+    // Postgres refuses the second: no year has six digits there.
+    const bad = { ...seen({ itemId: "2" }), postedAt: new Date(8.64e15) }
+    await expect(
+      record(map, seen(), bad, seen({ itemId: "3" }))
+    ).rejects.toThrow("leads.record")
+    expect(await db.$count(leadSightings)).toBe(1)
+    logs.expectLogged("leads.sightings.recorded", {
+      level: "warn",
+      given: 3,
+      newSightings: 1,
+      failed: 2,
+    })
+  })
+})

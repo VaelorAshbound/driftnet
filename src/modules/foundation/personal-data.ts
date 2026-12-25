@@ -101,6 +101,38 @@ export const PERSONAL_DATA: Inventory = {
         "count tries per IP address; old rows go with the next count of anyone",
       erase: "delete",
     },
+    {
+      table: "leads",
+      module: "leads",
+      columns: ["name", "website"],
+      purpose: "who might need the owner's work",
+      erase: "delete",
+    },
+    {
+      table: "lead_keys",
+      module: "leads",
+      columns: ["value"],
+      purpose:
+        "what a lead is recognised by (a site, an address, an account), so that one found twice is one lead",
+      erase: "delete",
+    },
+    {
+      table: "lead_sightings",
+      module: "leads",
+      columns: [
+        "name",
+        "website",
+        "email",
+        "profile",
+        "title",
+        "text",
+        "url",
+        "facts",
+      ],
+      purpose:
+        "what a source showed in public about a lead: the reason to write to them, and where it was found",
+      erase: "delete",
+    },
   ],
   notPersonal: [
     {

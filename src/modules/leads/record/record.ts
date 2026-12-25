@@ -1,0 +1,257 @@
+// What a source found becomes a sighting of a lead (SPEC-leads L1). Two
+// unique indexes decide a race: one lead for an identity, one sighting for an
+// item. Who comes second starts over, and then finds what the first one made.
+import { and, eq, lt, sql } from "void/db"
+import { log, timedQuery } from "#/modules/foundation"
+import type { Database, Queries } from "../db.ts"
+import { keysOf, type LeadKey } from "../identity/keys.ts"
+import { leadKeys, leads, leadSightings, type LeadId } from "../schema.ts"
+import type { Sighting, Source } from "./sighting.ts"
+
+/** Given once, in src/server: the Worker's secret, and every module's
+ *  sources. */
+export type LeadsAccess = {
+  hashKey: () => string | undefined
+  sources: readonly Source[]
+}
+export type LeadsDeps = { db: Database; leads: LeadsAccess }
+
+export type Recorded =
+  | { ok: true; leadId: LeadId; isNewLead: boolean; isNewSighting: boolean }
+  | { ok: false; reason: "DISMISSED" | "DELETED_ON_REQUEST" }
+
+const MOST_AT_ONCE = 100
+const MOST_TRIES = 5
+
+/** At most 100, of one source. One answer for each, in the same order. When
+ *  the database fails it throws: those before are saved, and the whole batch
+ *  may be sent again. */
+export async function recordSightings(
+  { db, leads: { sources } }: LeadsDeps,
+  source: Source,
+  sightings: readonly Sighting[]
+): Promise<Recorded[]> {
+  if (!sources.some(({ id }) => id === source.id))
+    throw new Error(`${source.id} isn't in the list of sources`)
+  if (sightings.length > MOST_AT_ONCE)
+    throw new RangeError(`at most ${MOST_AT_ONCE} sightings at once`)
+  const recorded: Recorded[] = []
+  try {
+    for (const sighting of sightings)
+      recorded.push(await recordOne(db, source, sighting))
+  } finally {
+    report(source, sightings.length, recorded)
+  }
+  return recorded
+}
+
+function report(source: Source, given: number, recorded: Recorded[]) {
+  const saved = recorded.filter((one) => one.ok)
+  const failed = given - recorded.length
+  log[failed > 0 ? "warn" : "info"]("leads.sightings.recorded", {
+    source: source.id,
+    given,
+    newLeads: saved.filter((one) => one.isNewLead).length,
+    newSightings: saved.filter((one) => one.isNewSighting).length,
+    refused: recorded.length - saved.length,
+    failed,
+  })
+}
+
+/** Somebody else was first with this identity or this item. It undoes the
+ *  transaction, and isn't a failure. */
+class CameSecond extends Error {}
+
+async function recordOne(
+  db: Database,
+  source: Source,
+  sighting: Sighting
+): Promise<Recorded> {
+  for (let tried = 1; tried <= MOST_TRIES; tried += 1) {
+    const recorded = await timedQuery("leads.record", () =>
+      db
+        .transaction((tx) => record(tx, source, sighting))
+        .catch((error: unknown) => {
+          if (error instanceof CameSecond) return undefined
+          throw error
+        })
+    )
+    if (recorded) return recorded
+  }
+  throw new Error("somebody else was first, each time")
+}
+
+async function record(
+  tx: Queries,
+  source: Source,
+  sighting: Sighting
+): Promise<Recorded> {
+  const keys = keysOf(source, sighting)
+  const itself = await leadOfItem(tx, source, sighting.itemId)
+  const known = itself ?? (await leadOfIdentity(tx, keys))
+  if (known?.status === "dismissed") return { ok: false, reason: "DISMISSED" }
+
+  if (itself) {
+    if (await seeAgain(tx, source, sighting)) {
+      await addTo(tx, itself.id, sighting, keys)
+    }
+    return {
+      ok: true,
+      leadId: itself.id,
+      isNewLead: false,
+      isNewSighting: false,
+    }
+  }
+  const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
+  await insertSighting(tx, leadId, source, sighting)
+  await addTo(tx, leadId, sighting, keys)
+  return { ok: true, leadId, isNewLead: !known, isNewSighting: true }
+}
+
+// Locked until the end: who dismisses it now waits, or was first.
+const LEAD = { id: leads.id, status: leads.status }
+
+async function leadOfItem(tx: Queries, source: Source, itemId: string) {
+  const [lead] = await tx
+    .select(LEAD)
+    .from(leads)
+    .innerJoin(leadSightings, eq(leadSightings.leadId, leads.id))
+    .where(
+      and(
+        eq(leadSightings.sourceId, source.id),
+        eq(leadSightings.itemId, itemId)
+      )
+    )
+    .for("update", { of: leads })
+  return lead
+}
+
+async function leadOfIdentity(tx: Queries, keys: readonly LeadKey[]) {
+  const identity = keys.find((key) => key.isIdentity)
+  if (!identity) return undefined
+  const [lead] = await tx
+    .select(LEAD)
+    .from(leads)
+    .innerJoin(leadKeys, eq(leadKeys.leadId, leads.id))
+    .where(
+      and(
+        eq(leadKeys.type, identity.type),
+        eq(leadKeys.value, identity.value),
+        leadKeys.isIdentity
+      )
+    )
+    .for("update", { of: leads })
+  return lead
+}
+
+async function makeLead(
+  tx: Queries,
+  { kind, name, website, category, country, seenAt }: Sighting,
+  keys: readonly LeadKey[]
+): Promise<LeadId> {
+  const [lead] = await tx
+    .insert(leads)
+    .values({ kind, name, website, category, country, lastSeenAt: seenAt })
+    .returning({ id: leads.id })
+  if (!lead) throw new Error("the new lead has no id")
+  const identity = keys.find((key) => key.isIdentity)
+  if (identity) {
+    const mine = await tx
+      .insert(leadKeys)
+      .values({ ...identity, leadId: lead.id, cameWithId: lead.id })
+      .onConflictDoNothing()
+      .returning({ id: leadKeys.id })
+    if (mine.length === 0) throw new CameSecond()
+  }
+  return lead.id
+}
+
+/** What the source said, a null for what it didn't. */
+const contentOf = (sighting: Sighting) => ({
+  kind: sighting.kind,
+  name: sighting.name,
+  website: sighting.website ?? null,
+  email: sighting.email ?? null,
+  profile: sighting.profile ?? null,
+  country: sighting.country ?? null,
+  category: sighting.category ?? null,
+  title: sighting.title ?? null,
+  text: sighting.text ?? null,
+  url: sighting.url ?? null,
+  postedAt: sighting.postedAt ?? null,
+  facts: sighting.facts,
+  lastSeenAt: sighting.seenAt,
+})
+
+async function insertSighting(
+  tx: Queries,
+  leadId: LeadId,
+  source: Source,
+  sighting: Sighting
+) {
+  const mine = await tx
+    .insert(leadSightings)
+    .values({
+      ...contentOf(sighting),
+      leadId,
+      cameWithId: leadId,
+      sourceId: source.id,
+      itemId: sighting.itemId,
+      firstSeenAt: sighting.seenAt,
+    })
+    .onConflictDoNothing()
+    .returning({ id: leadSightings.id })
+  if (mine.length === 0) throw new CameSecond()
+}
+
+/** False when it was seen later than this already: a job that ran late. */
+async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
+  const seen = await tx
+    .update(leadSightings)
+    .set(contentOf(sighting))
+    .where(
+      and(
+        eq(leadSightings.sourceId, source.id),
+        eq(leadSightings.itemId, sighting.itemId),
+        lt(leadSightings.lastSeenAt, sighting.seenAt)
+      )
+    )
+    .returning({ id: leadSightings.id })
+  return seen.length > 0
+}
+
+/** Its days start again, and it gets what it didn't have yet. What it has
+ *  stays: the owner may have corrected it. */
+async function addTo(
+  tx: Queries,
+  leadId: LeadId,
+  { seenAt, ...found }: Sighting,
+  keys: readonly LeadKey[]
+) {
+  const website = found.website ?? null
+  const getsWebsite = sql`${leads.website} is null and ${website}::text is not null`
+  await tx
+    .update(leads)
+    .set({
+      lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
+      website: sql`coalesce(${leads.website}, ${website})`,
+      category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
+      country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+      version: sql`${leads.version} + (${getsWebsite})::int`,
+    })
+    .where(eq(leads.id, leadId))
+  if (keys.length === 0) return
+  await tx
+    .insert(leadKeys)
+    // The lead has its identity: whatever else comes is only a hint.
+    .values(
+      keys.map(({ type, value }) => ({
+        type,
+        value,
+        isIdentity: false,
+        leadId,
+        cameWithId: leadId,
+      }))
+    )
+    .onConflictDoNothing()
+}
