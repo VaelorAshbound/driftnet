@@ -32,7 +32,6 @@ import { AccountCard, Outcome } from "./account-card"
 import {
   NAME,
   OFFLINE,
-  OFFLINE_WHY,
   passkeysFlow,
   renameButton,
   TITLE,
@@ -42,6 +41,9 @@ import {
 
 // A tenth of the page's scripts: it comes once the list is here.
 const PasskeysDialog = lazy(() => import("./passkeys-dialog"))
+
+/** This card says itself why nothing can start: the devices' may be missing. */
+const WHY = "passkeys-came"
 
 /** The owner's passkeys (docs/design/screens.md §3). What it does is
  *  passkeys-flow.ts's. */
@@ -64,7 +66,11 @@ export function PasskeysCard(how: Parameters<typeof passkeysFlow>[0]) {
       {loading ? <Waiting /> : null}
       {passkeys ? <Rows {...{ passkeys, off, state, flow }} /> : null}
       <CardContent className="flex flex-col gap-4">
-        <Outcome text={offline ? OFFLINE : said?.text} again={said?.again} />
+        <Outcome
+          id={WHY}
+          text={offline ? OFFLINE : said?.text}
+          again={said?.again}
+        />
         {failed ? (
           <DidNotLoad what="Your passkeys" onAgain={flow.load} />
         ) : (
@@ -74,7 +80,7 @@ export function PasskeysCard(how: Parameters<typeof passkeysFlow>[0]) {
             className="w-full sm:w-fit"
             disabled={off || !passkeys}
             focusableWhenDisabled
-            aria-describedby={offline ? OFFLINE_WHY : undefined}
+            aria-describedby={offline ? WHY : undefined}
             onClick={flow.add}
           >
             <PlusIcon aria-hidden="true" data-icon="inline-start" />
@@ -150,7 +156,7 @@ export function Rows({
                   aria-label={`Rename ${passkey.name}`}
                   disabled={off}
                   focusableWhenDisabled
-                  aria-describedby={state.offline ? OFFLINE_WHY : undefined}
+                  aria-describedby={state.offline ? WHY : undefined}
                   value={passkey.id}
                   onClick={flow.onStartRename}
                 >
@@ -163,7 +169,7 @@ export function Rows({
                   aria-label={`Remove ${passkey.name}`}
                   disabled={off}
                   focusableWhenDisabled
-                  aria-describedby={state.offline ? OFFLINE_WHY : undefined}
+                  aria-describedby={state.offline ? WHY : undefined}
                   value={passkey.id}
                   onClick={flow.onAskToRemove}
                 >
@@ -213,7 +219,7 @@ function Rename({
           type="submit"
           disabled={busy || offline}
           focusableWhenDisabled
-          aria-describedby={offline ? OFFLINE_WHY : undefined}
+          aria-describedby={offline ? WHY : undefined}
         >
           {busy ? <Spinner aria-label="Saving" /> : null}
           Save

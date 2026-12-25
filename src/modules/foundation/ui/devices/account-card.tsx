@@ -36,14 +36,18 @@ export function AccountCard({
 /** What came of it. There before its words, or a screen reader misses them.
  *  `again`: only a new sign-in helps. */
 export const Outcome = ({
+  id,
   text,
   again = false,
 }: {
+  id?: string
   text?: string | undefined
   again?: boolean | undefined
 }) => (
   <>
-    <output className="block text-body empty:sr-only">{text}</output>
+    <output id={id} className="block text-body empty:sr-only">
+      {text}
+    </output>
     {again ? (
       <a
         href={signInFor("/more/devices")}
