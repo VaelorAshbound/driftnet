@@ -3,15 +3,31 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test"
 // DN-10: the service worker's settings (ADR 0002). Serwist itself is mocked:
 // what matters here is what we ask of it. e2e/service-worker.spec.ts runs the
 // real worker in the browser.
+type Load = { request: { mode: string; url: string } }
+type Match = (load: Load) => boolean
+type Handler = (load: Load) => Promise<Response>
+type Route = { match: Match; handler: Handler }
 const created = vi.hoisted(() => ({
   options: undefined as unknown,
   listening: false,
+  route: undefined as Route | undefined,
   order: [] as string[],
 }))
 vi.mock("serwist", () => ({
+  Route: class {
+    match: Match
+    handler: Handler
+    constructor(match: Match, handler: Handler) {
+      this.match = match
+      this.handler = handler
+    }
+  },
   Serwist: class {
     constructor(options: unknown) {
       created.options = options
+    }
+    registerRoute(route: Route) {
+      created.route = route
     }
     addEventListeners() {
       created.listening = true
@@ -96,6 +112,51 @@ describe("src/sw.ts", () => {
       disableDevLogs: true,
     })
     expect(created.listening).toBe(true)
+  })
+
+  // e2e/offline.spec.ts does it for real.
+  test("answers a page load only when the device says it is offline", async () => {
+    const { global } = workerGlobal()
+    const navigator = { onLine: true }
+    vi.stubGlobal("self", { ...global, navigator })
+    const opened = vi.fn<(name: string) => Promise<never>>(async () => {
+      throw new Error("no cache here")
+    })
+    vi.stubGlobal("caches", { open: opened })
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch")
+    })
+    await import("./sw.ts")
+    const url = "https://app.runtimedrift.dev/leads"
+    const load = { request: { mode: "navigate", url } }
+    const matches = () => created.route?.match(load)
+    expect(matches()).toBe(false)
+    navigator.onLine = false
+    expect(matches()).toBe(true)
+    expect(created.route?.match({ request: { mode: "cors", url } })).toBe(false)
+    expect((await created.route?.handler(load))?.status).toBe(503)
+    expect(opened).toHaveBeenCalledExactlyOnceWith(
+      "driftnet-0a1b2c3d4e5f-precache-https://app.runtimedrift.dev/"
+    )
+  })
+
+  test("an emergency page read offline: every cache and the worker go", async () => {
+    const { global } = workerGlobal()
+    const unregister = vi.fn<() => Promise<boolean>>(async () => true)
+    const registration = { ...global.registration, unregister }
+    vi.stubGlobal("self", { ...global, registration })
+    const gone: string[] = []
+    vi.stubGlobal("caches", {
+      keys: async () => ["a", "b"],
+      delete: async (name: string) => gone.push(name),
+    })
+    const headers = { "clear-site-data": '"cache", "storage"' }
+    vi.stubGlobal("fetch", async () => new Response("", { headers }))
+    await import("./sw.ts")
+    const url = "https://app.runtimedrift.dev/"
+    await created.route?.handler({ request: { mode: "navigate", url } })
+    expect(gone).toEqual(["a", "b"])
+    expect(unregister).toHaveBeenCalledOnce()
   })
 
   test("listens for pushes and taps before Serwist adds its own", async () => {

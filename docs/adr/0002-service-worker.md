@@ -172,9 +172,9 @@ acted as the owner.
 The rule F20 must keep: navigations go to the network first, so a fix can
 always reach the phone. And the incident rule depends on pages coming from
 the network: browsers ignore `Clear-Site-Data` on a response the worker
-answers (Clear Site Data spec, "Service workers"). Before F20 lets the
-worker answer page loads, check that header still clears a phone the worker
-controls (DN-32 review).
+answers (Clear Site Data spec, "Service workers"). So the worker answers
+page loads only when the device says it is offline, and does the clearing
+itself if such a page comes then (ADR 0013).
 
 ## Known limits
 
@@ -201,23 +201,10 @@ controls (DN-32 review).
 - If the toasts' file fails to load once, that page shows no toasts until it is
   reloaded. A toast must never be the only way to do something.
 
-## Caching strategy for F20 (offline, read-only)
+## Reading offline (F20)
 
-Not built yet; this is the plan the worker is shaped for:
-
-- **Navigations:** network first. Only when the network fails, the worker
-  answers with the last good copy of that URL from a device-local cache,
-  with the CSP header it came with. A stored copy reuses its nonce, which is
-  why pages are `no-store` today. The risk of a reused nonce is new markup
-  that carries it; a replayed copy is byte-for-byte what the server sent, and
-  offline nothing new enters the page. F20 changes the `no-store` comment in
-  `__root.tsx` and its test on purpose, not silently.
-- **Data:** the screens' read-only API calls (GET) network first, cache as
-  fallback, each entry capped in age and count.
-- **Writes:** never cached, never queued: offline, the app shows the screen
-  read-only and says so.
-- **Personal data in the cache:** cleared on sign-out (Better Auth, later),
-  and caches are named per build so old ones are removed.
+Built in DN-26: ADR 0013. It keeps the rule above: with a connection no page load passes the
+worker.
 
 ## Installability check
 
