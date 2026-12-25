@@ -7,7 +7,7 @@ const ARROW = { is: "the arrow" }
 
 /** A page scrolled to `y`, with a 68px bar: how it moves, and every height
  *  written to the track, whose end is where the bar stops following. */
-function page(y = 0, reduced = false) {
+function page(y = 0, reduced = false, longest = 5000) {
   const writes: string[] = []
   const slides: unknown[] = []
   type Listener = (event: { target: unknown }) => void
@@ -23,6 +23,8 @@ function page(y = 0, reduced = false) {
   }
   const view = {
     scrollY: y,
+    innerHeight: 800,
+    document: { documentElement: { scrollHeight: 800 + longest } },
     matchMedia: (query: string) => ({
       matches: reduced && query === "(prefers-reduced-motion: reduce)",
     }),
@@ -126,6 +128,16 @@ describe("followScroll", () => {
     end()
     expect(writes).toEqual([`${60 + BAR}px`])
   })
+
+  test.each([20, 60, BAR])(
+    "a page that is no longer than the bar: at %ipx it stays off the content",
+    (y) => {
+      const { writes, slides, scroll, end } = page(0, false, BAR)
+      scroll(y)
+      end()
+      expect([writes, slides]).toEqual([[], []])
+    }
+  )
 
   test("in full view or gone, the end of a scroll changes nothing", () => {
     const { writes, slides, scroll, end } = page()

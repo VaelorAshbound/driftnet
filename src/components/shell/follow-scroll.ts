@@ -15,6 +15,8 @@ type Track = {
 }
 type Page = {
   scrollY: number
+  innerHeight: number
+  document: { documentElement: { scrollHeight: number } }
   matchMedia(query: string): { matches: boolean }
   scrollTo(options: ScrollToOptions): void
   ResizeObserver: new (changed: () => void) => {
@@ -36,8 +38,10 @@ const SETTLE = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
  * only when you turn around: a style on every scroll event cost 17 to 26 ms
  * of paint (the DN-11 audit).
  *
- * When the scroll ends half way, the bar settles in or out. Focus landing
- * in it brings it back: focus never sits on something scrolled away.
+ * When the scroll ends half way, the bar settles in or out. Not on a page
+ * too short to scroll it away: there it would always come back, over what you
+ * scrolled to. Focus landing in it brings it back: focus never sits on
+ * something scrolled away.
  */
 export function followScroll(track: Track | null, page: Page = window) {
   const bar = track?.querySelector("header")
@@ -67,6 +71,8 @@ export function followScroll(track: Track | null, page: Page = window) {
     const height = bar.offsetHeight
     const from = above()
     if (from === 0 || from === height) return
+    const { scrollHeight } = page.document.documentElement
+    if (scrollHeight - page.innerHeight <= height) return
     const to = from > height / 2 && last > height ? height : 0
     stopAt(last - to)
     if (page.matchMedia("(prefers-reduced-motion: reduce)").matches) return

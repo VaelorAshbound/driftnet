@@ -252,6 +252,23 @@ describe("with the scroll", () => {
     drag.abort()
   })
 
+  test("a page just too short for it to leave: it stays off the content", async () => {
+    await page.viewport(400, 800)
+    const { row } = await show(
+      <PageScreen name="Identity">
+        <div className="h-[860px] shrink-0" />
+      </PageScreen>
+    )
+    // Its height, to a page that scrolls 60px: most of the bar, not all.
+    const { scrollHeight } = document.documentElement
+    await page.viewport(400, scrollHeight - 60)
+    await scrollBy(500)
+    expect(scrollY).toBe(60)
+    // Longer than the bar takes to settle.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(top(row)).toBe(-60)
+  })
+
   test("it settles in 200ms on --ease-out", async () => {
     const { row } = await show(jobs)
     await scrollBy(1000)
