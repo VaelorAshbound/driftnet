@@ -47,14 +47,21 @@ const contact = () =>
 const dismiss = () =>
   db.update(leads).set({ status: "dismissed" }).where(eq(leads.id, leadId))
 
+const CHANGES = {
+  dismiss: "update leads set status = 'dismissed'",
+  delete: "delete from leads",
+}
 /** Runs `then` while somebody else holds the lead and hasn't said yet what
  *  becomes of it. */
-async function whileHeld<T>(change: string, then: () => Promise<T>) {
+async function whileHeld<T>(
+  what: "dismiss" | "delete",
+  then: () => Promise<T>
+) {
   const other = await pool.connect()
   try {
     await other.query("begin")
     const { rows } = await other.query(
-      `update leads set ${change} where id = $1 returning pg_backend_pid() as pid`,
+      `${CHANGES[what]} where id = $1 returning pg_backend_pid() as pid`,
       [leadId]
     )
     const answer = then()
@@ -80,10 +87,30 @@ async function whileHeld<T>(change: string, then: () => Promise<T>) {
 }
 
 test("a dismissal first: the move waits for it and is refused", async () => {
-  const answer = await whileHeld("status = 'dismissed'", contact)
+  const answer = await whileHeld("dismiss", contact)
   expect(answer).toEqual({ ok: false, reason: "DISMISSED" })
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))
   expect(lead).toMatchObject({ status: "dismissed", contactedAt: null })
+})
+
+test("a deletion first: the move and the event find nothing", async () => {
+  const row = {
+    id: leadId,
+    kind: "business",
+    name: "L",
+    lastSeenAt: NOW,
+  } as const
+  const gone = { ok: false, reason: "NOT_FOUND" }
+  expect(await whileHeld("delete", contact)).toEqual(gone)
+  await db.insert(leads).values(row)
+  const event = {
+    leadId,
+    type: "inbox.reply",
+    key: "1",
+    at: NOW,
+    title: "R",
+  } as const
+  expect(await whileHeld("delete", () => addLeadEvent(db, event))).toEqual(gone)
 })
 
 test("both at once: contacted only when the move came first", async () => {

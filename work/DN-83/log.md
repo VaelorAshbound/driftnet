@@ -15,3 +15,6 @@ Review round 2: clean to merge. Its one optional tip taken: the whole test block
 
 ### 2026-12-25T23:10:36Z
 Ruleset 29364419 on main asks for constraints and db now (both integration_id 15368), read back from GitHub. Proof: PR #220, first with a planted failing DB test.
+
+### 2026-12-25T23:19:32Z
+Proof, first half: PR #220 with a planted failing DB test: constraints SUCCESS, db FAILURE, mergeStateStatus BLOCKED. https://github.com/VaelorAshbound/driftnet/actions/runs/51862250561 . A mistake on the way: one status command also sent a real gh pr merge for #220; GitHub refused it, main was checked and has nothing of it.

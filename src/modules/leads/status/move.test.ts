@@ -88,6 +88,41 @@ describe("moveLead", () => {
     expect(lines.map(({ title }) => title)).toEqual(["Lost", "Talking", "Won"])
   })
 
+  test("lost, talking and lost again: each one counts", async () => {
+    await given("contacted")
+    for (const to of ["lost", "talking", "lost"] as const)
+      expect(
+        await moveLead(db, { leadId, to, by: "pipeline", at: DEC })
+      ).toEqual({ ok: true, changed: true, status: to })
+    expect(await db.$count(leadEvents)).toBe(3)
+  })
+
+  test.each([
+    ["a move", { status: "new" }],
+    [
+      "one that only makes it sure",
+      { status: "won", contactedAt: NOV, contactedBy: "owner" },
+    ],
+  ] as const)(
+    "no other lead is touched by %s",
+    async (_, { status, ...more }) => {
+      await given(status, more)
+      const other = {
+        id: newId<"Lead">(),
+        kind: "person",
+        name: "Jordan",
+      } as const
+      const row = { ...other, lastSeenAt: NOV, status: "dismissed" } as const
+      const [before] = await db.insert(leads).values(row).returning()
+      await contacted()
+      const [after] = await db
+        .select()
+        .from(leads)
+        .where(eq(leads.id, other.id))
+      expect(after).toEqual(before)
+    }
+  )
+
   test("a dismissed one, or none: refused, and nothing changes", async () => {
     expect(await contacted()).toEqual({ ok: false, reason: "NOT_FOUND" })
     await given("dismissed")
@@ -172,8 +207,20 @@ describe("addLeadEvent", () => {
       { ...event, type: "inbox.reply" as const },
       { ...event, leadId: other },
     ]
-    for (const line of lines)
-      expect(await addLeadEvent(db, line)).toEqual({ ok: true, isNew: true })
+    for (const isNew of [true, false])
+      for (const [i, line] of lines.entries())
+        expect(await addLeadEvent(db, { ...line, title: `${i}` })).toEqual({
+          ok: true,
+          isNew,
+        })
+  })
+
+  test("cut in the middle of an emoji, it is still the same line", async () => {
+    await given("contacted")
+    const half = "👍".slice(0, 1)
+    const cut = { ...event, title: `Fine ${half}`, detail: `Yes ${half}` }
+    expect(await addLeadEvent(db, cut)).toEqual({ ok: true, isNew: true })
+    expect(await addLeadEvent(db, cut)).toEqual({ ok: true, isNew: false })
   })
 
   test("only what is needed", async () => {
@@ -195,6 +242,8 @@ describe("addLeadEvent", () => {
     ["a detail over 500", { detail: "a".repeat(501) }],
     ["another site", { url: "//evil.example" as const }],
     ["another site, for a browser", { url: "/\\evil.example" as const }],
+    ["one behind a tab", { url: "/\t/evil.example" as const }],
+    ["one behind a new line", { url: "/\n/evil.example" as const }],
   ])("the database refuses %s", async (_, wrong) => {
     await given("contacted")
     await expect(addLeadEvent(db, { ...event, ...wrong })).rejects.toThrow(
