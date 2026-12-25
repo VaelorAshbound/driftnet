@@ -534,8 +534,12 @@ export function recordSpend(db, bill: {
   `spend.month.unexplained`; `spend.cost.unrecorded`; `spend.bill.recorded`;
   `spend.hourly.failed`.
 
-UI contract: `spend.summary({ month }) → { capCents, spentCents, reservedCents, byService[], byTask[] }`,
-`spend.setCap({ capCents, expectedVersion })`.
+UI contract (DN-25): `spend.summary({ month? }) → { month, months[], asOf, capCents, version,
+spentCents, unknownCents, heldCents, heldCalls, byService[], byTask[] }`. `spentCents` holds
+`unknownCents` (counted as the most they could be) and not `heldCents`; `capCents` is the one of
+now, whatever the month. A call held for longer than it may take counts as unknown.
+`spend.setCap({ capCents, expectedVersion }) → { version }`, at most $1,000. At 80% of the cap
+the hourly look starts `foundation.tell-cap-near`: one "system" notification a month.
 
 ### C5. Push notifications
 

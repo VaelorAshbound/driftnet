@@ -7,6 +7,7 @@ import {
   type RunnerDeps,
   log,
   runMessage,
+  tellCapNear,
   tellJobFailed,
   tick,
   withLogContext,
@@ -17,6 +18,7 @@ export const JOBS: readonly Job[] = [
   cleanUp,
   quietSummary,
   reconcileSpend,
+  tellCapNear,
   tellJobFailed,
 ]
 

@@ -1,6 +1,7 @@
 // Once an hour (crons/tick.ts): starts what is due by itself, and picks up
 // what a lost message or a dead Worker left behind.
 import { and, asc, eq, lt } from "void/db"
+import { askIfCapNear } from "../ai-spend/cap-near.ts"
 import { reconcileIfNeeded } from "../ai-spend/reconcile.ts"
 import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
@@ -55,6 +56,7 @@ export async function tick(deps: JobsDeps, now: Date): Promise<void> {
     ["push.hourly.failed", tellOfFailures],
     ["push.hourly.failed", tellHeld],
     ["spend.hourly.failed", reconcileIfNeeded],
+    ["spend.hourly.failed", askIfCapNear],
   ] as const
   for (const [event, look] of looks)
     await look(deps, now).catch((error: unknown) => log.warn(event, { error }))

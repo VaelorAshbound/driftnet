@@ -1,12 +1,13 @@
 // Tells the owner something, once (SPEC-foundation C5). It is called in a job:
 // when no push service answers it throws, and the job tries again.
+import { and, eq } from "void/db"
 import { claim } from "../idempotency/claim.ts"
 import type { NotificationKind } from "../contract.ts"
 import { timedQuery } from "../db.ts"
 import { MAX_DELAY_SECONDS, type RunnerDeps } from "../jobs/define.ts"
 import { enqueue } from "../jobs/enqueue.ts"
 import { log } from "../log.ts"
-import { heldNotifications } from "../schema.ts"
+import { heldNotifications, idempotencyKeys } from "../schema.ts"
 import { deliver } from "./deliver.ts"
 import { isPlace } from "./places.ts"
 import { quietNow, readPreferences } from "./preferences.ts"
@@ -24,6 +25,8 @@ export type Notification = {
   /** From what happened: "drafts-ready:2026-12-12". */
   dedupeKey: string
 }
+
+const SCOPE = "foundation.notify"
 
 export type Notified = {
   ok: true
@@ -90,6 +93,23 @@ async function tell(
   return "sent"
 }
 
+/** Whether notify() has dealt with it, so that nobody has to ask again. Also
+ *  when it was cut off halfway: it may have been sent, and is never sent twice.
+ *  One that surely wasn't sent leaves no key. */
+export async function wasNotified(
+  db: Deps["db"],
+  dedupeKey: string
+): Promise<boolean> {
+  const { scope, key } = idempotencyKeys
+  const known = await timedQuery("foundation.push.was-notified", async () =>
+    db
+      .select({ key })
+      .from(idempotencyKeys)
+      .where(and(eq(scope, SCOPE), eq(key, dedupeKey)))
+  )
+  return known.length > 0
+}
+
 export async function notify(
   deps: Deps,
   notification: Notification
@@ -97,7 +117,7 @@ export async function notify(
   check(notification)
   const { kind, dedupeKey } = notification
   const claimed = await claim(deps.db, {
-    scope: "foundation.notify",
+    scope: SCOPE,
     key: dedupeKey,
     payload: { kind },
   })
