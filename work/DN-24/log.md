@@ -18,3 +18,9 @@ PRs #178-#181 opened, stacked on #176. #178 is over the size rule because of Dri
 
 ### 2026-12-25T03:27:41Z
 #179: 'mutation 3' was cut off at 10 min: define.ts ran at load in every test file through the sample task (13 of 14 mutants static, all 635 tests each). The sample is now a plain object.
+
+### 2026-12-25T12:15:15Z
+The owner set OPENROUTER_API_KEY as a secret in Cloudflare (12:14Z, new Worker version, same code). All other secrets, the placement and the sign-in page are as before. The key itself is untried: no feature calls a model yet, so the first real call is the first proof.
+
+### 2026-12-25T12:15:15Z
+phase: build -> done

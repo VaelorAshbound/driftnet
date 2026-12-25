@@ -46,14 +46,14 @@ describe("Toaster renders on the server", () => {
     expect(html).toBe("")
   })
 
-  test("the viewport: a polite region named Notifications, no style", () => {
+  test("the viewport: a polite region named Messages, no style", () => {
     const html = renderToString(
       <ToastProvider>
         <ToastViewport />
       </ToastProvider>
     )
     expect(html).toMatch(
-      /^<div [^>]*role="region" aria-live="polite"[^>]*aria-label="Notifications"/
+      /^<div [^>]*role="region" aria-live="polite"[^>]*aria-label="Messages"/
     )
     expect(html).not.toMatch(/\sstyle=/)
   })

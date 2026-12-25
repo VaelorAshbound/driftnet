@@ -6,7 +6,7 @@ The 12 success criteria of `SPEC-foundation.md`, checked on 2026-12-25 against t
 | # | What | Proof | State |
 |---|------|-------|-------|
 | 1 | Installs, opens on its own with icon and splash | the owner's phone and desktop | phone: yes; desktop: open |
-| 2 | Passkey, password with a code, sign-up closed | `test/sign-in.test.ts` ("sign-up is closed: 403"), `e2e/auth.spec.ts`, `test/passkey.test.ts` | tests: yes; fingerprint on the phone: yes; on the desktop: open |
+| 2 | Passkey, password with a code, sign-up closed | `test/sign-in.test.ts` ("sign-up is closed: 403"), `e2e/auth.spec.ts`, `test/passkey.test.ts` | tests: yes; fingerprint on the phone: yes; on the desktop: not tried by hand (owner, 2026-12-25) |
 | 3 | A failed job: a row, a push, and its tap opens it | `src/server/jobs.test.ts`, `test/db/push.test.ts`, a made-up job in production (2026-12-25) | yes |
 | 4 | Settings save and read back; the legal name on no public route | `test/db/settings.test.ts`, `settings/checks.test.ts`, `test/boundaries.test.ts` | yes |
 | 5 | 20 calls at once with a cent left: none passes the cap | `test/db/spend.test.ts` | yes |
@@ -38,7 +38,8 @@ Resend key; until then `expectLogged` in their tests is the proof.
 ## Open
 
 - [x] Sign in with the fingerprint on the phone (2026-12-25)
-- [ ] The same on the desktop
+- The same on the desktop: dropped by the owner (2026-12-25). `e2e/passkey.spec.ts` does it in desktop
+  Chrome with a virtual authenticator; password and code stay the way in there
 - [ ] Installed on the desktop: its own window and icon
 - [x] A failed job's notification reaches the phone, and its tap opens the job (2026-12-25: sent 6 s
   after the job failed)

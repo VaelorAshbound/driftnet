@@ -3,6 +3,7 @@ import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
 import { skipToContent } from "./focus"
 import { noMenuOnHold } from "./hold"
+import { LoadingSays } from "./loading-says"
 import { Menu } from "./menu"
 import { OfflineSays } from "./offline-bar"
 import { RefreshButton } from "./refresh-button"
@@ -31,6 +32,7 @@ export function Frame({ children }: { children: ReactNode }) {
       </a>
       <RefreshButton />
       <OfflineSays />
+      <LoadingSays />
       <Menu />
       {children}
       <TabSwipe />

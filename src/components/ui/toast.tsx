@@ -31,7 +31,7 @@ import {
 // fades where it is: no slide, no height animation (the prototype kept
 // one; we don't), and a swipe still follows the finger. It keeps clear of
 // the phone's gesture bar and notch (safe areas). Base UI's viewport is a polite
-// live region named Notifications, there before any toast. Base UI hides
+// live region, named Messages by us, there before any toast. Base UI hides
 // the close button from screen readers until the stack expands; ours is
 // always visible, so it is always in the accessibility tree too.
 //
@@ -126,6 +126,8 @@ function ToastViewport({
     <ToastPrimitive.Viewport
       ref={viewport}
       data-slot="toast-viewport"
+      // Base UI calls it "Notifications", like our screen of that name.
+      aria-label="Messages"
       className={cn(
         "under-scrim:top-[calc(--spacing(4)+env(safe-area-inset-top))] under-scrim:bottom-auto [--side:1] under-scrim:[--side:-1]",
         "pointer-events-none fixed right-[calc(--spacing(4)+env(safe-area-inset-right))] bottom-(--toast-bottom) left-[calc(--spacing(4)+env(safe-area-inset-left))] z-60 mx-auto w-auto max-w-sm outline-none sm:left-auto sm:mx-0 sm:w-full",

@@ -134,14 +134,14 @@ describe("Toast", () => {
     }).toEqual({ bottom: 36, left: 64, right: 64 })
   })
 
-  test("a polite live region named Notifications waits before any toast", () => {
+  test("a polite live region named Messages waits before any toast", () => {
     render(<Offers manager={createToastManager()} />)
     const viewport = slot(document.body, "toast-viewport")
     expect({
       role: viewport.getAttribute("role"),
       live: viewport.getAttribute("aria-live"),
       name: viewport.getAttribute("aria-label"),
-    }).toEqual({ role: "region", live: "polite", name: "Notifications" })
+    }).toEqual({ role: "region", live: "polite", name: "Messages" })
   })
 
   test("Offer removed. Undo: the action does what it says", async () => {
