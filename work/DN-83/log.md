@@ -9,3 +9,6 @@ Test added in scripts/ci-jobs.test.ts; it fails on four planted weakenings (skip
 
 ### 2026-12-25T22:18:00Z
 Review round 1 (separate agent): 1 Required, fixed. The test stayed green when test:db itself, the step's shell, quoted YAML keys or the job's defaults were weakened; it now pins the job's head, its last step, the script and the test files word for word, and 7 planted weakenings fail it. Left: with all 5 Neon branches in use, db goes red until a rerun; GitHub counts skipped as passed per its docs, a merged PR with a skipped db wasn't seen here.
+
+### 2026-12-25T22:20:42Z
+Review round 2: clean to merge. Its one optional tip taken: the whole test block of vitest.db.config.ts is pinned (a planted exclude fails).
