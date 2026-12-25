@@ -129,6 +129,11 @@ describe("the list", () => {
     expect(list({ runs, unseen: 2 })).toContain("runs<!-- --> · Show")
     expect(list({ runs, offline: true })).toContain("Showing runs as of 14:02.")
     expect(list({ offline: true })).toContain("Changes need a connection.")
+    // Read from the device, maybe days later: then with its day.
+    const keptAt = new Date(2025, 11, 24, 14, 5).getTime()
+    expect(list({ runs, offline: true, keptAt })).toContain(
+      "Showing runs as of 24 December at 14:05."
+    )
     expect(list({ failed: true })).toContain("Jobs didn’t load.")
   })
 })

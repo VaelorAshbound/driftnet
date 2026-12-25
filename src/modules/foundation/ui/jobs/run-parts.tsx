@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert"
 import { Button } from "#/components/ui/button"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
+import { timeOf } from "#/lib/when-loaded"
 import type { JobRun } from "../../contract"
 import { idOf, type JobsPage, type JobsState } from "./jobs-page"
 import { clock, faceOf, runLine, type Face } from "./words"
@@ -117,11 +118,19 @@ export function RunActions({
   )
 }
 
-export const Offline = ({ what, at }: { what: string | null; at: number }) => (
+export const Offline = ({
+  what,
+  state: { at, keptAt },
+}: {
+  what: string | null
+  state: Pick<JobsState, "at" | "keptAt">
+}) => (
   <Alert polite>
     <AlertTitle>Offline</AlertTitle>
     <AlertDescription>
-      {what ? `Showing ${what} as of ${clock(new Date(at))}. ` : ""}
+      {what
+        ? `Showing ${what} as of ${keptAt ? timeOf(keptAt) : clock(new Date(at))}. `
+        : ""}
       Changes need a connection.
     </AlertDescription>
   </Alert>

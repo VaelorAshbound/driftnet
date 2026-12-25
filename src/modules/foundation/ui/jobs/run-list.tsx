@@ -40,14 +40,14 @@ type Props = { page: JobsPage; state: JobsState }
 
 export default function RunList({ page = listPage }: { page?: JobsPage }) {
   const state = useSyncExternalStore(page.subscribe, page.state, page.state)
-  const { focus, failed, runs, offline, at, unseen } = state
+  const { focus, failed, runs, offline, unseen } = state
   useEffect(() => page.watch(window), [page])
   useEffect(() => focusField(focus, document), [focus])
   return (
     <>
       <LoadingStatus>{runs || failed ? "" : "Loading jobs"}</LoadingStatus>
       <Said said={state.said} />
-      {offline ? <Offline what={runs ? "runs" : null} at={at} /> : null}
+      {offline ? <Offline what={runs ? "runs" : null} state={state} /> : null}
       {isEmpty(state) ? (
         <NothingYet state={state} />
       ) : (

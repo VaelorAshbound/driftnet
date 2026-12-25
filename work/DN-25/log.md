@@ -15,3 +15,6 @@ Review round 2: 3 required, all from the fixes (sql.raw, an hourly failed run af
 
 ### 2026-12-25T03:28:45Z
 Review round 3: APPROVE. Split into 4 stacked branches, feat/dn-25-1-summary to -4-screen.
+
+### 2026-12-25T03:44:18Z
+All 4 parts check:task 0; PRs opened onto #181. They wait with the stack for the owner's word on the PR-size rule (#169, #178: Drizzle's snapshot).

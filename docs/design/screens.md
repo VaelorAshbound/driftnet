@@ -97,11 +97,12 @@ sideways.
 | Not found | says so, one way back to Today; no tab chosen | the router (unknown path) |
 
 **Offline** (any screen): what was loaded stays readable. A calm solid bar,
-"Offline. Showing what was loaded at 14:05.", announced politely (`role="status"`),
-with Try now. Every write control stays in place, `aria-disabled`, with "Needs a
+"Offline. Showing what was loaded at 14:05.", at the top of the screen's column, with Try
+now. A live region in the frame announces it, once. "Driftnet doesn't answer." when the
+device has a network and our server is silent. Every write control stays in place, `aria-disabled`, with "Needs a
 connection" beside it (`aria-describedby`). Back online: "Back online." for 3 s, then
-the bar fades. Fed by: the service worker's cache (pages and the last API reads) and
-the browser's `online`/`offline` events.
+the bar goes. Fed by: the service worker's cache (pages and the last API reads, ADR 0013)
+and the browser's `online`/`offline` events.
 
 **Error** (a screen that failed to load): what failed in plain words ("Jobs didn't
 load"), Retry, and the request id in small type for support. The card takes the

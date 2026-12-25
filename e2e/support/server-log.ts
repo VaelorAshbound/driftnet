@@ -4,9 +4,9 @@ import { expect } from "@playwright/test"
 
 // workerd prints a logged object as an inspected block ("{ … }" over several
 // lines). Each block is one log line; find the one with this event and id.
-function blocks(): string[] {
+function blocks(file: string): string[] {
   // workerd colours inspected values: strip the colour codes.
-  const text = stripVTControlCharacters(readFileSync(".e2e/server.log", "utf8"))
+  const text = stripVTControlCharacters(readFileSync(file, "utf8"))
   return text
     .split(/\n(?=\{)/)
     .map((block) => block.slice(0, block.indexOf("\n}") + 2))
@@ -15,14 +15,16 @@ function blocks(): string[] {
 export async function expectServerLogged(
   event: string,
   requestId: string,
-  contains: string[] = []
+  contains: string[] = [],
+  /** Another one for an app of its own (own-app.ts). */
+  file = ".e2e/server.log"
 ): Promise<string> {
   let found = ""
   await expect
     .poll(
       () => {
         found =
-          blocks().find(
+          blocks(file).find(
             (b) =>
               b.includes(`event: '${event}'`) &&
               b.includes(`requestId: '${requestId}'`)

@@ -75,8 +75,10 @@ export const Route = createRootRoute({
   }),
   // Strict CSP for every page, with this render's nonce (src/router.tsx,
   // src/lib/csp.ts). Without one (never on the server) the Worker entry
-  // sends the allow-nothing policy, so a page fails closed. No cache may
-  // store a page: a stored copy would reuse its nonce.
+  // sends the allow-nothing policy, so a page fails closed. No shared or
+  // HTTP cache may store a page: a stored copy would reuse its nonce. The
+  // service worker keeps one on purpose, for when there is no network, and
+  // byte for byte (docs/adr/0013).
   headers: ({ ssr }) => ({
     "Cache-Control": "private, no-store",
     ...(ssr?.nonce

@@ -242,6 +242,17 @@ describe("what goes wrong", () => {
     await vi.waitUntil(() => page.state().runs !== null)
   })
 
+  test("without a connection what was kept is read, once", async () => {
+    const { api, ids: all, server, show } = await open(FAILED)
+    const { page, comeBack, ids } = show(jobsPage({ api, isKept: true }), false)
+    await vi.waitUntil(() => page.state().runs !== null)
+    expect(ids()).toEqual(all)
+    const { asked } = server
+    comeBack()
+    await page.retry(all[0] ?? "")
+    expect(server.asked).toBe(asked)
+  })
+
   test("signed out since: to the sign-in page, and back here after", async () => {
     const { ids, server, list } = await open(FAILED)
     const { page, replace, comeBack } = await list()

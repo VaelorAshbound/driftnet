@@ -30,9 +30,11 @@ export default function RunDetails({
   runId: string
   page?: JobsPage
 }) {
-  const [page] = useState(() => given ?? jobsPage({ runId, from: listPage }))
+  const [page] = useState(
+    () => given ?? jobsPage({ runId, from: listPage, isKept: true })
+  )
   const state = useSyncExternalStore(page.subscribe, page.state, page.state)
-  const { runs, failed, missing, offline, focus, at } = state
+  const { runs, failed, missing, offline, focus } = state
   const run = runs?.[0]
   useEffect(() => page.watch(window), [page])
   useEffect(() => focusField(focus, document), [focus])
@@ -42,7 +44,7 @@ export default function RunDetails({
         {run || failed || missing ? "" : "Loading the run"}
       </LoadingStatus>
       <Said said={state.said} />
-      {offline ? <Offline what={run ? "the run" : null} at={at} /> : null}
+      {offline ? <Offline what={run ? "the run" : null} state={state} /> : null}
       <section aria-labelledby={RUNS_TITLE}>
         <Card className="wrap-anywhere">
           <CardHeader>

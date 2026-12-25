@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_app/more/jobs_/$runId")({
 function RunScreen() {
   const { runId } = Route.useParams()
   return (
-    <PageScreen name="Job run" up={JOBS}>
+    <PageScreen name="Job run" up={JOBS} saysOffline>
       <Suspense fallback={<WaitingCard />}>
         <RunDetails key={runId} runId={runId} />
       </Suspense>
