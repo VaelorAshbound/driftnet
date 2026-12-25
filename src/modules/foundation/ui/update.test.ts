@@ -7,6 +7,7 @@ import {
   vi,
 } from "vite-plus/test"
 import {
+  catchUp,
   offerUpdate,
   refresh,
   startWatching,
@@ -450,6 +451,82 @@ describe("startWatching", () => {
     expect(offer).not.toHaveBeenCalled()
     // Nor is the waiting worker asked, which could make it take over.
     expect(registration.waiting.heard).toEqual([])
+  })
+})
+
+// Its files are gone. It used to get the new version only when it needed one
+// that it didn't have yet; the tabs beside it are here already now (DN-50).
+describe("catchUp", () => {
+  type Went = { fromLocation?: object; pathChanged: boolean }
+  const toLocation = { href: "/leads?tab=new" }
+  function window(first: FakeWorker | null, online = true) {
+    const container = Object.assign(new EventTarget(), { controller: first })
+    let go: (went: Went & { toLocation: { href: string } }) => void = () => {}
+    const assign = vi.fn<(url: string) => void>()
+    const stop = catchUp(
+      ENTRY,
+      {
+        subscribe: (_type, listener) => {
+          go = listener
+          return () => (go = () => {})
+        },
+      },
+      container,
+      { location: { assign }, navigator: { onLine: online } }
+    )
+    return {
+      assign,
+      stop,
+      go: (went: Went = { fromLocation: {}, pathChanged: true }) =>
+        go({ ...went, toLocation }),
+      replacedBy: async (worker: FakeWorker) => {
+        container.controller = worker
+        container.dispatchEvent(new Event("controllerchange"))
+        await answered()
+      },
+    }
+  }
+
+  test("left behind, it gets the new version at its next screen, not before", async () => {
+    const { assign, go, replacedBy } = window(new FakeWorker())
+    go()
+    await replacedBy(new FakeWorker(false))
+    go({ pathChanged: true })
+    go({ fromLocation: {}, pathChanged: false })
+    expect(assign).not.toHaveBeenCalled()
+    go()
+    // The address is still the old screen's: a reload would stay on that.
+    expect(assign).toHaveBeenCalledExactlyOnceWith("/leads?tab=new")
+  })
+
+  test("the new worker is this page's own, or its first: nothing to get", async () => {
+    const current = window(new FakeWorker())
+    await current.replacedBy(new FakeWorker(true))
+    current.go()
+    const first = window(null)
+    await first.replacedBy(new FakeWorker(false))
+    first.go()
+    expect(current.assign).not.toHaveBeenCalled()
+    expect(first.assign).not.toHaveBeenCalled()
+  })
+
+  test("not without a connection, nor once it is stopped", async () => {
+    const offline = window(new FakeWorker(), false)
+    await offline.replacedBy(new FakeWorker(false))
+    offline.go()
+    expect(offline.assign).not.toHaveBeenCalled()
+    const stopped = window(new FakeWorker())
+    stopped.stop()
+    await stopped.replacedBy(new FakeWorker(false))
+    stopped.go()
+    expect(stopped.assign).not.toHaveBeenCalled()
+  })
+
+  test("a browser without workers has nothing to catch up with", () => {
+    const subscribe = vi.fn<() => () => void>()
+    const page = { location: { assign() {} }, navigator: { onLine: true } }
+    catchUp(ENTRY, { subscribe }, undefined, page)()
+    expect(subscribe).not.toHaveBeenCalled()
   })
 })
 
