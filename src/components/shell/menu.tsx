@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Badge } from "#/components/ui/badge"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
+import { PlaceIcon } from "./place-icon"
 import { COMING, MORE_PAGES, TABS } from "./places"
 import { pressRefresh } from "./refresh"
 import { toTop } from "./to-top"
@@ -60,12 +61,12 @@ export function Menu() {
             <Row {...place} className="min-h-11" />
           </li>
         ))}
-        {COMING.map(({ name, Icon }) => (
+        {COMING.map(({ name }) => (
           <li
             key={name}
             className={cn(row, "min-h-11 text-muted-foreground max-xl:hidden")}
           >
-            <Icon aria-hidden="true" className={icon} />
+            <PlaceIcon of={name} aria-hidden="true" className={icon} />
             <span className="min-w-0 flex-1">{name}</span>
             <Badge variant="outline">Coming</Badge>
           </li>
@@ -87,7 +88,7 @@ export function Menu() {
 
 type Place = (typeof TABS)[number] | (typeof MORE_PAGES)[number]
 
-function Row({ to, name, Icon, className }: Place & { className: string }) {
+function Row({ to, name, className }: Place & { className: string }) {
   return (
     <Link
       to={to}
@@ -107,7 +108,8 @@ function Row({ to, name, Icon, className }: Place & { className: string }) {
     >
       {({ isActive }) => (
         <>
-          <Icon
+          <PlaceIcon
+            of={to}
             aria-hidden="true"
             weight={isActive ? "fill" : "regular"}
             className={icon}

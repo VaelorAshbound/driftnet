@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react"
+import { type ComponentProps, type ReactNode, useId } from "react"
 import { CaretRightIcon } from "@phosphor-icons/react"
 import { Link } from "@tanstack/react-router"
 import { Badge } from "#/components/ui/badge"
@@ -10,6 +10,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from "#/components/ui/item"
+import { PlaceIcon } from "./place-icon"
 import { COMING, MORE_GROUPS } from "./places"
 
 /** The More page (docs/design/screens.md §1): every page that is no tab, in
@@ -27,7 +28,7 @@ export function MoreHub() {
                 // row, round where the card is.
                 className="rounded-none focus-visible:-outline-offset-4 focus-visible:ring-inset in-[li:last-child]:rounded-b-xl motion-safe:active:[&_svg]:scale-97"
               >
-                <Label {...page} />
+                <Label name={page.name} of={page.to} />
                 <ItemActions className="text-muted-foreground">
                   <CaretRightIcon aria-hidden="true" className="size-5" />
                 </ItemActions>
@@ -40,7 +41,7 @@ export function MoreHub() {
         {COMING.map((page) => (
           <li key={page.name}>
             <Item className="text-muted-foreground">
-              <Label {...page} />
+              <Label name={page.name} of={page.name} />
               <ItemActions>
                 <Badge variant="outline">Coming</Badge>
               </ItemActions>
@@ -70,15 +71,16 @@ function Group({ name, children }: { name: string; children: ReactNode }) {
   )
 }
 
-type Place =
-  | (typeof MORE_GROUPS)[number]["pages"][number]
-  | (typeof COMING)[number]
+type LabelProps = { name: string } & Pick<
+  ComponentProps<typeof PlaceIcon>,
+  "of"
+>
 
-function Label({ name, Icon }: Place) {
+function Label({ name, of }: LabelProps) {
   return (
     <>
       <ItemMedia variant="icon">
-        <Icon aria-hidden="true" />
+        <PlaceIcon of={of} aria-hidden="true" />
       </ItemMedia>
       <ItemContent>
         <ItemTitle className="line-clamp-none">{name}</ItemTitle>

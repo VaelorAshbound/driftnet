@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, test } from "vite-plus/test"
+import { PLACE_ICONS } from "#/components/shell/place-icon.tsx"
 import { MORE, MORE_PAGES, TABS } from "#/components/shell/places.ts"
 import {
   FILLED,
@@ -66,7 +67,8 @@ test("only an icon of a place keeps its filled drawing", () => {
   }
   expect(built("House")).toEqual(["fill", "regular"])
   expect(built("Fingerprint")).toEqual(["regular"])
-  const places = [...TABS, MORE, ...MORE_PAGES].map(({ Icon }) =>
+  const icons = [...TABS, ...MORE_PAGES].map(({ to }) => PLACE_ICONS[to])
+  const places = [...icons, MORE.Icon].map((Icon) =>
     (Icon.displayName ?? "").replace(/Icon$/, "")
   )
   expect(FILLED).toEqual(places.toSorted())
