@@ -251,6 +251,26 @@ describe("sendPush", () => {
     logs.expectLogged("foundation.push.rejected", { pushStatus: 301 })
   })
 
+  test("gives up on a push service that never answers", async () => {
+    const { subscription } = await browser()
+    const { vapid } = await vapidPair()
+    const time = new AbortController()
+    const within = vi.spyOn(AbortSignal, "timeout").mockReturnValue(time.signal)
+    const asked = vi.spyOn(globalThis, "fetch").mockImplementation(
+      (request) =>
+        new Promise((_, reject) => {
+          const { signal } = request as Request
+          signal.addEventListener("abort", () => reject(new Error("time")))
+        })
+    )
+    const sent = sendPush(subscription, payload, vapid, { ttl: 60 })
+    await vi.waitUntil(() => asked.mock.calls.length === 1)
+    time.abort()
+    await expect(sent).rejects.toThrow("time")
+    // Well within the minute a job has.
+    expect(within).toHaveBeenCalledWith(10_000)
+  })
+
   test("refuses an endpoint outside the push services, without fetching", async () => {
     const { subscription } = await browser()
     const { vapid } = await vapidPair()

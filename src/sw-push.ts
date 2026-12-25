@@ -23,6 +23,7 @@ export type Shown = {
     badge: string
     lang: string
     data: { url: string }
+    tag?: string
   }
 }
 
@@ -44,10 +45,11 @@ function readPush(data: { json(): unknown } | null) {
   try {
     const value = data?.json()
     if (typeof value !== "object" || value === null) return null
-    const { title, body, url } = value as Record<string, unknown>
+    const { title, body, url, tag } = value as Record<string, unknown>
     if (typeof title !== "string" || title === "") return null
     if (typeof body !== "string" || !inAppPath(url)) return null
-    return { title, body, url }
+    const isTag = typeof tag === "string" && tag !== ""
+    return { title, body, url, tag: isTag ? tag : undefined }
   } catch {
     return null
   }
@@ -60,7 +62,7 @@ function cut(text: string, max: number): string {
 
 /** The notification for one push (PushEvent.data, or null). */
 export function notificationFor(data: { json(): unknown } | null): Shown {
-  const push = readPush(data) ?? { ...FALLBACK, url: "/" }
+  const push = readPush(data) ?? { ...FALLBACK, url: "/", tag: undefined }
   return {
     title: cut(push.title, MAX_TITLE),
     options: {
@@ -71,6 +73,8 @@ export function notificationFor(data: { json(): unknown } | null): Shown {
       badge: "/icons/monochrome-512.png",
       lang: "en",
       data: { url: push.url },
+      // One with the same tag takes its place: sent twice, it shows once.
+      ...(push.tag && { tag: push.tag }),
     },
   }
 }
