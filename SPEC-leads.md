@@ -89,7 +89,7 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 - **Taking apart** puts back what came with each, for as long as the lead exists: sightings, keys,
   notes and events, and the status, `contactedAt`, website, category and country from before the join,
   but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
-  sightings, and the 90 days of both start again. What came after the join
+  sightings; the 90 days of both start again from that day (`taken_apart_at`). What came after the join
   stays with the lead that stayed, a new status too; a message sent in between counts for both.
   `version` rises on both, never back. It also remembers "Not the same", or the question would return.
 
@@ -117,14 +117,16 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 ### 3. The three months, and deleting
 
 - A job, `leads.forget`, runs every night. It deletes a lead when **all** of this holds: status
-  `new` or `dismissed`; `contactedAt` is empty; last seen more than 90 days ago; not joined into
-  another (that one goes only with the lead that stayed); and no note (a note doesn't hold a
-  dismissed one). It locks as L1 says and looks for notes after. It also deletes notes that were
-  removed more than a day ago; until then they hold nothing and don't count. Everything of the lead
-  goes in one step: sightings, keys, events, notes, and what later modules keep about it.
+  `new` or `dismissed`; `contactedAt` is empty; last seen, and taken apart if it ever was, more than
+  90 days ago; not joined into another (that one goes only with the lead that stayed); and no note
+  (a note doesn't hold a dismissed one). It locks as L1 says and looks for notes after. It also
+  deletes notes that were removed more than a day ago; until then they hold nothing and don't count.
+  Everything of the lead goes in one step: sightings, keys, events, notes, and what later modules
+  keep about it.
 - Seen again at its source means the 90 days start again. So a business that is still on the map
   stays; an old post goes.
-- In its last 7 days a new lead says "Leaves in 5 days". Saving it keeps it.
+- In its last 7 days, by the later of those two dates, a new lead says "Leaves in 5 days". Saving it
+  keeps it.
 - **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed
   hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason (`dismissed`,
   `deleted`, `on-request`) and the day. On request, of every site, page, address and profile its
@@ -137,7 +139,8 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. It works by the
   lead's identity: somebody known only by a name you typed can't be recognised later.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
-  Adding by hand removes the tombstone, or its sources would still hear `DISMISSED`.
+  Adding by hand, or giving a lead that website, removes the tombstone, or its sources would still
+  hear `DISMISSED`.
 - **For later modules:** each column that holds a lead's id has a foreign key to `leads` with `ON
   DELETE CASCADE`, written by hand in the migration. A test reads the database's own catalogue and
   fails on a `…lead_id`, or one of this module's own (`came_with_id`, `merged_into_id`, the two of
@@ -471,7 +474,7 @@ send again:
 
 | Table | Holds | Rules in the database |
 |---|---|---|
-| `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
+| `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
 | `lead_keys` | type, value, identity or hint, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
