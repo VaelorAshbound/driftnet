@@ -65,6 +65,10 @@ const words = (no: Refused) =>
     ? tooManyTries(Math.ceil(no.seconds / 60))
     : "It wasn’t saved. Try again."
 
+/** As the form has it: empty is off. */
+const capText = ({ capCents }: SpendSummary) =>
+  capCents === 0 ? "" : cap(capCents).slice(1)
+
 /** Undefined, or what is wrong with it. */
 function problem(cents: number): string | undefined {
   if (Number.isNaN(cents)) return "Enter an amount in dollars, like 60."
@@ -172,8 +176,8 @@ export function costsPage({
   function edit() {
     const { view } = state
     if (!view || isStopped()) return
-    const { capCents, version } = view
-    const text = capCents === 0 ? "" : cap(capCents).slice(1)
+    const { version } = view
+    const text = capText(view)
     forget()
     set({
       form: {
@@ -188,6 +192,12 @@ export function costsPage({
       focus: { field: CAP_FIELD },
     })
   }
+
+  /** Whether something is typed that isn't the cap already. */
+  const hasTyped = () =>
+    state.form !== null &&
+    state.view !== null &&
+    state.form.text !== capText(state.view)
 
   function type(text: string) {
     const { form } = state
@@ -293,6 +303,7 @@ export function costsPage({
   return {
     state: () => state,
     subscribe,
+    hasTyped,
     watch(on: PageHost) {
       host = on
       const stop = watchPage(on, {

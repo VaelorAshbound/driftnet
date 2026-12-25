@@ -14,6 +14,6 @@ every browser does. A save already stays on the page and says so (DN-22); this w
 too, wherever something is typed.
 
 ## Acceptance criteria
-- [ ] Something typed, signed out elsewhere, back to the window: the text is still there, and a
+- [x] Something typed, signed out elsewhere, back to the window: the text is still there, and a
       link opens the sign-in page in a new tab
-- [ ] Nothing typed: straight to the sign-in page, as now
+- [x] Nothing typed: straight to the sign-in page, as now

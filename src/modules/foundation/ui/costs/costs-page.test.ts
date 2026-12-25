@@ -55,6 +55,15 @@ describe("setting the cap", () => {
     expect(page.state().view?.capCents).toBe(100_000)
   })
 
+  test("a changed amount is something to lose, the cap as it is isn't", async () => {
+    const { page, type } = await editing()
+    expect(page.hasTyped()).toBe(false)
+    type("75")
+    expect(page.hasTyped()).toBe(true)
+    page.on.cancel()
+    expect(page.hasTyped()).toBe(false)
+  })
+
   test("an error is said aloud only when the focus is there already", async () => {
     const { page, type, save, at } = await editing()
     type("sixty")
