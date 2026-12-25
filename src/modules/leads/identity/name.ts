@@ -1,24 +1,33 @@
 /** What a board writes when it doesn't say who: these are many companies. */
 const NOBODY = new Set([
+  "client",
   "company",
+  "company name",
+  "hidden",
   "hiring company",
   "n a",
   "na",
   "none",
+  "not available",
+  "not provided",
   "not specified",
   "our client",
   "private",
   "private advertiser",
+  "private client",
+  "private employer",
   "self employed",
   "startup",
   "tbd",
   "unknown",
+  "unknown employer",
+  "unnamed",
   "various",
 ])
 
 /** Nor with one of these in it. A real "Stealth Security" loses a join. */
 const SECRET =
-  /\b(?:anonymous|confidentiel|confidential|(?:un)?disclosed|stealth)\b/
+  /\b(?:anonyme|anonymous|confidentiel(?:le)?|confidential|(?:un)?disclosed|stealth)\b/
 
 const LEGAL_FORMS = new Set(
   "co company corp corporation gmbh inc incorporated limited llc llp ltd plc pty".split(

@@ -23,16 +23,16 @@ L3 prototype 1 ─────────────┘      │     └──
    └► L10 prototype 2 ──► L11 lead's page ─► L12 notes, L13 edit
                                   └► L14 question ─► L15 join ─► L16 its screen
                                                        └► L17 delete ─► L18 three months
-L19 offline ◄ L2, L12        L20 acceptance ◄ all
+L19 offline ◄ L2, L12, L16, L17        L20 acceptance ◄ all
 ```
 
 ## Architecture Decisions
 
 - **Who is who comes first, and pure (L1).** It is the riskiest rule: a wrong join mixes two
   strangers. As plain functions it can be tried on many pairs in milliseconds.
-- **Keys and sightings remember the lead they came with, from the first migration (L4).** Taking
+- **Keys, sightings and notes remember the lead they came with, from their first migration.** Taking
   apart (L15) needs it, and it can't be found out afterwards.
-- **A table comes with the task that uses it.** Five migrations (L4, L5, L12, L14, L17), each only
+- **A table comes with the task that uses it.** Six migrations (L4, L5, L12, L14, L15, L17), each only
   adds, one merged at a time.
 - **No module's screen reaches into another.** `Source` and `LeadsAccess` are put together in
   `src/server`, as the jobs and the AI are today.
@@ -94,7 +94,7 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 - [ ] DN-78 · L16 The screen for the same or not (M) ← L10, L15
 - [ ] DN-79 · L17 Delete a lead for good (M) ← L15
 - [ ] DN-80 · L18 Forgotten after three months (M) ← L17
-- [ ] DN-81 · L19 Leads without a connection (S) ← L2, L12
+- [ ] DN-81 · L19 Leads without a connection (S) ← L2, L12, L16, L17
 
 ### Checkpoint C: nothing mixed, nothing left behind (owner: 10 minutes)
 - [ ] Join and take apart, delete, and the 90 days proven by DB tests on Neon
@@ -182,8 +182,8 @@ to 2.5 hours each to build, then review, fixes and CI. So **about 25 to 35 hours
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Two different businesses joined as one | High | Only certain keys join; 60 pairs in L1; joins can be undone (L15) |
-| A dismissed or deleted lead comes back | High | Row locks and DB races (L5, L17, L18); without the hash key it stops, it doesn't guess |
-| Taking apart is not exact | High | The columns for it exist from L4; field by field test in L15 |
+| A dismissed or deleted lead comes back | High | Locks, and DB races for each: moving (L5), recording and adding while deleting (L17), noting and recording while forgetting (L18); without the hash key it stops, it doesn't guess |
+| Taking apart is not exact | High | The columns for it exist from L4 and L12, the fields from before in `lead_joins` (L15); field by field test in L15 |
 | The list of shared platforms has a gap | Med | Then two pages of one platform would become one lead. The biggest platforms are in it from L1; a new one is one line and a test, and `sources-places` checks its first import for sites with many names before it hands them over |
 | `/leads` has 6.8 kB of JavaScript left | Med | The screens load after the frame (L7, L11), as Jobs; `size-limit` in each PR |
 | `src/server/jobs.test.ts` pins that one job starts in its hourly look | Low | `leads.forget` makes it two (L18): one exception row (W14), with the owner's yes and label, asked then |

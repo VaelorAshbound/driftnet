@@ -10,20 +10,22 @@ type Platform = { name: string; account: Account }
  *  doesn't know (7.6.10 of tldts): `larkhaven.weebly.com` is a domain of its
  *  own, as `larkhaven.myshopify.com` is by the list. */
 export const BUILDERS =
-  `acuityscheduling.com angelfire.com applytojob.com as.me b12sites.com
-  bamboohr.com bandcamp.com beehiiv.com bigcartel.com blogspot.ca breezy.hr
-  bsky.social business.site canva.site cargo.site ck.page clickfunnels.com
+  `acuityscheduling.com angelfire.com app.link applytojob.com as.me
+  b12sites.com bamboohr.com bandcamp.com beehiiv.com bigcartel.com blogspot.ca
+  breezy.hr bsky.social business.site canva.site cargo.site checkfront.com
+  churchcenter.com ck.page clickfunnels.com clientsecure.me cloveronline.com
   company.site constantcontactsites.com dudaone.com durable.co ecwid.com
   edan.io faire.com format.com freshteam.com gamma.site getbento.com ghost.io
   glitch.me glossgenius.com godaddysites.com gumroad.com homestead.com
   hostingersite.com hs-sites.com hubspotpagebuilder.com icims.com itch.io
   janeapp.com jimdo.com jimdofree.com jimdosite.com jobs.personio.com
   jobs.personio.de kit.com kw.com livejournal.com mailchimpsites.com
-  medium.com menufy.com multiscreensite.com mykajabi.com myportfolio.com
-  mystrikingly.com pinpointhq.com pixieset.com podia.com poynt.site
-  recruitee.com setmore.com shopsettings.com simplybook.me site123.me
+  medium.com menufy.com multiscreensite.com mybigcommerce.com myfreesites.net
+  mykajabi.com myportfolio.com mystrikingly.com odoo.com pinpointhq.com
+  pixieset.com podia.com popmenu.com poynt.site recruitee.com setmore.com
+  sharepoint.com shoplightspeed.com shopsettings.com simplybook.me site123.me
   smugmug.com squarespace.com squarespacescheduling.com strikingly.com
-  substack.com super.site teachable.com teamtailor.com thinkific.com
+  substack.com super.site teachable.com teamtailor.com thinkific.com tilda.ws
   toast.site tripod.com tumblr.com typeform.com typepad.com ueniweb.com
   vpweb.com webador.com webnode.com webnode.page webs.com webstarts.com
   weebly.com wordpress.com zenfolio.com zohorecruit.com zohosites.com
@@ -32,8 +34,9 @@ export const BUILDERS =
 /** Addresses that a builder keeps for itself: `open.substack.com/pub/…`,
  *  `form.typeform.com/to/…`. All its customers share them. */
 const ITS_OWN = new Set(
-  `account accounts admin api app apps blog book booking bookings checkout
-  docs form forms help link login members my open support`.split(/\s+/)
+  `account accounts admin api app apps blog book booking bookings checkout docs
+  embed form forms help jobs link login mail members my open secure static
+  static1 support`.split(/\s+/)
 )
 export const isBuildersOwn = (name: string): boolean => ITS_OWN.has(name)
 
@@ -50,16 +53,17 @@ const NOBODY = new Set(
   `_u about accounts add addlist addstickers ads app apps bepatron blog
   bookmarks boost business careers categories category ch channel channels
   checkpoint collections commerce company compose contact cw dashboard
-  datasets dialog direct directory discover docs donate embed enterprise event
-  events explore features feed friends fundraisers gallery games gaming gigs
-  groups hashtag help home ideas intent invite invites jobs join joinchat
-  legal live login marketplace me media memories message messages models ni
-  notes notifications ondemand oneclick-ui orgs papers permalink photo photos
-  pin places plugins policies post posts pricing privacy profile public qr
-  recover reel reels reviews search settings share share_channel sharer shop
-  shots showcase signin signup spaces sponsors status store stories story tag
-  tagged tags team terms topics tos trending tv unavailable unlock user users
-  video videos view watch`.split(/\s+/)
+  datasets dialog direct directory discover docs donate embed en enterprise
+  event events explore features feed flx friends fundraisers gallery games
+  gaming gigs groups hashtag help home ideas intent invite invites jobs join
+  joinchat legal live login marketplace me media memories message messages
+  models ni notes notifications ondemand oneclick-ui orgs papers pe permalink
+  photo photos pin places plugins policies popular post posts pricing privacy
+  profile public qr recover reel reels reviews saved search settings share
+  share_channel sharer shop shots showcase signin signup spaces sponsors
+  status store stories story tag tagged tags team terms today topics tos tr
+  trending tv unavailable unlock unsupportedbrowser user users video videos
+  view watch`.split(/\s+/)
 )
 
 const named = (part: string | undefined): string | null => {
@@ -75,7 +79,11 @@ const first: Account = ([part]) => named(part)
 const alone: Account = (parts) => (parts.length === 1 ? named(parts[0]) : null)
 
 /** `wa.me/15550100200`: the others are short links. */
-const phone: Account = ([part = ""]) => /^\d+$/.exec(part)?.[0] ?? null
+const phone: Account = ([part = ""]) => /^\+?(\d+)$/.exec(part)?.[1] ?? null
+
+/** `patreon.com/larkhaven`, and `patreon.com/c/larkhaven` for the same. */
+const patreon: Account = (parts, url) =>
+  alone(/^cw?$/.test(parts[0] ?? "") ? parts.slice(1) : parts, url)
 
 /** `social.example/@larkhaven`; without the sign it is another page. */
 const at: Account = ([part]) =>
@@ -129,7 +137,8 @@ const etsy: Account = (parts, url) => {
   const shop = parts.indexOf("shop")
   if (shop >= 0) return named(parts[shop + 1])
   const [host] = url.hostname.split(".etsy.com")
-  return host && !["etsy.com", "www"].includes(host) ? host : null
+  if (host === "etsy.com" || host === "www") return null
+  return ITS_OWN.has(host ?? "") ? null : named(host)
 }
 
 const apple: Account = (parts) =>
@@ -162,7 +171,8 @@ const RULES: [Account, string][] = [
   [snapchat, "snapchat.com"],
   [at, "tiktok.com threads.com medium.com substack.com"],
   [phone, "wa.me"],
-  [alone, "instagram.com patreon.com vimeo.com"],
+  [patreon, "patreon.com"],
+  [alone, "instagram.com vimeo.com"],
   [
     first,
     `x.com pinterest.com github.com gitlab.com bitbucket.org huggingface.co
@@ -177,29 +187,33 @@ const RULES: [Account, string][] = [
   // Shops, bookings, maps, lists, files, and links that hide where they go.
   [
     nobodys,
-    `1drv.ms a.co airbnb.com airtable.com alignable.com amazon.com amzn.to
-    angel.co angi.com app.google archive.org bbb.org bit.ly booking.com
-    booksy.com buff.ly calendar.app.google canva.com careers-page.com
+    `1drv.ms a.co airbnb.com airtable.com alignable.com amazon.com amzn.com
+    amzn.to angel.co angi.com app.google archive.org bbb.org bit.ly bitly.com
+    booking.com booksy.com buff.ly canva.com careers-page.com
     cargocollective.com chownow.com clover.com craigslist.org cutt.ly
     depop.com discord.com discord.gg discordapp.com doordash.com dropbox.com
     dub.sh ebay.com etsy.me eventbrite.com expedia.com exploretock.com
-    fb.watch forms.gle foursquare.com fresha.com g.co getjobber.com
-    glassdoor.com gofund.me gofundme.com goo.gl googleapis.com grubhub.com
-    gusto.com homeadvisor.com homestars.com housecallpro.com houzz.com
-    hubspot.com ig.me indeed.com instacart.com instagr.am is.gd issuu.com
-    jobicy.com jobvite.com jotform.com kickstarter.com kijiji.ca lnkd.in
-    mailchi.mp manta.com mapquest.com maps.apple meetup.com mindbodyonline.com
+    fareharbor.com fb.watch forms.gle foursquare.com fresha.com g.co
+    getjobber.com glassdoor.com gofund.me gofundme.com goo.gl grnh.se
+    groupon.com grubhub.com gusto.com healthgrades.com homeadvisor.com
+    homestars.com housecallpro.com houzz.com hubs.ly hubspot.com ig.me
+    indeed.com instacart.com instagr.am is.gd issuu.com jobicy.com jobvite.com
+    jotform.com kickstarter.com kijiji.ca live.com lnkd.in mailchi.mp
+    manta.com mapquest.com maps.apple meetup.com mindbodyonline.com
     myspace.com myworkdayjobs.com nextdoor.com notion.so opentable.com
-    order.online ow.ly paylocity.com pin.it popl.co psychologytoday.com
-    qrco.de rb.gy realtor.ca realtor.com rebrand.ly redbubble.com redd.it
-    remotejobs.org remoteok.com resy.com rippling.com schedulicity.com
-    search.app share.google shop.app shopify.com shorturl.at skipthedishes.com
-    slicelife.com spotify.com square.link squareup.com storage.googleapis.com
-    styleseat.com t.co t.ly theknot.com thumbtack.com tiny.cc tinyurl.com
-    toasttab.com tr.ee trib.al tripadvisor.com ubereats.com upwork.com wa.link
-    weddingwire.ca weddingwire.com weworkremotely.com whatsapp.com wix.com
-    yellowpages.ca yellowpages.com yelp.to youtu.be zeffy.com zillow.com
-    ziprecruiter.com zomato.com`,
+    order.online ow.ly paylocity.com pin.it popl.co poshmark.com posts.gle
+    psychologytoday.com qr.codes qrco.de ratemds.com rb.gy realtor.ca
+    realtor.com rebrand.ly redbubble.com redd.it remotejobs.org remoteok.com
+    resy.com rippling.com schedulicity.com seamless.com search.app
+    share.google shop.app shopify.com shorturl.at skipthedishes.com skool.com
+    slicelife.com spotify.com spotify.link square.link squareup.com
+    storage.googleapis.com streetfoodfinder.com styleseat.com superpages.com
+    surveymonkey.com t.co t.ly theknot.com thumbtack.com tiny.cc tinyurl.com
+    toasttab.com tr.ee trib.al tripadvisor.com ubereats.com upwork.com
+    vrbo.com wa.link weddingwire.ca weddingwire.com weworkremotely.com
+    whatsapp.com wix.com wixstatic.com wp.me wsimg.com yellowpages.ca
+    yellowpages.com youtu.be zeffy.com zillow.com ziprecruiter.com zocdoc.com
+    zomato.com zoom.us`,
   ],
 ]
 
