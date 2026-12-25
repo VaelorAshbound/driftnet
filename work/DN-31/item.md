@@ -1,12 +1,12 @@
 ---
 id: DN-31
 title: "F3b: CSP violation reporting and Trusted Types report-only"
-phase: review
+phase: done
 priority: medium
 parent: DN-3
 origin: DN-6
 created: 2026-12-13T06:18:31Z
-updated: 2026-12-25T15:16:14Z
+updated: 2026-12-25T17:12:48Z
 ---
 
 Module: foundation · Spec: SPEC-foundation.md · Size: S
@@ -15,9 +15,9 @@ Module: foundation · Spec: SPEC-foundation.md · Size: S
 Collect CSP violation reports so a policy break in production is seen, not silent. Add a Reporting-Endpoints header and a report-to directive on page and no-content policies, pointing to a rate-limited POST /api/csp-reports that validates the body (Zod, size cap), logs a structured event (no PII, URL path only) and returns 204. Add Content-Security-Policy-Report-Only: require-trusted-types-for 'script' to find DOM XSS sinks before enforcing Trusted Types.
 
 ## Acceptance criteria
-- [ ] A violation in the browser reaches the endpoint and shows in Workers Observability by event name
+- [x] A violation in the browser reaches the endpoint and shows in Workers Observability by event name
 - [x] The endpoint is rate limited (429 with Retry-After), rejects oversize and malformed bodies, and never echoes input
-- [ ] Trusted Types runs report-only with zero reports on every page
+- [x] Trusted Types runs report-only with zero reports on every page
 
 ## Verification
 - [x] Vitest for the handler; Playwright: injected violation produces one report
