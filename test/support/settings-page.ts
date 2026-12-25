@@ -3,6 +3,9 @@ import { afterEach, vi } from "vite-plus/test"
 import { newId } from "#/lib/ids.ts"
 import { foundationRouter } from "#/modules/foundation/api/router.ts"
 import { type callApi, refusal } from "#/modules/foundation/ui/rpc-call.ts"
+import { sectionPage } from "#/modules/foundation/ui/settings/section-page.ts"
+import type { SectionId } from "#/modules/foundation/ui/settings/sections.ts"
+import { settingsListPage } from "#/modules/foundation/ui/settings/settings-list-page.ts"
 import { callOf } from "./context.ts"
 import { freshDatabase } from "./database.ts"
 
@@ -81,6 +84,24 @@ export function useSettingsPages() {
       }
     }
 
-    return { db, ours, api, server, show }
+    /** Another device: it knows nothing of what the first one has. */
+    const device = () => {
+      const list = settingsListPage({ api })
+      return {
+        list,
+        section: async (id: SectionId) => {
+          const page = sectionPage(id, { api, list })
+          const shown = show(page)
+          await vi.waitUntil(() => page.state().loaded || page.state().failed)
+          return {
+            page,
+            ...shown,
+            type: (key: string, text: string) =>
+              page.form.setFieldValue(`fields.${key}`, text),
+          }
+        },
+      }
+    }
+    return { db, ours, api, server, show, device }
   }
 }
