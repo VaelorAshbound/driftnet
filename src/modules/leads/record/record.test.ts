@@ -245,6 +245,15 @@ describe("the same business again", () => {
     })
   })
 
+  test("a lead that nothing recognises is found by its item", async () => {
+    const nobody = { name: "Confidential", website: undefined }
+    const { leadId } = await recordOne(board, nobody)
+    const again = await recordOne(board, { ...nobody, seenAt: JULY })
+    expect(again.leadId).toBe(leadId)
+    expect(await keysOfLead(leadId)).toEqual([])
+    expect((await leadOf(leadId)).lastSeenAt).toEqual(JULY)
+  })
+
   test("a name alone makes a lead each time", async () => {
     const a = await recordOne(map, { website: undefined })
     const b = await recordOne(map, { website: undefined, itemId: "2" })
@@ -314,6 +323,38 @@ describe("readSightings", () => {
       nextCursor: null,
     })
     expect(await db.$count(leadKeys)).toBe(0)
+  })
+})
+
+// The races themselves are in test/db/leads.test.ts. Here the database only
+// says what it says to who comes second: your row isn't in.
+describe("somebody else was first", () => {
+  const comeSecond = async (table: string, times: number) => {
+    await db.execute("create sequence came")
+    await db.execute(`create function come_second() returns trigger
+      language plpgsql as $$ begin
+        if nextval('came') <= ${times} then return null; end if;
+        return new;
+      end $$`)
+    await db.execute(`create trigger late before insert on ${table}
+      for each row execute function come_second()`)
+  }
+
+  test.each(["lead_keys", "lead_sightings"])(
+    "in %s: it starts over, and leaves nothing of the first try",
+    async (table) => {
+      await comeSecond(table, 1)
+      expect(await recordOne(map)).toMatchObject({ isNewLead: true })
+      expect(await db.$count(leads)).toBe(1)
+      expect(await db.$count(leadSightings)).toBe(1)
+      expect(await db.$count(leadKeys)).toBe(2)
+    }
+  )
+
+  test("each time: it stops, and says so", async () => {
+    await comeSecond("lead_sightings", 1000)
+    await expect(recordOne(map)).rejects.toThrow("each time")
+    expect(await db.$count(leads)).toBe(0)
   })
 })
 
