@@ -43,9 +43,10 @@ at a time. So something has to stand beside it before the router has opened it.
   field or slider (`input`), and what says so with `touch-action: none`.
 - The next tab is only drawn once its code is here. Drawn before, React would hold it back for
   0.3 seconds, longer than a flick, and the router reloads the whole app when the code can't be
-  had. A finger coming down asks for the two tabs beside this one, before it moves. Not all five
-  as the app starts: a window left behind by an update gets the new version when it needs a file
-  that is gone (docs/adr/0002). While the code isn't here, a swipe comes back and the tab opens
+  had. The two tabs beside this one are asked for once the page is at rest, and when a finger
+  comes down before that (DN-50: the first swipe was faster than their code). Not all five:
+  no swipe needs the others next. A window left behind by an update no longer counts on a missing
+  file to get the new version (docs/adr/0002, `catchUp`). While the code isn't here, a swipe comes back and the tab opens
   when it can, as after a tap.
 - The layer is shown and hidden by `swipe.ts`, in the same frame as it is moved, never by React.
 - What a swipe on an Approve card does, move the card or change the tab, is open. The owner

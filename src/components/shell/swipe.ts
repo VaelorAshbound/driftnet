@@ -29,8 +29,15 @@ export function lands(x: number, speed: number, width: number) {
 export const lasts = (rest: number, speed: number) =>
   speed ? Math.min(300, Math.max(150, (2.25 * rest) / Math.abs(speed))) : 300
 
+/** The tabs a swipe can go to from this address. */
+export function tabsBeside(path: string): Tab[] {
+  const here = TABS.findIndex(({ to }) => to === path)
+  return TABS.filter((_, at) => here >= 0 && Math.abs(at - here) === 1)
+}
+
 export type Hands = {
-  /** A finger came down beside this tab: gets its code, should it swipe. */
+  /** A finger came down beside this tab: gets its code, should it swipe.
+   *  Mostly it is here already (tab-swipe.tsx, useTabsBeside). */
   fetch: (tab: Tab) => void
   /** Puts a tab's screen in the layer beside this one; none empties it. */
   show: (tab?: Tab) => void
@@ -212,9 +219,7 @@ export function swipeTabs(
     // A tab still landing is there at once: the next swipe starts from it.
     if (swipe?.landing) for (const move of swipe.rest) move.finish()
     start = { x: finger.clientX, y: finger.clientY }
-    const index = here()
-    for (const [at, tab] of TABS.entries())
-      if (index >= 0 && Math.abs(at - index) === 1) fetch(tab)
+    for (const tab of tabsBeside(page.location.pathname)) fetch(tab)
     // On what was touched, which may go before the finger does (pull.ts).
     const target = event.target as Element
     target.addEventListener("touchmove", onMove, { passive: false })
