@@ -22,6 +22,7 @@ const FILLED = [
   "/more/settings",
   "/more/settings/identity",
   "/more/devices",
+  "/more/notifications",
   "/more/jobs/$runId",
 ]
 

@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { BellIcon } from "@phosphor-icons/react"
-import { EmptyScreen, PageScreen, screenTitle } from "#/components/shell/screen"
+import { lazy, Suspense } from "react"
+import { PageScreen, screenTitle } from "#/components/shell/screen"
+import { Card } from "#/components/ui/card"
+import { Waiting } from "#/modules/foundation/ui/devices/account-card"
+
+// After the page itself, which stays under its 160 kB (.size-limit.mjs).
+const Notifications = lazy(
+  () => import("#/modules/foundation/ui/notifications/notifications-screen")
+)
 
 export const Route = createFileRoute("/_app/more/notifications")({
   head: () => screenTitle("Notifications"),
@@ -10,9 +17,15 @@ export const Route = createFileRoute("/_app/more/notifications")({
 function NotificationsScreen() {
   return (
     <PageScreen name="Notifications">
-      <EmptyScreen icon={<BellIcon />} title="No notifications yet">
-        What reaches your phone, and when, will be chosen here.
-      </EmptyScreen>
+      <Suspense
+        fallback={
+          <Card>
+            <Waiting />
+          </Card>
+        }
+      >
+        <Notifications />
+      </Suspense>
     </PageScreen>
   )
 }
