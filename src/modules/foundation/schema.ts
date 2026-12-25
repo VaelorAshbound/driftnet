@@ -128,6 +128,7 @@ export const settings = pgTable(
         "schedule",
         "legal",
         "notifications",
+        "spend",
       ],
     }).primaryKey(),
     value: jsonb("value").notNull(),
@@ -138,18 +139,69 @@ export const settings = pgTable(
   (table) => [
     check(
       "settings_section",
-      sql`${table.section} in ('identity', 'company', 'offers', 'goals', 'schedule', 'legal', 'notifications')`
+      sql`${table.section} in ('identity', 'company', 'offers', 'goals', 'schedule', 'legal', 'notifications', 'spend')`
     ),
+  ]
+)
+
+const id = () =>
+  uuid("id")
+    .primaryKey()
+    .default(sql`uuidv7()`)
+
+/** What was spent, and what a call that is on its way may cost at most
+ *  (SPEC-foundation C4, ADR 0012). A row per call or bill. */
+export const spendEntries = pgTable(
+  "spend_entries",
+  {
+    id: id(),
+    service: text("service", {
+      enum: ["openrouter", "browser-run", "email", "neon", "other"],
+    }).notNull(),
+    /** The AI task. Null for everything that isn't AI. */
+    task: text("task"),
+    /** From the intent: asked twice, it is paid once. */
+    key: text("key").notNull(),
+    /** `held`: on its way. `unknown`: nobody knows what it cost. Both count
+     *  as the most it could be. */
+    status: text("status", { enum: ["held", "unknown", "settled"] }).notNull(),
+    /** Millionths of a dollar: most calls cost far less than a cent. */
+    micros: bigint("micros", { mode: "number" }).notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    /** What it was asked, as a one-way hash. */
+    inputHash: text("input_hash"),
+    /** For a retry, so that it isn't paid twice. Gone after a week. */
+    answer: jsonb("answer"),
+    note: text("note"),
+    createdAt: time("created_at").notNull().defaultNow(),
+    settledAt: time("settled_at"),
+  },
+  (table) => [
+    index("spend_entries_created_at").on(table.createdAt),
+    index("spend_entries_task_key").on(table.task, table.key),
+    uniqueIndex("spend_entries_one_held")
+      .on(table.task, table.key)
+      .where(sql`${table.status} = 'held'`),
+    uniqueIndex("spend_entries_one_bill")
+      .on(table.service, table.key)
+      .where(sql`${table.task} is null`),
+    check(
+      "spend_entries_service",
+      sql`${table.service} in ('openrouter', 'browser-run', 'email', 'neon', 'other')`
+    ),
+    check(
+      "spend_entries_status",
+      sql`${table.status} in ('held', 'unknown', 'settled')`
+    ),
+    check("spend_entries_micros", sql`${table.micros} >= 0`),
   ]
 )
 
 // Sign-in (SPEC-foundation C1). Better Auth reads and writes these seven: their
 // columns are its columns (auth/tables.test.ts), the rules are ours.
 
-const id = () =>
-  uuid("id")
-    .primaryKey()
-    .default(sql`uuidv7()`)
 const ownerId = () =>
   uuid("user_id")
     .notNull()
