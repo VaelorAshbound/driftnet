@@ -1292,7 +1292,7 @@
           "type": "timestamp (3) with time zone",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": "clock_timestamp()"
         }
       },
       "indexes": {
@@ -1408,7 +1408,7 @@
         },
         "lead_events_url": {
           "name": "lead_events_url",
-          "value": "\"lead_events\".\"url\" ~ '^/(?![/\\\\])'"
+          "value": "\"lead_events\".\"url\" ~ '^/(?![/\\\\])[^[:cntrl:]]*$'"
         }
       },
       "isRLSEnabled": false
