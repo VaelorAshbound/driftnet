@@ -3,6 +3,8 @@
 import { and, asc, eq, lt } from "void/db"
 import { timedQuery } from "../db.ts"
 import { log } from "../log.ts"
+import { tellOfFailures } from "../push/job-failed.ts"
+import { tellHeld } from "../push/summary.ts"
 import { jobRuns } from "../schema.ts"
 import type { JobRunId, JobsDeps } from "./define.ts"
 import { announce, enqueueAny } from "./enqueue.ts"
@@ -47,5 +49,10 @@ export async function tick(deps: JobsDeps, now: Date): Promise<void> {
   const lost = await endLost(deps.db)
   const late = await announceLate(deps)
   const started = await startDue(deps, now)
+  // Last, and never in the way of the work itself.
+  for (const look of [tellOfFailures, tellHeld])
+    await look(deps, now).catch((error: unknown) =>
+      log.warn("push.hourly.failed", { error })
+    )
   log.info("job.schedule.ticked", { started, late, lost })
 }

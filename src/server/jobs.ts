@@ -6,12 +6,13 @@ import {
   type RunnerDeps,
   log,
   runMessage,
+  tellJobFailed,
   tick,
   withLogContext,
 } from "#/modules/foundation"
 
 /** Every module's jobs. */
-export const JOBS: readonly Job[] = [cleanUp, quietSummary]
+export const JOBS: readonly Job[] = [cleanUp, quietSummary, tellJobFailed]
 
 /** What a queue brings. A message whose run is settled is done with; one
  *  that throws, the queue brings again. */

@@ -16,6 +16,9 @@
    Triggers, in the dashboard. The hourly cron (`7 * * * *`) and the consumer of the queue
    `driftnet-jobs` can stay behind, calling code that isn't there: remove both. No run is lost:
    they are rows in `job_runs`, and the next deploy brings both back.
+   From before the notifications (DN-23)? Runs of `foundation.quiet-summary` and
+   `foundation.tell-job-failed` that still wait end as failed there (`UNKNOWN_JOB`). What quiet
+   hours held is told within an hour of the next deploy, unless it is older than two days.
 5. Going back to a version from before the passkeys (DN-18)? Every device is signed out, and
    passkeys don't work there: sign in with the password and a code.
 6. `pnpm live-check`. Its check of the build in `dist/` fails, as it should: that is the newer one.
