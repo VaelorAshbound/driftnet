@@ -154,9 +154,9 @@ touching auth, layout, jobs or spend control.
 - Owner app at **`app.runtimedrift.dev`** (owner, 2026-12-12), not indexed (`noindex`,
   `robots.txt` disallow).
 - Database: Neon, region **`aws-us-east-1`** (owner, 2026-12-12): near the leads, the
-  prospects' pages and GitHub Actions. Worker Smart Placement keeps the owner's screens at
-  one long round trip per request; the full DB test suite runs in CI, locally only changed
-  files.
+  prospects' pages and GitHub Actions. The Worker is placed beside
+  it, so the owner's screens cost one long round trip per request; the full DB test suite
+  runs in CI, locally only changed files.
 - Plans already paid by the owner: **Cloudflare Workers Paid ($5/month)** and **Neon
   Launch** (usage-based). Foundation must keep Neon able to scale to zero (no job more
   often than every 15 minutes).
