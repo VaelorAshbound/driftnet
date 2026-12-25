@@ -14,8 +14,8 @@ Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 Table `lead_events`; `moveLead` and `addLeadEvent` for other modules; the rule of who may move what, in one table in code that the owner's own changes will use too.
 
 ## Acceptance criteria
-- [ ] Every pair of statuses is tested for a module and for the owner; what the spec doesn't allow is refused; `contactedAt` follows the spec's rule
-- [ ] A dismissal and a `moveLead` at the same moment: never contacted after dismissed (DB test); an event sent twice is one line, with other words `IDEMPOTENCY_KEY_REUSED`
+- [ ] Every pair of statuses is tested for a module and for the owner; what a module may not do changes nothing; `contactedAt` follows the spec's rule, and a module's move that changes nothing still makes it permanent
+- [ ] A dismissal and a `moveLead` at the same moment: never contacted after dismissed (DB test); an event sent twice is one line, with other words `IDEMPOTENCY_KEY_REUSED`; the title and detail of an event are in `PERSONAL_DATA`
 - [ ] `src/modules/leads/status/**` is on Stryker's critical list; Instrumentation: `leads.lead.moved` with from, to and by, and `leads.move.refused` (warn) with by and the reason (asserted with `expectLogged`)
 
 ## Verification

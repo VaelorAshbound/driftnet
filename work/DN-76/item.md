@@ -16,7 +16,7 @@ Hints that meet another lead's key become a question on both leads; table `lead_
 ## Acceptance criteria
 - [ ] The uncertain pairs of L1 each make their question, on both leads, with the right reason; two websites with one name make none
 - [ ] "Not the same" is never asked again, also after new sightings; at most five questions for a lead
-- [ ] 20,000 leads with common names: opening a lead asks the database for its questions through the index (`explain`); Instrumentation: `leads.question.asked` with the reason, and `.refused` (asserted)
+- [ ] 20,000 leads with common names: opening a lead asks the database for its questions through the index (`explain`); Instrumentation: `leads.question.asked` with the reason, when a sighting or a change makes one and not when a page shows it, and `.refused` (asserted)
 
 ## Verification
 - [ ] vp test run src/modules/leads

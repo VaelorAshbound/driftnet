@@ -14,8 +14,8 @@ Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
 The nightly job `leads.forget`, and "Leaves in 5 days" in the list and on the lead's page.
 
 ## Acceptance criteria
-- [ ] There on day 90, gone a day later; saved, contacted and noted ones stay; a note doesn't hold a dismissed one; a dismissed one leaves its tombstone, a new one nothing
-- [ ] Saving in the same moment either keeps the lead whole or says that it is gone (DB test); 5,000 at once finish within the job's time
+- [ ] There on day 90, gone a day later; saved, contacted and noted ones stay; a note doesn't hold a dismissed one; a dismissed one leaves its tombstone, a new one nothing; a joined one older than 90 days stays with its lead; a note removed a day ago is deleted
+- [ ] Saving, a note or a sighting in the same moment either keeps the lead whole or says that it is gone (DB tests); 5,000 at once finish within the job's time
 - [ ] The Jobs screen shows it with how many went; made to fail, it sends the `job-failed` push, and `docs/runbooks/leads-forget.md` says what to look at first; Instrumentation: `leads.forget.finished` (asserted)
 
 ## Verification
