@@ -1,12 +1,10 @@
 // How much may be spent (section `spend` of the settings). Read field by
 // field: what can't be read is $0, never somebody's default (gotchas).
 import { z } from "zod"
+import { MAX_CAP_CENTS } from "#/lib/spend-cap.ts"
 import type { AuthDatabase } from "../auth/adapter.ts"
 import { log } from "../log.ts"
-import { readRow } from "../settings/rows.ts"
-
-/** $1,000: more is a slip of the finger. */
-export const MAX_CAP_CENTS = 100_000
+import { readRow, saveRow } from "../settings/rows.ts"
 
 const Cents = z.int().min(0).max(MAX_CAP_CENTS)
 const Fields = z.record(z.string(), z.unknown())
@@ -24,6 +22,31 @@ function centsOf(value: unknown, field: string): number {
   log.error("spend.cap.unreadable", { field })
   return 0
 }
+
+/** The month's, for the owner's screen. `version`: 0 while there is none. */
+export async function readCap(db: AuthDatabase) {
+  const row = await readRow(db, "spend")
+  const { capCents = 0 } = Fields.safeParse(row?.value).data ?? {}
+  return {
+    capCents: centsOf(capCents, "capCents"),
+    version: row?.version ?? 0,
+  }
+}
+
+/** All the rest of the section stays as it is: a task's own cap that can't be
+ *  read still stops that task. */
+const Section = z.looseObject({ capCents: Cents.catch(0) })
+
+export const saveCap = (
+  db: AuthDatabase,
+  { capCents, expectedVersion }: { capCents: number; expectedVersion: number }
+) =>
+  saveRow(db, {
+    section: "spend",
+    schema: Section,
+    patch: { capCents },
+    expectedVersion,
+  })
 
 export async function readCaps(
   db: AuthDatabase,

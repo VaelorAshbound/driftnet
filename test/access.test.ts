@@ -67,6 +67,8 @@ test("each procedure in the app is the owner's, or public on purpose", async () 
     "foundation.push.test": "owner",
     "foundation.push.setMuted": "owner",
     "foundation.settings.update": "owner",
+    "foundation.spend.summary": "owner",
+    "foundation.spend.setCap": "owner",
     "foundation.legal.get": "owner",
     "foundation.legal.update": "owner",
     "foundation.session.current": "owner",
