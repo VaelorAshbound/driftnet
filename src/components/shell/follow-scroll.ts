@@ -5,6 +5,7 @@ type Listen = (
 type Bar = {
   offsetHeight: number
   querySelector(selector: string): unknown
+  matches(selector: string): boolean
   animate(frames: PropertyIndexedKeyframes, options: object): unknown
   addEventListener: Listen
   removeEventListener: Listen
@@ -36,8 +37,10 @@ const SETTLE = { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }
  * only when you turn around: a style on every scroll event cost 17 to 26 ms
  * of paint (the DN-11 audit).
  *
- * When the scroll ends half way, the bar settles in or out. Focus landing
- * in it brings it back: focus never sits on something scrolled away.
+ * When the scroll ends half way, the bar settles in or out. Nearer the top
+ * than it is high, that is its own place at the top of the page: any further
+ * in, it would cover what you scrolled to. Focus landing in it brings it back: focus never sits on something
+ * scrolled away.
  */
 export function followScroll(track: Track | null, page: Page = window) {
   const bar = track?.querySelector("header")
@@ -67,7 +70,9 @@ export function followScroll(track: Track | null, page: Page = window) {
     const height = bar.offsetHeight
     const from = above()
     if (from === 0 || from === height) return
-    const to = from > height / 2 && last > height ? height : 0
+    const nearest = from > height / 2 ? height : 0
+    const to = last < height ? last : nearest
+    if (from === to) return
     stopAt(last - to)
     if (page.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     bar.animate({ translate: [`0 ${to - from}px`, "0 0"] }, SETTLE)
@@ -84,10 +89,13 @@ export function followScroll(track: Track | null, page: Page = window) {
   }
 
   // Opened part of the way down (a reload), or with a new height (larger
-  // text, or back from the wide layout): the bar shows.
+  // text, or back from the wide layout): the bar shows. Near the top it is in
+  // its own place, unless the focus is in it.
   const show = () => {
     last = now()
-    if (last && bar.offsetHeight) stopAt(last)
+    if (!last || !bar.offsetHeight) return
+    const isOwn = last < bar.offsetHeight && !bar.matches(":focus-within")
+    stopAt(isOwn ? 0 : last)
   }
 
   show()
