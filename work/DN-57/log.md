@@ -6,3 +6,6 @@ Cause: with the next tab's code not there yet, the page goes back to its place f
 
 ### 2026-12-25T10:12:16Z
 phase: backlog -> review
+
+### 2026-12-25T10:22:36Z
+phase: review -> done

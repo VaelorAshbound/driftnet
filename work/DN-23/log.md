@@ -9,3 +9,9 @@ Built and reviewed four times by a separate agent (APPROVE). pnpm test:db push 2
 
 ### 2026-12-25T10:12:37Z
 Live. The owner turned notifications on and got the test on the phone. Still open: a push about a failed job, and that its tap opens the job.
+
+### 2026-12-25T11:54:20Z
+Owner check passed in production: a made-up job (foundation.failure-test, UNKNOWN_JOB) failed at the 11:07Z tick, push.notification.sent job-failed 6 s later, it reached the phone and the tap opened /more/jobs/<that run>.
+
+### 2026-12-25T11:54:20Z
+phase: build -> done
