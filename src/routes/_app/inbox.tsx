@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ChatCircleIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { EmptyScreen, TabScreen, screenTitle } from "#/components/shell/screen"
 
 export const Route = createFileRoute("/_app/inbox")({
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_app/inbox")({
 function InboxScreen() {
   return (
     <TabScreen name="Inbox">
-      <EmptyScreen icon={<ChatCircleIcon />} title="No replies yet">
+      <EmptyScreen icon={<PlaceIcon of="/inbox" />} title="No replies yet">
         Replies to your emails arrive here, newest first, once the first draft
         goes out.
       </EmptyScreen>

@@ -1,5 +1,6 @@
 // The runs of the background jobs (docs/design/screens.md §4, Feed).
-import { ArrowUpIcon, CaretRightIcon, StackIcon } from "@phosphor-icons/react"
+import { ArrowUpIcon, CaretRightIcon } from "@phosphor-icons/react"
+import { PlaceIcon } from "#/components/shell/place-icon"
 import { Link } from "@tanstack/react-router"
 import { useEffect, useSyncExternalStore } from "react"
 import { EmptyScreen } from "#/components/shell/screen"
@@ -79,7 +80,7 @@ const isEmpty = (state: JobsState) =>
 function NothingYet({ state: { overview } }: Pick<Props, "state">) {
   const [next] = nextUp(overview?.jobs ?? [])
   return (
-    <EmptyScreen icon={<StackIcon />} title="No jobs yet">
+    <EmptyScreen icon={<PlaceIcon of="/more/jobs" />} title="No jobs yet">
       What runs in the background shows up here.
       {next ? ` The first is ${next.title}, about ${clock(next.nextAt)}.` : ""}
     </EmptyScreen>
@@ -201,7 +202,11 @@ function Runs({ page, state }: Props) {
         ) : null}
         {runs?.length === 0 ? (
           <CardContent className="flex flex-col items-start gap-4">
-            <StackIcon aria-hidden="true" className="size-8 text-brand" />
+            <PlaceIcon
+              of="/more/jobs"
+              aria-hidden="true"
+              className="size-8 text-brand"
+            />
             <p>{none(state)}</p>
             <Button
               type="button"
