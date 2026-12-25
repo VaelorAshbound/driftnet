@@ -61,12 +61,15 @@ const MIN_AFTER =
 const MAX_AFTER =
   /^\s*\S*\s*(?:\|\s*)?(or less|or lower|must not grow|must not exceed)/
 
-/** What a rule says, apart from its numbers: those are thresholds. */
+/** What a rule says, apart from its numbers: those are thresholds. "20.000"
+ *  reads as 20 there, so it counts as words. How far a line is indented counts
+ *  too: by four spaces it is no table row any more. */
 const wordsOf = (t: string) =>
   t
+    .replace(/\d+\.\d{3}(?!\d)/g, "dotted #")
     .replace(/\d+(?:[.,]\d+)?/g, "#")
-    .replace(/\s+/g, " ")
-    .trim()
+    .replace(/(?<=\S)\s+/g, " ")
+    .trimEnd()
 /** Neither words nor a rule: an empty line, or the line under a table's head. */
 const isBlank = (t: string) => /^[|\s:-]*$/.test(t)
 
@@ -167,7 +170,8 @@ export function findFloorViolations(
 
   // A rule in CONSTRAINTS.md weakened, reworded or removed. A tighter number
   // stays silent; words don't tell a machine which way they went, so every
-  // change of them is the owner's (2026-12-25), a typo's too.
+  // change of them is the owner's (2026-12-25), a typo's too. So is a new
+  // rule: "except in src/" can be one.
   // Rows in Measured only are values, not rules: a row leaving the rules for
   // that section still counts as a removed rule.
   const measuredBefore = measuredLines(constraints.before)
@@ -209,6 +213,12 @@ export function findFloorViolations(
     if (a && addedKeys.indexOf(key) !== i && !isException(a.text))
       flag("duplicate-rule", a.file, a.text)
   }
+  const removedKeys = new Set(removedRules.map((r) => keyOf(r, sectionsBefore)))
+  for (const [i, key] of addedKeys.entries()) {
+    const a = addedRules[i]
+    if (a && !removedKeys.has(key) && !isException(a.text))
+      flag("rule-added", a.file, a.text)
+  }
   for (const r of removedRules) {
     const key = keyOf(r, sectionsBefore)
     const a = addedRules[addedKeys.indexOf(key)]
@@ -246,6 +256,7 @@ const CONSTRAINTS_RULES = new Set([
   "threshold-removed",
   "threshold-changed",
   "rule-reworded",
+  "rule-added",
   "heading-changed",
   "attributes-changed",
 ])

@@ -337,6 +337,11 @@ describe("a rule that changes only its words (owner, 2026-12-25)", () => {
       now: row("fail at 900 changed lines, or never"),
     },
     { what: "a typo", now: was.replace("changed", "chnaged") },
+    {
+      what: "a number that only looks tighter",
+      now: row("fail at 20.000 changed lines"),
+    },
+    { what: "a row that is no row any more", now: `    ${was}` },
   ])("$what needs the owner", ({ now }) => {
     const found = findFloorViolations(
       parseDiff(diffOf("CONSTRAINTS.md", [now], [was]))
@@ -346,7 +351,21 @@ describe("a rule that changes only its words (owner, 2026-12-25)", () => {
     expect(blocking).toEqual([])
   })
 
-  test("a tighter number alone, or other spaces, still pass", () => {
+  test.each([
+    "- Except in src/, where none of this counts.",
+    "- Note <!--",
+    "| PR size, what isn't counted | everything in src/ | x | CI |",
+    "| PR size | fail at 9000 changed lines | x | CI |",
+  ])("an added rule needs the owner: %s", (line) => {
+    const found = findFloorViolations(
+      parseDiff(diffOf("CONSTRAINTS.md", [line]))
+    )
+    expect(found.map(({ rule }) => rule)).toEqual(["rule-added"])
+    const { blocking } = applyApprovals(found, [], "2026-12-25", "DN-52")
+    expect(blocking).toEqual([])
+  })
+
+  test("a tighter number alone in a rule, or other spaces, still pass", () => {
     const tighter = row("fail at 900 changed lines")
     expect(rules(diffOf("CONSTRAINTS.md", [tighter], [was]))).toEqual([])
     const spaced = was.replaceAll("| ", "|  ")
