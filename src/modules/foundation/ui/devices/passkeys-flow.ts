@@ -79,8 +79,9 @@ export function words(outcome: Exclude<Outcome, Done>): Said {
 }
 
 /** The server takes ten questions about passkeys (auth/limits.ts), and starts
- *  counting again only after a minute without one. */
-const LOOK_AFTER_MS = 60_000
+ *  counting again only after a minute without one. So a change made on
+ *  another device in the last minute can be missed. */
+const LOOK_AFTER_MS = 65_000
 
 /** A row's button: its value is the passkey's id. */
 type Pressed = { currentTarget: { value: string } }
@@ -135,10 +136,16 @@ export function passkeysFlow({
     if (mine !== loads) return true
     if (!("refused" in answer)) {
       const rows = answer.body as PasskeyRow[]
-      const isThere = rows.some(({ id }) => id === state.renaming)
-      set({ passkeys: rows, renaming: isThere ? state.renaming : null })
+      const { renaming } = state
+      const isGone = renaming && !rows.some(({ id }) => id === renaming)
+      set({
+        passkeys: rows,
+        ...(isGone && { renaming: null, focus: { field: TITLE } }),
+      })
       return true
     }
+    // It needn't wait a minute to be asked for again.
+    askedAt = 0
     if (answer.refused.kind !== "signed-out") return false
     leave()
     return true
@@ -226,6 +233,13 @@ export function passkeysFlow({
     })
   }
 
+  /** Those that are left when this one is gone. */
+  function without(id: string) {
+    const left = (state.passkeys ?? []).filter((one) => one.id !== id)
+    if (left.length === 0) memory.passkeyGone()
+    return left
+  }
+
   async function remove() {
     const { target } = state
     if (!target || state.busy || state.offline) return
@@ -240,11 +254,9 @@ export function passkeysFlow({
     // Not there any more: that is what was asked for.
     if (outcome.kind !== "done" && outcome.kind !== "unknown-passkey")
       return ended(outcome)
-    const left = (state.passkeys ?? []).filter((one) => one.id !== id)
-    if (left.length === 0) memory.passkeyGone()
     void passkeys.forget(credentialId)
     set({
-      passkeys: left,
+      passkeys: without(id),
       busy: false,
       open: false,
       said: { text: `${name} removed.` },
@@ -281,7 +293,7 @@ export function passkeysFlow({
       return set({
         busy: false,
         renaming: null,
-        passkeys: (state.passkeys ?? []).filter((one) => one.id !== id),
+        passkeys: without(id),
         said: { text: "That passkey is gone: another device removed it." },
         focus: { field: TITLE },
       })

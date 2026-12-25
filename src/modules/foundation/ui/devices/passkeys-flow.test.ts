@@ -522,7 +522,7 @@ test("too many tries: it says how long", async () => {
 describe("Refresh, or coming back to the page", () => {
   /** Long enough after the last list to ask for another. */
   const later = () =>
-    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 })
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 66_000 })
   afterEach(() => void vi.useRealTimers())
 
   test("asks once a minute at most: the server counts", async () => {
@@ -545,10 +545,34 @@ describe("Refresh, or coming back to the page", () => {
     await owner.db.delete(passkeys).where(eq(passkeys.id, id))
     await looked
     expect(names()).toHaveLength(1)
-    expect(flow.state().renaming).toBeNull()
+    expect(flow.state()).toMatchObject({
+      renaming: null,
+      focus: { field: TITLE },
+    })
   })
 
-  test("saving the name of one that is gone gets the list of now", async () => {
+  test("one that didn't come is asked for again at once", async () => {
+    const { names } = await card({ count: 1 })
+    later()
+    const works = globalThis.fetch
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("no answer")))
+    expect(await lookAgain()).toBe(false)
+    vi.stubGlobal("fetch", works)
+    await owner.db.update(passkeys).set({ name: "Phone" })
+    expect(await lookAgain()).toBe(true)
+    expect(names()).toEqual(["Phone"])
+  })
+
+  test("the last one is gone when its name is saved: none is left", async () => {
+    const { flow, first, rename, memory } = await card({ count: 1 })
+    flow.startRename(first().id)
+    await owner.db.delete(passkeys)
+    await rename("Phone")
+    expect(flow.state().passkeys).toEqual([])
+    expect(memory.passkeyGone).toHaveBeenCalledOnce()
+  })
+
+  test("saving the name of one that is gone takes it off the list", async () => {
     const { flow, first, names, rename } = await card({ count: 2 })
     flow.startRename(first().id)
     await owner.db.delete(passkeys).where(eq(passkeys.id, first().id))
