@@ -106,6 +106,7 @@ The floor guard ignores a row whose date has passed.
 | W8 | assertion-removed | {test/worker-config.test,e2e/built-worker.spec}.ts | DN-53: the Worker runs beside the database (`aws:us-east-1`) instead of Smart Placement, which never got enough traffic to work. One line in each test names the new place; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W9 | assertion-removed | src/components/ui/{toast.test,toast.browser.test}.tsx | DN-55: the toasts' region is called "Messages" instead of "Notifications", which is also a screen's name. One line in each test names it; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W10 | assertion-removed | scripts/lib/service-worker.test.ts | DN-43: the app stores only the icons it shows itself (a notification's two), 410 kB less at every update. The test that lists the stored files names those two instead of any icon, and three that must stay out. Owner approved 2026-12-25. | owner | 2027-01-31 |
+| W11 | assertion-removed | e2e/more.spec.ts | DN-40: going back puts the focus on the link to the page just left, instead of on the screen's name, so the next Tab goes on from there. Two lines after "Back to More" name the link; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 
 ## Tools and versions
 
