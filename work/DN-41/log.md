@@ -12,3 +12,9 @@ Sign-in page's JavaScript 159.6 -> 155.7 kB, no other page heavier: the places' 
 
 ### 2026-12-25T17:12:55Z
 Live 2026-12-25T17:10Z (Worker f6502848): zstd on HTML, JS and CSS, HTTP/3 answers, no Vary: Origin on JS or CSS. Of the icons only icon-192 is still in the service worker's list. Lighthouse on the live sign-in page: 99 / 100 / 100, LCP 1.1 to 1.4 s, CLS 0. Open: only 0-RTT, the owner's choice.
+
+### 2026-12-25T20:49:06Z
+Owner, 2026-12-25: 0-RTT stays off. Cloudflare uses it only for GET, HEAD and OPTIONS (its docs), so nothing that saves or sends could be repeated; the gain is about one round trip per cold open, reasoned, not measured. Look again if opening feels slow on mobile data.
+
+### 2026-12-25T20:49:06Z
+phase: backlog -> done
