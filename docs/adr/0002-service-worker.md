@@ -43,7 +43,9 @@ sent `Cache-Control: private, no-store` (DN-6).
   allows one entry ("multiple entries detected").
 - Precache list: every hashed `assets/` file of that build (URL only, no
   revision needed), and from `public/` only an allowlist (`favicon.svg`,
-  `manifest.webmanifest`, `icons/`) with a content hash as revision. One URL
+  `manifest.webmanifest`, and the two icons a notification shows, as the
+  phone's own system fetches the others) with a content hash as revision.
+  One URL
   the host doesn't serve (`_redirects`, a dotfile) fails every install, so
   it is never a denylist; an e2e test fetches every URL in the list. A
   public file under `assets/` is a build error: it would be listed twice
@@ -53,11 +55,11 @@ sent `Cache-Control: private, no-store` (DN-6).
   the scope whose name contains `-precache-`: older builds' and older
   Serwist versions'. Set as `precacheOptions.cacheName`, not `cacheId`:
   Serwist 9.6 names the precache before it applies `cacheId`, so `cacheId`
-  never reaches it. Cost: each deploy fills a new precache, about 590 kB
-  on the wire on a first install (170 kB measured in DN-14, and 420 kB more
-  for the icon of DN-42). At an update, build files whose names didn't change
-  come from the browser's own cache; the icons are all downloaded again
-  (468 kB, measured): DN-43.
+  never reaches it. Cost: each deploy fills a new precache, about 220 kB
+  on the wire on a first install (170 kB measured in DN-14, and the two
+  icons). At an update, build files whose names didn't change come from the
+  browser's own cache; public files are downloaded again (54 kB, since DN-43
+  left the other icons out: 410 kB).
 - API calls (`/api/*`) never wake the worker: a Static Routing rule
   (`requestRules`, `InstallEvent.addRoutes`) sends them straight to the
   network where the browser supports it. Pages stay with the worker, for
