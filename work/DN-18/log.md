@@ -30,3 +30,9 @@ Merged: #129 to #135. Left: the deploy (the owner's login) and the owner's check
 
 ### 2026-12-25T02:58:29Z
 #177 merged: two dialog tests waited for the fade to end; CI on main green (b74610a).
+
+### 2026-12-25T12:02:45Z
+Closed by the owner without the desktop check: the phone's fingerprint works in production, e2e covers desktop Chrome with a virtual authenticator, password and code remain.
+
+### 2026-12-25T12:02:45Z
+phase: build -> done
