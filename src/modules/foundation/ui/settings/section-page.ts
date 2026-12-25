@@ -3,7 +3,8 @@
 import { FormApi, revalidateLogic } from "@tanstack/react-form"
 import { signInFor } from "#/lib/sign-in-page"
 import { type Refused, tooManyTries } from "../auth-call"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi, type Got } from "../rpc-call"
 import { isFull, problems } from "./checks"
 import {
@@ -123,10 +124,10 @@ export function sectionPage(
   let host: PageHost | undefined
   /** The last time it was asked what to show: an older answer is late. */
   let loads = 0
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<SectionState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
+    changed()
   }
 
   const isDirty = () => !form.state.isDefaultValue
@@ -135,8 +136,7 @@ export function sectionPage(
    *  session-watch.ts. */
   function leave() {
     loads += 1
-    const { pathname = "/", search = "" } = host?.location ?? {}
-    host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+    leaveSignedOut(host)
   }
 
   async function read(): Promise<Got<Row> | Refused> {
@@ -377,10 +377,7 @@ export function sectionPage(
     id,
     form,
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     watch(on: PageHost) {
       host = on
       const unmount = form.mount()

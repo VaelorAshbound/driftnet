@@ -26,6 +26,7 @@ import {
 import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import type { PasskeyRow } from "../../auth/passkey"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { AccountCard, Outcome } from "./account-card"
 import {
@@ -64,12 +65,7 @@ export function PasskeysCard(how: Parameters<typeof passkeysFlow>[0]) {
       <CardContent className="flex flex-col gap-4">
         <Outcome text={offline ? OFFLINE : said?.text} again={said?.again} />
         {failed ? (
-          <>
-            <p role="alert">Your passkeys didn’t load.</p>
-            <Button type="button" variant="secondary" onClick={flow.load}>
-              Try again
-            </Button>
-          </>
+          <DidNotLoad what="Your passkeys" onAgain={flow.load} />
         ) : (
           <Button
             type="button"

@@ -25,6 +25,7 @@ import { Switch } from "#/components/ui/switch"
 import type { PushView } from "../../contract"
 import { AccountCard, Waiting } from "../devices/account-card"
 import { OFFLINE } from "../devices/passkeys-flow"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
   HERE,
@@ -57,7 +58,17 @@ export default function NotificationsScreen({
       <LoadingStatus>
         {view || failed ? "" : "Loading notifications"}
       </LoadingStatus>
-      {failed ? <DidNotLoad page={page} /> : null}
+      {failed ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-4">
+            <DidNotLoad
+              what="Notifications"
+              id={TRY_AGAIN}
+              onAgain={page.on.tryAgain}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       {view || failed ? null : (
         <Card>
           <Waiting />
@@ -74,22 +85,6 @@ export default function NotificationsScreen({
     </>
   )
 }
-
-const DidNotLoad = ({ page }: { page: NotificationsPage }) => (
-  <Card>
-    <CardContent className="flex flex-col items-start gap-4">
-      <p role="alert">Notifications didn’t load.</p>
-      <Button
-        id={TRY_AGAIN}
-        type="button"
-        variant="secondary"
-        onClick={page.on.tryAgain}
-      >
-        Try again
-      </Button>
-    </CardContent>
-  </Card>
-)
 
 /** There before its words, or a screen reader misses them. */
 const Said = ({

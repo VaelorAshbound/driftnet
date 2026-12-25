@@ -1,7 +1,6 @@
 // The Costs screen (docs/design/screens.md §4). What it does is
 // costs-page.ts's.
 import { useEffect, useState, useSyncExternalStore } from "react"
-import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { Field, FieldLabel } from "#/components/ui/field"
 import { NativeSelect, NativeSelectOption } from "#/components/ui/native-select"
@@ -9,6 +8,7 @@ import { LoadingStatus } from "#/components/ui/skeleton"
 import { cn } from "#/lib/utils"
 import type { SpendSummary } from "../../contract"
 import { AccountCard, Waiting } from "../devices/account-card"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { CapCard } from "./cap-card"
 import {
@@ -29,7 +29,17 @@ export default function CostsScreen({ page: given }: { page?: CostsPage }) {
   return (
     <>
       <LoadingStatus>{view || failed ? "" : "Loading costs"}</LoadingStatus>
-      {failed ? <DidNotLoad page={page} /> : null}
+      {failed ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-4">
+            <DidNotLoad
+              what="Costs"
+              id={TRY_AGAIN}
+              onAgain={page.on.tryAgain}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
       {view || failed ? null : (
         <Card>
           <Waiting />
@@ -88,22 +98,6 @@ function MonthSaid({ picked }: Pick<CostsState, "picked">) {
     </output>
   )
 }
-
-const DidNotLoad = ({ page }: { page: CostsPage }) => (
-  <Card>
-    <CardContent className="flex flex-col items-start gap-4">
-      <p role="alert">Costs didn’t load.</p>
-      <Button
-        id={TRY_AGAIN}
-        type="button"
-        variant="secondary"
-        onClick={page.on.tryAgain}
-      >
-        Try again
-      </Button>
-    </CardContent>
-  </Card>
-)
 
 /** The longest bar is the most expensive one. */
 function ByService({ view: { byService } }: { view: SpendSummary }) {

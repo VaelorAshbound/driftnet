@@ -1,4 +1,5 @@
 // What a page with things from our server watches (DN-19, DN-21).
+import { signInFor } from "#/lib/sign-in-page"
 
 /** The parts of `window` it uses (fakes in the tests). */
 export type PageHost = Pick<
@@ -11,6 +12,12 @@ export type PageHost = Pick<
     Document,
     "addEventListener" | "removeEventListener" | "visibilityState"
   >
+}
+
+/** Nobody is signed in any more: to the sign-in page, which leads back here. */
+export function leaveSignedOut(on: Pick<PageHost, "location"> | undefined) {
+  const { pathname, search } = on?.location ?? { pathname: "/", search: "" }
+  on?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
 }
 
 /** `false`: it didn't come. */

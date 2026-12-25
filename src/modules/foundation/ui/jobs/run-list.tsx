@@ -22,6 +22,7 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import type { JobRun } from "../../contract"
+import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {
   idOf,
@@ -171,15 +172,7 @@ function Runs({ page, state }: Props) {
         </CardHeader>
         {failed ? (
           <CardContent className="flex flex-col items-start gap-4">
-            <p role="alert">Jobs didn’t load.</p>
-            <Button
-              id={TRY_AGAIN}
-              type="button"
-              variant="secondary"
-              onClick={page.on.tryAgain}
-            >
-              Try again
-            </Button>
+            <DidNotLoad what="Jobs" id={TRY_AGAIN} onAgain={page.on.tryAgain} />
           </CardContent>
         ) : null}
         {!runs && !failed ? <Loading /> : null}

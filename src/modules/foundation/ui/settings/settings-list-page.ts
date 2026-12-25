@@ -1,9 +1,9 @@
 // What the list of sections shows (DN-22). It remembers it while the app is
 // open, so that a section you open from it is there at once. The legal name
 // is never in it, only whether there is one.
-import { signInFor } from "#/lib/sign-in-page"
 import type { SectionName, Settings } from "../../contract"
-import { type PageHost, watchPage } from "../page-watch"
+import { listeners } from "../listeners"
+import { leaveSignedOut, type PageHost, watchPage } from "../page-watch"
 import { callApi } from "../rpc-call"
 import type { Stored } from "./draft"
 import { SECTIONS, type SectionId } from "./sections"
@@ -60,10 +60,10 @@ export function settingsListPage({
   let host: PageHost | undefined
   /** The last time it was asked what to show: an older answer is late. */
   let loads = 0
-  const listeners = new Set<() => void>()
+  const { subscribe, tell: changed } = listeners()
   const set = (next: Partial<ListState>) => {
     state = { ...state, ...next }
-    for (const listener of listeners) listener()
+    changed()
   }
 
   /** An answer may be older than what a save told since. */
@@ -84,9 +84,7 @@ export function settingsListPage({
       return true
     }
     if (got.kind === "signed-out") {
-      // The same way out as session-watch.ts.
-      const { pathname = "/", search = "" } = host?.location ?? {}
-      host?.location.replace(signInFor(`${pathname}${search}`, "signed-out"))
+      leaveSignedOut(host)
       return true
     }
     // What is there already stays.
@@ -102,10 +100,7 @@ export function settingsListPage({
 
   return {
     state: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    subscribe,
     watch(on: PageHost) {
       host = on
       // From the last visit: the title has the focus now.
