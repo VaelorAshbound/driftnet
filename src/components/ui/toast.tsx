@@ -31,7 +31,7 @@ import {
 // fades where it is: no slide, no height animation (the prototype kept
 // one; we don't), and a swipe still follows the finger. It keeps clear of
 // the phone's gesture bar and notch (safe areas). Base UI's viewport is a polite
-// live region named Notifications, there before any toast. Base UI hides
+// live region, named Messages by us, there before any toast. Base UI hides
 // the close button from screen readers until the stack expands; ours is
 // always visible, so it is always in the accessibility tree too.
 //

@@ -38,6 +38,19 @@ test("what is there at once isn't announced as loading", () => {
   stop()
 })
 
+// Devices has two: one done loading silenced the other.
+test("two lines on a screen: the last one said stays until it is done", () => {
+  const { said, stop } = listen()
+  const first = sayLoading("Loading your devices", { current: true })
+  const second = sayLoading("Loading your passkeys", { current: true })
+  vi.advanceTimersByTime(LOADING_SAYS_AFTER)
+  first?.()
+  expect(loadingSays.words()).toBe("Loading your passkeys")
+  second?.()
+  expect(said).toEqual(["Loading your devices", "Loading your passkeys", ""])
+  stop()
+})
+
 test.each(["Costs loaded.", ""])(
   "a line that came with %j is left alone",
   (line) => {

@@ -12,3 +12,6 @@ Second review of the fixes: APPROVE. Correction: only the 'Sending…' timer can
 
 ### 2026-12-25T12:17:28Z
 The toasts' region is 'Messages' (W9, owner's yes 12:1xZ). 'Loading …': the shell has one region from the first paint (loading-says.tsx); a status line that comes with its words has them said there after 400 ms, if it is still loading. Changes later are still read from the line itself, so nothing is said twice.
+
+### 2026-12-25T13:03:53Z
+Reviewed by a separate agent: approved. Fixed from it: with two loading lines on one screen (Devices) the first to finish silenced the other; two comments.

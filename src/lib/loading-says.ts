@@ -36,6 +36,7 @@ export function sayLoading(line: string, came: { current: boolean }) {
   return () => {
     came.current = false
     clearTimeout(timer)
-    say("")
+    // Another line may still be loading, and has the last word.
+    if (words === line) say("")
   }
 }
