@@ -48,3 +48,6 @@ Merged; CI on main (e4dadaf) green.
 
 ### 2026-12-24T12:39:19Z
 phase: ship -> done
+
+### 2026-12-25T04:45:55Z
+Owner approved on 2026-12-25: PR size doesn't count Drizzle's snapshot files ('Sure just for database snapshot files', after: a tool writes them and they alone are over our 1,000-line limit). Only db/migrations/meta/*_snapshot.json; the numbers 300 and 1000 and everything else stay. New test, seen red with the old rule. The floor guard says nothing about this edit: it reads numbers and removed rules, not words that make a rule narrower.
