@@ -86,6 +86,14 @@ export const PERSONAL_DATA: Inventory = {
       erase: "delete",
     },
     {
+      table: "spend_entries",
+      module: "foundation",
+      columns: ["answer"],
+      purpose:
+        "what a model answered, a draft to somebody for example, so that a retry isn't paid twice; gone after a week. The row stays: it is what the cap counts",
+      erase: "anonymize",
+    },
+    {
       table: "rate_limits",
       module: "foundation",
       columns: ["key"],
@@ -115,6 +123,11 @@ export const PERSONAL_DATA: Inventory = {
       table: "job_runs",
       column: "payload_hash",
       why: "a one-way hash of those ids",
+    },
+    {
+      table: "spend_entries",
+      column: "note",
+      why: "what was paid for, in our own words",
     },
   ],
 }

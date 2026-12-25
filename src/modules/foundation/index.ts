@@ -28,6 +28,7 @@ export {
 export { passkeyRows } from "./auth/passkey.ts"
 export { readSession, type SessionCheck } from "./auth/session.ts"
 export { timedFetch } from "./http/fetch.ts"
+export { type Bill, recordSpend } from "./ai-spend/bills.ts"
 export {
   isPushEndpoint,
   sendPush,
