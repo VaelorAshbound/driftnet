@@ -58,5 +58,5 @@ CREATE UNIQUE INDEX "lead_keys_once" ON "lead_keys" USING btree ("came_with_id",
 CREATE INDEX "lead_keys_value" ON "lead_keys" USING btree ("type","value");--> statement-breakpoint
 CREATE INDEX "lead_keys_lead" ON "lead_keys" USING btree ("lead_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "lead_sightings_item" ON "lead_sightings" USING btree ("source_id","item_id");--> statement-breakpoint
-CREATE INDEX "lead_sightings_newest" ON "lead_sightings" USING btree ("lead_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST);--> statement-breakpoint
+CREATE INDEX "lead_sightings_newest" ON "lead_sightings" USING btree ("lead_id","created_at","id");--> statement-breakpoint
 CREATE INDEX "lead_sightings_came_with" ON "lead_sightings" USING btree ("came_with_id");
