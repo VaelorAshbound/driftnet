@@ -1,5 +1,6 @@
-// PR size: changed lines (added + removed) from the merge base, lockfiles not
-// counted. Warn at 300, fail at 1000 (CONSTRAINTS.md, owner's numbers).
+// PR size: changed lines (added + removed) from the merge base, lockfiles and
+// database snapshots not counted. Warn at 300, fail at 1000 (CONSTRAINTS.md,
+// owner's numbers).
 // Usage: node scripts/pr-size.ts [--base <ref>]
 // Exit: 0 ok or warning, 1 too large, 2 could not run.
 import { pathToFileURL } from "node:url"
@@ -10,14 +11,18 @@ export const FAIL_AT = 1000
 
 const LOCKFILES =
   /(^|\/)(pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?)$/
+/** Drizzle writes one for each migration, with the whole schema in it. */
+const SNAPSHOTS = /^db\/migrations\/meta\/[^/]+_snapshot\.json$/
 
-/** Sums `git diff --numstat` lines; binary files ("-") and lockfiles skipped. */
+/** Sums `git diff --numstat` lines; binary files ("-"), lockfiles and database
+ *  snapshots skipped. */
 export function countChangedLines(numstat: string): number {
   let total = 0
   for (const row of numstat.split("\n")) {
     const [add, del, ...rest] = row.split("\t")
     const file = rest.join("\t")
-    if (!file || add === "-" || del === "-" || LOCKFILES.test(file)) continue
+    if (!file || add === "-" || del === "-") continue
+    if (LOCKFILES.test(file) || SNAPSHOTS.test(file)) continue
     total += Number(add) + Number(del)
   }
   return total
@@ -43,7 +48,7 @@ function main(): number {
       .join("\n")
     const lines = countChangedLines(`${tracked}\n${untracked}`)
     const result = verdict(lines)
-    const message = `pr-size: ${lines} changed lines against ${base} (warn at ${WARN_AT}, fail at ${FAIL_AT}; lockfiles not counted)`
+    const message = `pr-size: ${lines} changed lines against ${base} (warn at ${WARN_AT}, fail at ${FAIL_AT}; lockfiles and database snapshots not counted)`
     if (result === "fail") {
       console.error(`${message}. Split the change.`)
       return 1
