@@ -18,3 +18,9 @@ Ruleset 29364419 on main asks for constraints and db now (both integration_id 15
 
 ### 2026-12-25T23:19:32Z
 Proof, first half: PR #220 with a planted failing DB test: constraints SUCCESS, db FAILURE, mergeStateStatus BLOCKED. https://github.com/VaelorAshbound/driftnet/actions/runs/51862250561 . A mistake on the way: one status command also sent a real gh pr merge for #220; GitHub refused it, main was checked and has nothing of it.
+
+### 2026-12-25T23:27:31Z
+Proof, second half: PR #220 without the planted test: constraints and db SUCCESS, mergeStateStatus CLEAN, 6 minutes. https://github.com/VaelorAshbound/driftnet/actions/runs/51863294278 . The PR stays open: closing it is the owner's. All criteria met.
+
+### 2026-12-25T23:27:31Z
+phase: backlog -> done
