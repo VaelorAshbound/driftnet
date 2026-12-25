@@ -70,7 +70,7 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 | 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file |
 | 3 | `email` | `owner@example.com` | The whole address, lowercase. Its domain alone is only a hint |
 | 4 | `profile` | `hacker-news:jordansample` | Network and account. An id that never changes where there is one, not a handle |
-| 5 | `board` | `jobicy:example studio` | A company a board only names: source and tidied name. By hand, a name alone recognises nobody: each entry is its own lead |
+| 5 | `board` | `sources-jobs.jobicy:example studio` | A company a job board only names: source and tidied name. Anywhere else a name alone recognises nobody (by hand, a place, a person): each is its own lead |
 
 - Same identity, same lead. The database decides, with a unique index: two sources that find the
   same business in the same second make one lead.
@@ -241,8 +241,8 @@ export type SightingFields = {
   facts: Facts
 }
 /** Only `SightingInput.parse()` makes one: what wasn't checked doesn't compile. */
-export type Sighting = SightingFields & z.BRAND<"Sighting">
-export declare const SightingInput: z.ZodType<Sighting>
+export type Sighting = SightingFields & z.$brand<"Sighting">
+export declare const SightingInput: z.ZodType // its output is a Sighting
 
 export type Recorded =
   | { ok: true; leadId: LeadId; isNewLead: boolean; isNewSighting: boolean }
@@ -495,18 +495,10 @@ docs/adr/0014-…           → what makes two leads the same
 As SPEC-foundation. An example of this module's own:
 
 ```ts
-/** What a sighting is recognised by: its surest key is its identity, the
- *  others only make a question. */
-export function keysOf(source: Source, sighting: Sighting): Keys {
-  const [identity, ...hints] = [
-    siteKey(sighting.website),
-    emailKey(sighting.email),
-    profileKey(sighting.profile),
-    boardKey(source, sighting),
-  ].filter((key) => key !== null)
-  if (!identity) throw new Error("a sighting always has a name")
-  return { identity, hints }
-}
+/** Two addresses at gmail.com have nothing in common: the site has to be the
+ *  own one of one of them. */
+const isOwnSite = ({ reason, identities }: Shared) =>
+  reason !== "website" || identities === 1
 ```
 
 ## Testing Strategy
