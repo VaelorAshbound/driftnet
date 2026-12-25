@@ -102,7 +102,7 @@ describe("the nightly clean-up", () => {
       createdAt: at("2027-01-05"),
     })
     const last = at("2027-01-31")
-    await cleanUp.prepare({})?.({ db } as never)
+    await cleanUp.prepare({})?.({ db } as never, {} as never)
     await tick(deps, last)
     const runs = await db.select().from(jobRuns)
     const slots = runs.filter(({ jobId }) => jobId === monthly.id)

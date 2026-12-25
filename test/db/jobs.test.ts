@@ -8,6 +8,7 @@ import {
   defineJob,
   enqueue,
   type JobMessage,
+  type PushSender,
   runMessage,
 } from "#/modules/foundation"
 import { jobRuns } from "../../src/modules/foundation/schema.ts"
@@ -52,7 +53,8 @@ function newJob(maxAttempts = 2) {
     },
   })
   const send = async (message: JobMessage) => void queue.push(message)
-  const deps = { db, jobs: [job], send }
+  const push: PushSender = async () => ({ status: "sent", pushStatus: 201 })
+  const deps = { db, jobs: [job], send, push }
   return { job, deps, queue, started: () => started }
 }
 

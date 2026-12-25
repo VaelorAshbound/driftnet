@@ -4,7 +4,10 @@ import type { Id } from "#/lib/ids.ts"
 import type { AuthDatabase } from "../auth/adapter.ts"
 import type { Json } from "../idempotency/claim.ts"
 import type { ModuleId } from "../personal-data.ts"
+import type { PushSender } from "../push/send.ts"
 import { fits, type Schedule } from "./schedule.ts"
+
+export const MAX_DELAY_SECONDS = 12 * 60 * 60
 
 export type JobRunId = Id<"JobRun">
 
@@ -25,6 +28,9 @@ export type JobContext = {
   signal: AbortSignal
 }
 
+/** For asking for another job, and for telling the owner something. */
+export type JobTools = Pick<RunnerDeps, "send" | "push">
+
 /** What the runner needs of a job, whatever it is given to work on. */
 export type Job = {
   id: `${ModuleId}.${string}`
@@ -36,7 +42,9 @@ export type Job = {
   /** Undefined when this isn't what the job works on. */
   prepare: (
     payload: unknown
-  ) => ((context: JobContext) => Promise<JobOutcome>) | undefined
+  ) =>
+    | ((context: JobContext, tools: JobTools) => Promise<JobOutcome>)
+    | undefined
 }
 
 export type JobDefinition<P extends Json> = Job & { payload: z.ZodType<P> }
@@ -54,7 +62,7 @@ export function defineJob<P extends Json>({
   run,
   ...job
 }: Omit<JobDefinition<P>, "prepare"> & {
-  run: (payload: P, context: JobContext) => Promise<JobOutcome>
+  run: (payload: P, context: JobContext, tools: JobTools) => Promise<JobOutcome>
 }): JobDefinition<P> {
   if (job.maxAttempts < 1 || job.maxAttempts > MAX_ATTEMPTS)
     throw new RangeError(`${job.id}: 1 to ${MAX_ATTEMPTS} attempts`)
@@ -66,7 +74,7 @@ export function defineJob<P extends Json>({
     ...job,
     prepare(payload) {
       const { success, data } = job.payload.safeParse(payload)
-      return success ? (context) => run(data, context) : undefined
+      return success ? (context, tools) => run(data, context, tools) : undefined
     },
   }
 }
@@ -81,3 +89,5 @@ export type JobsDeps = {
   jobs: readonly Job[]
   send: (message: JobMessage, delaySeconds: number) => Promise<void>
 }
+
+export type RunnerDeps = JobsDeps & { push: PushSender }

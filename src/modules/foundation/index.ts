@@ -38,6 +38,8 @@ export {
   type SendOutcome,
   type VapidKeys,
 } from "./push/send.ts"
+export { notify, type Notification, type Notified } from "./push/notify.ts"
+export { quietSummary } from "./push/summary.ts"
 export { DbQueryError, SLOW_QUERY_MS, timedQuery } from "./db.ts"
 export { claim, type Claim, type Intent } from "./idempotency/claim.ts"
 export { cleanUp } from "./jobs/clean-up.ts"
@@ -50,6 +52,7 @@ export {
   type JobOutcome,
   type JobRunId,
   type JobsDeps,
+  type RunnerDeps,
 } from "./jobs/define.ts"
 export { enqueue, type Enqueued } from "./jobs/enqueue.ts"
 export { runMessage } from "./jobs/run.ts"

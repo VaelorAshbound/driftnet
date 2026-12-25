@@ -524,24 +524,38 @@ UI contract: `spend.summary({ month }) → { capCents, spentCents, reservedCents
 ```ts
 type NotificationKind = "drafts-ready" | "reply-received" | "payment-received" | "job-failed" | "system";
 
-export function notify(n: {
+/** In a job: `deps` are its `db`, and the `send` and `push` it is given. */
+export function notify(deps, n: {
   kind: NotificationKind;
   title: string;              // ≤ 60 chars, no personal data of leads
   body: string;               // ≤ 140 chars
-  url: `/${string}`;          // in-app path only; validated against the route tree
-  dedupeKey: string;          // e.g. "drafts-ready:2026-12-12"
-}): Promise<{ ok: true; status: "sent" | "held-for-quiet-hours" | "muted" | "duplicate" }>;
+  url: `/${string}`;          // a page of the app (push/places.ts, tested against the route tree)
+  dedupeKey: string;          // from what happened: "drafts-ready:2026-12-12"
+}): Promise<{ ok: true; status: "sent" | "held-for-quiet-hours" | "muted" | "duplicate" | "no-device" }>;
 ```
 
-- Quiet hours hold everything except `job-failed` and `payment-received`, then deliver one
-  summary when they end.
+- It goes to every device. When there are some and no push service takes it, `notify` throws and
+  the job tries again. Two with the same key carry the same `tag`: sent twice, it shows once.
+- An attempt that died between its claim and its end is not a "duplicate": the next one throws, and
+  the run ends as failed, not as done.
+- Quiet hours hold everything except `job-failed` and `payment-received` (`held_notifications`).
+  When they end, the job `foundation.quiet-summary` tells it as one; if they were moved
+  meanwhile, it waits for the new end. If it fails for good, the hourly look starts another as
+  long as something is held, for two days.
+- A run that failed for good starts `foundation.tell-job-failed`: of one job, one notification an
+  hour. The hourly look catches up on failures of the last three hours. None when you saw it
+  or started it again; and that telling fails isn't told.
 - An expired subscription (push service answers 404/410) is deleted, never retried.
 - Lead names and emails never go in a push payload (it passes through Google's push
   service); the payload says "3 replies", the app shows who.
+- Logged, with the kind and never the text: `push.notification.sent`, `.held`, `.muted`,
+  `.duplicate`, `.no-device`, `.unsent`, `.dropped`; `push.subscription.added`, `.removed`, `.restored`, `.expired`.
 
-UI contract: `push.subscribe({ subscription, deviceLabel })`,
-`push.unsubscribe({ endpoint })`, `push.preferences.get/update({ mutedKinds, expectedVersion })`,
-`push.test()`.
+UI contract: `push.get({ endpoint? })` (the devices, which one is this, what is muted, the quiet
+hours; no address ever comes back), `push.subscribe({ subscription, deviceLabel })`,
+`push.remove({ id, isRemoved })` (undone within a day), `push.test({ id }) → { status: "sent" |
+"expired" }`, `push.setMuted({ mutedKinds, expectedVersion })` (a section of the `settings`
+table, version 0 = never chosen).
 
 ## Tech Stack
 

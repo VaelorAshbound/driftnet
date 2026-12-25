@@ -1,16 +1,21 @@
 // Jobs in unit tests: a real, empty Postgres, and a queue that only keeps
 // what it is told, so a test decides when a message comes, and how often.
 import { eq } from "drizzle-orm"
-import type { Job, JobMessage, JobsDeps } from "#/modules/foundation"
+import {
+  type Job,
+  type JobMessage,
+  type RunnerDeps,
+} from "#/modules/foundation"
 import { jobRuns } from "../../src/modules/foundation/schema.ts"
 import { freshDatabase } from "./database.ts"
 
 export async function newJobs(...jobs: Job[]) {
   const db = await freshDatabase()
   const queue: { message: JobMessage; delaySeconds: number }[] = []
-  const deps: JobsDeps = {
+  const deps: RunnerDeps = {
     db,
     jobs,
+    push: async () => ({ status: "sent", pushStatus: 201 }),
     send: async (message, delaySeconds) => {
       queue.push({ message, delaySeconds })
     },
