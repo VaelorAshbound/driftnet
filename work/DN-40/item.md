@@ -1,11 +1,11 @@
 ---
 id: DN-40
 title: Going back puts focus on the row you came from
-phase: backlog
+phase: done
 priority: medium
 origin: DN-14
 created: 2026-12-23T09:47:51Z
-updated: 2026-12-23T09:47:51Z
+updated: 2026-12-25T15:14:09Z
 ---
 
 From the accessibility audit before the shell's first deploy (best practice, not a WCAG failure).

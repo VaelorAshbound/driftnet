@@ -122,7 +122,8 @@ for (const [how, move] of [
     expect(fresh.x).toBeCloseTo((old.x - 400) / 10, 0)
     expect(seen).toMatchObject({ barMoved: false, sideways: 0, twice: [] })
     await settled(page)
-    await expect.poll(() => focusedText(page)).toBe("More")
+    // The row you came from (DN-40).
+    await expect.poll(() => focusedText(page)).toBe("Jobs")
   })
 }
 
