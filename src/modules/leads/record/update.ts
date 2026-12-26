@@ -81,7 +81,8 @@ async function update(
   if (fields.length === 0) return saved(lead.version)
 
   // All of them, not only the five that are shown.
-  const before = await askedOf(tx, leadId)
+  const canAsk = isOther("name") || isOtherSite
+  const before = canAsk ? await askedOf(tx, leadId) : []
   if (isOtherSite) {
     const other = await changeSite(tx, lead, after.website)
     if (other)
@@ -93,7 +94,8 @@ async function update(
     .update(leads)
     .set({ ...given, version, changedAt: changedNow })
     .where(eq(leads.id, leadId))
-  const questions = (await questionsOf(tx, leadId)).filter(
+  const now = canAsk ? await questionsOf(tx, leadId) : []
+  const questions = now.filter(
     ({ otherId }) => !before.some((one) => one.otherId === otherId)
   )
   return { ...saved(version), leadId, fields, questions }
