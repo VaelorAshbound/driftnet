@@ -52,6 +52,9 @@ const isOlder = (one: StoredLead, two: StoredLead) =>
     ? one.id < two.id
     : one.createdAt < two.createdAt
 
+const later = <T extends Date | null>(one: T, two: T): T =>
+  (one ?? 0) > (two ?? 0) ? one : two
+
 async function join(tx: Queries, stays: StoredLead, joined: StoredLead) {
   await lockJoined(tx, joined.id)
   // Newer than what any screen has of either.
@@ -63,10 +66,9 @@ async function join(tx: Queries, stays: StoredLead, joined: StoredLead) {
     .update(leads)
     .set({
       ...merge(sharedOf(stays), sharedOf(joined)),
-      lastSeenAt:
-        stays.lastSeenAt > joined.lastSeenAt
-          ? stays.lastSeenAt
-          : joined.lastSeenAt,
+      // Its days count from the later ones (forget/leaves.ts).
+      lastSeenAt: later(stays.lastSeenAt, joined.lastSeenAt),
+      takenApartAt: later(stays.takenApartAt, joined.takenApartAt),
       version,
       changedAt: changedNow,
     })

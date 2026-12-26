@@ -75,6 +75,8 @@ describe("lead.list", () => {
           version: 1,
           newest: { sourceName: "The map", line: "Fresh bread" },
           hasQuestion: false,
+          // Day 90 is long gone: the next night takes it.
+          leavesAt: new Date("2026-08-30"),
         },
       ],
       nextCursor: null,

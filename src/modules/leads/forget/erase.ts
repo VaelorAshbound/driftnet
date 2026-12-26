@@ -1,5 +1,5 @@
 // Deleting a lead for good (SPEC-leads, "The three months, and deleting").
-import { eq } from "void/db"
+import { and, eq, inArray, or } from "void/db"
 import { log } from "#/modules/foundation"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
@@ -19,7 +19,7 @@ import {
 } from "../schema.ts"
 import { pageOf } from "../identity/website.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
-import { addTombstones, itemMark, lockHashes } from "./tombstones.ts"
+import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
 export async function eraseLead(
   { db, hashKey }: { db: Database; hashKey: HashKey },
@@ -56,42 +56,35 @@ async function forget(
   return lead
 }
 
-/** Its identities, and its items at their sources. For somebody who asked,
- *  also every other site, page, address and account of theirs. Never a name
- *  or a mail service: others have those too. */
+/** For somebody who asked, also every other site, page, address and account of
+ *  theirs. Never a name or a mail service: others have those too. */
 async function hashesToKeep(
   tx: Queries,
   hashOf: HashOf,
   { leadId, reason }: { leadId: LeadId; reason: TombstoneReason }
 ): Promise<string[]> {
+  const sure = await sureHashes(tx, hashOf, [leadId])
+  const others =
+    reason === "on-request" ? (await otherMarks(tx, leadId)).map(hashOf) : []
+  return [...new Set([...sure.map(({ hash }) => hash), ...others])]
+}
+
+async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
   const keys = await tx
-    .select({
-      type: leadKeys.type,
-      value: leadKeys.value,
-      isIdentity: leadKeys.isIdentity,
-      wasSite: leadKeys.wasSite,
-    })
+    .select({ type: leadKeys.type, value: leadKeys.value })
     .from(leadKeys)
-    .where(eq(leadKeys.leadId, leadId))
+    .where(
+      and(
+        eq(leadKeys.leadId, leadId),
+        or(leadKeys.wasSite, inArray(leadKeys.type, ["email", "profile"]))
+      )
+    )
   const sightings = await tx
-    .select({
-      sourceId: leadSightings.sourceId,
-      itemId: leadSightings.itemId,
-      profile: leadSightings.profile,
-    })
+    .select({ profile: leadSightings.profile })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
-  const isTheirs = ({ type, isIdentity, wasSite }: (typeof keys)[number]) =>
-    isIdentity ||
-    (reason === "on-request" &&
-      (wasSite || type === "email" || type === "profile"))
-  const marks: Mark[] = [
-    ...keys.filter(isTheirs),
-    ...sightings.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
+  return [
+    ...keys,
+    ...sightings.flatMap(({ profile }) => pageOf(profile?.url) ?? []),
   ]
-  if (reason === "on-request")
-    marks.push(
-      ...sightings.flatMap(({ profile }) => pageOf(profile?.url) ?? [])
-    )
-  return [...new Set(marks.map(hashOf))]
 }

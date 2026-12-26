@@ -7,7 +7,13 @@ import type { LeadKey } from "../identity/keys.ts"
 import { isMailService } from "../identity/platforms.ts"
 import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
-import { leadTombstones, type TombstoneReason } from "../schema.ts"
+import {
+  type LeadId,
+  leadKeys,
+  leadSightings,
+  leadTombstones,
+  type TombstoneReason,
+} from "../schema.ts"
 import type { HashOf, Mark } from "./hash.ts"
 
 export const itemMark = (sourceId: string, itemId: string): Mark => ({
@@ -95,4 +101,37 @@ export async function removeTombstones(
         ne(leadTombstones.reason, "on-request")
       )
     )
+}
+
+/** Of leads that are deleted: their identities, and their items at their
+ *  sources. */
+export async function sureHashes(
+  tx: Queries,
+  hashOf: HashOf,
+  leadIds: LeadId[]
+): Promise<{ leadId: LeadId; hash: string }[]> {
+  if (leadIds.length === 0) return []
+  const keys = await tx
+    .select({
+      leadId: leadKeys.leadId,
+      type: leadKeys.type,
+      value: leadKeys.value,
+    })
+    .from(leadKeys)
+    .where(and(inArray(leadKeys.leadId, leadIds), leadKeys.isIdentity))
+  const items = await tx
+    .select({
+      leadId: leadSightings.leadId,
+      sourceId: leadSightings.sourceId,
+      itemId: leadSightings.itemId,
+    })
+    .from(leadSightings)
+    .where(inArray(leadSightings.leadId, leadIds))
+  return [
+    ...keys.map((key) => ({ leadId: key.leadId, hash: hashOf(key) })),
+    ...items.map(({ leadId, sourceId, itemId }) => ({
+      leadId,
+      hash: hashOf(itemMark(sourceId, itemId)),
+    })),
+  ]
 }
