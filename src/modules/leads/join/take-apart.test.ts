@@ -343,6 +343,37 @@ describe("what a source said since", () => {
     expect(await find("Another", site("one"))).toBe(one)
   })
 
+  test("of the joined one, after another was joined too", async () => {
+    const [a, b, c] = [
+      await find("A"),
+      await find("B", { profile }),
+      await find("C"),
+    ]
+    await join(a, b)
+    await join(a, c)
+    const found = { ...site("b"), category: "cafe", country: "FR" }
+    await find("B", { profile, ...found, seenAt: JUNE(2) })
+    expect(await rowOf(a)).toMatchObject(found)
+    await takeApart(b)
+    const nothing = { website: null, category: null, country: null }
+    expect(await rowOf(a)).toMatchObject(nothing)
+    expect(await rowOf(b)).toMatchObject(found)
+    await takeApart(c)
+    expect(await rowOf(a)).toMatchObject(nothing)
+  })
+
+  test("the site that the owner had given: it is the joined one's", async () => {
+    const one = await find("One")
+    const two = await find("Two", { profile })
+    await join(one, two)
+    await update(one, site("two"))
+    await find("Two", { profile, ...site("two"), seenAt: JUNE(2) })
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBeNull()
+    expect(await rowOf(two)).toMatchObject(site("two"))
+    expect(await find("x", site("two"))).toBe(two)
+  })
+
   test("but no website for one that the owner took it from", async () => {
     const [one, two] = [await find("One"), await find("Two")]
     await join(one, two)

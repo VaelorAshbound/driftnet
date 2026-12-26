@@ -167,12 +167,13 @@ export async function whoseSite(
     .where(eq(leadJoins.intoId, leadId))
     .orderBy(leadJoins.joinedAt)
     .limit(1)
-  const isShownBy = (one: { website: string | null } | undefined) => {
-    const shown = one?.website && siteKey(one.website)
-    return shown && shown.type === site.type && shown.value === site.value
-  }
-  if (isShownBy(first)) return leadId
-  return hints.find(isShownBy)?.id ?? leadId
+  if (isPageOf(first?.website, site)) return leadId
+  return hints.find(({ website }) => isPageOf(website, site))?.id ?? leadId
+}
+
+export function isPageOf(website: string | null | undefined, site: SiteKey) {
+  const its = website ? siteKey(website) : null
+  return its?.type === site.type && its.value === site.value
 }
 
 /** The index decides, not the look before: a source may have found that site
