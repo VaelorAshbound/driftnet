@@ -17,11 +17,15 @@ export const CRITICAL = [
 ]
 
 // Of those, what only the tests beside it may vouch for: fewer can notice a
-// mistake, so this asks more of them. Stryker runs every related test again
-// for each entry of a list that is read at start. The identity code has a
-// hundred, and all of Leads, with its databases, is related to it: more than
-// the job's ten minutes (DN-87).
-export const OWN_TESTS = ["src/modules/leads/identity/**/*.ts"]
+// mistake, so this asks more of them. All of Leads, with its databases, is
+// related to this code: 692 tests, two minutes before the first mistake is
+// tried, and again for each one that is made while a file loads (the entries
+// of a list). That is more than the job's ten minutes (DN-87).
+export const OWN_TESTS = [
+  "src/modules/leads/forget/**/*.ts",
+  "src/modules/leads/identity/**/*.ts",
+  "src/modules/leads/join/**/*.ts",
+]
 
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {

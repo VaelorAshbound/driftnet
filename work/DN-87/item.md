@@ -1,11 +1,11 @@
 ---
 id: DN-87
 title: The mutation test runs out of its ten minutes on the identity code
-phase: backlog
+phase: review
 priority: high
 origin: DN-79
 created: 2026-12-26T04:14:39Z
-updated: 2026-12-26T04:14:39Z
+updated: 2026-12-26T05:08:03Z
 ---
 
 ## Problem
@@ -16,8 +16,8 @@ for each: 1,015 by now, most of them with a database. It gets worse with each ta
 
 ## Acceptance criteria
 
-- [ ] Code named in `OWN_TESTS` (`stryker.config.mjs`) is mutated with the tests of its own
+- [x] Code named in `OWN_TESTS` (`stryker.config.mjs`) is mutated with the tests of its own
       folder only: fewer tests can notice a mistake, so the bar gets stricter, not looser
-- [ ] The guarded files, the 70% and the 10 minutes stay
-- [ ] No guarded file is left out, whichever part of the matrix it falls in
-- [ ] CI: `platforms.ts` and `website.ts` finish within the 10 minutes, at 70% or more
+- [x] The guarded files, the 70% and the 10 minutes stay
+- [x] No guarded file is left out, whichever part of the matrix it falls in
+- [x] CI: `platforms.ts` and `website.ts` finish within the 10 minutes, at 70% or more
