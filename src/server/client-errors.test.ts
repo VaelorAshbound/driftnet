@@ -5,6 +5,7 @@ import { createApi } from "./api"
 import type { Limiter } from "./rate-limit"
 
 const api = createApi({
+  hashKey: () => undefined,
   db: undefined as never,
   pingDatabase: async () => undefined,
   askAuth: async () => Response.json({}),

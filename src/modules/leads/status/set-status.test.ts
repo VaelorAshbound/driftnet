@@ -13,7 +13,10 @@ import { leadEvents, leads } from "../schema.ts"
 const NOV = new Date("2026-11-01")
 const DEC = new Date("2026-12-01")
 const leadId = newId<"Lead">()
-const { setStatus } = leadsRouter({ sources: [] }).lead
+const { setStatus } = leadsRouter({
+  sources: [],
+  hashKey: () => undefined,
+}).lead
 
 let db: PgliteDatabase
 const others = async () =>

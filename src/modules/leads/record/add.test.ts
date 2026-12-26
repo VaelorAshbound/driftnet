@@ -12,6 +12,7 @@ import {
 } from "#/modules/leads"
 import { callOf, ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
+import { taken } from "../../../../test/support/leads.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId, leadsContract } from "../contract.ts"
@@ -28,10 +29,12 @@ beforeEach(async () => {
 
 type Entry = InferContractRouterInputs<typeof leadsContract>["lead"]["add"]
 const add = (entry: Partial<Entry>) =>
-  call(
-    procedures.add,
-    { entryId: newId<"Entry">(), ...entry },
-    { context: ownersCall({ db }) }
+  taken(
+    call(
+      procedures.add,
+      { entryId: newId<"Entry">(), ...entry },
+      { context: ownersCall({ db }) }
+    )
   )
 const leadOf = async (leadId: LeadId) => {
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId))

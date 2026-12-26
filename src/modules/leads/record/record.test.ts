@@ -1,3 +1,4 @@
+import { call } from "@orpc/server"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
 import { eq } from "drizzle-orm"
 import { beforeEach, describe, expect, test } from "vite-plus/test"
@@ -10,8 +11,10 @@ import {
   type Recorded,
   type Source,
 } from "#/modules/leads"
+import { ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
+import { leadsRouter } from "../api/router.ts"
 import { leadKeys, leads, leadSightings } from "../schema.ts"
 
 const map: Source = { id: "sources-places.map", name: "The map" }
@@ -337,6 +340,50 @@ describe("the same business again", () => {
     const a = await recordOne(map, { website: undefined })
     const b = await recordOne(map, { website: undefined, itemId: "2" })
     expect(a.leadId).not.toBe(b.leadId)
+  })
+})
+
+describe("a domain, of a website or only of a mail address", () => {
+  const email = "hello@larkhaven.example"
+  const wasSite = async (leadId: LeadId) => {
+    const rows = await db
+      .select()
+      .from(leadKeys)
+      .where(eq(leadKeys.leadId, leadId))
+    return rows.find(({ type }) => type === "domain")?.wasSite
+  }
+
+  test("the site of a new one", async () => {
+    const { leadId } = await recordOne(map)
+    expect(await wasSite(leadId)).toBe(true)
+  })
+
+  test("only their mail's, until a source says that it is their site", async () => {
+    const { leadId } = await recordOne(map, { website: undefined, email })
+    expect(await wasSite(leadId)).toBe(false)
+    await recordOne(map, { email, seenAt: JULY })
+    expect(await wasSite(leadId)).toBe(true)
+    // It says so no longer: it was.
+    await recordOne(map, {
+      website: undefined,
+      email,
+      seenAt: new Date("2026-08-01"),
+    })
+    expect(await wasSite(leadId)).toBe(true)
+  })
+
+  test("or the owner does, and then takes it away", async () => {
+    const { leadId } = await recordOne(map, { website: undefined, email })
+    const change = (website: string | null, expectedVersion: number) =>
+      call(
+        leadsRouter(access).lead.update,
+        { leadId, patch: { website }, expectedVersion },
+        { context: ownersCall({ db }) }
+      )
+    await change("larkhaven.example", 1)
+    expect(await wasSite(leadId)).toBe(true)
+    await change(null, 2)
+    expect(await wasSite(leadId)).toBe(true)
   })
 })
 

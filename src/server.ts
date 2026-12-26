@@ -42,6 +42,7 @@ const api = createApi({
   db,
   mailer,
   jobs: jobsDeps,
+  hashKey: () => secrets.LEAD_HASH_KEY,
   async pingDatabase() {
     await timedQuery("foundation.health.ping", () => db.execute(sql`select 1`))
   },

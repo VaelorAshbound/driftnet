@@ -13,6 +13,7 @@ import {
   leadSightings,
 } from "../../src/modules/leads/schema.ts"
 import { ownersCall } from "../support/context.ts"
+import { taken } from "../support/leads.ts"
 
 // DN-71 acceptance, where the races are real: many connections to one
 // Postgres, as the app role. The rest is in src/modules/leads/record/.
@@ -38,11 +39,11 @@ afterAll(async () => {
   await pool.end()
 })
 
-const { add } = leadsRouter({ sources: [] }).lead
+const { add } = leadsRouter({ sources: [], hashKey: () => "made up" }).lead
 const atOnce = (one: () => { entryId: Id<"Entry">; [field: string]: string }) =>
   Promise.all(
     Array.from({ length: RIVALS }, () =>
-      call(add, one(), { context: ownersCall({ db }) })
+      taken(call(add, one(), { context: ownersCall({ db }) }))
     )
   )
 const sightingsOf = (leadId: LeadId) =>
