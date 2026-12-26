@@ -18,6 +18,9 @@ import { LoadingStatus } from "#/components/ui/skeleton"
 import { cn } from "#/lib/utils"
 import { focusField, OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
 import type { LeadRow } from "../../contract"
+import type { AddLead } from "../add/add-lead"
+import { AddButton, AddSheet } from "../add/add-sheet"
+import { theSheet } from "../add/the-sheet"
 import { Actions, RowNote } from "./actions"
 import { followAddress, openBeside } from "./address"
 import { Ending } from "./ending"
@@ -61,7 +64,13 @@ export function moveFocus(
   page.getElementById(LIST)?.focus({ preventScroll: true })
 }
 
-export default function LeadList({ page = theLeads }: { page?: LeadsPage }) {
+export default function LeadList({
+  page = theLeads,
+  sheet = theSheet,
+}: {
+  page?: LeadsPage
+  sheet?: AddLead
+}) {
   const asked = useAsked()
   const { view, sourceId } = asked
   const isBeside = use(BesideContext)
@@ -79,22 +88,54 @@ export default function LeadList({ page = theLeads }: { page?: LeadsPage }) {
   // Until the page has heard of a new address, it shows none of the old rows.
   const state = isAsked ? now : { ...now, ...asked, rows: null, failed: null }
 
-  if (isEmpty(state))
-    return (
-      <>
-        <Says state={state} />
-        <EmptyScreen icon={<PlaceIcon of="/leads" />} title="No leads yet">
-          Businesses the engine finds land here with their audit and score,
-          after its first search.
-        </EmptyScreen>
-      </>
-    )
   return (
     <>
       <Says state={state} />
+      {isEmpty(state) ? (
+        <NoLeads sheet={sheet} offline={state.offline} />
+      ) : (
+        <SomeLeads page={page} sheet={sheet} state={state} />
+      )}
+      {/* The same one with and without leads: the first is added in it. */}
+      {isBeside ? null : <AddSheet sheet={sheet} />}
+    </>
+  )
+}
+
+function NoLeads({ sheet, offline }: { sheet: AddLead; offline: boolean }) {
+  return (
+    <EmptyScreen
+      icon={<PlaceIcon of="/leads" />}
+      title="No leads yet"
+      action={<AddButton sheet={sheet} offline={offline} />}
+      note={
+        offline ? (
+          <p id={OFFLINE_WHY} className="text-meta text-muted-foreground">
+            {OFFLINE}
+          </p>
+        ) : null
+      }
+    >
+      Businesses the engine finds land here with their audit and score, after
+      its first search.
+    </EmptyScreen>
+  )
+}
+
+function SomeLeads({
+  page,
+  sheet,
+  state,
+}: {
+  page: LeadsPage
+  sheet: AddLead
+  state: LeadsState
+}) {
+  return (
+    <>
       {state.failed && !state.overview ? null : (
         <>
-          <TopRow page={page} state={state} />
+          <TopRow page={page} state={state} sheet={sheet} />
           <Views page={page} state={state} />
         </>
       )}

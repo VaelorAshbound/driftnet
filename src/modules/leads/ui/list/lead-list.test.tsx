@@ -93,6 +93,10 @@ describe("nobody", () => {
     const html = await list({ rows: [], overview: none })
     expect(html).toContain("No leads yet")
     expect(html).not.toContain("<search")
+    expect(html).toContain("Add a lead</button>")
+    const off = await list({ rows: [], overview: none, offline: true })
+    expect(off).toContain('aria-describedby="offline-why"')
+    expect(off).toContain("Changes here need a connection.")
   })
 
   test("here, but there are others", async () => {
@@ -134,6 +138,10 @@ test("new ones wait over the list, and are said", async () => {
   })
   expect(held).toContain("25+ new · Show")
   expect(held).toContain("Larkhaven Bakery")
+})
+
+test("a lead can be added from the top row", async () => {
+  expect(await list({ rows: [aLead()] })).toContain('aria-label="Add a lead"')
 })
 
 describe("it didn't come", () => {
