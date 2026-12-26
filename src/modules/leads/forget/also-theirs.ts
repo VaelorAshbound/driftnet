@@ -10,6 +10,7 @@ import {
   pagesOf,
   sitesAround,
   spellingsOf,
+  writtenKey,
 } from "../identity/spellings.ts"
 import { type RowDeps, withRows } from "../list/rows.ts"
 import { readLead } from "../record/read.ts"
@@ -39,33 +40,50 @@ async function othersWith(db: Queries, leadId: LeadId) {
     Promise.all([theirKeys(db, leadId), theirLinks(db, leadId)])
   )
   const theirs = [...keys, ...links.flatMap(likelyPagesOf)]
-  const reasons = new Map(
-    theirs.map((key) => [written(key), REASON_OF[key.type]])
-  )
   const pages = new Set(links.filter(isPage))
   if (theirs.length + pages.size === 0) return []
+  const found = await couldBe(db, leadId, theirs, pages)
+  return surestFirst(sharedWith(theirs, pages, found))
+}
 
-  const shared = new Map<LeadId, Set<QuestionReason>>()
+type Shared = Map<LeadId, Set<QuestionReason>>
+
+/** What each of those found really has of theirs. */
+function sharedWith(
+  theirs: readonly Key[],
+  pages: ReadonlySet<string>,
+  [withKey, seen, shown]: Awaited<ReturnType<typeof couldBe>>
+): Shared {
+  const reasons = new Map(
+    theirs.map((key) => [writtenKey(key), REASON_OF[key.type]])
+  )
+  const shared: Shared = new Map()
   const share = (otherId: LeadId, reason: QuestionReason | undefined) => {
     if (reason)
       shared.set(otherId, (shared.get(otherId) ?? new Set()).add(reason))
   }
-  const [withKey, seen, shown] = await couldBe(db, leadId, theirs, pages)
-  for (const { otherId, ...key } of withKey)
+  const compare = (otherId: LeadId, key: Key) => {
     for (const one of spellingsOf(key))
-      share(otherId, reasons.get(written(one)))
-  for (const { otherId, website, account } of [...seen, ...shown]) {
-    const given = [website, account].filter((link) => link !== null)
-    // Not the site that a page is on: a request keeps its members away, but
-    // they aren't who asked.
-    const around = given.flatMap((link) => [
-      ...sitesAround(link).filter(({ type }) => type === "page"),
-      ...pagesOf(link),
-    ])
-    for (const one of around.flatMap(spellingsOf))
-      share(otherId, reasons.get(written(one)))
-    if (given.some((link) => pages.has(link))) share(otherId, "website")
+      share(otherId, reasons.get(writtenKey(one)))
   }
+  for (const { otherId, ...key } of withKey) compare(otherId, key)
+  for (const { otherId, website, account } of [...seen, ...shown])
+    for (const link of [website, account]) {
+      if (link === null) continue
+      for (const key of pagesAround(link)) compare(otherId, key)
+      if (pages.has(link)) share(otherId, "website")
+    }
+  return shared
+}
+
+/** Not the site that a page is on: a request keeps its members away, but they
+ *  aren't who asked. */
+const pagesAround = (link: string) => [
+  ...sitesAround(link).filter(({ type }) => type === "page"),
+  ...pagesOf(link),
+]
+
+function surestFirst(shared: Shared) {
   return [...shared]
     .map(([otherId, because]) => ({
       otherId,
@@ -76,7 +94,6 @@ async function othersWith(db: Queries, leadId: LeadId) {
     )
 }
 
-const written = ({ type, value }: Key) => `${type}:${value}`
 const surest = ({ because: [first = "name"] }: { because: QuestionReason[] }) =>
   REASONS.indexOf(first)
 
@@ -168,12 +185,12 @@ const nameIn = ({ value }: Key) =>
 
 /** One of these as a whole word, or `l` would be in nearly every link. */
 const anyOf = (names: readonly string[]) => {
-  const written = names.map((name) =>
+  const escaped = names.map((name) =>
     name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
   )
-  return `(^|[^a-z0-9]|%[0-9a-f]{2})(${written.join("|")})([^a-z0-9]|$)`
+  return `(^|[^a-z0-9]|%[0-9a-f]{2})(${escaped.join("|")})([^a-z0-9]|$)`
 }
 
-/** `jordan` of `jor.dan+cafe@gmail.com`: as the database cuts it below. */
+/** `jordan` of `jor.dan+cafe@gmail.com`: as the database cuts it above. */
 const mailboxIn = ({ value }: Key) =>
   value.replace(/[+@].*$/, "").replaceAll(".", "")
