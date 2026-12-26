@@ -22,7 +22,7 @@ L2 page helpers ────────────┼──► L7 list ──�
 L3 prototype 1 ─────────────┘      │     └───► L9 add
    └► L10 prototype 2 ──► L11 lead's page ─► L12 notes, L13 edit
                                   └► L14 question ─► L15 join ─► L16 its screen
-                                                       └► L17 delete ─► L18 three months
+                                                       └► L17 delete ─► L18 two months
 L19 offline ◄ L2, L12, L16, L17        L20 acceptance ◄ all
 ```
 
@@ -93,11 +93,11 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 - [x] DN-77 · L15 Join two leads, and take them apart (M) ← L12, L14
 - [ ] DN-78 · L16 The screen for the same or not (M) ← L10, L15
 - [ ] DN-79 · L17 Delete a lead for good (M) ← L15
-- [ ] DN-80 · L18 Forgotten after three months (M) ← L17
+- [ ] DN-80 · L18 Forgotten after two months (M) ← L17
 - [ ] DN-81 · L19 Leads without a connection (S) ← L2, L12, L16, L17
 
 ### Checkpoint C: nothing mixed, nothing left behind (owner: 10 minutes)
-- [ ] Join and take apart, delete, and the 90 days proven by DB tests on Neon
+- [ ] Join and take apart, delete, and the 60 and 30 days proven by DB tests on Neon
 - [x] A security review by a separate agent (`agent-skills:security-auditor`) of deleting,
       hashes and strangers' text, its findings fixed (DN-91; the low ones that are left: DN-92)
 

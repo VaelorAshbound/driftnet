@@ -21,6 +21,7 @@ import {
   makeIdentity,
   whoseSite,
 } from "../record/site.ts"
+import { notSame } from "../same/questions.ts"
 import {
   leadJoins,
   leadKeys,
@@ -237,18 +238,14 @@ async function refuseAll(
   { path, staysId }: { path: LeadId[]; staysId: LeadId }
 ) {
   const pairs = goes.flatMap((gone) =>
-    path.slice(1).map((left) => {
-      const out = { now: joinedId, cameWith: gone }
-      const other = { now: staysId, cameWith: left }
-      // As the database sorts them.
-      const [one, two] = gone < left ? [out, other] : [other, out]
-      return {
-        leadId: one.now,
-        otherId: two.now,
-        cameWithId: one.cameWith,
-        otherCameWithId: two.cameWith,
-      }
-    })
+    path
+      .slice(1)
+      .map((left) =>
+        notSame(
+          { leadId: joinedId, cameWithId: gone },
+          { leadId: staysId, cameWithId: left }
+        )
+      )
   )
   await tx.insert(leadNotSame).values(pairs).onConflictDoNothing()
 }

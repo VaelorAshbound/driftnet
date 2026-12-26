@@ -51,7 +51,8 @@ Picker per PICKER.md, plus `state=…` (one value per item) and `theme=light|dar
    shows its status there, with an icon and a word, never by colour alone. In Dismissed the buttons
    are "Bring back", not Save and Dismiss.
 5. **Empty views**, each with its own words. New: "All caught up", and when the next search is once a
-   source exists. Saved: "Nothing saved yet". Dismissed: says that they go after 90 days.
+   source exists. Saved: "Nothing saved yet". Dismissed: says that they go 30 days
+   after you dismiss them.
 6. **A question**: a row that may be the same as another one carries a small mark, "Same as another?".
 7. **Leaves soon**: "Leaves in 5 days" in its last week. Saving it keeps it.
 8. **Decided**: Save and Dismiss act at once. Undo is for the last one, and stays until the next one is
@@ -59,7 +60,7 @@ Picker per PICKER.md, plus `state=…` (one value per item) and `theme=light|dar
    Saved and Dismissed.
 9. **Failed to save**: the row comes back, with why.
 10. **Changed on another device**: "Already saved on another device", the row as it is now. **Gone
-    meanwhile** (deleted on another device, or left after 90 days): the row goes, and says so once.
+    meanwhile** (deleted on another device, or left by itself): the row goes, and says so once.
 11. **Search**: by name or website, while typing; the found letters are marked. **Nothing found**: says
     what was searched and in which view, offers "Search everywhere" (goes through the views) and
     "Clear".

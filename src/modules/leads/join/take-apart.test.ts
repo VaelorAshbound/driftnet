@@ -776,6 +776,26 @@ describe("more than two", () => {
     expect((await get(other)).questions).toEqual([])
   })
 
+  test("said while they were joined, it counts for each of them", async () => {
+    const [a, b, c, other, further] = [
+      await find("A", site("a")),
+      await find("B", { ...site("b"), profile }),
+      await find("C", { ...site("c"), profile }),
+      await find("Other", { ...site("other"), profile }),
+      await find("Further", { ...site("further"), profile }),
+    ]
+    await join(b, c)
+    await join(a, b)
+    await join(other, further)
+    await call(same.refuse, { leadId: a, otherId: other }, on())
+    expect((await get(a)).questions).toEqual([])
+    await takeApart(b)
+    await takeApart(c)
+    await takeApart(further)
+    for (const id of [b, c, other, further])
+      expect((await get(id)).questions).toEqual([])
+  })
+
   test("two that the owner had called two, joined and apart again", async () => {
     const one = await find("One", { ...site("one"), profile })
     const two = await find("Two", { ...site("two"), profile })
