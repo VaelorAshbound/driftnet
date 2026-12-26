@@ -106,6 +106,8 @@ export function leadPage({
   let host: PageHost | undefined
   /** The last time it was asked for: an older answer is late. */
   let loads = 0
+  /** The one that is on its way. */
+  let awaited = 0
   const leadId = asked as LeadId
   const { subscribe, tell } = listeners()
   const set = (next: Partial<LeadPageState>) => {
@@ -131,12 +133,14 @@ export function leadPage({
   /** Whether all of it came. `isAsked`: by a button that is gone by now. */
   async function load(isAsked = false): Promise<boolean> {
     const mine = ++loads
+    awaited = mine
     const [got, happened] = await Promise.all([
       api((ours) => ours.lead.get({ leadId })),
       readEvents(),
     ])
     // Another one takes over, or nobody waits any more.
     if (mine !== loads) return true
+    awaited = 0
     const isEmpty = state.lead === null && !state.isGone
     const focus = isAsked ? { field: TRY_AGAIN } : state.focus
     switch (got.kind) {
@@ -232,6 +236,14 @@ export function leadPage({
     return load()
   }
 
+  /** After something the owner did here: what is still on its way to us was
+   *  read before that, so it is read once more. */
+  function change(next: (lead: Lead) => Lead) {
+    if (!state.lead) return
+    set({ lead: next(state.lead) })
+    if (awaited === loads) void load()
+  }
+
   function tryAgain() {
     const isAsked = state.failed !== null
     set({ failed: null, ...(isAsked && { focus: { field: NAME } }) })
@@ -250,10 +262,14 @@ export function leadPage({
   }
 
   return {
+    /** For its parts, which ask for more than the page itself. */
+    api,
     state: () => state,
     subscribe,
     watch,
     tryAgain,
+    change,
+    signedOut: () => void leaveSignedOut(host),
     /** What a tap starts, and doesn't wait for. */
     on: {
       tryAgain: () => void tryAgain(),

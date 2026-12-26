@@ -1,6 +1,7 @@
 import type { Id } from "#/lib/ids.ts"
 import type {
   LeadEvent,
+  LeadNote,
   LeadPage,
   LeadRow,
   ShownSighting,
@@ -66,5 +67,14 @@ export const anEvent = (more: Partial<LeadEvent> = {}): LeadEvent => ({
   title: "Saved",
   detail: null,
   url: null,
+  ...more,
+})
+
+export const aNote = (more: Partial<LeadNote> = {}): LeadNote => ({
+  noteId: "n1" as LeadNote["noteId"],
+  text: "Call before noon.",
+  version: 1,
+  createdAt: new Date(NOW - 3 * 60 * 60_000),
+  updatedAt: new Date(NOW - 3 * 60 * 60_000),
   ...more,
 })
