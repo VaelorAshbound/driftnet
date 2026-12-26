@@ -18,3 +18,9 @@ leads.has_no_website (DN-75): a lead whose website the owner took away gets none
 
 ### 2026-12-26T00:25:12Z
 From DN-76: after a join lead_not_same must count for the lead that stayed, and taking apart writes one. askedOf (same/questions.ts) reads lead_keys.lead_id, so joined leads don't ask by themselves.
+
+### 2026-12-26T04:29:29Z
+Done. Reviewed by a separate agent until it approved; merged as #232 to #236, each with 19 green checks, the db job included. Per branch: check:task 0 (3,939 / 3,953 / 3,993 tests). ADR 0016 has why joining can be undone.
+
+### 2026-12-26T04:29:29Z
+phase: backlog -> done
