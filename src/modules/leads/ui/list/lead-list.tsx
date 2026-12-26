@@ -1,7 +1,7 @@
 // The Leads tab (docs/design/screens.md §5, List): what stands where. What it
 // does: leads-page.ts.
 import { ArrowUpIcon, WarningCircleIcon } from "@phosphor-icons/react"
-import { useRouter, useSearch } from "@tanstack/react-router"
+import { ScriptOnce, useRouter, useSearch } from "@tanstack/react-router"
 import {
   type ReactNode,
   use,
@@ -15,6 +15,7 @@ import { BesideContext, EmptyScreen } from "#/components/shell/screen"
 import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { LoadingStatus } from "#/components/ui/skeleton"
+import { earlyTapsScript, stopKeepingTaps, tapAgain } from "#/lib/early-taps"
 import { cn } from "#/lib/utils"
 import { focusField, OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
 import type { FirstLeads, LeadRow } from "../../contract"
@@ -95,6 +96,9 @@ export default function LeadList({
   }, [page, router, isBeside, view, sourceId, first])
   const now = useSyncExternalStore(page.subscribe, page.state, () => begun)
   useEffect(() => page.watch(window), [page])
+  // After it: from here on the buttons do what they say.
+  useLayoutEffect(() => stopKeepingTaps(window), [])
+  useEffect(() => tapAgain(window), [])
   const { focus } = now
   useEffect(() => moveFocus(focus, document), [focus])
   const isAsked = now.view === asked.view && now.sourceId === asked.sourceId
@@ -103,6 +107,7 @@ export default function LeadList({
 
   return (
     <>
+      <ScriptOnce>{earlyTapsScript}</ScriptOnce>
       <Says state={state} />
       {isEmpty(state) ? (
         <NoLeads sheet={sheet} offline={state.offline} />

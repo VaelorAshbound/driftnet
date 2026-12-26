@@ -75,6 +75,10 @@ The test database is never asleep and stands beside the server. With one that sl
   it: signed out, signed out on another device, a wrong signature, the worker's own request.
 - What the page says must be the same on our server and on the device, or React draws it again: a
   day is written in UTC in both.
+- The leads are there to read before the page's code runs: on a first visit over a slow
+  connection a second or two. A small script in the page keeps the buttons tapped meanwhile, and
+  the list taps them again, each once, when it is ready (`src/lib/early-taps.ts`). Keys (j, s) in
+  that moment do nothing.
 - Each opening of `/leads` wakes the database a moment earlier than before, and not more often.
 - 150 ms is the longest that a sleeping database can hold the frame back.
 - Another screen that wants the same makes it the same way, and only with a measurement. A tab's
