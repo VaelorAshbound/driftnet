@@ -10,7 +10,7 @@ import { sayInToast, sayWith } from "./says.ts"
 
 // DN-70: the messages over the Leads list. How they look: toast.browser.test.
 beforeEach(() => void vi.useFakeTimers())
-afterEach(() => void vi.useRealTimers())
+afterEach(() => void vi.useRealTimers().unstubAllGlobals())
 
 function made(isThere = true) {
   const app = { isThere }
@@ -89,5 +89,4 @@ test("in the app, it waits for the place where messages are drawn", () => {
   querySelector.mockReturnValue({})
   vi.advanceTimersByTime(100)
   expect(vi.getTimerCount()).toBe(0)
-  vi.unstubAllGlobals()
 })

@@ -174,6 +174,8 @@ test("an old address says which lead it was", async () => {
   const html = await screen({ lead })
   expect(html).toContain("Larkhaven Cafe is part of this lead")
   expect(html).toContain("The two were joined 3 days ago.")
+  const read = await screen({ lead, isOldRead: true })
+  expect(read).not.toContain("is part of this lead")
 })
 
 test("a history that didn't come can be asked for again", async () => {
