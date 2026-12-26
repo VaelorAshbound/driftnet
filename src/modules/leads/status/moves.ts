@@ -16,6 +16,9 @@ const STEP: Record<LeadStatus, number> = {
   lost: 3,
 }
 
+/** A first message went out, at least. */
+export const isContacted = (status: LeadStatus) => STEP[status] > 0
+
 /** What a module's move does. Only the owner takes a lead back, or picks up a
  *  dismissed one. */
 export function moduleMove(
@@ -40,7 +43,7 @@ export function contactAfter(
   move: { to: LeadStatus; by: ModuleId | "owner"; at: Date }
 ): Contact {
   const { to, by, at } = move
-  if (STEP[to] > 0) {
+  if (isContacted(to)) {
     const isSure = before.contactedBy !== null && before.contactedBy !== "owner"
     return {
       contactedAt: before.contactedAt ?? at,
