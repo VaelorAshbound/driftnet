@@ -103,3 +103,12 @@ export async function lockBoth(
   }
   return rows.map(({ lead }) => lead)
 }
+
+/** Those that were joined into it, once it is locked itself. */
+export const lockJoined = (tx: Queries, stayedId: LeadId) =>
+  tx
+    .select()
+    .from(leads)
+    .where(eq(leads.mergedIntoId, stayedId))
+    .orderBy(...OLDEST_FIRST)
+    .for("update")
