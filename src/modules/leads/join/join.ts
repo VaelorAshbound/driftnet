@@ -5,7 +5,12 @@ import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { lockBoth, onceMoreIfSecond, type StoredLead } from "../lock.ts"
+import {
+  lockBoth,
+  lockJoined,
+  onceMoreIfSecond,
+  type StoredLead,
+} from "../lock.ts"
 import {
   leadEvents,
   leadJoins,
@@ -48,6 +53,7 @@ const isOlder = (one: StoredLead, two: StoredLead) =>
     : one.createdAt < two.createdAt
 
 async function join(tx: Queries, stays: StoredLead, joined: StoredLead) {
+  await lockJoined(tx, joined.id)
   // Newer than what any screen has of either.
   const version = Math.max(stays.version, joined.version) + 1
   await tx

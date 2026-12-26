@@ -158,3 +158,36 @@ test(
   },
   SLOW
 )
+
+test(
+  "three in a row, found, joined and taken apart at once: nobody is blocked",
+  async () => {
+    const website = `${run}-${item}-three.example`
+    const three = await record(`${item}-three`, { website })
+    // The last one into the one in the middle, and that into the first.
+    await join(two, three)
+    await join(one, two)
+    const again = (id: string, day: number) =>
+      record(`${item}-${id}`, {
+        country: "DE",
+        seenAt: new Date(NOW.getTime() + day * 24 * 60 * 60 * 1000),
+      })
+    // Few enough that the last one isn't waiting for its 10 seconds.
+    await Promise.all([
+      again("three", 1),
+      takeApart(db, two),
+      join(one, two),
+      record(`${item}-new`, { website }),
+    ])
+    // Whatever came first: each has its own, and what was found for it.
+    await takeApart(db, three)
+    await takeApart(db, two)
+    expect([await inside(one), await inside(two), await inside(three)]).toEqual(
+      [1, 1, 2]
+    )
+    const [last] = await db.select().from(leads).where(eq(leads.id, three))
+    expect(last).toMatchObject({ country: "DE", mergedIntoId: null })
+    expect(await db.$count(leadJoins, eq(leadJoins.intoId, one))).toBe(0)
+  },
+  2 * SLOW
+)

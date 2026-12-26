@@ -23,7 +23,7 @@ export async function onceMoreIfSecond<T>(
   name: string,
   work: (tx: Queries) => Promise<T>
 ): Promise<T> {
-  for (let tried = 1; tried <= MOST_TRIES; tried += 1) {
+  for (let tried = 1; ; tried += 1) {
     const done = await timedQuery(name, () =>
       db
         .transaction(async (tx) => ({ value: await work(tx) }))
@@ -33,12 +33,14 @@ export async function onceMoreIfSecond<T>(
         })
     )
     if (done) return done.value
+    if (tried === MOST_TRIES)
+      throw new Error("somebody else was first, each time")
     // Not all of them at the same moment again.
+    const [some = 0] = crypto.getRandomValues(new Uint8Array(1))
     await new Promise((resolve) =>
-      setTimeout(resolve, Math.random() * tried * 10)
+      setTimeout(resolve, (some / 256) * tried * 10)
     )
   }
-  throw new Error("somebody else was first, each time")
 }
 
 const asked = alias(leads, "asked")
