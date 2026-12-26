@@ -22,25 +22,36 @@ export function Section<T>({
   id,
   name,
   items,
+  count,
   nextCursor,
   more,
   offline,
   empty,
   isOpenAtFirst,
   onMore,
+  before,
+  staysOpen = false,
   children,
 }: Listed & {
   /** Of its heading. */
   id: string
   name: string
   items: readonly T[] | null
+  /** When it is another number than what is shown. */
+  count?: number | undefined
   /** What there is to say about none. */
   empty: string
   isOpenAtFirst: boolean
   onMore: () => void
+  /** Over the newest one, always there. */
+  before?: ReactNode
+  /** The older ones can't fold now: you write in one of them. */
+  staysOpen?: boolean
   children: (item: T) => ReactNode
 }) {
   const [isOpen, setOpen] = useState(isOpenAtFirst)
+  // For good: folded right after Save, the focus would go with it.
+  if (staysOpen && !isOpen) setOpen(true)
   const rest = useId()
   const [newest, ...older] = items ?? []
   const hasOlder = older.length > 0 || (newest && nextCursor !== null)
@@ -62,7 +73,7 @@ export function Section<T>({
             >
               {name}
               <Badge variant="secondary">
-                {items?.length}
+                {count ?? items?.length}
                 {nextCursor ? "+" : ""}
               </Badge>
               <CaretDownIcon
@@ -77,6 +88,7 @@ export function Section<T>({
             name
           )}
         </h2>
+        {before}
         {newest === undefined ? (
           <Nothing {...ask} hasMore={nextCursor !== null} empty={empty} />
         ) : (

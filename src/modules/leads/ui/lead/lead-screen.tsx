@@ -2,6 +2,7 @@
 import { UserMinusIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import { Link, useRouter } from "@tanstack/react-router"
 import {
+  type ComponentType,
   lazy,
   Suspense,
   useEffect,
@@ -37,6 +38,14 @@ export const loadProfile = () => import("./profile")
 const Profile = lazy(() =>
   loadProfile().then((parts) => ({ default: parts.Profile }))
 )
+type Leftover = { Leftover: ComponentType<{ page: LeadPage }> }
+/** That the lead is gone is said either way. */
+export const leftoverFrom = (loading: Promise<Leftover>) =>
+  loading.then(
+    (parts) => ({ default: parts.Leftover }),
+    () => ({ default: () => null })
+  )
+const Leftover = lazy(() => leftoverFrom(loadProfile()))
 /** Loaded when it is asked for: it is most of another page. */
 const openSheet = () =>
   void import("../add/the-sheet").then(({ theSheet }) => theSheet.open())
@@ -63,7 +72,14 @@ export function LeadScreen({
     <PageScreen name={name} up={LEADS}>
       <LoadingStatus>{isLoading ? "Loading the lead" : ""}</LoadingStatus>
       {isLoading ? <Loading /> : null}
-      {isGone ? <Gone /> : null}
+      {isGone ? (
+        <>
+          <Gone />
+          <Suspense fallback={null}>
+            <Leftover page={page} />
+          </Suspense>
+        </>
+      ) : null}
       {failed ? <DidNotLoad page={page} state={state} /> : null}
       {lead ? (
         <Suspense fallback={<Loading />}>

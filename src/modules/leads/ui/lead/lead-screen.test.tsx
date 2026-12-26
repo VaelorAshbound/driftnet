@@ -15,7 +15,12 @@ import {
   SIGHTINGS,
   TRY_AGAIN,
 } from "./lead-page.ts"
-import { LeadScreen, loadProfile, moveFocus } from "./lead-screen.tsx"
+import {
+  LeadScreen,
+  leftoverFrom,
+  loadProfile,
+  moveFocus,
+} from "./lead-screen.tsx"
 
 // DN-73: what each state of a lead's page draws, without a browser.
 const LEAD = aLeadPage()
@@ -191,6 +196,10 @@ test("a history that didn't come can be asked for again", async () => {
 test("without a connection: older ones and a missing part say why", async () => {
   const older = { ...list(anEvent(), anEvent()), nextCursor: "more" }
   const html = await screen({ lead: LEAD, events: older, offline: true })
+  // Once, and what is off is described by it.
+  expect(
+    html.match(/<p id="offline-why"[^>]*>Changes here need/g)
+  ).toHaveLength(1)
   expect(html).toContain("Older ones need a connection.")
   expect(html).not.toContain("Show older")
   const none = { items: null, nextCursor: null, more: "failed" as const }
@@ -305,4 +314,9 @@ test.each([
   moveFocus({ field }, page as never)
   // You may have scrolled on, while they came.
   expect(got).toEqual(moves ? [[field, field === SIGHTINGS]] : [])
+})
+
+test("the file with your words can't be loaded: that it is gone still stands", async () => {
+  const { default: Nothing } = await leftoverFrom(Promise.reject(new Error()))
+  expect(renderToString(<Nothing page={leadPage({ leadId: "1" })} />)).toBe("")
 })
