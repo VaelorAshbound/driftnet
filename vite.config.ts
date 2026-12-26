@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
 import { classTables } from "./scripts/lib/class-tables"
 import { iconWeights } from "./scripts/lib/icon-weights"
+import { serverCallsLater } from "./scripts/lib/server-calls-later"
 import { serviceWorker } from "./scripts/lib/service-worker"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
@@ -72,6 +73,7 @@ export default defineConfig({
             handler: () => ({ moduleSideEffects: false }),
           },
         },
+        serverCallsLater(),
         tanstackStart(),
         // After Start. The Rust port of React Compiler (oxc-transform-react),
         // not Babel. `all_errors` turns a component the compiler would skip
