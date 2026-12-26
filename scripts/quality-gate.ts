@@ -2,7 +2,9 @@
 // can exit 0 with findings, or 1 with only low ones. This reads the JSON and
 // blocks at "high" and above. Adapted from the constraint-driven-development
 // skill's quality-gate.mjs; osv-scanner added.
-// Usage: node scripts/quality-gate.ts <semgrep|osv> <report.json>
+// Usage: node scripts/quality-gate.ts semgrep <report.json> <files>
+//        node scripts/quality-gate.ts osv <report.json>
+// <files>: the code files it has to have read, one in a line.
 // Exit: 0 below threshold, 1 blocking findings, 2 unusable report.
 import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
@@ -21,12 +23,29 @@ type SemgrepReport = {
   paths?: { scanned?: unknown[] }
 }
 
-export function gateSemgrep(report: SemgrepReport): GateResult {
+const MOST_NAMED = 5
+
+/** `files`: what it has to have read. Semgrep skips without a word what an
+ *  ignore list names, and what is too large; that is no clean scan (DN-84). */
+export function gateSemgrep(
+  report: SemgrepReport,
+  files?: readonly string[]
+): GateResult {
   const { results, errors, paths } = report
   if (!Array.isArray(results) || !Array.isArray(errors) || errors.length > 0)
     throw new UnusableReport("incomplete Semgrep scan")
   if (!Array.isArray(paths?.scanned) || paths.scanned.length === 0)
     throw new UnusableReport("Semgrep scanned no files")
+  if (files?.length === 0) throw new UnusableReport("no list of files")
+  const read = new Set(paths.scanned)
+  const skipped = (files ?? []).filter((file) => !read.has(file))
+  if (skipped.length > 0) {
+    const named = skipped.slice(0, MOST_NAMED).join(", ")
+    const more = skipped.length > MOST_NAMED ? " and more" : ""
+    throw new UnusableReport(
+      `Semgrep didn't read ${skipped.length} files: ${named}${more}`
+    )
+  }
   const allowed = [
     "INFO",
     "WARNING",
@@ -78,11 +97,15 @@ export function gateOsv(report: OsvReport): GateResult {
   return { total, blocking: out }
 }
 
+const linesOf = (file: string) =>
+  readFileSync(file, "utf8").split("\n").filter(Boolean)
+
 function main(): number {
-  const [tool, file, ...extra] = process.argv.slice(2)
-  if (!tool || !["semgrep", "osv"].includes(tool) || !file || extra.length) {
+  const [tool, file, list, ...extra] = process.argv.slice(2)
+  const isAsked = tool === "semgrep" ? list : tool === "osv" && !list
+  if (!file || !isAsked || extra.length) {
     console.error(
-      "quality-gate: usage: node scripts/quality-gate.ts <semgrep|osv> <report.json>"
+      "quality-gate: usage: node scripts/quality-gate.ts <semgrep|osv> <report.json> [files, for semgrep]"
     )
     return 2
   }
@@ -90,7 +113,7 @@ function main(): number {
     const report: unknown = JSON.parse(readFileSync(file, "utf8"))
     const result =
       tool === "semgrep"
-        ? gateSemgrep(report as SemgrepReport)
+        ? gateSemgrep(report as SemgrepReport, linesOf(list ?? ""))
         : gateOsv(report as OsvReport)
     console.log(
       `${tool}: ${result.total} findings, ${result.blocking.length} blocking (high or above)`

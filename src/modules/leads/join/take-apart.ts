@@ -6,15 +6,21 @@ import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { siteKey, type SiteKey } from "../identity/website.ts"
+import { siteKey } from "../identity/website.ts"
 import {
   lockJoined,
   lockLead,
   onceMoreIfSecond,
   type StoredLead,
 } from "../lock.ts"
-import { hasIdentity } from "../record/record.ts"
-import { isKey, isPageOf, makeIdentity, whoseSite } from "../record/update.ts"
+import {
+  hasIdentity,
+  isKey,
+  isPageOf,
+  knownBy,
+  makeIdentity,
+  whoseSite,
+} from "../record/site.ts"
 import {
   leadJoins,
   leadKeys,
@@ -129,22 +135,13 @@ const withAllIn = (joins: readonly Join[], into: LeadId): LeadId[] => [
     .flatMap(({ leadId }) => withAllIn(joins, leadId)),
 ]
 
-/** Whose site it is: the lead that its identity came with. */
-async function knownBy(tx: Queries, site: SiteKey) {
-  const [known] = await tx
-    .select({ leadId: leadKeys.cameWithId })
-    .from(leadKeys)
-    .where(and(isKey(site), leadKeys.isIdentity))
-  return known?.leadId
-}
-
 /** The owner can have chosen a site that only the joined one was found by.
  *  It is theirs again. */
 async function cameWith(tx: Queries, ids: LeadId[], website: string | null) {
   const site = website && siteKey(website)
   if (!site) return false
   const known = await knownBy(tx, site)
-  return known !== undefined && ids.includes(known)
+  return known !== undefined && ids.includes(known.cameWithId)
 }
 
 /** Then the one that stayed shows what it did without them. */
@@ -200,7 +197,11 @@ async function free(
     .returning({ website: leads.website })
   const site = shown?.website && siteKey(shown.website)
   const known = site && (await knownBy(tx, site))
-  if (known && known === stays?.id && !isPageOf(stays.website, site)) {
+  if (
+    known &&
+    known.cameWithId === stays?.id &&
+    !isPageOf(stays.website, site)
+  ) {
     // The owner had made it theirs, and it was this one's.
     await tx
       .update(leadKeys)
@@ -224,10 +225,8 @@ async function refuseAll(
 ) {
   const pairs = goes.flatMap((gone) =>
     path.slice(1).map((left) => {
-      const [out, other] = [
-        { now: joinedId, cameWith: gone },
-        { now: staysId, cameWith: left },
-      ]
+      const out = { now: joinedId, cameWith: gone }
+      const other = { now: staysId, cameWith: left }
       // As the database sorts them.
       const [one, two] = gone < left ? [out, other] : [other, out]
       return {
