@@ -25,7 +25,7 @@ export const round = cn(
  * (follow-scroll.ts): the outer box is the track the row travels in, never
  * longer than the page, and only the controls in it take a tap.
  */
-function TopRow({
+export function TopRow({
   className,
   children,
 }: {
