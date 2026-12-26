@@ -181,6 +181,8 @@ export function useLeadsPage() {
       server,
       /** For another part of the tab, with the same server and messages. */
       api,
+      /** The same calls, as another device makes them. */
+      ours,
       say,
       page,
       host,
