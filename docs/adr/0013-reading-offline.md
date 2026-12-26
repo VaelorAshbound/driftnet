@@ -7,7 +7,8 @@ Status: accepted (DN-26, 2026-12-25)
 Without a connection the app must open and show what it showed the last time, and change nothing
 (SPEC-foundation, F23). ADR 0002 set the rules: page loads go to the network first, so a fix
 always reaches the phone, and an emergency deploy clears everything. Our pages hold no personal
-data: each screen asks for it, with POST calls to `/api/rpc`.
+data: each screen asks for it, with POST calls to `/api/rpc`. (Since DN-98 `/leads` brings some when
+somebody opens it. The worker keeps no such page: ADR 0017.)
 
 ## Options
 

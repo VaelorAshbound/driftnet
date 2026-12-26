@@ -1,4 +1,5 @@
 import { NO_CONTENT_CSP } from "#/lib/csp"
+import { HOLDS_DATA } from "#/lib/kept"
 import { isOpenToAll, signInFor } from "#/lib/sign-in-page"
 import { handleWithRequestContext } from "#/modules/foundation"
 import { setSecurityHeaders } from "./security-headers"
@@ -61,6 +62,10 @@ export async function handleRequest(
   // better sets its own.
   if (!response.headers.has("cache-control")) {
     response.headers.set("cache-control", "no-store")
+  }
+  // Whatever its route says (ADR 0017).
+  if (response.headers.has(HOLDS_DATA)) {
+    response.headers.set("cache-control", "private, no-store")
   }
   if (options.emergency && !isApi) {
     response.headers.set("clear-site-data", EMERGENCY_CLEAR)

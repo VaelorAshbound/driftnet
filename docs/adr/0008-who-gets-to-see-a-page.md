@@ -44,7 +44,8 @@ owner opens the app a few times a day, so nearly every opening would find it asl
 - A session that was signed out from another device still opens the frame, for the moment until the
   page has asked. It never gets data.
 - So no page may put data into its HTML on the strength of the cookie. The first server function
-  that reads any needs C1's `ownerMiddleware`, which asks the database.
+  that reads any needs C1's `ownerMiddleware`, which asks the database. (Since DN-98 the page
+  `/leads` has some, after asking the database itself: ADR 0017.)
 - A new secret signs everyone out, and without a secret nobody gets in.
 - Whoever isn't signed in sees one page, so the checks of the live app (`pnpm live-check`,
   `a11y:live`, `lighthouse:live`) look at that one; the others are checked on the build.

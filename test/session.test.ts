@@ -8,7 +8,7 @@ import {
   test,
 } from "vite-plus/test"
 import { z } from "zod"
-import { hasSessionCookie } from "#/modules/foundation"
+import { hasSessionCookie, readSession } from "#/modules/foundation"
 import { sessions, users } from "#/modules/foundation/schema.ts"
 import { actAsApp, asTableOwner } from "#test/support/database.ts"
 import { captureLogs } from "#test/support/logs.ts"
@@ -173,6 +173,22 @@ describe("a session in use", () => {
     const [before] = await db.select().from(sessions)
     const response = await ask()
     expect(response.headers.getSetCookie()).toEqual([])
+    expect(await db.select().from(sessions)).toEqual([before])
+  })
+
+  test("isn't renewed for a page: its cookie couldn't go with it any more", async () => {
+    const { signIn, jar } = visitor()
+    await signIn()
+    await age(2)
+    const [before] = await db.select().from(sessions)
+    const cookie = `${COOKIE}=${jar.get(COOKIE)}`
+    const request = new Request(`${ORIGIN}/leads`, { headers: { cookie } })
+    const config = { db, secret: authSecret }
+    const { session, cookies } = await readSession(config, request, {
+      isRenewed: false,
+    })
+    expect(session?.sessionId).toBe(before?.id)
+    expect(cookies).toEqual([])
     expect(await db.select().from(sessions)).toEqual([before])
   })
 
