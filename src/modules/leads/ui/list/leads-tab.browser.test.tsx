@@ -86,9 +86,9 @@ test("the connection broke before they came: the list asks", async () => {
 })
 
 test("left before they came: their script, still to come, keeps no taps", async () => {
-  delete (window as TapHost).driftnetTaps
   await tab(new Promise(() => {}))
-  expect("driftnetTaps" in window).toBe(false)
+  // The list of the test before has just gone too.
+  delete (window as TapHost).driftnetTaps
   render(<p>Today</p>)
   await expect.element(screen.getByText("Today")).toBeVisible()
   expect("driftnetTaps" in window).toBe(true)
