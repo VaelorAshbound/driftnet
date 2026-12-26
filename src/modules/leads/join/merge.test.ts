@@ -250,6 +250,33 @@ describe("taken apart", () => {
     )
   })
 
+  test("a message in between isn't forgotten when the last one goes", () => {
+    const contacted = (n: number) =>
+      lead({
+        status: "contacted",
+        contactedAt: day(n),
+        contactedBy: "outreach",
+      })
+    const { ids, family } = familyOf(lead(), contacted(1), contacted(3))
+    const [a, b, c] = ids as [LeadId, LeadId, LeadId]
+    const since = { contactedAt: day(8), contactedBy: "inbox" } as const
+    const one = joinInto(family, a, b)
+    // After the message, the third one was joined into it too.
+    const written = {
+      ...one,
+      joins: one.joins.map((join) => ({ ...join, since })),
+    }
+    const all = joinInto(written, a, c)
+    for (const order of [
+      [b, c],
+      [c, b],
+    ]) {
+      let now = all
+      for (const id of order) now = takeOut(now, id)
+      expect(now.leads.get(a)).toEqual(lead(since))
+    }
+  })
+
   test("one that isn't joined, or whose row is missing, is a bug", () => {
     const { ids, family } = familyOf(lead(), lead())
     const [a, b] = ids as [LeadId, LeadId]

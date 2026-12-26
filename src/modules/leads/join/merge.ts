@@ -127,7 +127,7 @@ export function takeOut(family: Family, joinedId: LeadId): Family {
     for (const later of joins.slice(index + 1)) {
       if (later.intoId !== intoId) continue
       const { before } = later
-      later.before = settle(before, was, wouldBe)
+      later.before = settle(before, was, wouldBe, out.since)
       was = merge(before, lead(later.leadId))
       wouldBe = merge(later.before, lead(later.leadId))
     }
