@@ -7,7 +7,7 @@ import { log, sendPush } from "#/modules/foundation"
 import { API_NOT_FOUND } from "./not-found"
 import { apiError, isJson } from "./json-api"
 import { ownerTokenDenied } from "./owner-token"
-import { rateKey, rateLimited, type Limiter } from "./rate-limit"
+import { isUnderLimit, rateLimited, type Limiter } from "./rate-limit"
 
 // POST /api/spike/push (DN-9 spike, ADR 0001): the live Worker sends one
 // fixed test message to the subscription in the body. The owner's laptop
@@ -45,8 +45,8 @@ export const createPushSpike = (publicKey = VAPID_PUBLIC_KEY) =>
       c.header("cache-control", "no-store")
       // Before the token check, so a stranger can't fill the logs with
       // denied lines either.
-      const key = rateKey(c.req.header("cf-connecting-ip"))
-      const { success } = await c.env.PUSH_SPIKE_LIMITER.limit({ key })
+      const ip = c.req.header("cf-connecting-ip")
+      const success = await isUnderLimit(c.env.PUSH_SPIKE_LIMITER, ip)
       if (!success) {
         log.warn("foundation.push-spike.rate-limited")
         return rateLimited("Too many push tests.")
