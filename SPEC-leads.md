@@ -344,7 +344,8 @@ left out, and the sighting stays; without a name or an item id it is refused.
 - *A deletion in the same moment:* deleting, `leads.forget`, recording, `lead.add` and `lead.update`
   all lock in one order: first each key they are about (`pg_advisory_xact_lock`, sorted), then the
   lead; then they read the tombstones. Who deletes reads the lead's keys before, and again after: if
-  they changed, it starts over. An index can't decide this one: the tombstone is in another table.
+  they changed, it starts over; the nightly job leaves that lead for the next night. An index can't
+  decide this one: the tombstone is in another table.
 - `DISMISSED` and `DELETED_ON_REQUEST` are final: don't try again, don't keep the item.
 - Without `LEAD_HASH_KEY` it throws, as deleting and `leads.forget` do: a deleted lead must never
   slip back in because a secret is missing.
@@ -373,7 +374,7 @@ left out, and the sighting stays; without a name or an item id it is refused.
 **Rows of later modules.** A table with a `lead_id` has the cascading key of "The three months, and
 deleting". What must outlive a lead has none: `outreach` keeps who must never be mailed by address.
 
-**Jobs that need `LeadsAccess`** are made by a function that gets it (`forgetLeads(access)`), in
+**Jobs that need `LeadsAccess`** are made by a function that gets it (`forgetLeads(hashKey)`), in
 `src/server/jobs.ts`. So foundation's `JobContext` stays as it is.
 
 Who will ask for what, checked against this:
@@ -499,7 +500,7 @@ how many new, known, refused), `leads.lead.added`, `.moved` (from, to, by), `.jo
 `.taken-apart`, `.updated` (the names of the changed fields), `.erased` (reason), `leads.move.refused`
 (by, reason), `leads.changes.read` (how many, how far behind), `leads.note.saved` and `.removed`,
 `leads.question.asked` (reason) and `.refused`, `leads.add.refused` and `leads.update.refused` (they
-asked to be deleted), `leads.forget.finished` (how many),
+asked to be deleted), `leads.forget.finished` and `leads.forget.stopped` (how many),
 `leads.hash-key.missing`.
 
 ## Tech Stack

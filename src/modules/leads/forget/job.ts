@@ -43,16 +43,22 @@ export async function forgetOld(
   signal.throwIfAborted()
   const notes = await deleteRemovedNotes(db, now)
   const gone: Gone = { new: 0, dismissed: 0 }
-  let ids = await readOld(db, now)
-  while (ids.length > 0) {
-    signal.throwIfAborted()
-    const batch = ids
-    const more = await onceMoreIfSecond(db, "leads.forget", (tx) =>
-      forgetThese(tx, hashOf, batch, now)
-    )
-    gone.new += more.new
-    gone.dismissed += more.dismissed
-    ids = await readOld(db, now, batch.at(-1))
+  try {
+    let ids = await readOld(db, now)
+    while (ids.length > 0) {
+      signal.throwIfAborted()
+      const batch = ids
+      const more = await onceMoreIfSecond(db, "leads.forget", (tx) =>
+        forgetThese(tx, hashOf, batch, now)
+      )
+      gone.new += more.new
+      gone.dismissed += more.dismissed
+      ids = await readOld(db, now, batch.at(-1))
+    }
+  } catch (error) {
+    // They are gone, and the next try counts only its own.
+    log.warn("leads.forget.stopped", { ...gone, notes })
+    throw error
   }
   log.info("leads.forget.finished", { ...gone, notes })
   return gone

@@ -235,6 +235,11 @@ describe("leads.forget", () => {
       .set({ removedAt: ago(DAY + HOUR) })
       .where(eq(leadNotes.id, old))
     await forget()
+    await db
+      .update(leadNotes)
+      .set({ removedAt: ago(DAY - HOUR) })
+      .where(eq(leadNotes.id, fresh))
+    await forget()
     const left = await db.select({ id: leadNotes.id }).from(leadNotes)
     expect(left.map(({ id }) => id).toSorted()).toEqual(
       [fresh, kept].toSorted()
@@ -314,7 +319,15 @@ describe("leads.forget", () => {
     )
     const clock = new AbortController()
     const watched = atTheEndOf(async () => clock.abort())
+    const logs = captureLogs()
     await expect(forget(clock.signal, watched)).rejects.toThrow("aborted")
+    // What went is gone: nobody counts it later.
+    logs.expectLogged("leads.forget.stopped", {
+      level: "warn",
+      new: 250,
+      dismissed: 0,
+      notes: 1,
+    })
     // The step that was done stays done.
     expect(await db.$count(leads)).toBe(51)
   })
@@ -348,6 +361,11 @@ describe("leavesAt", () => {
     const day90 = new Date(Number(seenAt) + 90 * DAY)
     expect(await inList()).toEqual([day90])
     expect(await onPage(leadId)).toEqual(day90)
+  })
+
+  test("from the first of the 7", async () => {
+    const leadId = await find("One", { seenAt: ago(83 * DAY + HOUR) })
+    expect(await onPage(leadId)).toBeInstanceOf(Date)
   })
 
   test("not before them", async () => {
