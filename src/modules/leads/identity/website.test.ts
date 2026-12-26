@@ -284,5 +284,5 @@ test.each([
 test("a name like a mail service's is a website like any other", () => {
   const value = "gmail-repairs.example"
   expect(siteKey(`https://${value}`)).toEqual({ type: "domain", value })
-  expect(siteKey("https://live.example")).not.toBeNull()
+  expect(siteKey("https://outlook.example")).not.toBeNull()
 })
