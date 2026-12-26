@@ -115,3 +115,69 @@ test("from the list to its page and back, from a message, and what is gone", asy
   expect(errors).toEqual([])
   await phone.close()
 })
+
+test("a note: a lost answer, a change, Undo, and leaving with words", async ({
+  browser,
+  app: { origin, signedIn },
+}) => {
+  const phone = await browser.newContext({
+    baseURL: origin,
+    storageState: signedIn,
+  })
+  const page = await phone.newPage()
+  await open(page, "/leads")
+  const leadId = await add(page, "Harbour")
+  await page.goto(`/leads/${leadId}`)
+  const field = page.getByRole("textbox", { name: "Write a note" })
+  const written = "Asked for the menu to be translated"
+  const saves = "**/api/rpc/leads/note/save"
+
+  // It reaches us, the answer doesn't reach the phone: still one note.
+  let id = ""
+  await page.route(saves, async (route) => {
+    id = (await route.fetch()).headers()["x-request-id"] ?? ""
+    await route.abort()
+  })
+  await field.fill(written)
+  await button(page, "Save note").click()
+  await expect(page.getByText("That didn’t reach Driftnet.")).toBeVisible()
+  await expect(field).toHaveValue(written)
+  await page.unroute(saves)
+  await button(page, "Try again").click()
+  await expect(field).toHaveValue("")
+  const notes = page.getByRole("article").filter({ hasText: written })
+  await expect(notes).toHaveCount(1)
+  const file = `.e2e/own-${new URL(origin).port}/server.log`
+  const line = await expectServerLogged("leads.note.saved", id, [], file)
+  expect(line).not.toContain("menu")
+
+  await page.getByRole("button", { name: /^Edit the note of/ }).click()
+  await page.getByRole("textbox", { name: "Edit the note" }).fill("Call first")
+  await button(page, "Save").click()
+  await expect(page.getByText("Call first", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: /^Remove the note of/ }).click()
+  await expect(button(page, "Undo")).toBeFocused()
+  await button(page, "Undo").press("Enter")
+  await page.reload()
+  await expect(page.getByText("Call first", { exact: true })).toBeVisible()
+
+  // Words that aren't saved: it asks before the page is left.
+  await field.fill("Half a thought")
+  const back = page.getByRole("link", { name: "Back to Leads" })
+  await back.click()
+  await expect(page.getByText("Discard this note?")).toBeVisible()
+  await button(page, "Keep writing").click()
+  await expect(field).toHaveValue("Half a thought")
+  // Out of the page altogether, the browser asks.
+  const asks = page.waitForEvent("dialog")
+  await page.evaluate(() => void setTimeout(() => window.location.reload()))
+  const dialog = await asks
+  expect(dialog.type()).toBe("beforeunload")
+  await dialog.dismiss()
+  await expect(field).toHaveValue("Half a thought")
+  await back.click()
+  await button(page, "Discard").click()
+  await expect(title(page, "Leads")).toBeVisible()
+  await phone.close()
+})
