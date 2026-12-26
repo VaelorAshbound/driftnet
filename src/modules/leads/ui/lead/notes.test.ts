@@ -130,6 +130,16 @@ describe("a new one", () => {
     expect(page.state().lead?.notes).toHaveLength(1)
   })
 
+  test("one after the other: two notes", async () => {
+    const { notes, there, here } = await open()
+    notes.write("One")
+    await notes.save()
+    notes.write("Two")
+    await notes.save()
+    expect(await there()).toEqual(["Two", "One"])
+    expect(here()).toEqual(["Two", "One"])
+  })
+
   test("lost, and the page shows it by now: another one is another one", async () => {
     const { notes, server, there, comeBack, here, answers } = await open()
     notes.write("Once")
@@ -174,6 +184,19 @@ describe("a new one", () => {
     expect(notes.state().draft).toBe("")
   })
 
+  test("lost with two different words, then changed elsewhere: none is lost", async () => {
+    const { notes, server, elsewhere, there, ours, leadId } = await open()
+    notes.write("Once")
+    const heal = loseAnswers(server)
+    await notes.save()
+    heal()
+    const [note] = (await ours.lead.get({ leadId })).notes
+    await elsewhere.save(note?.noteId as NoteId, "Theirs", 1)
+    notes.write("Once more")
+    await notes.save()
+    expect(await there()).toEqual(["Once more", "Theirs"])
+  })
+
   test("what became of it can't be read: it failed, the words stay", async () => {
     const { notes, server } = await open()
     notes.write("Once")
@@ -190,6 +213,54 @@ describe("a new one", () => {
     })
   })
 
+  test("the last of two tries came through, and the page shows it: saved once", async () => {
+    const { notes, server, there, comeBack, answers } = await open()
+    notes.write("Once")
+    server.works = false
+    await notes.save()
+    server.works = true
+    notes.write("Once more")
+    const heal = loseAnswers(server)
+    await notes.save()
+    heal()
+    comeBack()
+    await answers()
+    await notes.save()
+    expect(await there()).toEqual(["Once more"])
+    expect(notes.state().draft).toBe("")
+  })
+
+  test("two tries came through, both answers lost: saved once", async () => {
+    const { notes, server, there } = await open()
+    const heal = loseAnswers(server)
+    notes.write("Once")
+    await notes.save()
+    // The reading in between comes, the save after it is lost again.
+    let answersToCome = 1
+    server.after = () =>
+      answersToCome-- > 0 ? undefined : Promise.reject(new Error("lost"))
+    notes.write("Once more")
+    await notes.save()
+    heal()
+    await notes.save()
+    expect(await there()).toEqual(["Once more"])
+  })
+
+  test("while the page is read again: both are there", async () => {
+    const { notes, server, elsewhere, comeBack, answers, here } =
+      await open("Old")
+    await elsewhere.save(newId<"Note">(), "From the laptop")
+    const { held, noMore, letGo } = holdAnswers(server)
+    comeBack()
+    await expect.poll(() => held.length).toBeGreaterThan(1)
+    noMore()
+    notes.write("Mine")
+    await notes.save()
+    letGo()
+    await answers()
+    await expect.poll(here).toEqual(["Mine", "From the laptop", "Old"])
+  })
+
   test("with 100 of them: refused in plain words, and the words stay", async () => {
     const { notes, server } = await open()
     notes.write("One more")
@@ -202,6 +273,14 @@ describe("a new one", () => {
         words: "100 notes is the most. Remove one to save this.",
       },
     })
+  })
+
+  test("too many tries: when it works again", async () => {
+    const { notes, server } = await open()
+    notes.write("One more")
+    Object.assign(server, { fails: 1, no: { kind: "limited", seconds: 61 } })
+    await notes.save()
+    expect(notes.state().failed?.words).toContain("2 minutes")
   })
 
   test("signed out: the page leaves, or says so; the words stay", async () => {
@@ -293,6 +372,31 @@ describe("changed", () => {
     expect(notes.state().focus).toEqual({ field: editOf(ids[0] as NoteId) })
   })
 
+  test("twice in a row: the second isn't somebody else's", async () => {
+    const { notes, ids, there } = await open("Old")
+    const [old] = ids as [NoteId]
+    for (const text of ["New", "Newer"]) {
+      notes.edit(old)
+      notes.rewrite(text)
+      await notes.saveEdit()
+      expect(notes.state().editing).toBeNull()
+    }
+    expect(await there()).toEqual(["Newer"])
+  })
+
+  test("the answer gets lost, then more words: they are all yours", async () => {
+    const { notes, ids, server, there } = await open("Old")
+    notes.edit(ids[0] as NoteId)
+    notes.rewrite("Mine")
+    const heal = loseAnswers(server)
+    await notes.saveEdit()
+    heal()
+    notes.rewrite("Mine, and more")
+    await notes.saveEdit()
+    expect(notes.state().editing).toBeNull()
+    expect(await there()).toEqual(["Mine, and more"])
+  })
+
   test("the answer gets lost, then the old words: they are saved", async () => {
     const { notes, ids, server, there, here } = await open("Old")
     notes.edit(ids[0] as NoteId)
@@ -341,6 +445,34 @@ describe("changed", () => {
     expect(await there()).toEqual(["Other", "Mine"])
   })
 
+  test("while it is being removed: no Edit", async () => {
+    const { notes, ids, server } = await open("Old")
+    const [old] = ids as [NoteId]
+    const { held, noMore, letGo } = holdAnswers(server)
+    const removing = notes.remove(old)
+    await expect.poll(() => held.length).toBe(1)
+    noMore()
+    notes.edit(old)
+    expect(notes.state().editing).toBeNull()
+    letGo()
+    await removing
+  })
+
+  test("another one while this one has changes: back to this one first", async () => {
+    const { notes, ids } = await open("Old", "Other")
+    const [old, other] = ids as [NoteId, NoteId]
+    notes.edit(old)
+    notes.rewrite("New")
+    notes.edit(other)
+    expect(notes.state()).toMatchObject({
+      editing: { text: "New" },
+      focus: { field: EDIT_FIELD },
+    })
+    notes.rewrite("Old")
+    notes.edit(other)
+    expect(notes.state().editing?.text).toBe("Other")
+  })
+
   test("it failed: what you wrote stays", async () => {
     const { notes, ids, server } = await open("Old")
     const [old] = ids as [NoteId]
@@ -383,6 +515,60 @@ describe("changed", () => {
     expect(await there()).toEqual(["Mine"])
     expect(here()).toEqual(["Mine"])
     expect(notes.state().editing).toBeNull()
+  })
+
+  test("on another device too, while a new one is on its way: it waits", async () => {
+    const { notes, ids, elsewhere, server } = await open("Old")
+    const [old] = ids as [NoteId]
+    notes.edit(old)
+    notes.rewrite("Mine")
+    await elsewhere.save(old, "Theirs", 1)
+    await notes.saveEdit()
+    expect(notes.hasWords()).toBe(true)
+    notes.write("New one")
+    const { held, noMore, letGo } = holdAnswers(server)
+    const saving = notes.save()
+    await expect.poll(() => held.length).toBe(1)
+    noMore()
+    notes.useTheirs()
+    expect(notes.state()).toMatchObject({
+      busy: NEW_NOTE,
+      editing: { clash: { text: "Theirs" } },
+    })
+    letGo()
+    await saving
+    notes.useTheirs()
+    expect(notes.state()).toMatchObject({ busy: null, editing: null })
+  })
+
+  test("theirs and yours stand there: Edit on another one goes to them", async () => {
+    const { notes, ids, elsewhere } = await open("Old", "Other")
+    const [old, other] = ids as [NoteId, NoteId]
+    notes.edit(old)
+    notes.rewrite("Mine")
+    await elsewhere.save(old, "Theirs", 1)
+    await notes.saveEdit()
+    notes.edit(other)
+    expect(notes.state()).toMatchObject({
+      editing: { text: "Mine" },
+      focus: { field: CLASH },
+    })
+  })
+
+  test("mine, and that fails: back in the field, with the words", async () => {
+    const { notes, ids, elsewhere, server } = await open("Old")
+    const [old] = ids as [NoteId]
+    notes.edit(old)
+    notes.rewrite("Mine")
+    await elsewhere.save(old, "Theirs", 1)
+    await notes.saveEdit()
+    server.works = false
+    await notes.keepMine()
+    expect(notes.state()).toMatchObject({
+      editing: { text: "Mine" },
+      failed: { at: old },
+      focus: { field: EDIT_FIELD, isIfLost: true },
+    })
   })
 
   test("on another device too, to the same words: it is done", async () => {
@@ -502,6 +688,57 @@ describe("removed", () => {
     expect(stillRemoved(all, notes.state().removed)).toEqual([])
     await notes.bringBack(old)
     expect(here()).toEqual(["Other", "Old"])
+  })
+
+  test("Undo while the page is read again: it is there once", async () => {
+    const { notes, ids, server, here, comeBack, answers } = await open("Old")
+    const [old] = ids as [NoteId]
+    await notes.remove(old)
+    const { held, noMore, letGo } = holdAnswers(server)
+    const undoing = notes.bringBack(old)
+    await expect.poll(() => held.length).toBe(1)
+    noMore()
+    comeBack()
+    await expect.poll(here).toEqual(["Old"])
+    letGo()
+    await undoing
+    await answers()
+    expect(here()).toEqual(["Old"])
+  })
+
+  test("changed on another device before: Undo shows what came back", async () => {
+    const { notes, ids, elsewhere, here, there } = await open("Old")
+    const [old] = ids as [NoteId]
+    await elsewhere.save(old, "Newer", 1)
+    await notes.remove(old)
+    await notes.bringBack(old)
+    expect(await there()).toEqual(["Newer"])
+    expect(here()).toEqual(["Newer"])
+  })
+
+  test("Undo, and removed on another device right after: it is gone", async () => {
+    const { notes, ids, server, elsewhere, here } = await open("Old")
+    const [old] = ids as [NoteId]
+    await notes.remove(old)
+    let isFirst = true
+    server.after = async () => {
+      if (isFirst) {
+        isFirst = false
+        await elsewhere.remove(old)
+      }
+    }
+    await notes.bringBack(old)
+    expect(here()).toEqual([])
+  })
+
+  test("Undo, and then it can't be read: as it was here", async () => {
+    const { notes, ids, server, here } = await open("Old", "Other")
+    const [old] = ids as [NoteId]
+    await notes.remove(old)
+    server.failsAt = "lead.get"
+    await notes.bringBack(old)
+    expect(here()).toEqual(["Other", "Old"])
+    expect(notes.state()).toMatchObject({ removed: [], busy: null })
   })
 
   test("Undo when there are 100 again, or after a day", async () => {
