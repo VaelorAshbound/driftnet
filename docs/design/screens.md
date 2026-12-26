@@ -393,9 +393,9 @@ new ones.
 | Sent, no answer, then changed | The first one may be there: "This may be in your leads already." Look, or add it as a new one | `IDEMPOTENCY_KEY_REUSED` |
 | Closed with words in it | "Discard this lead?" Keep writing has the focus | none |
 
-### Contract gaps found (to settle before L7)
+### Contract gaps found
 
-None needs a change to the contract. Proposed, for the owner's yes:
+None needs a change to the contract. Settled with the owner (2026-12-26):
 
 1. **When the next search is** has no source until the first source module: "All caught up"
    leaves it out until then.

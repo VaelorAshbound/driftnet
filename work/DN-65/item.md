@@ -1,11 +1,11 @@
 ---
 id: DN-65
 title: "L3: Prototype: the Leads list and Add"
-phase: build
+phase: done
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-26T04:29:29Z
+updated: 2026-12-26T11:35:20Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: S
@@ -16,7 +16,7 @@ A brief in `docs/design/briefs/`, then the owner runs `/prototype` and chooses. 
 ## Acceptance criteria
 - [x] The brief names every state of the spec's "Screens" and only made-up leads
 - [x] The owner chose one on the phone; `docs/design/screens.md` has a section 5 with each state and the procedure that feeds it
-- [ ] Gaps between the choice and contract L2 are listed, and settled with the owner before L7
+- [x] Gaps between the choice and contract L2 are listed, and settled with the owner before L7
 
 ## Verification
 - [x] The owner's choice, written in `wi log`

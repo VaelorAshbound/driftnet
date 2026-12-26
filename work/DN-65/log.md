@@ -21,3 +21,9 @@ The owner answered (2026-12-26): stay in the list after Save, always open on New
 
 ### 2026-12-26T11:35:02Z
 Review of #260 (separate agent): three text fixes, all taken (a conflict is read again and not always 'saved'; no link for a lead with 100 notes; DN-65 not ticked before the owner's yes), and its three suggestions (an entry changed after a lost answer has a state; search everywhere only when tapped; DN-92's check). Simplify, a11y, webperf: skipped, words only.
+
+### 2026-12-26T11:35:20Z
+The owner said yes to the gaps, after they were explained in plain words (2026-12-26): no next search named, no number after a search, no link for a lead with 100 notes, Search everywhere only when tapped. All settled. Next: DN-69.
+
+### 2026-12-26T11:35:20Z
+phase: build -> done

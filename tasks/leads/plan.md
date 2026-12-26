@@ -64,7 +64,7 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 - [x] DN-83 · L0 A merge waits for the database tests too (S)
 - [x] DN-63 · L1 Who is who: what a sighting is recognised by (M)
 - [x] DN-64 · L2 Foundation's page helpers, for every module's screens (S)
-- [ ] DN-65 · L3 Prototype: the Leads list and Add (S)
+- [x] DN-65 · L3 Prototype: the Leads list and Add (S)
 - [x] DN-66 · L4 A source hands over what it found (M) ← L0, L1
 - [x] DN-67 · L5 Status, and the timeline (M) ← L4
 - [x] DN-68 · L6 What changed: how later modules hear of leads (S) ← L5
