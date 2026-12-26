@@ -12,3 +12,9 @@ Review 1: changes asked for. Taken, 16 tests red first: the name behind a folder
 
 ### 2026-12-26T09:56:17Z
 Review 2: some links still gave all members one page (/user/view/id/1, /user/profile.aspx). Fixed, 9 tests red first: every word before the name is skipped, more kinds of files, the @ comes off first. The rule for /users/ in spellings.ts was a second copy of siteKey's and is gone; github.com/users/<name> goes through IN_FRONT. An unknown word there is a limit in SPEC-leads.
+
+### 2026-12-26T10:00:22Z
+phase: build -> done
+
+### 2026-12-26T10:00:22Z
+Review 3: approved. check:task 0, 4,339 tests, 16/16 changed lines. Lost on purpose: /u/ and /user/ on listed platforms, which no real link uses.

@@ -1,12 +1,12 @@
 ---
 id: DN-95
 title: A member's page at /users/ isn't the whole site
-phase: build
+phase: done
 priority: high
 parent: DN-62
 origin: DN-92
 created: 2026-12-26T09:32:15Z
-updated: 2026-12-26T09:44:18Z
+updated: 2026-12-26T10:00:22Z
 ---
 
 ## Description
@@ -26,4 +26,4 @@ still change.
 
 ## Verification
 
-- [ ] pnpm check:task
+- [x] pnpm check:task
