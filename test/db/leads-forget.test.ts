@@ -101,27 +101,39 @@ const isThere = async (leadId: LeadId) =>
 test(
   "saved, noted or seen just before: the lead stays, whole",
   async () => {
-    const saved = await find("saved")
-    const noted = await find("noted")
-    const seen = await find("seen")
-    const firsts: [LeadId, (its: NodePgDatabase) => Promise<unknown>][] = [
-      [saved, (its) => save(saved, its)],
-      [noted, (its) => write(noted, its)],
-      [seen, (its) => record("seen", { seenAt: NOW }, its)],
+    const firsts: [
+      string,
+      (leadId: LeadId, its: NodePgDatabase) => Promise<unknown>,
+    ][] = [
+      ["saved", save],
+      ["noted", write],
+      ["seen", (_, its) => record("seen", { seenAt: NOW }, its)],
     ]
-    for (const [leadId, first] of firsts) {
-      await whileUncommitted(pool, first, () => forget(), { db })
+    for (const [name, first] of firsts) {
+      const leadId = await find(name)
+      await whileUncommitted(
+        pool,
+        (its) => first(leadId, its),
+        () => forget(),
+        {
+          db,
+          // It asks a few things before it has to wait.
+          within: 20_000,
+        }
+      )
       expect(await isThere(leadId)).toBe(true)
       expect(
         await db.$count(leadSightings, eq(leadSightings.leadId, leadId))
       ).toBe(1)
+      expect(await db.$count(leadNotes, eq(leadNotes.leadId, leadId))).toBe(
+        name === "noted" ? 1 : 0
+      )
       // The next one has only its own to wait for.
       await db
         .update(leads)
         .set({ lastSeenAt: NOW })
         .where(eq(leads.id, leadId))
     }
-    expect(await db.$count(leadNotes, eq(leadNotes.leadId, noted))).toBe(1)
   },
   SLOW
 )

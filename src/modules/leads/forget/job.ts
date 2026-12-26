@@ -11,7 +11,8 @@ import { type HashKey, type HashOf, hashWith } from "./hash.ts"
 import { daysBefore, isForgettable } from "./leaves.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
-const MOST_AT_ONCE = 100
+/** In one transaction: few round trips, and nobody waits long for it. */
+const MOST_AT_ONCE = 250
 
 type Gone = { new: number; dismissed: number }
 

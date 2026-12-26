@@ -30,7 +30,11 @@ export async function whileUncommitted<A, B>(
   pool: pg.Pool,
   first: (db: Db) => Promise<A>,
   then: () => Promise<B>,
-  { db, waiting = 1 }: { db: Db; waiting?: number }
+  {
+    db,
+    waiting = 1,
+    within = 6_000,
+  }: { db: Db; waiting?: number; within?: number }
 ): Promise<[A, B]> {
   const ready = signal<number>()
   const go = signal<undefined>()
@@ -58,7 +62,7 @@ export async function whileUncommitted<A, B>(
     all.catch(() => undefined)
     await expect
       .poll(async () => (await pool.query(WAITING, [pid])).rowCount, {
-        timeout: 6_000,
+        timeout: within,
       })
       .toBeGreaterThanOrEqual(waiting)
     go.give(undefined)
