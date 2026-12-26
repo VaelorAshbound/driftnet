@@ -95,6 +95,7 @@ const settings = {
   DATABASE_URL: url,
   TURNSTILE_SECRET_KEY: TEST_SECRET_KEY,
   RESEND_API_KEY: "made-up",
+  LEAD_HASH_KEY: "made-up",
   MAIL_FROM: "Driftnet <driftnet@example.com>",
   RESEND_URL: await catchMail(`${folder}/mails`),
 }

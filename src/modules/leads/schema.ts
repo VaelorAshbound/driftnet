@@ -5,6 +5,7 @@ import {
   type AnyPgColumn,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -106,6 +107,9 @@ export const leadKeys = pgTable(
     type: text("type").notNull().$type<KeyType>(),
     value: text("value").notNull(),
     isIdentity: boolean("is_identity").notNull(),
+    /** Somebody said that it is their website: once is enough. A domain can
+     *  also be only their mail's, and then others have it too. */
+    wasSite: boolean("was_site").notNull().default(false),
   },
   (table) => [
     // Two sources that find one business in the same second make one lead.
@@ -271,5 +275,30 @@ export const leadEvents = pgTable(
     check("lead_events_detail", sql`char_length(${table.detail}) <= 500`),
     // A page of the app, never another site.
     check("lead_events_url", sql`${table.url} ~ '^/(?![/\\\\])[^[:cntrl:]]*$'`),
+  ]
+)
+
+export type TombstoneReason = "dismissed" | "deleted" | "on-request"
+
+/** Who was deleted, for those who would bring them back (forget/hash.ts).
+ *  Nothing here can be read. The app may add and remove, not change. */
+export const leadTombstones = pgTable(
+  "lead_tombstones",
+  {
+    hash: text("hash").notNull(),
+    reason: text("reason").notNull().$type<TombstoneReason>(),
+    day: date("day")
+      .notNull()
+      .default(sql`current_date`),
+  },
+  (table) => [
+    primaryKey({
+      name: "lead_tombstones_once",
+      columns: [table.hash, table.reason],
+    }),
+    check(
+      "lead_tombstones_reason",
+      sql`${table.reason} in ('dismissed', 'deleted', 'on-request')`
+    ),
   ]
 )

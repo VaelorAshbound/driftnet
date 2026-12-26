@@ -9,7 +9,7 @@ import {
   type SessionCheck,
   tellOwner,
 } from "#/modules/foundation"
-import { leadsRouter } from "#/modules/leads"
+import { type LeadsAccess, leadsRouter } from "#/modules/leads"
 import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { cspReports, type CspReportsEnv } from "./csp-reports"
@@ -30,10 +30,11 @@ export const apiErrorHandler: ErrorHandler = (error) => {
 }
 
 /** Every module's procedures, under its module id. */
-export const appRouter = {
-  foundation: foundationRouter,
-  leads: leadsRouter({ sources: SOURCES }),
-} satisfies RpcRouter
+export const createAppRouter = (hashKey: LeadsAccess["hashKey"]) =>
+  ({
+    foundation: foundationRouter,
+    leads: leadsRouter({ sources: SOURCES, hashKey }),
+  }) satisfies RpcRouter
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {
@@ -60,6 +61,8 @@ export type ApiDeps = {
   mailer: Mailer
   /** The background jobs, and their queue. */
   jobs: RpcContext["jobs"]
+  /** LEAD_HASH_KEY, read at each use. */
+  hashKey: LeadsAccess["hashKey"]
   /** Tests pass procedures of their own. */
   router?: RpcRouter
 }
@@ -76,7 +79,8 @@ export function createApi({
   readSession,
   mailer,
   jobs,
-  router = appRouter,
+  hashKey,
+  router = createAppRouter(hashKey),
 }: ApiDeps) {
   const answerRpc = createRpcHandler(router)
   return new Hono<ApiEnv>()

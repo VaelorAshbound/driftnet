@@ -38,7 +38,7 @@ afterAll(async () => {
   await pool.end()
 })
 
-const { add } = leadsRouter({ sources: [] }).lead
+const { add } = leadsRouter({ sources: [], hashKey: () => "made up" }).lead
 const atOnce = (one: () => { entryId: Id<"Entry">; [field: string]: string }) =>
   Promise.all(
     Array.from({ length: RIVALS }, () =>
