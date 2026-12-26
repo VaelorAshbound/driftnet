@@ -69,10 +69,15 @@ let one: LeadId
 let two: LeadId
 let item: string
 beforeEach(async () => {
-  items += 1
-  item = `${items}`
-  one = await record(`${item}-one`)
-  two = await record(`${item}-two`, { website: `${run}-${item}.example` })
+  const nth = (items += 1)
+  const mine = `${nth}`
+  item = mine
+  const first = await record(`${mine}-one`)
+  const second = await record(`${mine}-two`, {
+    website: `${run}-${mine}.example`,
+  })
+  // Too late, and it is the next test's turn already.
+  if (nth === items) [one, two] = [first, second]
 })
 const join = (
   leadId: LeadId,
