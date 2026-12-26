@@ -1,4 +1,4 @@
-// Deleting a lead for good (SPEC-leads, "The three months, and deleting").
+// Deleting a lead for good (SPEC-leads, "The two months, and deleting").
 import { and, eq, inArray, or } from "void/db"
 import { log } from "#/modules/foundation"
 import type { LeadId } from "../contract.ts"

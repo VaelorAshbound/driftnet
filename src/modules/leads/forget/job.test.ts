@@ -32,8 +32,9 @@ const on = () => ({ context: ownersCall({ db }) })
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const ago = (ms: number) => new Date(Date.now() - ms)
-const ON_DAY_90 = 90 * DAY - HOUR
-const A_DAY_LATER = 91 * DAY - HOUR
+const ON_DAY_60 = 60 * DAY - HOUR
+const A_DAY_LATER = 61 * DAY - HOUR
+const ON_DAY_30 = 30 * DAY - HOUR
 
 /** As the runner does it. */
 async function forget(signal = new AbortController().signal, its = db) {
@@ -96,6 +97,14 @@ async function write(leadId: LeadId): Promise<Id<"Note">> {
   await call(note.save, { leadId, noteId, text, expectedVersion: 0 }, on())
   return noteId
 }
+/** So long ago. */
+async function dismiss(leadId: LeadId, before = ON_DAY_30 + DAY) {
+  await set(leadId, "dismissed")
+  await db
+    .update(leads)
+    .set({ statusAt: ago(before) })
+    .where(eq(leads.id, leadId))
+}
 const remove = (noteId: Id<"Note">) =>
   call(note.remove, { noteId, isRemoved: true }, on())
 const names = async () =>
@@ -104,11 +113,11 @@ const names = async () =>
     .toSorted()
 
 describe("leads.forget", () => {
-  test("there on day 90, gone a day later", async () => {
-    await find("Day 90", { seenAt: ago(ON_DAY_90) })
-    await find("Day 91")
+  test("there on day 60, gone a day later", async () => {
+    await find("Day 60", { seenAt: ago(ON_DAY_60) })
+    await find("Day 61")
     await forget()
-    expect(await names()).toEqual(["Day 90"])
+    expect(await names()).toEqual(["Day 60"])
   })
 
   test("seen again, its days start again", async () => {
@@ -116,6 +125,64 @@ describe("leads.forget", () => {
     await find("One", { seenAt: ago(DAY) })
     await forget()
     expect(await names()).toEqual(["One"])
+  })
+
+  test("dismissed, there on day 30 after it, gone a day later", async () => {
+    // Whenever it was seen: long ago, or still on the map.
+    for (const [seen, seenAt] of [
+      ["old", ago(400 * DAY)],
+      ["fresh", ago(HOUR)],
+    ] as const) {
+      await dismiss(await find(`Day 30, ${seen}`, { seenAt }), ON_DAY_30)
+      await dismiss(await find(`Day 31, ${seen}`, { seenAt }), ON_DAY_30 + DAY)
+    }
+    await forget()
+    expect(await names()).toEqual(["Day 30, fresh", "Day 30, old"])
+  })
+
+  test("dismissed just now, by a wrong tap: not the same night", async () => {
+    const leadId = await find("One")
+    await set(leadId, "dismissed")
+    await forget()
+    expect(await names()).toEqual(["One"])
+  })
+
+  test("dismissed again, its days start again", async () => {
+    const leadId = await find("One", { seenAt: ago(HOUR) })
+    await dismiss(leadId)
+    for (const [status, expectedVersion] of [
+      ["saved", 2],
+      ["dismissed", 3],
+    ] as const)
+      await call(
+        procedures.setStatus,
+        { leadId, status, expectedVersion },
+        on()
+      )
+    await forget()
+    expect(await names()).toEqual(["One"])
+  })
+
+  test("brought back, it has all its days again", async () => {
+    const back = await find("Brought back")
+    await dismiss(back)
+    const unsaved = await find("Not saved any more")
+    await set(unsaved, "saved")
+    for (const leadId of [back, unsaved])
+      await call(
+        procedures.setStatus,
+        { leadId, status: "new", expectedVersion: 2 },
+        on()
+      )
+    await forget()
+    const both = ["Brought back", "Not saved any more"]
+    expect(await names()).toEqual(both)
+    await db.update(leads).set({ statusAt: ago(ON_DAY_60) })
+    await forget()
+    expect(await names()).toEqual(both)
+    await db.update(leads).set({ statusAt: ago(A_DAY_LATER) })
+    await forget()
+    expect(await names()).toEqual([])
   })
 
   test("who the owner or a module did something with stays", async () => {
@@ -142,14 +209,14 @@ describe("leads.forget", () => {
   test("a note holds nobody who was dismissed, nor when it was removed", async () => {
     const dismissed = await find("Dismissed")
     await write(dismissed)
-    await set(dismissed, "dismissed")
+    await dismiss(dismissed)
     await remove(await write(await find("Removed")))
     await forget()
     expect(await names()).toEqual([])
   })
 
   test("a dismissed one stays away, a new one may come again", async () => {
-    await set(await find("Dismissed", site("dismissed")), "dismissed")
+    await dismiss(await find("Dismissed", site("dismissed")))
     await find("New", site("new"))
     await forget()
     expect(await names()).toEqual([])
@@ -177,13 +244,39 @@ describe("leads.forget", () => {
     expect(await names()).toEqual([])
   })
 
-  test("taken apart, both stay another 90 days", async () => {
+  test("taken apart, both stay another 60 days", async () => {
     const [one, two] = [await find("One"), await find("Two")]
     await call(same.join, { leadId: one, otherId: two }, on())
     await call(same.takeApart, { joinedId: two }, on())
     await forget()
     expect(await names()).toEqual(["One", "Two"])
     await db.update(leads).set({ takenApartAt: ago(A_DAY_LATER) })
+    await forget()
+    expect(await names()).toEqual([])
+  })
+
+  test("joined, the days of the one brought back count", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    await dismiss(two)
+    await call(
+      procedures.setStatus,
+      { leadId: two, status: "new", expectedVersion: 2 },
+      on()
+    )
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await forget()
+    expect(await names()).toEqual(["One", "Two"])
+  })
+
+  test("taken apart, a dismissed one stays another 30 days", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    await dismiss(one)
+    await dismiss(two)
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await call(same.takeApart, { joinedId: two }, on())
+    await forget()
+    expect(await names()).toEqual(["One", "Two"])
+    await db.update(leads).set({ takenApartAt: ago(ON_DAY_30 + DAY) })
     await forget()
     expect(await names()).toEqual([])
   })
@@ -206,9 +299,13 @@ describe("leads.forget", () => {
       await find("One", site("one")),
       await find("Two", site("two")),
     ]
-    await set(one, "dismissed")
-    await set(two, "dismissed")
+    // The later dismissal counts for both.
+    await dismiss(one)
+    await dismiss(two, ON_DAY_30)
     await call(same.join, { leadId: one, otherId: two }, on())
+    await forget()
+    expect(await db.$count(leads)).toBe(2)
+    await db.update(leads).set({ statusAt: ago(ON_DAY_30 + DAY) })
     await forget()
     expect(await names()).toEqual([])
     const no = { ok: false, reason: "DISMISSED" }
@@ -333,7 +430,7 @@ describe("leads.forget", () => {
   })
 
   test("nobody can add one that it is about to forget", async () => {
-    await set(await find("Dismissed", site("dismissed")), "dismissed")
+    await dismiss(await find("Dismissed", site("dismissed")))
     let locks: unknown
     const watched = atTheEndOf(async (tx) => {
       const { rows } = await tx.execute(
@@ -355,27 +452,27 @@ describe("leavesAt", () => {
   const onPage = async (leadId: LeadId) =>
     (await call(procedures.get, { leadId }, on())).leavesAt
 
-  test("in its last 7 days: 90 days after it was last seen", async () => {
-    const seenAt = ago(84 * DAY)
+  test("in its last 7 days: 60 days after it was last seen", async () => {
+    const seenAt = ago(54 * DAY)
     const leadId = await find("One", { seenAt })
-    const day90 = new Date(Number(seenAt) + 90 * DAY)
-    expect(await inList()).toEqual([day90])
-    expect(await onPage(leadId)).toEqual(day90)
+    const day60 = new Date(Number(seenAt) + 60 * DAY)
+    expect(await inList()).toEqual([day60])
+    expect(await onPage(leadId)).toEqual(day60)
   })
 
   test("from the first of the 7", async () => {
-    const leadId = await find("One", { seenAt: ago(83 * DAY + HOUR) })
+    const leadId = await find("One", { seenAt: ago(53 * DAY + HOUR) })
     expect(await onPage(leadId)).toBeInstanceOf(Date)
   })
 
   test("not before them", async () => {
-    const leadId = await find("One", { seenAt: ago(82 * DAY) })
+    const leadId = await find("One", { seenAt: ago(52 * DAY) })
     expect(await inList()).toEqual([null])
     expect(await onPage(leadId)).toBeNull()
   })
 
   test("nor for one that stays", async () => {
-    const seenAt = ago(84 * DAY)
+    const seenAt = ago(54 * DAY)
     const noted = await find("Noted", { seenAt })
     const noteId = await write(noted)
     expect(await inList()).toEqual([null])
@@ -392,7 +489,7 @@ describe("leavesAt", () => {
   })
 
   test("nor for one that a module wrote to", async () => {
-    const leadId = await find("One", { seenAt: ago(84 * DAY) })
+    const leadId = await find("One", { seenAt: ago(54 * DAY) })
     await moveLead(db, {
       leadId,
       to: "contacted",
@@ -404,7 +501,7 @@ describe("leavesAt", () => {
   })
 
   test("taken apart, the days count from there", async () => {
-    const seenAt = ago(89 * DAY)
+    const seenAt = ago(59 * DAY)
     const [one, two] = [
       await find("One", { seenAt }),
       await find("Two", { seenAt }),

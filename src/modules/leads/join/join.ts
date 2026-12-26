@@ -3,7 +3,7 @@
 import { eq, inArray, or } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
-import type { LeadId } from "../contract.ts"
+import type { LeadId, LeadStatus } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import {
   lockBoth,
@@ -52,6 +52,9 @@ const isOlder = (one: StoredLead, two: StoredLead) =>
     ? one.id < two.id
     : one.createdAt < two.createdAt
 
+const isLeaving = (status: LeadStatus) =>
+  status === "new" || status === "dismissed"
+
 const later = <T extends Date | null>(one: T, two: T): T =>
   (one ?? 0) > (two ?? 0) ? one : two
 
@@ -62,12 +65,18 @@ async function join(tx: Queries, stays: StoredLead, joined: StoredLead) {
   await tx
     .insert(leadJoins)
     .values({ ...sharedOf(stays), leadId: joined.id, intoId: stays.id })
+  const shared = merge(sharedOf(stays), sharedOf(joined))
   await tx
     .update(leads)
     .set({
-      ...merge(sharedOf(stays), sharedOf(joined)),
+      ...shared,
       // Its days count from the later ones (forget/leaves.ts).
       lastSeenAt: later(stays.lastSeenAt, joined.lastSeenAt),
+      // Theirs only when both can leave by themselves, for the same reason.
+      ...(isLeaving(shared.status) &&
+        shared.status === joined.status && {
+          statusAt: later(stays.statusAt, joined.statusAt),
+        }),
       takenApartAt: later(stays.takenApartAt, joined.takenApartAt),
       version,
       changedAt: changedNow,

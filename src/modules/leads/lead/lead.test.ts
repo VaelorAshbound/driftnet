@@ -114,7 +114,7 @@ describe("lead.get", () => {
       notes: [],
       questions: [],
       joined: [],
-      leavesAt: new Date("2026-08-30"),
+      leavesAt: new Date("2026-07-31"),
     })
   })
 

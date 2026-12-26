@@ -60,7 +60,7 @@ export const leads = pgTable(
     contactedAt: time("contacted_at"),
     /** Who set it. By a module it is sure, by the owner it can be a wrong tap. */
     contactedBy: text("contacted_by").$type<ModuleId | "owner">(),
-    /** By any source: the 90 days count from here. */
+    /** By any source: the days of a new one count from here (forget/leaves.ts). */
     lastSeenAt: time("last_seen_at").notNull(),
     /** For later modules, which ask what is new (record/changes.ts). No
      *  default: who writes a lead has to think of `changedNow`. */
@@ -72,7 +72,9 @@ export const leads = pgTable(
     mergedIntoId: uuid("merged_into_id")
       .$type<LeadId>()
       .references((): AnyPgColumn => leads.id, { onDelete: "cascade" }),
-    /** The 90 days start again from here. */
+    /** When it last got another status: the days start again from here. */
+    statusAt: time("status_at"),
+    /** The days start again from here. */
     takenApartAt: time("taken_apart_at"),
     createdAt: time("created_at").notNull().defaultNow(),
   },

@@ -1,7 +1,8 @@
 # Runbook: "Forget old leads" failed
 
-**What it is:** the job `leads.forget`, every night at 04:00 UTC. It deletes leads that nobody did
-anything with for 90 days, and notes that were removed more than a day ago.
+**What it is:** the job `leads.forget`, every night at 04:00 UTC. It deletes new leads that
+no source has seen for 60 days (a change of status starts the days again), leads that were dismissed more than 30 days ago, and notes that
+were removed more than a day ago.
 
 **Look here when:** your phone says that "Forget old leads" failed, or the Jobs screen shows it as
 failed. It had tried three times by then, unless the Worker itself died (`OUTCOME_UNKNOWN`).

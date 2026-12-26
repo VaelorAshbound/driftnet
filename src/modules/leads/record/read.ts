@@ -38,7 +38,8 @@ export function toLead(row: typeof leads.$inferSelect): Lead {
     changedAt: __,
     hasNoWebsite: ___,
     mergedIntoId: ____,
-    takenApartAt: _____,
+    statusAt: _____,
+    takenApartAt: ______,
     ...lead
   } = row
   return { leadId: id, ...lead }

@@ -24,16 +24,16 @@ can start to fill it without a change here.
    sure, it asks me; if I join two by mistake, I can take them apart again.
 4. As the owner, I add a lead myself with a website or a name.
 5. As the owner, I can delete a lead for good, and one who asked for that never comes back.
-6. As a stranger whose data was found, I am forgotten after three months if the owner never
+6. As a stranger whose data was found, I am forgotten after two months if the owner never
    wrote to me and didn't save me.
 
 ## Decided by the owner (2026-12-25)
 
 1. **A lead is one business or one person**, not one opportunity. A place on the map and a job
    post of the same bakery are one lead with two sightings.
-2. **Three months:** personal data of a lead that was never contacted and not saved goes 90 days
-   after a source last saw it. One that was dismissed leaves a one-way code, so it doesn't come
-   back as new.
+2. **Two months** (three until 2026-12-26): personal data of a lead that was never contacted and
+   not saved goes 60 days after a source last saw it. One that was dismissed goes 30 days after the
+   dismissal, and leaves a one-way code, so it doesn't come back as new.
 3. **Adding by hand:** a form. Sharing a page from the phone comes later.
 
 ## Chosen in this spec (say so if you want another)
@@ -79,17 +79,19 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   one of the two has no website. Two websites with the same name are two businesses: no question.
   At most five questions for a lead.
 - Answers: **Same** joins them, **Not the same** is remembered and never asked again. After a join it
-  counts for the lead that stayed.
+  counts for the lead that stayed, and said while leads are joined it counts for each of them, also
+  after they are taken apart (owner, 2026-12-26).
 - **Joining:** the older lead stays. Sightings, keys, notes and events move to it; the further
   status counts (won, then talking, lost, contacted, saved, new), and dismissed only when both were.
   The earlier `contactedAt` counts, and it is permanent if a module had set either of them. What the
   older lead doesn't have (website, category, country) it gets from the other. The other's id keeps
   working: it answers with the lead it became, and its row stays until that lead goes: no list,
-  count, search or change shows it.
+  count, search or change shows it. Its days ("The two months, and deleting") count from when either
+  was seen last; the day of a status counts only when both had the same one.
 - **Taking apart** (ADR 0016) puts back what came with each, for as long as the lead exists:
   sightings, keys, notes and events, and the status, `contactedAt`, website, category and country from
   before the join, but for what the owner changed since. `lastSeenAt` is worked out again from each
-  lead's own sightings; the 90 days of both start again from that day (`taken_apart_at`). What came
+  lead's own sightings; the days of both start again from that day (`taken_apart_at`). What came
   after the join stays with the lead that stayed, a new status too, but for a sighting: it goes to
   the lead whose site or item it was found by, with the website, category and country it said. A
   message sent in between counts for both. A website of the joined one that the owner had chosen
@@ -117,18 +119,21 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   says. Set by the owner it goes when the owner goes back to new or saved (a wrong tap), unless a
   module has moved the lead since, also when that move changed nothing.
 
-### 3. The three months, and deleting
+### 3. The two months, and deleting
 
 - A job, `leads.forget`, runs every night. It deletes a lead when **all** of this holds: status
-  `new` or `dismissed`; `contactedAt` is empty; last seen, and taken apart if it ever was, more than
-  90 days ago; not joined into another (that one goes only with the lead that stayed); and no note
-  (a note doesn't hold a dismissed one). It locks as L1 says and looks for notes after. It also
+  `new` for more than 60 days, and last seen before them too, or `dismissed` for more than 30 days,
+  whenever it was seen (`status_at` is when the status last changed: who is brought back has all
+  60 days again); taken apart, if it ever was, before those days too; `contactedAt` is empty; not
+  joined into another (that one goes only with the lead that stayed); and no note (a note doesn't
+  hold a dismissed one). It locks as L1 says and looks for notes after. It also
   deletes notes that were removed more than a day ago; until then they hold nothing and don't count.
   Everything of the lead goes in one step: sightings, keys, events, notes, and what later modules
   keep about it.
-- Seen again at its source means the 90 days start again. So a business that is still on the map
-  stays; an old post goes.
-- In its last 7 days, by the later of those two dates, a new lead says "Leaves in 5 days". Saving it
+- Seen again at its source means the 60 days of a new one start again. So a business that is still
+  on the map stays; an old post goes. **For every source of a later module:** what it wants to keep
+  it has to see again within 60 days.
+- In its last 7 days, by the latest of those dates, a new lead says "Leaves in 5 days". Saving it
   keeps it.
 - **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed
   hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity and of each item at its
@@ -376,7 +381,7 @@ left out, and the sighting stays; without a name or an item id it is refused.
   another time is `IDEMPOTENCY_KEY_REUSED`, as C0 has it: take `at` from what happened, and send a
   retry with the id of the first try, also when the lead was joined since.
 
-**Rows of later modules.** A table with a `lead_id` has the cascading key of "The three months, and
+**Rows of later modules.** A table with a `lead_id` has the cascading key of "The two months, and
 deleting". What must outlive a lead has none: `outreach` keeps who must never be mailed by address.
 
 **Jobs that need `LeadsAccess`** are made by a function that gets it (`forgetLeads(hashKey)`), in
@@ -487,7 +492,7 @@ send again:
 
 | Table | Holds | Rules in the database |
 |---|---|---|
-| `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
+| `leads` | the fields of `Lead`, who set `contacted_at`, `status_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
 | `lead_keys` | type, value, identity or hint, whether it ever was their website, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
@@ -557,7 +562,7 @@ const isOwnSite = ({ reason, identities }: Shared) =>
 ## Testing Strategy
 
 - **Unit (Vitest, PGlite):** each rule of "Who is who" in a table of made-up pairs; every move of
-  "Status", allowed and refused; the 90 days at their edges; hostile text (200,000 spaces, hidden
+  "Status", allowed and refused; the 60 and 30 days at their edges; hostile text (200,000 spaces, hidden
   characters, half characters, `javascript:` links).
 - **DB (`test/db/`, Neon, as the app role):** the races, rights, cascades, and that the list and the
   changes use their indexes.
@@ -572,7 +577,7 @@ const isOwnSite = ({ reason, identities }: Shared) =>
 
 - **Always:** as `AGENTS.md`; new personal columns into `PERSONAL_DATA` in the same commit; text
   from a source only through the `Sighting` schema.
-- **Ask first:** a new key type or a hint that joins by itself; another number than 90 days;
+- **Ask first:** a new key type or a hint that joins by itself; another number than 60 and 30 days;
   production migrations and setting `LEAD_HASH_KEY`; a change to `CONSTRAINTS.md`.
 - **Never:** join on a hint without the owner; log or push who a lead is; send a lead to an AI model
   or any outside service from this module; import from a later module.
@@ -588,8 +593,8 @@ const isOwnSite = ({ reason, identities }: Shared) =>
    old id answers with the right lead before and after.
 4. A move that a module may not make changes nothing, and a dismissed lead can't become
    contacted, also when the dismissal comes in the same moment (DB test).
-5. On day 90 a lead is there, a day later it is gone, with nothing left in any table with a
-   `lead_id`. Saved, contacted and noted ones stay. Saving it in the same moment either keeps it whole
+5. On day 60 a new lead is there, a day later it is gone; a dismissed one goes after day 30. Nothing is
+   left in any table with a `lead_id`. Saved, contacted and noted ones stay. Saving it in the same moment either keeps it whole
    or says that it is gone (DB test).
 6. A dismissed and forgotten lead seen again is refused; one deleted on request can't be added by
    hand either. The tombstones hold no text of the lead.
