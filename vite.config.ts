@@ -4,10 +4,12 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
+import { BUNDLED } from "./scripts/lib/bundled"
 import { classTables } from "./scripts/lib/class-tables"
 import { iconWeights } from "./scripts/lib/icon-weights"
 import { serverCallsLater } from "./scripts/lib/server-calls-later"
 import { serviceWorker } from "./scripts/lib/service-worker"
+import { singleIcons } from "./scripts/lib/single-icons"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
 // Start stops Vitest at startup ("Could not resolve entry for router entry"),
@@ -25,9 +27,25 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??=
 // /sw.js is the kill worker and pages clear site data.
 const EMERGENCY = process.env["DRIFTNET_SW_KILL"] === "1"
 
+export const UNIT_TESTS = [
+  "src/**/*.test.{ts,tsx}",
+  "test/**/*.test.ts",
+  "scripts/**/*.test.ts",
+]
+/** These change the folder or the time zone they run in, which a thread
+ *  can't. */
+const OWN_PROCESS = [
+  "scripts/lib/diff.test.ts",
+  "src/modules/leads/ui/list/words-zone.test.ts",
+]
+
 export default defineConfig({
   // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
   define: { __DRIFTNET_SW_KILL__: JSON.stringify(EMERGENCY) },
+  // The bundles of the tests. In node_modules, folders that share one would
+  // replace each other's while a run reads them. Its own name still says
+  // node_modules: by that the React Compiler knows not to touch a package.
+  ...(!app && { cacheDir: ".vitest/node_modules" }),
   // 3300 and 3400 are taken by the other apps on this machine.
   server: { port: 3500, strictPort: true },
   preview: { port: 3501, strictPort: true },
@@ -90,7 +108,7 @@ export default defineConfig({
           kill: EMERGENCY,
         }),
       ]
-    : [classTables()],
+    : [classTables(), singleIcons()],
   lint: {
     plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
@@ -180,14 +198,27 @@ export default defineConfig({
     ],
   },
   test: {
-    include: [
-      "src/**/*.test.{ts,tsx}",
-      "test/**/*.test.ts",
-      "scripts/**/*.test.ts",
-    ],
     // test/db/ needs a database, *.browser.test.* a browser: pnpm test:db
     // and pnpm test:browser (vitest.browser.config.ts).
     exclude: ["**/node_modules/**", "test/db/**", "**/*.browser.test.*"],
+    deps: { optimizer: { ssr: { enabled: true, include: BUNDLED } } },
+    // Threads start and load a fifth faster than processes (DN-99). A
+    // project's lists are added to the ones out here, so `include` is not.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "threads",
+          pool: "threads",
+          include: UNIT_TESTS,
+          exclude: OWN_PROCESS,
+        },
+      },
+      {
+        extends: true,
+        test: { name: "own process", pool: "forks", include: OWN_PROCESS },
+      },
+    ],
     // CONSTRAINTS.md, "Coverage". Every source file is listed, tested or not,
     // so an untested file shows as 0% instead of hiding. Route files and the
     // two entry files are thin wiring that Playwright covers (DN-14); keep

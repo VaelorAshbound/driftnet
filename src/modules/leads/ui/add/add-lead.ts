@@ -337,7 +337,7 @@ export function addLead({
   function guard(on: PageHost) {
     if (isGuarded) return
     isGuarded = true
-    stays(hasWords)
+    stays(hasWords, { onEveryScreen: true })
     // Closing the browser's tab would lose them: it asks in its own words.
     const asks = unlessGoing(hasWords)
     on.addEventListener("beforeunload", (event) => {

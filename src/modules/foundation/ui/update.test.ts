@@ -6,6 +6,7 @@ import {
   test,
   vi,
 } from "vite-plus/test"
+import { staysFor } from "./page-watch"
 import {
   catchUp,
   offerUpdate,
@@ -527,6 +528,40 @@ describe("catchUp", () => {
     await first.replacedBy(new FakeWorker(false))
     await first.go()
     expect(first.navigate).toHaveBeenCalledOnce()
+  })
+
+  // Nothing asked about them on the way: the sheet "Add a lead" (DN-100).
+  test("words that come along to every screen: it waits until they are gone", async () => {
+    let hasWords = true
+    const forget = staysFor(() => hasWords, { onEveryScreen: true })
+    const { navigate, goes, go, replacedBy } = window(new FakeWorker())
+    await replacedBy(new FakeWorker(false))
+    await go()
+    await go()
+    expect(goes).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+    hasWords = false
+    await go()
+    expect(goes).toHaveBeenCalledOnce()
+    expect(navigate).toHaveBeenCalledOnce()
+    forget()
+  })
+
+  test("words of the screen you leave, which asked: it doesn't wait", async () => {
+    const forget = staysFor(() => true)
+    const { navigate, go, replacedBy } = window(new FakeWorker())
+    await replacedBy(new FakeWorker(false))
+    await go()
+    expect(navigate).toHaveBeenCalledOnce()
+    forget()
+  })
+
+  test("a screen that is gone holds nothing back", async () => {
+    staysFor(() => true, { onEveryScreen: true })()
+    const { navigate, go, replacedBy } = window(new FakeWorker())
+    await replacedBy(new FakeWorker(false))
+    await go()
+    expect(navigate).toHaveBeenCalledOnce()
   })
 
   test("not without a connection, nor once it is stopped", async () => {

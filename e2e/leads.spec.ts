@@ -47,7 +47,8 @@ test("the leads, page after page, searched, and back to where you were", async (
 
   await open(page, "/leads")
   await expect(page.getByText("No leads yet")).toBeVisible()
-  for (let nth = 1; nth <= 30; nth += 1) await add(page, `Example ${nth}`)
+  const examples = Array.from({ length: 30 }, (_, nth) => `Example ${nth + 1}`)
+  await Promise.all(examples.map((name) => add(page, name)))
   await add(page, "Larkhaven Bakery")
   // They come with the page (ADR 0017): the list asks for nothing.
   const asks = () => urls.filter((url) => /lead\/(list|overview)$/.test(url))

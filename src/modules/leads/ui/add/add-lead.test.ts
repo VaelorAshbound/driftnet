@@ -273,6 +273,12 @@ describe("closed", () => {
     expect(sheet.state().isOpen).toBe(false)
   })
 
+  // Without this a new version would take them on the way (DN-100).
+  test("to another screen: the words are said to come along", async () => {
+    const { isCarried } = await open()
+    expect(isCarried()).toBe(true)
+  })
+
   test("with the browser’s tab: it asks first, if there are words", async () => {
     const { sheet, stop, host, hasWords } = await open()
     const leave = () => {

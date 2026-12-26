@@ -32,7 +32,8 @@ playwright-report/
 # kept private (owner, DN-6). Deploys pass CLOUDFLARE_ACCOUNT_ID instead.
 void.lock.json
 .lighthouseci/
-# Vitest browser mode's failure screenshots (pnpm test:browser, DN-13).
+# Vitest browser mode's failure screenshots (pnpm test:browser, DN-13), and the
+# bundles of the tests (DN-99).
 .vitest/
 
 # The class tables `cn` merges with (scripts/lib/class-tables.ts, DN-41).
