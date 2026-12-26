@@ -1,0 +1,2 @@
+### 2026-12-26T07:31:52Z
+Cause: remove() said 'removed' first and told the device beside it, with code that loads only then (through the service worker). Proven in Chromium with a device that takes 700 ms: the old code fails with the error CI had, the new one passes. DN-89 isn't the cause; the four parts of DN-90 only changed what runs beside it. 'nothing drawn' stays unexplained: 49 runs without it, 24 of them on a CPU slowed eight times, the spot and the card drawn in each.

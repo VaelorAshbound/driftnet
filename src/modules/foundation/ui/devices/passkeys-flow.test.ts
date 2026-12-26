@@ -24,7 +24,12 @@ afterEach(() => leave())
 
 /** The card on a page of someone signed in; `count` passkeys, each on a
  *  device of its own, the last one on this one. */
-async function card({ count = 0, onLine = true, signedIn = true } = {}) {
+async function card({
+  count = 0,
+  onLine = true,
+  signedIn = true,
+  forget = devicePasskeys.forget,
+} = {}) {
   const logs = captureLogs()
   const browser = await mine.browser(signedIn)
   for (let nth = 0; nth < count; nth += 1) {
@@ -36,7 +41,10 @@ async function card({ count = 0, onLine = true, signedIn = true } = {}) {
     passkeyAdded: vi.fn<() => void>(),
     passkeyGone: vi.fn<() => void>(),
   }
-  const flow = passkeysFlow({ memory })
+  const flow = passkeysFlow({
+    memory,
+    passkeys: { ...devicePasskeys, forget },
+  })
   const replace = vi.fn<(to: string | URL) => void>()
   const listeners = new Map<string, () => void>()
   const on = {
@@ -388,6 +396,38 @@ describe("removing one", () => {
     await flow.remove()
     expect(flow.state().passkeys).toHaveLength(1)
     expect(memory.passkeyGone).not.toHaveBeenCalled()
+  })
+
+  test("the device is told before the page says so", async () => {
+    let told = () => {}
+    const asked = vi.fn<(id: string) => Promise<void>>(
+      () => new Promise((done) => (told = done))
+    )
+    const { flow, first } = await card({ count: 1, forget: asked })
+    const { id, credentialId } = first()
+    flow.askToRemove(id)
+    const removing = flow.remove()
+    await vi.waitFor(() => expect(asked).toHaveBeenCalledWith(credentialId))
+    expect(flow.state()).toMatchObject({ busy: true, open: true, said: null })
+    told()
+    await removing
+    expect(flow.state()).toMatchObject({
+      busy: false,
+      open: false,
+      said: { text: "Passkey removed." },
+    })
+  })
+
+  test("a device that doesn't answer keeps nobody waiting", async () => {
+    const { flow, first } = await card({
+      count: 1,
+      forget: () => new Promise(() => {}),
+    })
+    flow.askToRemove(first().id)
+    const start = performance.now()
+    await flow.remove()
+    expect(performance.now() - start).toBeLessThan(3000)
+    expect(flow.state()).toMatchObject({ passkeys: [], busy: false })
   })
 
   test("one that is gone already is removed as well", async () => {

@@ -1,5 +1,6 @@
 // The owner's passkeys without their looks (DN-18): the list, and what
 // adding, renaming and removing one does. passkeys-card.tsx draws it.
+import { inTime } from "#/lib/in-time"
 import type { PasskeyRow } from "../../auth/passkey"
 import { callAuth, tooManyTries, type Refused, type Send } from "../auth-call"
 import { withCookie } from "../cookie-turn"
@@ -17,6 +18,9 @@ export const OFFLINE = "Changes here need a connection."
 /** Its id, once on a screen: what is off for it is described by it. */
 export const OFFLINE_WHY = "offline-why"
 export const renameButton = (id: string) => `rename-${id}`
+
+/** Milliseconds. It is gone either way: nobody waits for long. */
+const DEVICE_WITHIN = 2000
 
 export type Said = { text: string; again?: boolean }
 
@@ -251,7 +255,9 @@ export function passkeysFlow({
     // Not there any more: that is what was asked for.
     if (outcome.kind !== "done" && outcome.kind !== "unknown-passkey")
       return ended(outcome)
-    void passkeys.forget(credentialId)
+    // Before it says so: whoever leaves then would keep it in the phone's list.
+    await inTime(passkeys.forget(credentialId), DEVICE_WITHIN).catch(() => {})
+    if (mine !== current) return
     set({
       passkeys: without(id),
       busy: false,

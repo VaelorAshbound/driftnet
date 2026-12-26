@@ -139,6 +139,17 @@ test("add one on its page, name it, and remove it", async ({ page }) => {
   await button(page, "Save").click()
   await expect(button(page, `Rename ${name}`)).toBeFocused()
 
+  // A slow device: the page may not say that it is done before the device is.
+  await page.addInitScript(() => {
+    const api = PublicKeyCredential as unknown as {
+      signalUnknownCredential: (which: object) => Promise<void>
+    }
+    const real = api.signalUnknownCredential.bind(api)
+    api.signalUnknownCredential = async (which) => {
+      await new Promise((done) => setTimeout(done, 700))
+      return real(which)
+    }
+  })
   await page.reload()
   await button(page, `Remove ${name}`).click()
   const dialog = page.getByRole("alertdialog", { name: `Remove ${name}?` })
@@ -182,7 +193,8 @@ test("on a phone the fingerprint waits where the reader is", async ({
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   const at = await spot.boundingBox()
   const card = await page.locator("[data-slot=card]").boundingBox()
-  if (!at || !card) throw new Error("nothing drawn")
+  if (!at || !card)
+    throw new Error(`not drawn: the ${at ? "card" : "spot"}, ${page.url()}`)
   // The middle of the reader (finger-spot.tsx).
   expect(at.x + at.width / 2).toBeCloseTo(width / 2, 0)
   expect(at.y + at.height / 2).toBeCloseTo(height - 189, 0)
