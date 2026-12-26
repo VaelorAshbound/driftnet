@@ -13,6 +13,7 @@ import {
   onceMoreIfSecond,
   type StoredLead,
 } from "../lock.ts"
+import { hasIdentity } from "../record/record.ts"
 import { isKey, makeIdentity, whoseSite } from "../record/update.ts"
 import {
   leadJoins,
@@ -145,16 +146,19 @@ async function cameWith(tx: Queries, ids: LeadId[], website: string | null) {
 
 /** Then the one that stayed shows what it did without them. */
 function siteBefore(family: Family, after: Family, path: readonly LeadId[]) {
-  const last = path.at(-2)
+  const [last, stays] = path.slice(-2)
   const isLast = ({ leadId }: Join) => leadId === last
   // Itself it is no longer among them; what it was in still is.
   const still = after.joins.find(isLast)
   const before = (still ?? family.joins.find(isLast))?.before
   if (!before) throw new Error("not joined")
-  const { website, hasNoWebsite } = still
-    ? merge(before, fieldsOf(after, still.leadId))
-    : before
-  return { website, hasNoWebsite }
+  let shows = still ? merge(before, fieldsOf(after, still.leadId)) : before
+  // And what went into it later.
+  for (const { leadId, intoId } of family.joins.slice(
+    family.joins.findIndex(isLast) + 1
+  ))
+    if (intoId === stays) shows = merge(shows, fieldsOf(after, leadId))
+  return { website: shows.website, hasNoWebsite: shows.hasNoWebsite }
 }
 
 /** A lead of its own, recognised by the site it shows. */
@@ -168,10 +172,11 @@ async function free(
     .select({ at: max(leadSightings.lastSeenAt) })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
-  // The first that any of its sources said, where it has nothing: what was
-  // here meanwhile was the other's.
+  // The first that any of its own sources said, where it has nothing: what was
+  // here meanwhile was the other's. Not of one that is still in it: the owner
+  // may have corrected that one.
   const firstSaid = <T>(column: PgColumn) =>
-    sql<T>`(select ${column} from ${leadSightings} where ${leadSightings.leadId} = ${leadId} and ${column} is not null order by ${leadSightings.createdAt}, ${leadSightings.id} limit 1)`
+    sql<T>`(select ${column} from ${leadSightings} where ${leadSightings.cameWithId} = ${leadId} and ${column} is not null order by ${leadSightings.createdAt}, ${leadSightings.id} limit 1)`
   const [shown] = await tx
     .update(leads)
     .set({
@@ -190,8 +195,10 @@ async function free(
     .returning({ website: leads.website })
   const site = shown?.website && siteKey(shown.website)
   if (!site || (await knownBy(tx, site))) return
-  const cameWithId = await whoseSite(tx, leadId, site)
-  await makeIdentity(tx, { leadId, cameWithId }, site)
+  const place = { leadId, cameWithId: await whoseSite(tx, leadId, site) }
+  // Known by something else, it may only have asked by its site before. Only
+  // the owner makes more of a question.
+  if (!(await hasIdentity(tx, place))) await makeIdentity(tx, place, site)
 }
 
 /** Or the question would come back. */
