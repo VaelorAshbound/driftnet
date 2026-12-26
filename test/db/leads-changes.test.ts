@@ -93,7 +93,9 @@ test(
   "one that takes over 30 seconds is stopped, and nothing of it stays",
   async () => {
     const client = await pool.connect()
-    const ended = new Promise<Error>((done) => client.once("error", done))
+    // Not `once`: the pooler can send its own error after the database's, and
+    // one that nobody hears fails the whole run.
+    const ended = new Promise<Error>((done) => client.on("error", done))
     let leadId: LeadId | undefined
     const slow = drizzle({ client }).transaction(async (tx) => {
       leadId = await find(tx)
