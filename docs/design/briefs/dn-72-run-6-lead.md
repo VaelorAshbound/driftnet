@@ -78,7 +78,8 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
     A lead known only by a typed name can't be recognised again: there it says so. Without it: "No
     search brings them back. You can add them again." The most careful place in the app.
     With "They asked for it", **their other leads**: "Larkhaven Cafe has the same email. Delete it
-    too?", each with its own choice and none chosen for you; none; many (20, and more); still
+    too?", each with its own choice and none chosen for you; found none, which isn't "there is
+    none"; many (20, and that there are more, which come once some of these are deleted); still
     looking; couldn't look (you can delete this one all the same, and it says what it doesn't know).
 
 ### Is this the same?

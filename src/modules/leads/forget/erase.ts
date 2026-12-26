@@ -84,6 +84,15 @@ export async function theirKeys(
         or(leadKeys.wasSite, inArray(leadKeys.type, ["email", "profile"]))
       )
     )
+  const links = await theirLinks(tx, leadId)
+  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesOf)]
+}
+
+/** Its websites, and where its accounts are. */
+export async function theirLinks(
+  tx: Queries,
+  leadId: LeadId
+): Promise<string[]> {
   // Also of those that were joined into it.
   const shown = await tx
     .select({ website: leads.website })
@@ -97,5 +106,5 @@ export async function theirKeys(
     ...shown.map(({ website }) => website),
     ...sightings.flatMap(({ website, profile }) => [website, profile?.url]),
   ]
-  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesOf)]
+  return [...new Set(links.filter((link) => typeof link === "string"))]
 }

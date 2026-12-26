@@ -1,18 +1,24 @@
 // Before somebody who asked is deleted: which other leads have something of
 // theirs? Those stay, and the owner would write to the same person again.
-import { and, desc, eq, inArray, min, ne, or, sql } from "void/db"
+import { and, eq, inArray, ne, notInArray, or, type SQL, sql } from "void/db"
 import { timedQuery } from "#/modules/foundation"
-import type { AlsoTheirs, LeadId } from "../contract.ts"
+import type { AlsoTheirs, LeadId, QuestionReason } from "../contract.ts"
 import type { Queries } from "../db.ts"
-import { REASON_OF, REASONS } from "../identity/keys.ts"
-import { spellingsOf } from "../identity/spellings.ts"
+import { type LeadKey, REASON_OF, REASONS } from "../identity/keys.ts"
+import {
+  likelyPagesOf,
+  pagesOf,
+  sitesAround,
+  spellingsOf,
+} from "../identity/spellings.ts"
 import { type RowDeps, withRows } from "../list/rows.ts"
 import { readLead } from "../record/read.ts"
-import { leadKeys } from "../schema.ts"
-import { theirKeys } from "./erase.ts"
+import { leadKeys, leads, leadSightings } from "../schema.ts"
+import { theirKeys, theirLinks } from "./erase.ts"
 
 const MOST = 20
 
+type Key = Pick<LeadKey, "type" | "value">
 type Found = { ok: true; also: AlsoTheirs } | { ok: false; reason: "NOT_FOUND" }
 
 export async function alsoTheirs(
@@ -21,51 +27,155 @@ export async function alsoTheirs(
 ): Promise<Found> {
   const answer = await readLead(db, asked)
   if (!answer.ok) return answer
-  const { leadId } = answer.lead
-  const found = await timedQuery("leads.also-theirs", () =>
-    othersWith(db, leadId)
-  )
+  const found = await othersWith(db, answer.lead.leadId)
   const others = await withRows({ db, sources }, found.slice(0, MOST))
   return { ok: true, also: { others, hasMore: found.length > MOST } }
 }
 
-/** One more than are shown. The surest first, then the newest. */
+/** The surest first, then the newest. The database only finds who could be
+ *  one: what makes them one is what would keep them away after a request. */
 async function othersWith(db: Queries, leadId: LeadId) {
-  const keys = (await theirKeys(db, leadId)).flatMap(spellingsOf)
-  if (keys.length === 0) return []
-  const types = [...new Set(keys.map(({ type }) => type))]
-  const rows = await db
-    .select({
-      otherId: leadKeys.leadId,
-      types: sql<typeof types>`json_agg(distinct ${leadKeys.type})`,
-    })
-    .from(leadKeys)
-    .where(
-      and(
-        ne(leadKeys.leadId, leadId),
-        or(
-          ...types.map((type) =>
-            and(
-              eq(leadKeys.type, type),
-              inArray(
-                leadKeys.value,
-                keys.filter((key) => key.type === type).map((key) => key.value)
+  const [keys, links] = await timedQuery("leads.also-theirs.theirs", () =>
+    Promise.all([theirKeys(db, leadId), theirLinks(db, leadId)])
+  )
+  const theirs = [...keys, ...links.flatMap(likelyPagesOf)]
+  const reasons = new Map(
+    theirs.map((key) => [written(key), REASON_OF[key.type]])
+  )
+  const pages = new Set(links.filter(isPage))
+  if (theirs.length + pages.size === 0) return []
+
+  const shared = new Map<LeadId, Set<QuestionReason>>()
+  const share = (otherId: LeadId, reason: QuestionReason | undefined) => {
+    if (reason)
+      shared.set(otherId, (shared.get(otherId) ?? new Set()).add(reason))
+  }
+  const [withKey, seen, shown] = await couldBe(db, leadId, theirs, pages)
+  for (const { otherId, ...key } of withKey)
+    for (const one of spellingsOf(key))
+      share(otherId, reasons.get(written(one)))
+  for (const { otherId, website, account } of [...seen, ...shown]) {
+    const around = [
+      ...(website ? sitesAround(website) : []),
+      // Not the site that an account is on: that isn't theirs.
+      ...(account ? sitesAround(account) : []).filter(
+        ({ type }) => type === "page"
+      ),
+      ...pagesOf(account),
+    ]
+    for (const one of around.flatMap(spellingsOf))
+      share(otherId, reasons.get(written(one)))
+    if ([website, account].some((link) => link && pages.has(link)))
+      share(otherId, "website")
+  }
+  return [...shared]
+    .map(([otherId, because]) => ({
+      otherId,
+      because: REASONS.filter((reason) => because.has(reason)),
+    }))
+    .toSorted(
+      (a, b) => surest(a) - surest(b) || (a.otherId < b.otherId ? 1 : -1)
+    )
+}
+
+const written = ({ type, value }: Key) => `${type}:${value}`
+const surest = ({ because: [first = "name"] }: { because: QuestionReason[] }) =>
+  REASONS.indexOf(first)
+
+/** Two with one front page of a service have nothing in common. */
+const isPage = (link: string) => {
+  const { pathname, search } = new URL(link)
+  return pathname + search !== "/"
+}
+
+/** Those that have the name of one of these somewhere: few enough to look at
+ *  each. */
+async function couldBe(
+  db: Queries,
+  leadId: LeadId,
+  theirs: readonly Key[],
+  pages: ReadonlySet<string>
+) {
+  const names = [
+    ...new Set(theirs.flatMap(spellingsOf).map(nameIn).filter(Boolean)),
+  ]
+  const mailboxes = new Set(
+    theirs.filter(({ type }) => type === "email").map(mailboxIn)
+  )
+  const hasName = (text: SQL) =>
+    names.length > 0 ? sql`${text} ~* ${anyOf(names)}` : sql`false`
+  const isTheirs = (link: SQL) => or(hasName(link), inArray(link, [...pages]))
+  const account = sql<string | null>`${leadSightings.profile}->>'url'`
+  // Of a joined one: the lead that stayed.
+  const shownIn = sql<LeadId>`coalesce(${leads.mergedIntoId}, ${leads.id})`
+  return Promise.all([
+    timedQuery("leads.also-theirs.keys", () =>
+      db
+        .select({
+          otherId: leadKeys.leadId,
+          type: leadKeys.type,
+          value: leadKeys.value,
+        })
+        .from(leadKeys)
+        .where(
+          and(
+            ne(leadKeys.leadId, leadId),
+            notInArray(leadKeys.type, ["name", "board"]),
+            or(
+              hasName(sql`${leadKeys.value}`),
+              and(
+                eq(leadKeys.type, "email"),
+                inArray(
+                  sql`replace(split_part(split_part(${leadKeys.value}, '@', 1), '+', 1), '.', '')`,
+                  [...mailboxes]
+                )
               )
             )
           )
         )
-      )
-    )
-    .groupBy(leadKeys.leadId)
-    .orderBy(
-      min(sql`array_position(array['profile', 'email'], ${leadKeys.type})`),
-      desc(leadKeys.leadId)
-    )
-    .limit(MOST + 1)
-  return rows.map(({ otherId, types: shared }) => ({
-    otherId,
-    because: REASONS.filter((reason) =>
-      shared.some((type) => REASON_OF[type] === reason)
+        .groupBy(leadKeys.leadId, leadKeys.type, leadKeys.value)
     ),
-  }))
+    timedQuery("leads.also-theirs.links", () =>
+      db
+        .select({
+          otherId: leadSightings.leadId,
+          website: leadSightings.website,
+          account,
+        })
+        .from(leadSightings)
+        .where(
+          and(
+            ne(leadSightings.leadId, leadId),
+            or(isTheirs(sql`${leadSightings.website}`), isTheirs(account))
+          )
+        )
+        .groupBy(leadSightings.leadId, leadSightings.website, account)
+    ),
+    timedQuery("leads.also-theirs.shown", () =>
+      db
+        .select({
+          otherId: shownIn,
+          website: leads.website,
+          account: sql<null>`null`,
+        })
+        .from(leads)
+        .where(and(ne(shownIn, leadId), isTheirs(sql`${leads.website}`)))
+    ),
+  ])
 }
+
+/** `lark` of `page:substack.com/@lark`: how it is in every spelling. */
+const nameIn = ({ value }: Key) =>
+  value.slice(value.search(/[^/:]*$/)).replace(/^[@~]/, "")
+
+/** One of these as a whole word, or `l` would be in nearly every link. */
+const anyOf = (names: readonly string[]) => {
+  const written = names.map((name) =>
+    name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
+  )
+  return `(^|[^a-z0-9])(${written.join("|")})([^a-z0-9]|$)`
+}
+
+/** `jordan` of `jor.dan+cafe@gmail.com`: as the database cuts it below. */
+const mailboxIn = ({ value }: Key) =>
+  value.replace(/[+@].*$/, "").replaceAll(".", "")

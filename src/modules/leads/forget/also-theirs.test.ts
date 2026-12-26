@@ -1,6 +1,7 @@
 import { call } from "@orpc/server"
+import type { PGlite, Results } from "@electric-sql/pglite"
 import type { PgliteDatabase } from "drizzle-orm/pglite"
-import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test"
 import { newId } from "#/lib/ids.ts"
 import { recordSightings, SightingInput, type Source } from "#/modules/leads"
 import { ownersCall } from "../../../../test/support/context.ts"
@@ -95,6 +96,109 @@ describe("lead.alsoTheirs", () => {
     expect(await others(one)).toEqual([["Two", ...because]])
   })
 
+  /** Whoever of the two asks, the other one is named. */
+  test.each<[string, object, object, string]>([
+    [
+      "a page that only an account links to",
+      web("social.example/@lark"),
+      account("1234", "https://social.example/@lark"),
+      "website",
+    ],
+    [
+      "two accounts that link to one page",
+      account("jordan", "https://instagram.com/lark"),
+      account("sam", "https://instagram.com/lark/reels"),
+      "website",
+    ],
+    [
+      "a member's page, written another way by an account",
+      web("social.example/@lark"),
+      account("1234", "https://social.example/users/lark"),
+      "website",
+    ],
+    [
+      "a newsletter that an account links to",
+      web("lark.substack.com"),
+      account("1234", "https://open.substack.com/pub/lark"),
+      "website",
+    ],
+    ["one preview", web("t.me/s/lark"), web("t.me/s/lark"), "website"],
+    ["one guess", web("youtube.com/lark"), web("youtube.com/lark"), "website"],
+    ["a guess", web("youtube.com/lark"), web("youtube.com/@Lark"), "website"],
+    [
+      "one page of a delivery service",
+      web("doordash.com/store/lark-1"),
+      web("doordash.com/store/lark-1"),
+      "website",
+    ],
+    [
+      "a newsletter",
+      web("lark.substack.com"),
+      web("open.substack.com/pub/lark"),
+      "website",
+    ],
+    [
+      "dots and a tag at Gmail",
+      { ...web("bakery.example"), email: "jordan@gmail.com" },
+      { ...web("cafe.example"), email: "Jor.dan+cafe@googlemail.com" },
+      "email",
+    ],
+    ["an @", account("lark"), account("@Lark"), "profile"],
+    [
+      "a site for phones",
+      web("one.example/@one"),
+      web("m.one.example/@one"),
+      "website",
+    ],
+  ])("both ways: %s", async (_, first, second, because) => {
+    const one = await find("One", first)
+    const two = await find("Two", second)
+    await find("Nobody", web("other.example"))
+    expect(await others(one)).toEqual([["Two", because]])
+    expect(await others(two)).toEqual([["One", because]])
+  })
+
+  test("a website that the owner gave it, also before it was joined", async () => {
+    const website = "https://t.me/s/lark"
+    const one = await find("One", web("t.me/s/lark"))
+    // The older one stays, with the website it has.
+    const three = await find("Three", { ...web("bar.example"), email })
+    const two = await find("Two", web("cafe.example"))
+    await call(
+      lead.update,
+      { leadId: two, patch: { website }, expectedVersion: 1 },
+      on()
+    )
+    expect(await others(one)).toEqual([["Two", "website"]])
+    expect(await others(two)).toEqual([["One", "website"]])
+    const { leadId } = await call(
+      same.join,
+      { leadId: three, otherId: two },
+      on()
+    )
+    const { others: found } = await ask(one)
+    expect(found.map(({ other }) => other.leadId)).toEqual([leadId])
+  })
+
+  test("known by a name alone: nobody, not everybody", async () => {
+    const { leadId } = (await call(
+      lead.add,
+      { entryId: newId<"Entry">(), name: "lark.example" },
+      on()
+    )) as { leadId: LeadId }
+    await find("Two", web("lark.example"))
+    await find("Three", { ...web("cafe.example"), email })
+    expect(await ask(leadId)).toEqual({ others: [], hasMore: false })
+  })
+
+  test("signs that mean something to the database are only signs", async () => {
+    const one = await find("One", account("a%_\\'); --"))
+    await find("Two", account("abc'); --"))
+    expect(await others(one)).toEqual([])
+    await find("Three", { ...account("a%_\\'); --"), ...web("cafe.example") })
+    expect(await others(one)).toEqual([["Three", "profile"]])
+  })
+
   test.each<[string, object, object]>([
     ["a name", web("bakery.example"), web("cafe.example")],
     [
@@ -116,6 +220,23 @@ describe("lead.alsoTheirs", () => {
       "a network",
       account("jordan", "https://social.example/@jordan"),
       web("social.example/@sam"),
+    ],
+    [
+      "a network that they are on",
+      web("social.example"),
+      account("sam", "https://social.example/user?id=sam"),
+    ],
+    [
+      "a delivery service",
+      web("doordash.com/store/lark-1"),
+      web("doordash.com/store/lark-12"),
+    ],
+    ["the front of a service", web("doordash.com"), web("doordash.com")],
+    ["a name that is part of another", account("lark"), account("larkhaven")],
+    [
+      "an address that is part of another",
+      { email: "ann@mail.example" },
+      { email: "joann@mail.example" },
     ],
   ])("not for %s alone", async (_, theirs, more) => {
     const one = await find("Same name", theirs)
@@ -170,6 +291,34 @@ describe("lead.alsoTheirs", () => {
     expect(some.hasMore).toBe(true)
     expect(some.others).toHaveLength(20)
     expect(some.others[0]?.other.name).toBe("Surest")
+  })
+
+  test("an account before an address, an address before a site", async () => {
+    const one = await find("One", {
+      ...web("bakery.example"),
+      email,
+      ...account("jordan"),
+    })
+    await find("Account", { ...web("a.example"), ...account("jordan") })
+    await find("Address", { ...web("b.example"), email })
+    await find("Site", { email: "orders@bakery.example" })
+    expect(await others(one)).toEqual([
+      ["Account", "profile"],
+      ["Address", "email"],
+      ["Site", "website"],
+    ])
+  })
+
+  test("a link that names nobody: only the very same one is read", async () => {
+    const one = await find("One", web("doordash.com/store/lark-1"))
+    await find("Two", { ...web("cafe.example"), ...account("sam") })
+    const { $client } = db as PgliteDatabase & { $client: PGlite }
+    const query = vi.spyOn($client, "query")
+    expect(await others(one)).toEqual([])
+    const read = await Promise.all(
+      query.mock.results.map(({ value }) => value as Promise<Results>)
+    )
+    expect(JSON.stringify(read)).not.toContain("cafe.example")
   })
 
   test("nothing is changed, and nobody is there once it is deleted", async () => {
