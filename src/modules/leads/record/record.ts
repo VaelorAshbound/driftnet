@@ -1,7 +1,7 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, inArray, lt, type SQL, sql } from "void/db"
+import { and, eq, lt, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
@@ -9,7 +9,7 @@ import { keysOf, type LeadKey } from "../identity/keys.ts"
 import {
   CameSecond,
   hasMovedOn,
-  OLDEST_FIRST,
+  lockJoined,
   onceMoreIfSecond,
 } from "../lock.ts"
 import { logAsked, type Question, questionsOf } from "../same/questions.ts"
@@ -168,6 +168,8 @@ export async function findLead(
     .where(eq(leads.id, found("leadId")))
     .for("update")
   if (lead?.hasMovedOn) throw new CameSecond()
+  // What is found for a joined one is written on its row too.
+  if (lead && lead.cameWithId !== lead.leadId) await lockJoined(tx, lead.leadId)
   return lead
 }
 
@@ -196,7 +198,7 @@ export async function makeLead(
 
 /** Only true for as long as the lead is locked. findLead can't tell: what it
  *  reads beside the lead is from before it waited for the lock. */
-async function hasIdentity(
+export async function hasIdentity(
   tx: Queries,
   { cameWithId }: Place
 ): Promise<boolean> {
@@ -311,22 +313,11 @@ async function fillJoined(
   found: Found
 ) {
   const way = sql`(with recursive way (id) as (select ${cameWithId}::uuid union select ${leadJoins.intoId} from ${leadJoins} join way on ${leadJoins.leadId} = way.id) select id from way where id <> ${leadId})`
-  const joined = await tx
-    .select({ id: leads.id })
-    .from(leads)
-    .where(sql`${leads.id} in ${way}`)
-    .orderBy(...OLDEST_FIRST)
-    .for("update")
   const { getsWebsite: _, ...filled } = fillWith(found)
   await tx
     .update(leads)
     .set(filled)
-    .where(
-      inArray(
-        leads.id,
-        joined.map(({ id }) => id)
-      )
-    )
+    .where(sql`${leads.id} in ${way}`)
 }
 
 /** Its days start again, and it gets what it didn't have yet. What it has
