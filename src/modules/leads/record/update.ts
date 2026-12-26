@@ -1,5 +1,5 @@
 // The owner corrects a lead (SPEC-leads L2, `lead.update`).
-import { and, eq, inArray, not, or, sql } from "void/db"
+import { and, eq, inArray, not, or } from "void/db"
 import type { z } from "zod"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
@@ -7,27 +7,23 @@ import type { LeadId, Updated, UpdateLead } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { type HashKey, hashWith } from "../forget/hash.ts"
 import {
+  isOnRequest,
   lockHashes,
   readTombstones,
   removeTombstones,
 } from "../forget/tombstones.ts"
 import { tidyName } from "../identity/name.ts"
-import { siteKey, type SiteKey, websiteOf } from "../identity/website.ts"
-import {
-  CameSecond,
-  lockLead,
-  onceMoreIfSecond,
-  type StoredLead,
-} from "../lock.ts"
+import { siteKey, websiteOf } from "../identity/website.ts"
+import { lockLead, onceMoreIfSecond, type StoredLead } from "../lock.ts"
 import {
   askedOf,
   logAsked,
   type Question,
   questionsOf,
 } from "../same/questions.ts"
-import { leadJoins, leadKeys, leads } from "../schema.ts"
-import type { Place } from "./record.ts"
+import { leadKeys, leads } from "../schema.ts"
 import { LeadName } from "./sighting.ts"
+import { isKey, knownBy, makeIdentity, whoseSite } from "./site.ts"
 
 export type LeadUpdated =
   | { ok: true; updated: Updated }
@@ -99,7 +95,7 @@ async function update(
   if (fields.length === 0) return saved(lead.version)
 
   const tombstones = await readTombstones(tx, siteHashes)
-  if (tombstones.some(({ reason }) => reason === "on-request"))
+  if (isOnRequest(tombstones))
     return { ok: true, updated: { result: "deleted-on-request" } }
   // All of them, not only the five that are shown.
   const canAsk = isOther("name") || isOtherSite
@@ -124,9 +120,6 @@ async function update(
   return { ...saved(version), leadId, fields, questions }
 }
 
-export const isKey = ({ type, value }: SiteKey) =>
-  sql`(${leadKeys.type} = ${type} and ${leadKeys.value} = ${value})`
-
 /** The lead is recognised by its new site, and any before only makes a
  *  question. What else it is recognised by stays. The other lead, when one has
  *  that site already: then nothing was written. */
@@ -138,10 +131,7 @@ async function changeSite(
   const before = lead.website ? siteKey(lead.website) : null
   const next = website ? siteKey(website) : null
   if (next) {
-    const [taken] = await tx
-      .select({ leadId: leadKeys.leadId })
-      .from(leadKeys)
-      .where(and(isKey(next), leadKeys.isIdentity))
+    const taken = await knownBy(tx, next)
     if (taken && taken.leadId !== lead.id) {
       // Only another page of a site that both have already.
       if (before?.type === next.type && before.value === next.value) return
@@ -168,59 +158,6 @@ async function changeSite(
         next ? not(isKey(next)) : undefined
       )
     )
-}
-
-/** Of the first that came with it, unless the lead showed it before any was
- *  joined into it: taken apart, that one is recognised by it again. */
-export async function whoseSite(
-  tx: Queries,
-  leadId: LeadId,
-  site: SiteKey
-): Promise<LeadId> {
-  const hints = await tx
-    .select({ id: leadKeys.cameWithId, website: leads.website })
-    .from(leadKeys)
-    .innerJoin(leads, eq(leads.id, leadKeys.cameWithId))
-    .leftJoin(leadJoins, eq(leadJoins.leadId, leads.id))
-    .where(and(eq(leadKeys.leadId, leadId), isKey(site)))
-    .orderBy(leadJoins.joinedAt)
-  const [first] = await tx
-    .select({ website: leadJoins.website })
-    .from(leadJoins)
-    .where(eq(leadJoins.intoId, leadId))
-    .orderBy(leadJoins.joinedAt)
-    .limit(1)
-  if (isPageOf(first?.website, site)) return leadId
-  return hints.find(({ website }) => isPageOf(website, site))?.id ?? leadId
-}
-
-export function isPageOf(website: string | null | undefined, site: SiteKey) {
-  const its = website ? siteKey(website) : null
-  return its?.type === site.type && its.value === site.value
-}
-
-/** The index decides, not the look before: a source may have found that site
- *  in the same moment. */
-export async function makeIdentity(
-  tx: Queries,
-  { leadId, cameWithId }: Place,
-  key: SiteKey
-) {
-  await tx
-    .delete(leadKeys)
-    .where(
-      and(
-        eq(leadKeys.cameWithId, cameWithId),
-        isKey(key),
-        eq(leadKeys.isIdentity, false)
-      )
-    )
-  const mine = await tx
-    .insert(leadKeys)
-    .values({ ...key, isIdentity: true, wasSite: true, leadId, cameWithId })
-    .onConflictDoNothing()
-    .returning({ id: leadKeys.id })
-  if (mine.length === 0) throw new CameSecond()
 }
 
 async function addNameHint(tx: Queries, leadId: LeadId, name: string) {

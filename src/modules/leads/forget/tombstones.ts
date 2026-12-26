@@ -16,6 +16,8 @@ import {
 } from "../schema.ts"
 import type { HashOf, Mark } from "./hash.ts"
 
+export type Tombstone = { hash: string; reason: TombstoneReason }
+
 export const itemMark = (sourceId: string, itemId: string): Mark => ({
   type: "item",
   value: `${sourceId}:${itemId}`,
@@ -67,13 +69,17 @@ const lockId = (hash: string) =>
 export async function readTombstones(
   tx: Queries,
   hashes: readonly string[]
-): Promise<{ hash: string; reason: TombstoneReason }[]> {
+): Promise<Tombstone[]> {
   if (hashes.length === 0) return []
   return tx
     .select({ hash: leadTombstones.hash, reason: leadTombstones.reason })
     .from(leadTombstones)
     .where(inArray(leadTombstones.hash, [...hashes]))
 }
+
+/** Somebody asked for it: neither a source nor the owner brings them back. */
+export const isOnRequest = (tombstones: readonly Tombstone[]) =>
+  tombstones.some(({ reason }) => reason === "on-request")
 
 export async function addTombstones(
   tx: Queries,
