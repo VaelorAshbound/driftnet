@@ -44,11 +44,14 @@ function useAsked(): Pick<Asked, "view" | "sourceId"> {
   }
 }
 
-/** The list is longer than the screen: focus alone would scroll to its top. */
+/** The list is longer than the screen: focus alone would scroll to its top.
+ *  And a load may fail long after: who went on meanwhile, to type, keeps it. */
 export function moveFocus(
   focus: LeadsState["focus"],
-  page: Pick<Document, "getElementById">
+  page: Pick<Document, "getElementById" | "activeElement" | "body">
 ) {
+  const { activeElement: has, body } = page
+  if (focus?.field === TRY_AGAIN && has && has !== body) return
   if (focus?.field !== LIST) return focusField(focus, page)
   page.getElementById(LIST)?.focus({ preventScroll: true })
 }

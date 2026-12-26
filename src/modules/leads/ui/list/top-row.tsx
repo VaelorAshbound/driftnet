@@ -7,6 +7,7 @@ import {
 } from "@phosphor-icons/react"
 import { Link } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
+import { type Click, withKey } from "#/components/shell/click"
 import { round, TopRow as ShellRow } from "#/components/shell/top-bar"
 import { focusRing } from "#/components/ui/control-states"
 import {
@@ -137,15 +138,9 @@ function SourceFilter({ state }: { state: LeadsState }) {
 
 /** You are there already: only a search through every view ends. In a new
  *  tab it is a link as any other. */
-export function stayHere(
-  event: Pick<
-    MouseEvent,
-    "altKey" | "ctrlKey" | "metaKey" | "shiftKey" | "preventDefault"
-  >,
-  page: LeadsPage
-) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  event.preventDefault()
+export function stayHere(click: Click, page: LeadsPage) {
+  if (withKey(click)) return
+  click.preventDefault()
   page.on.onlyHere()
 }
 

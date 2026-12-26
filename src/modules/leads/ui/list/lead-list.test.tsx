@@ -12,7 +12,14 @@ import type { Id } from "#/lib/ids.ts"
 import { aLead, NOW } from "#test/support/a-lead.ts"
 import type { LeadRow } from "../../contract.ts"
 import LeadList, { moveFocus } from "./lead-list.tsx"
-import { LIST, leadsPage, type LeadsState, SEARCH } from "./leads-page.ts"
+import {
+  LIST,
+  leadsPage,
+  type LeadsState,
+  SEARCH,
+  TRY_AGAIN,
+} from "./leads-page.ts"
+import { filterGoes } from "./nothing.tsx"
 import { stayHere, typedBefore } from "./top-row.tsx"
 import { WaitingScreen } from "./waiting-list.tsx"
 
@@ -191,10 +198,42 @@ test("the focus goes to the list without a jump, and into a field", () => {
   const field = { focus: vi.fn<HTMLElement["focus"]>() }
   const getElementById = (id: string) =>
     (id === LIST ? list : field) as unknown as HTMLElement
-  moveFocus(null, { getElementById })
+  const body = {} as HTMLElement
+  const at = { activeElement: body, body }
+  moveFocus(null, { ...at, getElementById })
   expect(field.focus).not.toHaveBeenCalled()
-  moveFocus({ field: SEARCH }, { getElementById })
+  moveFocus({ field: SEARCH }, { ...at, getElementById })
   expect(field.focus).toHaveBeenCalledOnce()
-  moveFocus({ field: LIST }, { getElementById })
+  moveFocus({ field: LIST }, { ...at, getElementById })
   expect(list.focus).toHaveBeenCalledWith({ preventScroll: true })
+})
+
+test("a load that fails takes the focus from nobody who went on", () => {
+  const again = { focus: vi.fn<() => void>() }
+  const getElementById = () => again as unknown as HTMLElement
+  const body = {} as HTMLElement
+  const field = {} as HTMLElement
+  moveFocus(
+    { field: TRY_AGAIN },
+    { getElementById, body, activeElement: field }
+  )
+  expect(again.focus).not.toHaveBeenCalled()
+  // What had it is gone: the browser puts it on the page itself.
+  moveFocus({ field: TRY_AGAIN }, { getElementById, body, activeElement: body })
+  expect(again.focus).toHaveBeenCalledOnce()
+})
+
+test("Clear filter in a new tab: the focus stays here", () => {
+  const toList = vi.fn<() => undefined>()
+  const keys = {
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+  }
+  const click = { ...keys, preventDefault: () => {} }
+  filterGoes({ ...click, metaKey: true }, { toList })
+  expect(toList).not.toHaveBeenCalled()
+  filterGoes(click, { toList })
+  expect(toList).toHaveBeenCalledOnce()
 })
