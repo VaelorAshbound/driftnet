@@ -72,6 +72,8 @@ export function useLeadsPage() {
       fails: 0,
       /** What they get then. */
       no: { kind: "failed" } as Awaited<ReturnType<typeof callApi>>,
+      /** The one that fails, by its name. */
+      failsAt: "",
       asked: [] as string[],
       answered: 0,
       /** One call after the other, in the order they were made. */
@@ -89,7 +91,9 @@ export function useLeadsPage() {
       context: () => ownersCall({ db }),
       interceptors: [
         async (options) => {
-          server.asked.push(options.path.join("."))
+          const name = options.path.join(".")
+          server.asked.push(name)
+          if (name === server.failsAt) throw new Error("It fails")
           return options.next()
         },
       ],
@@ -118,7 +122,9 @@ export function useLeadsPage() {
       }
     }
     let before: Promise<unknown> = Promise.resolve()
+    let askedFor = 0
     const api = (async (ask: Parameters<typeof callApi>[0]) => {
+      askedFor += 1
       const mine = server.isOneByOne
         ? before.then(() => answer(ask))
         : answer(ask)
@@ -130,14 +136,21 @@ export function useLeadsPage() {
 
     const report = vi.fn(async () => "0193c7d2")
     /** The messages over the page, and the last Undo. */
-    const said = { told: [] as string[], last: "", undo: () => {} }
+    const said = {
+      told: [] as string[],
+      last: "",
+      undo: () => {},
+      open: () => {},
+    }
     const say = {
       done: (title: string, name: string, undo: () => void) => {
         said.last = `${title}: ${name}`
         said.undo = undo
       },
-      tell: (title: string, text: string) =>
-        void said.told.push(`${title}: ${text}`),
+      tell: (title: string, text: string, open = () => {}) => {
+        said.told.push(`${title}: ${text}`)
+        said.open = open
+      },
       close: () => void (said.last = ""),
     }
     const page = leadsPage({ api, report, say })
@@ -175,6 +188,9 @@ export function useLeadsPage() {
       said,
       watch,
       settled,
+      /** Everything that was asked for is answered. */
+      answers: () =>
+        vi.waitUntil(() => askedFor > 0 && server.answered === askedFor),
       /** Refresh, by hand. */
       lookAgain,
       /** The tab, opened at this address. */
