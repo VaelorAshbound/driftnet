@@ -117,15 +117,21 @@ async function add(
   }
 
   const keys = keysOf(BY_HAND, sighting)
-  const { all: hashes } = hashesOf(hashOf, BY_HAND, sighting, keys)
-  await lockHashes(tx, hashes)
-  const tombstones = await readTombstones(tx, hashes)
-  if (isOnRequest(tombstones)) {
+  const { all: hashes, asked: askedFor } = hashesOf(
+    hashOf,
+    BY_HAND,
+    sighting,
+    keys
+  )
+  await lockHashes(tx, askedFor)
+  const found = await readTombstones(tx, askedFor)
+  if (isOnRequest(found)) {
     const added: Added = { result: "deleted-on-request" }
     await claimed.finish(added)
     return { ok: true, added }
   }
   const known = await findLead(tx, BY_HAND, entryId, keys)
+  const tombstones = found.filter(({ hash }) => hashes.includes(hash))
   // A claim is kept for 30 days, and an old form can come again after them.
   if (known?.isByItem) {
     const added: Added = { result: "known", leadId: known.leadId }

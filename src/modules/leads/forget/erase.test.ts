@@ -462,6 +462,119 @@ describe("they asked for it", () => {
   })
 })
 
+describe("they asked for it, and come spelled another way", () => {
+  const web = (website: string) => ({ website: `https://${website}` })
+  const onGithub = (account: string, url?: string) => ({
+    profile: { network: "github", account, ...(url && { url }) },
+  })
+  test.each<[string, object, object]>([
+    ["a member's page on it", web("one.example"), web("one.example/@one")],
+    ["a home on it", web("one.example"), web("shop.one.example/~one/a")],
+    [
+      "a part of their page",
+      web("instagram.com/larkhaven"),
+      web("instagram.com/Larkhaven/reels/"),
+    ],
+    [
+      "their page, when a part of it was the website",
+      web("instagram.com/larkhaven/reels/"),
+      web("instagram.com/larkhaven"),
+    ],
+    ["posts", web("patreon.com/c/lark"), web("patreon.com/lark/posts")],
+    ["tumblr", web("lark.tumblr.com"), web("tumblr.com/lark")],
+    ["tumblr, the other way", web("tumblr.com/lark"), web("lark.tumblr.com")],
+    ["medium", web("jordan.medium.com"), web("medium.com/@jordan")],
+    ["substack", web("jordan.substack.com"), web("substack.com/@jordan")],
+    ["reddit", web("reddit.com/u/jordan"), web("reddit.com/user/Jordan")],
+    [
+      "an account named after their site",
+      web("one.example"),
+      web("bsky.app/profile/one.example"),
+    ],
+    [
+      "the account of a page",
+      web("github.com/jordansample"),
+      onGithub("JordanSample"),
+    ],
+    [
+      "the page of an account",
+      onGithub("JordanSample"),
+      web("github.com/jordansample/lark"),
+    ],
+    [
+      "capitals",
+      { profile: { network: "forum", account: "JordanSample" } },
+      { profile: { network: "forum", account: "@jordansample" } },
+    ],
+  ])("%s", async (_, before, after) => {
+    await erase(await find("One", before), true)
+    expect(await recordOne("New", after, board)).toEqual(ON_REQUEST)
+    const { website } = after as { website?: string }
+    if (!website) return
+    expect(await add({ website })).toEqual({ result: "deleted-on-request" })
+    const leadId = await find("Two")
+    const patch = { website }
+    expect(
+      await call(procedures.update, { leadId, patch, expectedVersion: 1 }, on())
+    ).toEqual({ result: "deleted-on-request" })
+  })
+
+  test("a site isn't theirs because their page is on it", async () => {
+    await erase(await find("One", web("social.example/@one")), true)
+    expect(await recordOne("Two", web("social.example/@two"))).toMatchObject({
+      ok: true,
+    })
+    expect(await recordOne("Social", web("social.example"))).toMatchObject({
+      ok: true,
+    })
+  })
+
+  test("nor does an account go with the network it is on", async () => {
+    await erase(await find("Forum", web("forum.example")), true)
+    const url = "https://forum.example/user?id=jordansample"
+    expect(
+      await recordOne("Jordan", {
+        profile: { network: "forum", account: "jordansample", url },
+      })
+    ).toMatchObject({ ok: true })
+  })
+
+  test("without a request another spelling is another lead", async () => {
+    await erase(await find("One", web("one.example")))
+    const page = web("one.example/@one")
+    expect(await recordOne("New", page, board)).toMatchObject({ ok: true })
+    // Nor does adding that one take the other one's tombstone away.
+    await add(web("one.example/@two"))
+    expect(await recordOne("One more", web("one.example"), board)).toEqual(
+      DISMISSED
+    )
+  })
+})
+
+describe("an item that is known, and names another site now", () => {
+  const seen = (name: string) => ({ ...site(name), seenAt: JUNE(5) })
+
+  test("one that was deleted stays away", async () => {
+    const leadId = await find("Item")
+    await erase(await find("Gone", site("gone")))
+    expect(await recordOne("Item", seen("gone"))).toEqual(DISMISSED)
+    const [row] = await db.select().from(leads).where(eq(leads.id, leadId))
+    expect(row).toMatchObject({ website: null, lastSeenAt: JUNE(1) })
+  })
+
+  test("unless a lead has it again", async () => {
+    await find("Item")
+    await erase(await find("Gone", site("gone")))
+    await add(site("gone"))
+    expect(await recordOne("Item", seen("gone"))).toMatchObject({ ok: true })
+  })
+
+  test("its own item, deleted once, doesn't count", async () => {
+    await erase(await find("Item"))
+    expect(await recordOne("Item", seen("new"))).toEqual(DISMISSED)
+  })
+})
+
 describe("without the key", () => {
   let one: LeadId
   beforeEach(async () => {

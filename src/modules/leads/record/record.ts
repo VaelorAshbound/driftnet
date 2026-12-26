@@ -13,6 +13,7 @@ import {
   readTombstones,
 } from "../forget/tombstones.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
+import { siteKey } from "../identity/website.ts"
 import {
   CameSecond,
   hasMovedOn,
@@ -106,12 +107,17 @@ async function record(
   })
   const keys = keysOf(source, sighting)
   const hashes = hashesOf(hashOf, source, sighting, keys)
-  await lockHashes(tx, hashes.all)
-  const tombstones = await readTombstones(tx, hashes.all)
+  await lockHashes(tx, hashes.asked)
+  const tombstones = await readTombstones(tx, hashes.asked)
   if (isOnRequest(tombstones)) return refused("DELETED_ON_REQUEST")
   const known = await findLead(tx, source, sighting.itemId, keys)
   if (known?.status === "dismissed") return refused("DISMISSED")
-  if (!known && tombstones.some(({ hash }) => hashes.sure.includes(hash)))
+  // An item that is known can name a site that was deleted, and nobody has.
+  const away = known ? hashes.sure.slice(1) : hashes.sure
+  if (
+    !known?.isIdentityKnown &&
+    tombstones.some(({ hash }) => away.includes(hash))
+  )
     return refused("DISMISSED")
 
   if (known?.isByItem) {
@@ -191,6 +197,7 @@ export async function findLead(
       cameWithId: found("cameWithId"),
       status: leads.status,
       isByItem: sql<boolean>`${byItem("leadId")} is not null`,
+      isIdentityKnown: sql<boolean>`${byIdentity("leadId") ?? sql`null`} is not null`,
       hasMovedOn: hasMovedOn(tx),
     })
     .from(leads)
@@ -314,7 +321,8 @@ type Found = Pick<Sighting, "website" | "category" | "country">
 
 /** What a lead gets from it: only what it doesn't have. */
 function fillWith(found: Found) {
-  const website = found.website ?? null
+  // A link that says nobody's name, as a short one, could lead anywhere.
+  const website = found.website && siteKey(found.website) ? found.website : null
   const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
   return {
     getsWebsite,

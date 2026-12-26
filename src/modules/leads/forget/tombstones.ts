@@ -5,6 +5,7 @@ import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
 import { isMailService } from "../identity/platforms.ts"
+import { pagesAround, sitesAround, spellingsOf } from "../identity/spellings.ts"
 import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import {
@@ -24,22 +25,36 @@ export const itemMark = (sourceId: string, itemId: string): Mark => ({
 })
 
 /** What a sighting could be one of the deleted by: all but its name and its
- *  mail service, which others share. `sure` is what makes it the same lead. */
+ *  mail service, which others share. `sure` is what makes it the same lead: its
+ *  item first. `asked` is `all` and every other spelling, for who asked. */
 export function hashesOf(
   hashOf: HashOf,
   source: Source,
-  { itemId, profile }: Pick<Sighting, "itemId" | "profile">,
+  {
+    itemId,
+    profile,
+    website,
+  }: Pick<Sighting, "itemId" | "profile" | "website">,
   keys: readonly LeadKey[]
-): { sure: string[]; all: string[] } {
+): { sure: string[]; all: string[]; asked: string[] } {
   const item = hashOf(itemMark(source.id, itemId))
-  const sure = keys.filter(({ isIdentity }) => isIdentity).map(hashOf)
-  const others = keys
+  const sure = keys.filter(({ isIdentity }) => isIdentity)
+  const others: Pick<LeadKey, "type" | "value">[] = keys
     .filter(({ isIdentity, type }) => !isIdentity && type !== "name")
     .filter(({ type, value }) => type !== "domain" || !isMailService(value))
-    .map(hashOf)
   const page = pageOf(profile?.url)
-  if (page) others.push(hashOf(page))
-  return { sure: [item, ...sure], all: [item, ...sure, ...others] }
+  if (page) others.push(page)
+  const all = [item, ...[...sure, ...others].map(hashOf)]
+  const around = [
+    ...(website ? sitesAround(website) : []),
+    ...pagesAround(profile?.url),
+  ]
+  const spellings = [...sure, ...others, ...around].flatMap(spellingsOf)
+  return {
+    sure: [item, ...sure.map(hashOf)],
+    all,
+    asked: [...new Set([...all, ...spellings.map(hashOf)])],
+  }
 }
 
 /** Until the transaction ends nobody deletes a lead with one of these, or
