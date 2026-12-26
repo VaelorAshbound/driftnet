@@ -131,7 +131,18 @@ describe("POST /api/csp-reports", () => {
 
   test("too many from one network: 429, and when to try again", async () => {
     const logs = captureLogs()
-    const answer = await post([violation()], {}, deny)
+    const keys: string[] = []
+    const answer = await post(
+      [violation()],
+      { "cf-connecting-ip": "203.0.113.7" },
+      {
+        limit: async ({ key }) => {
+          keys.push(key)
+          return deny.limit({ key })
+        },
+      }
+    )
+    expect(keys).toEqual(["203.0.113.7"])
     expect([answer.status, answer.headers.get("retry-after")]).toEqual([
       429,
       "60",

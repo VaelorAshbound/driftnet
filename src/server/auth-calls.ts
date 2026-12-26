@@ -12,7 +12,7 @@ import {
   type AuthConfig,
 } from "#/modules/foundation"
 import { apiError, isJson } from "./json-api"
-import { rateKey, rateLimited, type Limiter } from "./rate-limit"
+import { isUnderLimit, rateLimited, type Limiter } from "./rate-limit"
 
 export type AuthEnv = {
   // The two secrets: Worker secrets (env.ts); locally from .env.
@@ -73,8 +73,8 @@ function tooManyTries(retryAfterSeconds?: number) {
 
 /** Better Auth's answer, or why it wasn't asked. */
 export const asking = (askAuth: AskAuth) => async (c: Call, early: Early) => {
-  const key = rateKey(c.req.header("cf-connecting-ip"))
-  const { success } = await c.env.SIGN_IN_LIMITER.limit({ key })
+  const ip = c.req.header("cf-connecting-ip")
+  const success = await isUnderLimit(c.env.SIGN_IN_LIMITER, ip)
   if (!success) return tooManyTries()
   const refused = await early(c)
   if (refused) return refused
