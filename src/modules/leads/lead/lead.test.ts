@@ -129,6 +129,7 @@ describe("lead.get", () => {
 
 test("lead.sightings goes on where the page ends, each once", async () => {
   const leadId = await find("0")
+  await find("of another lead", { website: "https://other.example" })
   for (let i = 1; i < 27; i += 1) await find(`${i}`, {}, board)
   const first = await call(get, { leadId }, owner())
   expect(first.sightings.items).toHaveLength(25)

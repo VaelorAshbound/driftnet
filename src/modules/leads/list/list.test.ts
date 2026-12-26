@@ -173,6 +173,11 @@ describe("lead.list", () => {
       ["the other one", "_", ["Müller_Söhne"]],
       ["the one before them", "\\", ["Back\\slash"]],
       ["a website's letters", "müller.ex", ["Müller_Söhne"]],
+      [
+        "the whole address, pasted",
+        "https://müller.example/",
+        ["Müller_Söhne"],
+      ],
       ["pasted from a table", "100%\twool\n", ["100% Wool"]],
       ["spaces around it", "  wool ", ["100% Wool"]],
       [

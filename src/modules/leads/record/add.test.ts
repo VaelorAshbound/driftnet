@@ -96,6 +96,8 @@ describe("lead.add", () => {
     ["https://www.larkhaven.example/shop?x=1", "larkhaven.example"],
     ["shop.larkhaven.example", "larkhaven.example"],
     ["https://www.instagram.com/larkhaven/", "instagram.com/larkhaven"],
+    ["https://müller.example/shop", "müller.example"],
+    ["facebook.com/profile.php?id=123", "facebook.com/profile.php?id=123"],
   ])("only a website, %s: that is its name", async (website, name) => {
     const { leadId } = await add({ website })
     expect((await leadOf(leadId))?.name).toBe(name)
@@ -136,9 +138,11 @@ describe("lead.add", () => {
       leadId,
     })
     expect(await leadOf(leadId)).toMatchObject({ status: "new", version: 2 })
-    expect(await db.select().from(leadEvents)).toMatchObject([
+    const events = await db.select().from(leadEvents)
+    expect(events).toMatchObject([
       { leadId, type: "leads.moved", title: "New" },
     ])
+    expect(events[0]?.at.getTime()).toBeGreaterThan(Date.now() - 60_000)
   })
 })
 
@@ -155,9 +159,13 @@ describe("sent again", () => {
   test("other content with that id is refused", async () => {
     const entryId = newId<"Entry">()
     await add({ entryId, name: "One" })
-    await expect(add({ entryId, name: "Two" })).rejects.toMatchObject({
-      code: "IDEMPOTENCY_KEY_REUSED",
-    })
+    for (const other of [
+      { name: "Two" },
+      { name: "One", website: "larkhaven.example" },
+    ])
+      await expect(add({ entryId, ...other })).rejects.toMatchObject({
+        code: "IDEMPOTENCY_KEY_REUSED",
+      })
     expect(await db.$count(leads)).toBe(1)
   })
 
@@ -167,6 +175,12 @@ describe("sent again", () => {
     await db.execute("delete from idempotency_keys")
     expect(await add(entry)).toEqual({ result: "known", leadId })
     expect(await db.$count(leadSightings)).toBe(1)
+    // An old form changes nothing any more.
+    await db.update(leads).set({ status: "dismissed" })
+    const before = await leadOf(leadId)
+    await db.execute("delete from idempotency_keys")
+    expect(await add(entry)).toEqual({ result: "known", leadId })
+    expect(await leadOf(leadId)).toEqual(before)
   })
 
   test("the claim keeps ids, and nothing that was typed", async () => {
