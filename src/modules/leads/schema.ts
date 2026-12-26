@@ -143,6 +143,28 @@ export const leadSightings = pgTable(
   ]
 )
 
+/** The owner's own words. */
+export const leadNotes = pgTable(
+  "lead_notes",
+  {
+    id: newId<"Note">(),
+    leadId: leadId("lead_id"),
+    /** As in lead_keys. */
+    cameWithId: leadId("came_with_id"),
+    text: text("text").notNull(),
+    version: integer("version").notNull().default(1),
+    /** For a day, so that it can be undone. Then `leads.forget` deletes it. */
+    removedAt: time("removed_at"),
+    createdAt: time("created_at").notNull().defaultNow(),
+    updatedAt: time("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("lead_notes_newest").on(table.leadId, table.createdAt, table.id),
+    index("lead_notes_came_with").on(table.cameWithId),
+    check("lead_notes_text", sql`char_length(${table.text}) <= 5000`),
+  ]
+)
+
 /** A lead's timeline: what modules and the owner did. */
 export const leadEvents = pgTable(
   "lead_events",

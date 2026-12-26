@@ -1,11 +1,11 @@
 ---
 id: DN-74
 title: "L12: Notes"
-phase: backlog
+phase: build
 priority: medium
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-26T00:12:35Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M

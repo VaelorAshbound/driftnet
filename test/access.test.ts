@@ -82,6 +82,8 @@ test("each procedure in the app is the owner's, or public on purpose", async () 
     "leads.lead.setStatus": "owner",
     "leads.lead.sightings": "owner",
     "leads.lead.timeline": "owner",
+    "leads.note.remove": "owner",
+    "leads.note.save": "owner",
   })
 })
 

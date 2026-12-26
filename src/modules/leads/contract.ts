@@ -142,10 +142,40 @@ export type StoredSighting = z.infer<typeof StoredSighting>
 const ShownSighting = StoredSighting.extend({ sourceName: z.string() })
 export type ShownSighting = z.infer<typeof ShownSighting>
 
+export type NoteId = Id<"Note">
+const noteId = idSchema<"Note">()
+
+/** As the owner wrote it, but for what Postgres can't keep. */
+const NoteText = z
+  .string()
+  .transform((text) =>
+    text
+      .replace(/\r\n?/g, "\n")
+      .replace(/(?![\n\t])[\p{Cc}\p{Cs}]/gu, "")
+      .trim()
+  )
+  .pipe(
+    z
+      .string()
+      .max(5000, "At most 5,000 characters.")
+      .refine(isReadable, "Write something first.")
+  )
+
+const LeadNote = z.object({
+  noteId,
+  text: z.string(),
+  version: z.int(),
+  createdAt: z.date(),
+  updatedAt: z.date(),
+})
+export type LeadNote = z.infer<typeof LeadNote>
+
 /** The lead's own page. */
 const LeadPage = Lead.extend({
   /** The first page of them. */
   sightings: pageSchema(ShownSighting),
+  /** All of them, the newest first. */
+  notes: z.array(LeadNote).max(100),
 })
 export type LeadPage = z.infer<typeof LeadPage>
 
@@ -170,6 +200,7 @@ export const AddLead = z
     entryId: idSchema<"Entry">(),
     website: z.string().trim().min(1).max(2048).optional(),
     name: z.string().trim().max(200).refine(isReadable).optional(),
+    note: NoteText.optional(),
   })
   .refine(({ website, name }) => website !== undefined || name !== undefined, {
     path: ["website"],
@@ -203,5 +234,22 @@ export const leadsContract = {
     setStatus: contractBase
       .input(z.object({ leadId, status: LeadStatus, expectedVersion }))
       .output(z.object({ version: z.int().positive() })),
+  },
+  note: {
+    /** Version 0 is a new one: the form makes its id. */
+    save: contractBase
+      .input(
+        z.object({
+          leadId,
+          noteId,
+          text: NoteText,
+          expectedVersion: z.int().nonnegative(),
+        })
+      )
+      .output(z.object({ version: z.int().positive() })),
+    /** False brings it back, for a day. */
+    remove: contractBase
+      .input(z.object({ noteId, isRemoved: z.boolean() }))
+      .output(z.object({ changed: z.boolean() })),
   },
 }

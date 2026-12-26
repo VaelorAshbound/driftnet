@@ -1,16 +1,19 @@
 // The owner adds a lead (SPEC-leads L2): a sighting like any other, and the
 // source is the owner.
 import type { z } from "zod"
+import { newId } from "#/lib/ids.ts"
 import { claim, type Claim, log } from "#/modules/foundation"
 import {
   Added,
   type AddLead,
   type LeadId,
   type LeadStatus,
+  type NoteId,
 } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { keysOf } from "../identity/keys.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
+import { insertNote, isFull } from "../notes/notes.ts"
 import { lockLead, saveMove } from "../status/move.ts"
 import {
   addTo,
@@ -25,7 +28,7 @@ export const BY_HAND: Source = { id: "leads.by-hand", name: "Added by hand" }
 
 export type LeadAdded =
   | { ok: true; added: Added }
-  | { ok: false; reason: "NOT_A_WEBSITE" }
+  | { ok: false; reason: "NOT_A_WEBSITE" | "TOO_MANY" }
   | Extract<Claim, { ok: false }>
 
 /** Sent twice it adds once: `entryId` is the form's, the same for a retry. */
@@ -45,7 +48,7 @@ export async function addLead(
     website,
     facts: { type: "by-hand" },
   })
-  const { isReplay, ...answer } = await onceMoreIfSecond(
+  const { isReplay, noteId, ...answer } = await onceMoreIfSecond(
     db,
     "leads.add",
     (tx) => add(tx, entry, sighting)
@@ -53,6 +56,7 @@ export async function addLead(
   if (answer.ok && !isReplay) {
     const { leadId, result } = answer.added
     log.info("leads.lead.added", { leadId, result })
+    if (noteId) log.info("leads.note.saved", { leadId, noteId })
     if (result === "was-dismissed") {
       log.info("leads.lead.moved", {
         leadId,
@@ -75,13 +79,13 @@ function nameOf(website: string): string {
 
 async function add(
   tx: Queries,
-  { entryId, website, name }: z.output<typeof AddLead>,
+  { entryId, website, name, note }: z.output<typeof AddLead>,
   sighting: Sighting
-): Promise<LeadAdded & { isReplay?: true }> {
+): Promise<LeadAdded & { isReplay?: true; noteId?: NoteId | undefined }> {
   const claimed = await claim(tx, {
     scope: "leads.add",
     key: entryId,
-    payload: { website, name },
+    payload: { website, name, note },
   })
   if (!claimed.ok) return claimed
   if (claimed.replayed)
@@ -89,15 +93,22 @@ async function add(
 
   const keys = keysOf(BY_HAND, sighting)
   const known = await findLead(tx, BY_HAND, entryId, keys)
+  if (note && known && (await isFull(tx, known.id))) {
+    await claimed.release()
+    return { ok: false, reason: "TOO_MANY" }
+  }
   const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
   const result = resultFor(known?.status)
   if (result === "was-dismissed") await bringBack(tx, leadId)
   // A claim is kept for 30 days, and this one can come again after them.
-  if (!known?.isByItem) await insertSighting(tx, leadId, BY_HAND, sighting)
+  const isNew = !known?.isByItem
+  if (isNew) await insertSighting(tx, leadId, BY_HAND, sighting)
   await addTo(tx, leadId, sighting, keys, true)
+  const noteId = note && isNew ? newId<"Note">() : undefined
+  if (note && noteId) await insertNote(tx, leadId, { noteId, text: note })
 
   await claimed.finish({ result, leadId })
-  return { ok: true, added: { result, leadId } }
+  return { ok: true, added: { result, leadId }, noteId }
 }
 
 function resultFor(known: LeadStatus | undefined): Added["result"] {

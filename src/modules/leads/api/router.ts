@@ -3,11 +3,20 @@ import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
 import { getLead, getSightings, getTimeline } from "../lead/lead.ts"
 import { listLeads, readOverview } from "../list/list.ts"
+import { MOST_NOTES, removeNote, saveNote } from "../notes/notes.ts"
 import { addLead } from "../record/add.ts"
 import type { LeadsAccess } from "../record/record.ts"
 import { setStatus } from "../status/move.ts"
 
 const owner = implement(leadsContract).$context<RpcContext>().use(ownerOnly)
+
+const NO_ROOM = `A lead has room for ${MOST_NOTES} notes.`
+
+/** In plain words, for the field it is about. */
+const doesntFit = (field: string, message: string) =>
+  sharedError("VALIDATION_FAILED", {
+    data: { issues: [{ path: [field], message }] },
+  })
 
 /** This module's procedures (contract.ts), for what src/server gives it. */
 export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
@@ -30,17 +39,29 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
     add: owner.lead.add.handler(async ({ context, input }) => {
       const answer = await addLead(context.db, input)
       if (answer.ok) return answer.added
-      if (answer.reason !== "NOT_A_WEBSITE") throw sharedError(answer.reason)
-      throw sharedError("VALIDATION_FAILED", {
-        data: {
-          issues: [{ path: ["website"], message: "This isn't a website." }],
-        },
-      })
+      if (answer.reason === "NOT_A_WEBSITE")
+        throw doesntFit("website", "This isn't a website.")
+      if (answer.reason === "TOO_MANY") throw doesntFit("note", NO_ROOM)
+      throw sharedError(answer.reason)
     }),
     setStatus: owner.lead.setStatus.handler(async ({ context, input }) => {
       const set = await setStatus(context.db, input)
       if (!set.ok) throw sharedError(set.reason)
       return { version: set.version }
+    }),
+  },
+  note: {
+    save: owner.note.save.handler(async ({ context, input }) => {
+      const saved = await saveNote(context.db, input)
+      if (saved.ok) return { version: saved.version }
+      if (saved.reason === "TOO_MANY") throw doesntFit("text", NO_ROOM)
+      throw sharedError(saved.reason)
+    }),
+    remove: owner.note.remove.handler(async ({ context, input }) => {
+      const removed = await removeNote(context.db, input)
+      if (removed.ok) return { changed: removed.changed }
+      if (removed.reason === "TOO_MANY") throw doesntFit("isRemoved", NO_ROOM)
+      throw sharedError(removed.reason)
     }),
   },
 })

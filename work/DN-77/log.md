@@ -9,3 +9,6 @@ From DN-66's review: after waiting for a lock, findLead has the lead id from bef
 
 ### 2026-12-25T23:50:48Z
 lead/lead.ts: leadOf is the one place that has to follow an old id to the lead that stayed.
+
+### 2026-12-26T00:12:35Z
+Notes: saveNote and removeNote (notes/notes.ts) must follow an old id to the lead that stayed; removeNote locks the lead it read before the wait, so ask again after the lock. lead_notes has came_with_id for taking apart.
