@@ -24,7 +24,13 @@ describe("a hash of who was deleted", () => {
     expect(new Set(all).size).toBe(all.length)
   })
 
-  test.each([undefined, ""])("throws without a key (%j)", (key) => {
+  test("doesn't change with a space or a line that was pasted with it", () => {
+    expect(hashWith(() => " made up\n")(site)).toBe(
+      hashWith(() => "made up")(site)
+    )
+  })
+
+  test.each([undefined, "", " \n"])("throws without a key (%j)", (key) => {
     const logs = captureLogs()
     expect(() => hashWith(() => key)).toThrow("LEAD_HASH_KEY is not set")
     logs.expectLogged("leads.hash-key.missing", { level: "error" })

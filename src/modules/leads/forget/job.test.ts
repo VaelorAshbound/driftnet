@@ -36,12 +36,12 @@ const ON_DAY_90 = 90 * DAY - HOUR
 const A_DAY_LATER = 91 * DAY - HOUR
 
 /** As the runner does it. */
-async function forget(signal = new AbortController().signal) {
+async function forget(signal = new AbortController().signal, its = db) {
   const run = forgetLeads(access.hashKey).prepare({})
   if (!run) throw new Error("not its payload")
   return run(
     {
-      db,
+      db: its,
       signal,
       runId: newId<"JobRun">(),
       attempt: 1,
@@ -55,6 +55,20 @@ async function forget(signal = new AbortController().signal) {
     }
   )
 }
+/** Looks at each transaction just before it is over. */
+const atTheEndOf = (
+  look: (
+    tx: Parameters<Parameters<PgliteDatabase["transaction"]>[0]>[0]
+  ) => Promise<void>
+): PgliteDatabase =>
+  Object.assign(Object.create(db) as PgliteDatabase, {
+    transaction: (work: Parameters<PgliteDatabase["transaction"]>[0]) =>
+      db.transaction(async (tx) => {
+        const answer = await work(tx)
+        await look(tx)
+        return answer
+      }),
+  })
 const recordOne = async (name: string, more: object = {}) => {
   const [answer] = await recordSightings({ db, leads: access }, map, [
     SightingInput.parse({
@@ -248,6 +262,42 @@ describe("leads.forget", () => {
     await find("One")
     await expect(forget(AbortSignal.abort())).rejects.toThrow("aborted")
     expect(await names()).toEqual(["One"])
+  })
+
+  test("before the first step, and between two", async () => {
+    const noteId = await write(await find("Noted"))
+    await remove(noteId)
+    await db.update(leadNotes).set({ removedAt: ago(2 * DAY) })
+    await expect(forget(AbortSignal.abort())).rejects.toThrow("aborted")
+    expect(await db.$count(leadNotes)).toBe(1)
+
+    await db.insert(leads).values(
+      Array.from({ length: 300 }, (_, index) => ({
+        kind: "business" as const,
+        name: `${index}`,
+        lastSeenAt: ago(A_DAY_LATER),
+        changedAt: ago(A_DAY_LATER),
+      }))
+    )
+    const clock = new AbortController()
+    const watched = atTheEndOf(async () => clock.abort())
+    await expect(forget(clock.signal, watched)).rejects.toThrow("aborted")
+    // The step that was done stays done.
+    expect(await db.$count(leads)).toBe(51)
+  })
+
+  test("nobody can add one that it is about to forget", async () => {
+    await set(await find("Dismissed", site("dismissed")), "dismissed")
+    let locks: unknown
+    const watched = atTheEndOf(async (tx) => {
+      const { rows } = await tx.execute(
+        "select mode, count(*)::int as many from pg_locks where locktype = 'advisory' group by mode"
+      )
+      locks = rows
+    })
+    await forget(undefined, watched)
+    // Its website, and its item.
+    expect(locks).toEqual([{ mode: "ExclusiveLock", many: 2 }])
   })
 })
 

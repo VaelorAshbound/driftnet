@@ -217,7 +217,7 @@ export async function makeIdentity(
     )
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...key, isIdentity: true, leadId, cameWithId })
+    .values({ ...key, isIdentity: true, wasSite: true, leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   if (mine.length === 0) throw new CameSecond()

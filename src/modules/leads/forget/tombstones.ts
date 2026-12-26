@@ -4,6 +4,7 @@
 import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
+import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import {
   type LeadId,
@@ -24,7 +25,7 @@ export const itemMark = (sourceId: string, itemId: string): Mark => ({
 export function hashesOf(
   hashOf: HashOf,
   source: Source,
-  { itemId }: Pick<Sighting, "itemId">,
+  { itemId, profile }: Pick<Sighting, "itemId" | "profile">,
   keys: readonly LeadKey[]
 ): { sure: string[]; all: string[] } {
   const item = hashOf(itemMark(source.id, itemId))
@@ -32,6 +33,8 @@ export function hashesOf(
   const others = keys
     .filter(({ isIdentity, type }) => !isIdentity && type !== "name")
     .map(hashOf)
+  const page = pageOf(profile?.url)
+  if (page) others.push(hashOf(page))
   return { sure: [item, ...sure], all: [item, ...sure, ...others] }
 }
 

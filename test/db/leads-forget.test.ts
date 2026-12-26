@@ -172,6 +172,34 @@ test(
   SLOW
 )
 
+test(
+  "a dismissed one that gets another item just before stays one more night",
+  async () => {
+    const leadId = await find("late")
+    const website = websiteOf("late")
+    await db
+      .update(leads)
+      .set({ status: "dismissed" })
+      .where(eq(leads.id, leadId))
+    const stones = () =>
+      db.$count(leadTombstones, inArray(leadTombstones.hash, hashes.slice(-4)))
+    const [found, gone] = await whileUncommitted(
+      pool,
+      (its) => record("late-again", { website }, its),
+      () => forget(),
+      { db, within: 20_000 }
+    )
+    expect(found).toMatchObject({ ok: true, leadId })
+    // Its new item wasn't locked, so it could not be remembered.
+    expect(gone).toEqual({ new: 0, dismissed: 0 })
+    expect(await isThere(leadId)).toBe(true)
+    expect(await stones()).toBe(0)
+    expect(await forget()).toEqual({ new: 0, dismissed: 1 })
+    expect(await stones()).toBe(3)
+  },
+  SLOW
+)
+
 test("5,000 at once go within the job's time", async () => {
   const many = 5_000
   const { rows } = await pool.query<{ id: LeadId }>(

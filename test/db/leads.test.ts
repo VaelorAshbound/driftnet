@@ -28,22 +28,26 @@ const pool = new pg.Pool({
 })
 const SLOW = 60_000
 const db = drizzle({ client: pool })
+// The last of twenty waits for all before it. On a slow line that is longer
+// than the app's ten seconds; here only who wins counts, not how fast. For its
+// transaction alone: Neon's pooler gives a session to others afterwards.
+const patient: typeof db = Object.assign(Object.create(db) as typeof db, {
+  transaction: (work: Parameters<typeof db.transaction>[0]) =>
+    db.transaction(async (tx) => {
+      await tx.execute("set local statement_timeout = '50s'")
+      return work(tx)
+    }),
+})
 // Of this run alone: others may test at the same time.
 const run = `t${randomUUID().slice(0, 8)}`
 const sources: Source[] = Array.from({ length: RIVALS }, (_, i) => ({
   id: `radar.${run}-${i}`,
   name: `Source ${i}`,
 }))
-const deps = { db, leads: { hashKey: () => "made up", sources } }
+const deps = { db: patient, leads: { hashKey: () => "made up", sources } }
 
 beforeAll(async () => {
-  const connected = sources.map(async () => {
-    const client = await pool.connect()
-    // The last of twenty waits for all before it. On a slow line that is longer
-    // than the app's ten seconds; here only who wins counts, not how fast.
-    await client.query("set statement_timeout = '50s'")
-    return client
-  })
+  const connected = sources.map(() => pool.connect())
   for (const client of await Promise.all(connected)) client.release()
 }, SLOW)
 afterAll(async () => {

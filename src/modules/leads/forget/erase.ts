@@ -1,9 +1,8 @@
 // Deleting a lead for good (SPEC-leads, "The three months, and deleting").
-import { eq } from "void/db"
+import { and, eq, inArray, or } from "void/db"
 import { log } from "#/modules/foundation"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { registrable, siteKey } from "../identity/website.ts"
 import {
   CameSecond,
   lockJoined,
@@ -18,6 +17,7 @@ import {
   leadSightings,
   type TombstoneReason,
 } from "../schema.ts"
+import { pageOf } from "../identity/website.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
@@ -73,26 +73,18 @@ async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
   const keys = await tx
     .select({ type: leadKeys.type, value: leadKeys.value })
     .from(leadKeys)
-    .where(eq(leadKeys.leadId, leadId))
+    .where(
+      and(
+        eq(leadKeys.leadId, leadId),
+        or(leadKeys.wasSite, inArray(leadKeys.type, ["email", "profile"]))
+      )
+    )
   const sightings = await tx
-    .select({ website: leadSightings.website })
+    .select({ profile: leadSightings.profile })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
-  const services = keys
-    .filter(({ type }) => type === "email")
-    .map(({ value }) => registrable(value.slice(value.indexOf("@") + 1)))
   return [
-    ...keys.filter(
-      ({ type, value }) =>
-        type === "page" ||
-        type === "email" ||
-        type === "profile" ||
-        (type === "domain" && !services.includes(value))
-    ),
-    // One that is also their mail's: then it is theirs after all.
-    ...sightings.flatMap(({ website }) => {
-      const site = website && siteKey(website)
-      return site ? [site] : []
-    }),
+    ...keys,
+    ...sightings.flatMap(({ profile }) => pageOf(profile?.url) ?? []),
   ]
 }
