@@ -436,7 +436,8 @@ hold for all three variants; they differ in what the page is built around.
 **In all of them.** On a phone the status and its next step stand on the tab bar, under the thumb
 ("Save" and Dismiss, "I wrote to them", "They answered", Won and Lost). The status itself opens a
 sheet with all seven and what each means. From 1024px they are a card in the side column, with who
-they are and the notes below it, and what they wrote and the history start open.
+they are below it. In Profile the notes come below that, and what they wrote and the history start
+open.
 
 | State | What it shows | Fed by |
 |---|---|---|
@@ -452,7 +453,7 @@ they are and the notes below it, and what they wrote and the history start open.
 | Status | Changes at once, with Undo; a second tap right after is ignored, since another step stands there now | `lead.setStatus({ expectedVersion })` |
 | Status failed | Back as it was, Try again | errors |
 | Changed elsewhere | "It's Contacted now"; when that is what you wanted, it is simply done | `CONFLICT`, then `lead.get` |
-| In contact before | "In contact since 3 December"; not on a lost one, who may never have had a word | `contactedAt` (gap 3) |
+| In contact before | "In contact since 3 December", whatever the status | `contactedAt` (gap 3) |
 | Leaves in 5 days | On top, with Save | `leavesAt` |
 | From the map, no words | "Where they were seen", not "What they wrote" | no `title` and no `text` in any |
 | Note: write, edit | The field grows; saved; the focus goes back to Edit | `note.save` |
@@ -468,7 +469,7 @@ they are and the notes below it, and what they wrote and the history start open.
 | An old address | Opens the one that stayed, says so once | another `leadId` in the answer (gap 1) |
 | Gone | "This lead is gone": Back to the leads, Add a lead. Also when it goes while you look | `NOT_FOUND` of `lead.get`. After that of any other procedure the page asks `lead.get` first: it can be the note or the other lead that is gone |
 | Delete for good | Asks once and says what goes. No search brings them back, but you can add them again. "They asked for it": nobody can; known only by a name, it says that this can't be promised | `lead.erase({ isByRequest })` |
-| Delete failed | Still there, Try again. Halfway through their other leads: the list stays, with what is done and what isn't, as our server can't find it again | `lead.erase` errors |
+| Delete failed | Try again; without an answer the page asks `lead.get` first, and one that is gone already counts as done. Halfway through their other leads: the list stays, with what is done and what isn't, as our server can't find it again | `lead.erase` errors |
 | Their other leads | Only with "They asked for it": each with why and its own switch, none on; many, none found, looking, couldn't look | `lead.alsoTheirs`, then `lead.erase` for each |
 | Offline | All that is loaded, with its age; changes are off, with why | `online`/`offline` |
 | Load failed | Run 1's error card with the request id | `lead.get` error |
@@ -478,7 +479,7 @@ share as a band across both, with an icon and a word.
 
 | State | What it shows | Fed by |
 |---|---|---|
-| A question | Names, the match, website, where they were found, what they wrote last; "1 of 3"; what happens if they're the same | `questions` |
+| A question | Names, the match, website, where they were found, what they wrote last; "1 of 3"; what happens if they're the same | `questions`, then `lead.get` of the other; until that is here, or without it, what `questions` says |
 | Only the name | "Only the name matches, and two can share a name" | `because` = `["name"]` |
 | Same | "Now they're one", with Take apart; then the next question. The page goes on with the lead that stayed | `same.join`'s `leadId`, then `lead.get`; `same.takeApart` |
 | Taken apart again | "Two again. Driftnet won't ask about these two again", with Join again | `same.takeApart`, `same.join` |
@@ -499,9 +500,9 @@ None needs a change of the contract.
 4. **The other lead of a question** is a `LeadRow`: no category, no place, no number of notes, and
    `because` says only which kind of thing they share. The screen reads both with `lead.get`, as it
    does for a website that is taken (DN-76).
-5. **Address and phone** are only in the sightings. The page takes the newest address and phone among
-   the 25 that come with it, and says "and 2 more places" when they name others. None among them:
-   none on top, and it is in the older ones below (DN-73).
+5. **Address and phone** are only in the sightings. The page takes both from the newest place among the
+   25 that come with it, never from two, and says "and 2 more places" when others have another
+   address. None among them: none on top, and it is in the older ones below (DN-73).
 
 ### Findings for the kit
 
