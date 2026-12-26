@@ -15,6 +15,8 @@ import {
 import { hashWith } from "../../src/modules/leads/forget/hash.ts"
 import { forgetOld } from "../../src/modules/leads/forget/job.ts"
 import { itemMark } from "../../src/modules/leads/forget/tombstones.ts"
+import { joinLeads } from "../../src/modules/leads/join/join.ts"
+import { takeApart } from "../../src/modules/leads/join/take-apart.ts"
 import {
   leadNotes,
   leads,
@@ -168,6 +170,36 @@ test(
     expect(never).toEqual({ ok: false, reason: "DISMISSED" })
     expect(await isThere(leadId)).toBe(false)
     expect(await isThere(dismissed)).toBe(false)
+  },
+  SLOW
+)
+
+test(
+  "joined or taken apart just before: both stay",
+  async () => {
+    const options = { db, within: 20_000 }
+    const old = await find("old")
+    const seen = await record("seen-now", { seenAt: NOW })
+    if (!seen?.ok) throw new Error("refused")
+    await whileUncommitted(
+      pool,
+      (its) => joinLeads(its, { leadId: old, otherId: seen.leadId }),
+      () => forget(),
+      options
+    )
+    expect(await isThere(old)).toBe(true)
+    expect(await isThere(seen.leadId)).toBe(true)
+
+    const [stays, joined] = [await find("stays"), await find("joined")]
+    await joinLeads(db, { leadId: stays, otherId: joined })
+    await whileUncommitted(
+      pool,
+      (its) => takeApart(its, joined),
+      () => forget(),
+      options
+    )
+    expect(await isThere(stays)).toBe(true)
+    expect(await isThere(joined)).toBe(true)
   },
   SLOW
 )

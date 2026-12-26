@@ -3,7 +3,7 @@
 // holds the wrong one now, and starts over.
 import { count, eq, inArray, sql } from "void/db"
 import { alias } from "void/schema-pg"
-import { timedQuery } from "#/modules/foundation"
+import { DbQueryError, timedQuery } from "#/modules/foundation"
 import type { LeadId } from "./contract.ts"
 import type { Database, Queries } from "./db.ts"
 import { leads } from "./schema.ts"
@@ -15,6 +15,11 @@ const MOST_TRIES = 10
 
 /** Somebody else was first. It undoes the transaction, and isn't a failure. */
 export class CameSecond extends Error {}
+
+/** Two waited for each other, and Postgres undid this one. Rows that go with
+ *  their lead are locked in no order of ours. */
+const isDeadlock = (error: unknown) =>
+  error instanceof DbQueryError && error.code === "40P01"
 
 /** All of it or nothing. Who comes second starts over. */
 export async function onceMoreIfSecond<T>(
@@ -31,7 +36,10 @@ export async function onceMoreIfSecond<T>(
           if (error instanceof CameSecond) return undefined
           throw error
         })
-    )
+    ).catch((error: unknown) => {
+      if (isDeadlock(error) && tried < MOST_TRIES) return undefined
+      throw error
+    })
     if (done) return done.value
     if (tried === MOST_TRIES)
       throw new Error("somebody else was first, each time")
