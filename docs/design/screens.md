@@ -417,3 +417,86 @@ Only Days needed counts per day: not needed now.
   find out whether a sheet is open.
 - The app's messages load after the page: on a slow connection a decision can come first,
   and its Undo was lost. The prototype waits for them; the real screen has to as well (DN-69).
+
+## 6. A lead's page, and "Is this the same?" (run 6, `/prototypes/lead`)
+
+Chosen: **Profile** (v1, the owner, 2026-12-26; it was open to them on the phone and the laptop).
+The owner's answers: when both have a website the older one's shows, and Edit changes it; "Not the
+same" counts for both, also after they are taken apart; the sentence "What we know" stays.
+
+The prototype is on the branch `feat/dn-72-lead-prototype`, which is never merged. The states below
+hold for all three variants; they differ in what the page is built around.
+
+| Variant | Built around | Wins when | Costs |
+|---|---|---|---|
+| 1 Profile | Who: initials, the sentence, site, address, phone; then What they wrote, Notes, History, each with its newest item, opening in place | You want to know at a glance who it is | Older posts and notes are one tap away |
+| 2 Story | What happened: one conversation by date, theirs on the left, your notes on the right, events between; the note field on top | You come back to a lead later | Gets long; address and phone are further down; needs one mixed list |
+| 3 Post | What they need: the newest post in large type; Notes, Earlier and History behind a switch | The post decides | Weak for one from the map, which wrote nothing; one part at a time |
+
+**In all of them.** On a phone the status and its next step stand on the tab bar, under the thumb
+("Save" and Dismiss, "I wrote to them", "They answered", Won and Lost). The status itself opens a
+sheet with all seven and what each means. From 1024px they are a card in the side column, with who
+they are below it.
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Loading | The name from the list at once, a skeleton for the rest | `lead.list`'s row, then `lead.get` |
+| Ready | The sentence, site, where they are, posts, notes, history | `lead.get`; more: `lead.sightings`, `lead.timeline` |
+| Almost nothing | "You added this one by hand. Nothing else is known yet." Each empty part says what fills it | `lead.get` |
+| A person without a site | "No website yet, add one" opens Edit | `lead.get` |
+| Long | A name over two lines is whole in the page; a post is cut, "Show all 17,320 characters"; "Show older" | `lead.sightings`, `lead.timeline` |
+| Status | Changes at once, with Undo; a second tap right after is ignored, since another step stands there now | `lead.setStatus({ expectedVersion })` |
+| Status failed | Back as it was, Try again | errors |
+| Changed elsewhere | "It's Contacted now" | `CONFLICT`, then `lead.get` |
+| In contact before | "In contact since 3 December", whatever the status | `contactedAt` (gap 3) |
+| Leaves in 5 days | On top, with Save | `leavesAt` |
+| From the map, no words | "Where they were seen", not "What they wrote" | `ShownSighting.text` empty |
+| Note: write, edit | The field grows; saved; the focus goes back to Edit | `note.save` |
+| Note changed elsewhere | There and Yours, "Use theirs" or "Keep mine" | `CONFLICT`, then `lead.get` |
+| Note removed | Undo in its place, which has the focus | `note.remove({ isRemoved })` |
+| 100 notes, too long, unsaved | Says so before sending; "Discard this note?" on the way out | `VALIDATION_FAILED` |
+| Edit | Name, website, business or person; what was typed stays | `lead.update` → `saved`, `CONFLICT` |
+| Website is another's | "Larkhaven Bakery has this website. Are they the same?" Compare the two | `website-taken`, then `lead.get` of that one |
+| Website of one who asked to be deleted | Says it can't be used | `deleted-on-request` |
+| Joined | "Also: Larkhaven Cafe", Take apart; Undo in its place | `joined`, `same.takeApart`, `same.join` |
+| An old address | Opens the one that stayed, says so once | another `leadId` in the answer (gap 1) |
+| Gone | "This lead is gone": Back to the leads, Add a lead. Also when it goes while you look | `NOT_FOUND` |
+| Delete for good | Asks once and says what goes. "They asked for it": nobody can add them again; known only by a name, it says that this can't be promised | `lead.erase({ isByRequest })` |
+| Their other leads | Only with "They asked for it": each with why and its own switch, none on; many, none found, looking, couldn't look | `lead.alsoTheirs`, then `lead.erase` for each |
+| Offline | All that is loaded, with its age; changes are off, with why | `online`/`offline` |
+| Load failed | Run 1's error card with the request id | `lead.get` error |
+
+**Is this the same?** Two columns, also on a phone: older on the left, newer on the right, what they
+share as a band across both, with an icon and a word.
+
+| State | What it shows | Fed by |
+|---|---|---|
+| A question | Names, the match, website, where they were found, what they wrote last; "1 of 3"; what happens if they're the same | `questions` |
+| Only the name | "Only the name matches, and two can share a name" | `because` = `["name"]` |
+| Same | "Now they're one", with Take apart; then the next question | `same.join`, `same.takeApart` |
+| Taken apart again | "Two again. Driftnet won't ask about these two again", with Join again | `same.takeApart`, `same.join` |
+| Not the same | The next question, or back to the lead | `same.refuse` |
+| The other one is gone, or already joined | Says so, and goes on | `NOT_FOUND`, or the same answer |
+| Failed, offline | Nothing changed, Try again; off, with why | errors |
+
+### Contract gaps found, and settled
+
+None needs a change of the contract.
+
+1. **An old id** is answered with the lead that stayed. The page looks for it among `joined` and says
+   once which one it was (DN-73).
+2. **One mixed list** was for Story only: not needed.
+3. **Who wrote to them** isn't in `contactedAt`. The page says "In contact since 3 December" and not
+   who wrote. The outreach module writes a line of its own in the history when it does.
+4. **The other lead of a question** is a `LeadRow`: no category and no place, and one line of its post.
+   The two columns show what is there (DN-76).
+
+### Findings for the kit
+
+- **A type size is missing** for a post in large type (Post: 20px on 28px); the scale goes from body
+  to
+  title.
+- **The dock moves messages up**: with it on the page, a message rests above it.
+- **A name over 45 characters** fills three lines of the top bar: it is cut after two, and whole in
+  the
+  page.
