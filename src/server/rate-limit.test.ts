@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs"
 import { expect, test } from "vite-plus/test"
 import { captureLogs } from "#test/support/logs.ts"
 import { isUnderLimit } from "./rate-limit.ts"
@@ -34,9 +35,28 @@ test.each([true, false])(
     const twice = limiter(broken(), success)
     expect(await isUnderLimit(twice, "2001:db8::1")).toBe(success)
     expect(twice.keys).toEqual(["2001:db8:0:0::/64", "2001:db8:0:0::/64"])
-    logs.expectLogged("foundation.rate-limit.failed", { level: "warn" })
+    // All of it: whose try it was is not in there.
+    expect(logs.lines).toEqual([
+      {
+        event: "foundation.rate-limit.failed",
+        level: "warn",
+        module: "foundation",
+        error: expect.objectContaining({
+          message: "internal error; reference = made-up",
+        }),
+      },
+    ])
   }
 )
+
+test("no limiter is asked in another way", () => {
+  const direct = readdirSync("src", { recursive: true, encoding: "utf8" })
+    .filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+    .filter((file) =>
+      /_LIMITER\.limit\b/.test(readFileSync(`src/${file}`, "utf8"))
+    )
+  expect(direct).toEqual([])
+})
 
 test("it breaks twice: nobody gets past it", async () => {
   captureLogs()

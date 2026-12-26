@@ -9,7 +9,7 @@ export type Limiter = {
 }
 
 /** The rate limit key: the IPv4 address, or the IPv6 /64 network. */
-export function rateKey(ip: string | undefined): string {
+function rateKey(ip: string | undefined): string {
   if (!ip) return "unknown"
   if (!ip.includes(":")) return ip
   const [head = "", tail = ""] = ip.toLowerCase().split("::")
