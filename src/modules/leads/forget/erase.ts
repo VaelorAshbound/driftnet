@@ -6,6 +6,7 @@ import type { Database, Queries } from "../db.ts"
 import { registrable, siteKey } from "../identity/website.ts"
 import {
   CameSecond,
+  lockJoined,
   lockLead,
   onceMoreIfSecond,
   stayedOf,
@@ -48,6 +49,8 @@ async function forget(
   // It can have got another one until it was locked.
   const now = await hashesToKeep(tx, hashOf, { leadId: lead.id, reason })
   if (!now.every((hash) => before.includes(hash))) throw new CameSecond()
+  // They go with it: in the order that everybody locks them.
+  await lockJoined(tx, lead.id)
   await tx.delete(leads).where(eq(leads.id, lead.id))
   await addTombstones(tx, now, reason)
   return lead

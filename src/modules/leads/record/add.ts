@@ -104,9 +104,11 @@ async function add(
   if (!claimed.ok) return claimed
   if (claimed.replayed) {
     const added = Added.parse(claimed.result)
-    // It may have been joined into another one since.
-    const [stayed] = await stayedOf(tx, added.leadId)
-    if (stayed) added.leadId = stayed.id
+    if (added.result !== "deleted-on-request") {
+      // It may have been joined into another one since.
+      const [stayed] = await stayedOf(tx, added.leadId)
+      if (stayed) added.leadId = stayed.id
+    }
     return { ok: true, added, isReplay: true }
   }
 
