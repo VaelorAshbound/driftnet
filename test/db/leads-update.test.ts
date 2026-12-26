@@ -53,7 +53,10 @@ beforeEach(async () => {
   )
 })
 const giveSite = (leadId: LeadId, website: string) =>
-  updateLead(db, { leadId, patch: { website }, expectedVersion: 1 })
+  updateLead(
+    { db, hashKey: () => "made up" },
+    { leadId, patch: { website }, expectedVersion: 1 }
+  )
 const whoHas = (site: string) =>
   db
     .select({ leadId: leadKeys.leadId })

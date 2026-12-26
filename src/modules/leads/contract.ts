@@ -224,10 +224,14 @@ export const AddLead = z
     message: "Give a website or a name.",
   })
 
-export const Added = z.object({
-  result: z.enum(["added", "known", "was-dismissed"]),
-  leadId,
-})
+export const Added = z.discriminatedUnion("result", [
+  z.object({
+    result: z.enum(["added", "known", "was-dismissed"]),
+    leadId,
+  }),
+  /** They asked for it: nothing was added. */
+  z.object({ result: z.literal("deleted-on-request") }),
+])
 export type Added = z.infer<typeof Added>
 
 /** The version it was changed from: anything newer is a CONFLICT. */
@@ -248,6 +252,8 @@ export const Updated = z.discriminatedUnion("result", [
   z.object({ result: z.literal("saved"), version: z.int().positive() }),
   /** By this lead: are the two one? */
   z.object({ result: z.literal("website-taken"), leadId }),
+  /** Whose website it is asked to be deleted: nothing was changed. */
+  z.object({ result: z.literal("deleted-on-request") }),
 ])
 export type Updated = z.infer<typeof Updated>
 
@@ -270,6 +276,11 @@ export const leadsContract = {
     setStatus: contractBase
       .input(z.object({ leadId, status: LeadStatus, expectedVersion }))
       .output(z.object({ version: z.int().positive() })),
+    /** For good, with those that were joined into it. When they asked for it
+     *  nobody can bring them back. */
+    erase: contractBase
+      .input(z.object({ leadId, isByRequest: z.boolean() }))
+      .output(z.object({ erased: z.boolean() })),
   },
   same: {
     /** They are one: the older one stays. */
