@@ -219,6 +219,43 @@ test("left behind with something typed: asked once, and back is one step", async
   await expect(other).toHaveURL(`${app.url}/more/settings/company`)
 })
 
+// The sheet keeps its words over a change of screen, so nothing asked (DN-100).
+test("left behind with words in the sheet: they stay, and it catches up after them", async ({
+  page,
+  context,
+  app,
+}) => {
+  await openApp(page, app.url)
+  const other = await context.newPage()
+  await openApp(other, app.url)
+  const today = other.url()
+  await other.getByRole("link", { name: "Leads" }).first().click()
+  await other.getByRole("button", { name: "Add a lead" }).first().click()
+  const words = other.getByRole("textbox", { name: "Website or name" })
+  await words.fill("Example Studio Ltd")
+  const old = await state(other)
+  app.deploy()
+  await look(page)
+  await expect(offer(page)).toBeVisible()
+  await page.getByRole("button", { name: "Update" }).click()
+  await expect
+    .poll(() => state(page).catch(() => null))
+    .toMatchObject({ entry: app.entry(), waiting: false })
+  await other.goBack()
+  await expect(other).toHaveURL(today)
+  await other.goForward()
+  await expect(words).toHaveValue("Example Studio Ltd")
+  expect(await state(other)).toMatchObject({ entry: old.entry })
+  // Without them, the next screen brings the new version.
+  await words.fill("")
+  await other.keyboard.press("Escape")
+  await expect(words).toHaveCount(0)
+  await other.getByRole("link", { name: "Today" }).first().click()
+  await expect
+    .poll(() => state(other).catch(() => null))
+    .toMatchObject({ entry: app.entry() })
+})
+
 test("a new window beside an old one, two versions later: not a word in the new one", async ({
   page,
   context,

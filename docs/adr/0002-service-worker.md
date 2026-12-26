@@ -191,7 +191,9 @@ itself if such a page comes then (ADR 0013).
   from inside the worker would close the gap if it ever matters.
 - A second window that stays on the old version, after the first one updated,
   has lost its build files on the server and in the cache. It loads the new
-  version at its next screen (`catchUp` in `update.ts`, DN-50). Before that a
+  version at its next screen (`catchUp` in `update.ts`, DN-50), or at the first
+  one after words that come along to every screen are gone (the sheet "Add a
+  lead", DN-100: nothing asks about those on the way). Before that a
   missing file made the router do it, which failed once the tabs beside a
   screen were fetched early (ADR 0005).
 - A new worker may take over only once the old one has finished what it is

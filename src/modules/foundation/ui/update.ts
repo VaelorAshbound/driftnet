@@ -6,7 +6,7 @@ import { toast } from "#/components/ui/toast"
 import { inTime, TooLate } from "#/lib/in-time"
 import { connection } from "./connection"
 import { pageGoes } from "./leaving"
-import { lookAgain } from "./page-watch"
+import { carriesWords, lookAgain } from "./page-watch"
 
 type Worker = EventTarget & {
   state: string
@@ -281,7 +281,8 @@ type Container = EventTarget & { controller: Worker | null }
  * A window that another one left behind: the new version took over there, and
  * this one's files are gone from the server and the cache. At its next screen
  * it loads the new version, as an effect. Until then it stays as it is, with
- * what you typed. The screens beside a tab are here already (tab-swipe.tsx),
+ * what you typed, and longer when that comes along to the next screen
+ * (DN-100). The screens beside a tab are here already (tab-swipe.tsx),
  * so a missing file alone would tell it too late.
  */
 export function catchUp(
@@ -309,6 +310,7 @@ export function catchUp(
     "onBeforeLoad",
     ({ fromLocation, toLocation: { href }, pathChanged }) => {
       if (!isBehind || !fromLocation || !pathChanged || !on.onLine) return
+      if (carriesWords()) return
       // Whether to leave what you typed was asked by now. The browser would
       // ask again, where "stay" keeps the page and loses the text; and once
       // more when the router reloads for a file that is gone.
