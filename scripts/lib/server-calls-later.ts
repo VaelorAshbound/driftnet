@@ -21,24 +21,35 @@ export function serverCallsLater(): Plugin {
       filter: { id: /serverFnFetcher\.js$/ },
       async handler(source, importer, options) {
         if (!importer || !CALLER.test(importer)) return
-        const found = await this.resolve(source, importer, options)
-        if (!found || !REAL.test(found.id)) return
-        real = found.id
-        return LATER
+        real = (await this.resolve(source, importer, options))?.id
+        return real && LATER
       },
-    },
-    // Without this, an update could put it all back and nobody would see.
-    buildEnd(error) {
-      if (!error && !real)
-        this.error(
-          "TanStack Start calls server functions from a new place: update scripts/lib/server-calls-later.ts"
-        )
     },
     load: {
       filter: { id: /driftnet:server-calls-later$/ },
       handler: () =>
         `export const serverFnFetcher = async (...args) =>
   (await import(${JSON.stringify(real)})).serverFnFetcher(...args)`,
+    },
+    // Without this, an update could put it back on every page, by another
+    // name or another way in, and nobody would see.
+    generateBundle(_options, bundle) {
+      const files = Object.values(bundle).filter((f) => f.type === "chunk")
+      const withIt = files.filter((f) =>
+        f.moduleIds.some((id) => REAL.test(id))
+      )
+      const first = new Set(
+        files.filter((f) => f.isEntry).map((f) => f.fileName)
+      )
+      // A set also gives what is added while it is read.
+      for (const name of first)
+        for (const next of files.find((f) => f.fileName === name)?.imports ??
+          [])
+          first.add(next)
+      if (withIt.length === 0 || withIt.some((f) => first.has(f.fileName)))
+        this.error(
+          "What calls a server function isn't a file of its own any more: update scripts/lib/server-calls-later.ts"
+        )
     },
   }
 }

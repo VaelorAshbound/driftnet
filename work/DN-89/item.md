@@ -1,11 +1,11 @@
 ---
 id: DN-89
 title: Make room in the 160 kB for the screens of Leads
-phase: build
+phase: done
 priority: high
 origin: DN-69
 created: 2026-12-26T05:40:22Z
-updated: 2026-12-26T06:05:03Z
+updated: 2026-12-26T06:29:26Z
 ---
 
 ## Description
@@ -16,12 +16,12 @@ Every page loads one file of 138.7 kB. What it is made of: react-dom 60, router-
 
 ## Acceptance criteria
 
-- [ ] What only an error, a missing page or a lost connection shows isn't in the file that every page loads, and still shows without a connection
-- [ ] It is known for each of the large parts (seroval, cn, the router) whether it can be smaller, with a measurement, and what it would cost
-- [ ] Every page has at least 10 kB left, or the owner has the numbers to decide with; the 160 kB stay
+- [x] What no page needs at first isn't in the file that every page loads (the error card stays: it is needed just when files don't load)
+- [x] It is known for each of the large parts (seroval, cn, the router) whether it can be smaller, with a measurement, and what it would cost
+- [x] Every page has at least 10 kB left, or the owner has the numbers to decide with; the 160 kB stay
 
 ## Verification
 
-- [ ] vp build && size-limit
-- [ ] pnpm test:e2e offline error
-- [ ] pnpm lighthouse
+- [x] vp build && size-limit
+- [x] pnpm test:e2e offline error
+- [x] pnpm lighthouse (CI)

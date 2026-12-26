@@ -1,12 +1,16 @@
+import { globSync } from "node:fs"
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { build, type Plugin, type Rolldown } from "vite"
 import { expect, onTestFinished, test } from "vite-plus/test"
 import { serverCallsLater } from "./server-calls-later"
 
 const RPC = "@tanstack/react-start/client-rpc"
+const [REAL = ""] = globSync(
+  "node_modules/.pnpm/*/node_modules/@tanstack/start-client-core/dist/esm/client-rpc/serverFnFetcher.js"
+).map((file) => resolve(file))
 
 /** The files of a build with one page, which holds `code`. */
 async function built(code: string, ...more: Plugin[]) {
@@ -83,8 +87,14 @@ test("a server function still answers", async () => {
   expect(asked[1]).toContain('"1"')
 })
 
-test("a library that moved its file stops the build", async () => {
-  await expect(
-    built("export const nothing = 1", serverCallsLater())
-  ).rejects.toThrow("update scripts/lib/server-calls-later.ts")
+test.each([
+  ["is nowhere to be found", "export const nothing = 1"],
+  [
+    "is on the page by another way",
+    `${CALL}\nexport { serverFnFetcher } from "${REAL}"`,
+  ],
+])("the build stops when it %s", async (_, code) => {
+  await expect(built(code, serverCallsLater())).rejects.toThrow(
+    "update scripts/lib/server-calls-later.ts"
+  )
 })
