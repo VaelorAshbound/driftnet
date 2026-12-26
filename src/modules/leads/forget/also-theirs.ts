@@ -33,7 +33,7 @@ export async function alsoTheirs(
 }
 
 /** The surest first, then the newest. The database only finds who could be
- *  one: what makes them one is what would keep them away after a request. */
+ *  one: each is compared here, in every spelling. */
 async function othersWith(db: Queries, leadId: LeadId) {
   const [keys, links] = await timedQuery("leads.also-theirs.theirs", () =>
     Promise.all([theirKeys(db, leadId), theirLinks(db, leadId)])
@@ -55,18 +55,16 @@ async function othersWith(db: Queries, leadId: LeadId) {
     for (const one of spellingsOf(key))
       share(otherId, reasons.get(written(one)))
   for (const { otherId, website, account } of [...seen, ...shown]) {
-    const around = [
-      ...(website ? sitesAround(website) : []),
-      // Not the site that an account is on: that isn't theirs.
-      ...(account ? sitesAround(account) : []).filter(
-        ({ type }) => type === "page"
-      ),
-      ...pagesOf(account),
-    ]
+    const given = [website, account].filter((link) => link !== null)
+    // Not the site that a page is on: a request keeps its members away, but
+    // they aren't who asked.
+    const around = given.flatMap((link) => [
+      ...sitesAround(link).filter(({ type }) => type === "page"),
+      ...pagesOf(link),
+    ])
     for (const one of around.flatMap(spellingsOf))
       share(otherId, reasons.get(written(one)))
-    if ([website, account].some((link) => link && pages.has(link)))
-      share(otherId, "website")
+    if (given.some((link) => pages.has(link))) share(otherId, "website")
   }
   return [...shared]
     .map(([otherId, because]) => ({
@@ -166,14 +164,14 @@ async function couldBe(
 
 /** `lark` of `page:substack.com/@lark`: how it is in every spelling. */
 const nameIn = ({ value }: Key) =>
-  value.slice(value.search(/[^/:]*$/)).replace(/^[@~]/, "")
+  value.slice(value.search(/[^/:]*[/:]*$/)).replace(/^[@~]/, "")
 
 /** One of these as a whole word, or `l` would be in nearly every link. */
 const anyOf = (names: readonly string[]) => {
   const written = names.map((name) =>
     name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
   )
-  return `(^|[^a-z0-9])(${written.join("|")})([^a-z0-9]|$)`
+  return `(^|[^a-z0-9]|%[0-9a-f]{2})(${written.join("|")})([^a-z0-9]|$)`
 }
 
 /** `jordan` of `jor.dan+cafe@gmail.com`: as the database cuts it below. */

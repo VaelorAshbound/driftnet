@@ -145,6 +145,24 @@ describe("lead.alsoTheirs", () => {
     ],
     ["an @", account("lark"), account("@Lark"), "profile"],
     [
+      "an account that is a link, with / at its end",
+      account("https://social.example/u/lark/"),
+      { ...account("https://social.example/u/lark/"), ...web("cafe.example") },
+      "profile",
+    ],
+    [
+      "a coded @",
+      web("social.example/@lark"),
+      account("1234", "https://social.example/%40lark"),
+      "website",
+    ],
+    [
+      "accounts with the very same link, which names nobody",
+      account("lark", "https://doordash.com/store/lark-1"),
+      account("1234", "https://doordash.com/store/lark-1"),
+      "website",
+    ],
+    [
       "a site for phones",
       web("one.example/@one"),
       web("m.one.example/@one"),
@@ -178,6 +196,23 @@ describe("lead.alsoTheirs", () => {
     )
     const { others: found } = await ask(one)
     expect(found.map(({ other }) => other.leadId)).toEqual([leadId])
+  })
+
+  test("members of their site don't push out who is really theirs", async () => {
+    const one = await find("One", web("social.example"))
+    await find("Two", { email: "orders@social.example" })
+    for (let nth = 1; nth <= 21; nth += 1)
+      await find(`Member ${nth}`, web(`social.example/@member${nth}`))
+    expect(await others(one)).toEqual([["Two", "website"]])
+  })
+
+  test("a website that the owner has changed since is still in what was found", async () => {
+    const link = web("doordash.com/store/lark-1")
+    const one = await find("One", link)
+    const two = await find("Two", link)
+    const patch = web("cafe.example")
+    await call(lead.update, { leadId: two, patch, expectedVersion: 1 }, on())
+    expect(await others(one)).toEqual([["Two", "website"]])
   })
 
   test("known by a name alone: nobody, not everybody", async () => {
@@ -226,6 +261,12 @@ describe("lead.alsoTheirs", () => {
       web("social.example"),
       account("sam", "https://social.example/user?id=sam"),
     ],
+    [
+      "a site that they have a page on",
+      web("social.example"),
+      web("social.example/@sam"),
+    ],
+    ["a university", web("university.example"), web("university.example/~sam")],
     [
       "a delivery service",
       web("doordash.com/store/lark-1"),
