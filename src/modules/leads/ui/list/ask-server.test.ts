@@ -25,14 +25,24 @@ const is = (status: LeadStatus, version: number): Answer => ({
   value: { status, version, name: "Larkhaven Ltd" },
 })
 
-/** Our server gives these, one after the other. */
+/** Our server gives these, one after the other. `sent`: what it was told. */
 function server(...answers: Answer[]) {
-  const api = async () => {
+  const sent: string[] = []
+  const ours = {
+    lead: {
+      setStatus: (move: { status: string; expectedVersion: number }) =>
+        void sent.push(`${move.status} from ${move.expectedVersion}`),
+      get: () => undefined,
+    },
+  }
+  const api = async (ask: (to: typeof ours) => unknown) => {
+    ask(ours)
     const answer = answers.shift()
     if (!answer) throw new Error("asked too often")
     return answer
   }
-  return { follow: askServer(api as typeof callApi), left: answers }
+  const follow = askServer(api as unknown as typeof callApi)
+  return { follow, sent, left: answers }
 }
 
 test.each<[string, Answer[], Partial<Outcome> & { isElsewhere?: boolean }]>([
@@ -78,7 +88,7 @@ test("an Undo that another device did too is what you wanted", async () => {
 })
 
 test("one without an answer did come through: the next goes on from it", async () => {
-  const { follow, left } = server(
+  const { follow, left, sent } = server(
     failed,
     failed,
     conflict,
@@ -94,7 +104,21 @@ test("one without an answer did come through: the next goes on from it", async (
     version: 3,
     isElsewhere: false,
   })
+  expect(sent).toEqual(["saved from 1", "dismissed from 1", "dismissed from 2"])
   expect(left).toEqual([])
+})
+
+test("an old one without an answer isn't taken for what another device did", async () => {
+  const { follow } = server(failed, failed, done(2), conflict, is("saved", 3))
+  await follow(wanted("saved"), undefined)
+  const dismissed = await follow(wanted("dismissed"), undefined)
+  expect(dismissed.kind).toBe("done")
+  const back = wanted("new", { known: dismissed })
+  expect(await follow(back, undefined)).toMatchObject({
+    kind: "changed",
+    status: "saved",
+    version: 3,
+  })
 })
 
 test("and when that next one gets lost too, it isn't sent again", async () => {
@@ -109,29 +133,46 @@ test("and when that next one gets lost too, it isn't sent again", async () => {
 })
 
 const known = { version: 2, status: "saved" } as const
-test.each<[string, Outcome, Answer[], Partial<Outcome>]>([
+test.each<[string, Outcome, Answer[], Partial<Outcome>, string[]]>([
   [
     "done: it starts from that version",
     { ...known, kind: "done", isElsewhere: false },
     [done(3)],
     { kind: "done", version: 3 },
+    ["new from 2"],
   ],
   [
     "done by another device: you haven't seen that",
     { ...known, kind: "done", isElsewhere: true },
     [],
     { kind: "changed", version: 2, status: "saved" },
+    [],
   ],
-  ["deleted: so is this one", { ...known, kind: "gone" }, [], { kind: "gone" }],
+  [
+    "deleted: so is this one",
+    { ...known, kind: "gone" },
+    [],
+    { kind: "gone" },
+    [],
+  ],
   [
     "failed: it is as you want it already",
     { version: 1, status: "new", kind: "failed" },
     [],
     { kind: "done", version: 1, status: "new" },
+    [],
   ],
-])("the one before it is %s", async (_, before, answers, outcome) => {
-  const { follow, left } = server(...answers)
+  [
+    "failed, and it isn't what you want: this one is sent",
+    { ...known, kind: "failed" },
+    [done(3)],
+    { kind: "done", version: 3, status: "new" },
+    ["new from 2"],
+  ],
+])("the one before it is %s", async (_, before, answers, outcome, calls) => {
+  const { follow, left, sent } = server(...answers)
   const undo = wanted("new", { isUndo: true })
   expect(await follow(undo, Promise.resolve(before))).toMatchObject(outcome)
+  expect(sent).toEqual(calls)
   expect(left).toEqual([])
 })
