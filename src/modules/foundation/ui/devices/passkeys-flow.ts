@@ -14,9 +14,6 @@ import type { PasskeyAnswer } from "../passkey"
 export const NAME = "passkey-name"
 export const TITLE = "passkeys-title"
 export const DIALOG = "passkeys-dialog-title"
-export const OFFLINE = "Changes here need a connection."
-/** Its id, once on a screen: what is off for it is described by it. */
-export const OFFLINE_WHY = "offline-why"
 export const renameButton = (id: string) => `rename-${id}`
 
 /** Milliseconds. It is gone either way: nobody waits for long. */

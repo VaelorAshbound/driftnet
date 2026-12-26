@@ -21,7 +21,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { Switch } from "#/components/ui/switch"
 import type { PushView } from "../../contract"
 import { AccountCard, Waiting } from "../devices/account-card"
-import { OFFLINE, OFFLINE_WHY } from "../devices/passkeys-flow"
+import { OFFLINE, OFFLINE_WHY } from "../connection"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {

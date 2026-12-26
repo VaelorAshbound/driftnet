@@ -161,7 +161,8 @@ exact pins, at least one day old).
 src/server.ts              Worker entry: /api/* → Hono (src/server/api.ts), rest → Start
 src/routes/                TanStack Start file routes
 src/modules/<module-id>/   one folder per module: index.ts (server API for other
-                           modules), contract.ts (oRPC contract for the UI), schema.ts,
+                           modules), contract.ts (oRPC contract for the UI), client.ts
+                           (what other modules' screens use, ADR 0015), schema.ts,
                            ui/, tests beside the code
 src/lib/                   pure shared helpers, no DB imports
 test/                      cross-cutting tests (compiler, boundaries, privacy)
@@ -171,8 +172,8 @@ private/                   local only, git-ignored: never reference its contents
 
 ## Conventions
 
-- **Module boundary:** import another module only through `#/modules/<id>` or
-  `#/modules/<id>/contract`, and only in the direction `CAPABILITY-MAP.md` allows.
+- **Module boundary:** import another module only through `#/modules/<id>`,
+  `#/modules/<id>/contract` or, in screens, `#/modules/<id>/client`, and only in the direction `CAPABILITY-MAP.md` allows.
 - **Errors:** expected outcomes are values (`{ ok: false, reason }`); bugs and
   infrastructure failures throw. API errors use the shared codes in SPEC-foundation C0.
 - **Data:** UUIDv7 branded ids; money in integer cents; `timestamptz`/`Date`; cursor

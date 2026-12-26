@@ -54,6 +54,74 @@ describe("module boundaries from CAPABILITY-MAP.md", () => {
   })
 })
 
+describe("a module's doors", () => {
+  const hits = (patterns: string | string[] | undefined, path: string) =>
+    [patterns ?? []].flat().some((pattern) => new RegExp(pattern).test(path))
+  /** As dependency-cruiser reads the rules, `$1` included. */
+  const isRefused = (from: string, to: string) =>
+    config.forbidden
+      .filter(({ name }) =>
+        [
+          "no-module-internals",
+          "client-is-for-screens",
+          "client-is-for-the-browser",
+          "app-uses-module-entry-points",
+        ].includes(name)
+      )
+      .some((rule) => {
+        const [, module = "none"] =
+          new RegExp(rule.from.path ?? "").exec(from) ?? []
+        const own = [rule.to.pathNot ?? []]
+          .flat()
+          .map((pattern) => pattern.replace("$1", module))
+        return (
+          hits(rule.from.path ?? ".", from) &&
+          !hits(rule.from.pathNot, from) &&
+          hits(rule.to.path, to) &&
+          !hits(own, to)
+        )
+      })
+  const foundation = "src/modules/foundation"
+
+  test.each([
+    "src/modules/leads/ui/list/leads-page.ts",
+    "src/routes/_app/leads.tsx",
+    "src/components/shell/screen.tsx",
+  ])("%s comes in by client.ts", (screen) => {
+    expect(isRefused(screen, `${foundation}/client.ts`)).toBe(false)
+    expect(isRefused(screen, `${foundation}/contract.ts`)).toBe(false)
+  })
+
+  test("client.ts hands out screen code only", () => {
+    const door = `${foundation}/client.ts`
+    expect(isRefused(door, `${foundation}/ui/connection.ts`)).toBe(false)
+    expect(isRefused(door, "src/lib/kept.ts")).toBe(false)
+    expect(isRefused(door, `${foundation}/schema.ts`)).toBe(true)
+    expect(isRefused(door, `${foundation}/index.ts`)).toBe(true)
+    expect(isRefused(door, "src/modules/leads/ui/list/leads-page.ts")).toBe(
+      true
+    )
+  })
+
+  test.each([
+    `${foundation}/ui/rpc-call.ts`,
+    `${foundation}/ui/client.ts`,
+    `${foundation}/clients.ts`,
+    `${foundation}/schema.ts`,
+  ])("not by %s", (to) => {
+    expect(isRefused("src/modules/leads/ui/list/leads-page.ts", to)).toBe(true)
+  })
+
+  test.each([
+    "src/modules/leads/record/add.ts",
+    "src/modules/leads/index.ts",
+    "src/server/api.ts",
+    "src/lib/page.ts",
+  ])("%s is no screen: not by client.ts", (from) => {
+    expect(isRefused(from, `${foundation}/client.ts`)).toBe(true)
+  })
+})
+
 describe("a contract ships to the browser", () => {
   const rule = config.forbidden.find(
     (r) => r.name === "contract-is-for-the-browser"

@@ -23,7 +23,7 @@ import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import type { JobRun } from "../../contract"
-import { OFFLINE_WHY } from "../devices/passkeys-flow"
+import { OFFLINE_WHY } from "../connection"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import {

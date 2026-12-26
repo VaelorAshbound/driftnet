@@ -29,9 +29,9 @@ import type { PasskeyRow } from "../../auth/passkey"
 import { DidNotLoad } from "../did-not-load"
 import { focusField } from "../form"
 import { AccountCard, Outcome } from "./account-card"
+import { OFFLINE } from "../connection"
 import {
   NAME,
-  OFFLINE,
   passkeysFlow,
   renameButton,
   TITLE,
