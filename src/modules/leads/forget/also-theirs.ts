@@ -62,22 +62,22 @@ function sharedWith(
     if (reason)
       shared.set(otherId, (shared.get(otherId) ?? new Set()).add(reason))
   }
-  const compare = (otherId: LeadId, key: Key) => {
+  const shareIfTheirs = (otherId: LeadId, key: Key) => {
     for (const one of spellingsOf(key))
       share(otherId, reasons.get(writtenKey(one)))
   }
-  for (const { otherId, ...key } of withKey) compare(otherId, key)
+  for (const { otherId, ...key } of withKey) shareIfTheirs(otherId, key)
   for (const { otherId, website, account } of [...seen, ...shown])
     for (const link of [website, account]) {
       if (link === null) continue
-      for (const key of pagesAround(link)) compare(otherId, key)
+      for (const key of pagesAround(link)) shareIfTheirs(otherId, key)
       if (pages.has(link)) share(otherId, "website")
     }
   return shared
 }
 
 /** Not the site that a page is on: a request keeps its members away, but they
- *  aren't who asked. */
+ *  aren't who asked. A site that is theirs for sure comes with `pagesOf`. */
 const pagesAround = (link: string) => [
   ...sitesAround(link).filter(({ type }) => type === "page"),
   ...pagesOf(link),

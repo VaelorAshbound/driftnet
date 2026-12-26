@@ -1,5 +1,6 @@
 // Every night: a new lead that nobody did anything with goes after two months,
-// a dismissed one after one (SPEC-leads, "The two months, and deleting").
+// a dismissed one that nobody wrote to after one (SPEC-leads, "The two months,
+// and deleting").
 import { and, asc, gt, inArray, isNull, lt, or } from "void/db"
 import { z } from "zod"
 import { defineJob, log, timedQuery } from "#/modules/foundation"
