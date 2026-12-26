@@ -10,6 +10,8 @@ import { newId } from "../src/lib/ids"
 import { open } from "./screens"
 import { test } from "./support/own-app"
 
+test.use({ leadsOf: "decide" })
+
 // DN-70: Save, Dismiss and Undo on the built Worker, on two devices. What
 // each answer does: src/modules/leads/ui/list/decide.test.ts.
 async function add(page: Page, name: string) {
