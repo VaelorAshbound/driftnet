@@ -127,7 +127,18 @@ export function useLeadsPage() {
     }) as typeof callApi
 
     const report = vi.fn(async () => "0193c7d2")
-    const page = leadsPage({ api, report })
+    /** The messages over the page, and the last Undo. */
+    const said = { told: [] as string[], last: "", undo: () => {} }
+    const say = {
+      done: (title: string, name: string, undo: () => void) => {
+        said.last = `${title}: ${name}`
+        said.undo = undo
+      },
+      tell: (title: string, text: string) =>
+        void said.told.push(`${title}: ${text}`),
+      close: () => void (said.last = ""),
+    }
+    const page = leadsPage({ api, report, say })
     const replace = vi.fn<(to: string | URL) => void>()
     const document = Object.assign(new EventTarget(), {
       visibilityState: "visible" as DocumentVisibilityState,
@@ -156,6 +167,7 @@ export function useLeadsPage() {
       page,
       host,
       report,
+      said,
       watch,
       settled,
       /** Refresh, by hand. */

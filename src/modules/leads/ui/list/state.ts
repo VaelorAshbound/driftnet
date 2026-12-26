@@ -29,7 +29,7 @@ export type LeadsState = Asked & {
   unseen: number
   /** More came than one page has: the list as it is now, for when you ask
    *  for it. What you read stays. */
-  held: (Pick<LeadsState, "nextCursor"> & { rows: LeadRow[] }) | null
+  held: (Pick<LeadsState, "nextCursor" | "end"> & { rows: LeadRow[] }) | null
   overview: LeadOverview | null
   /** When they came: what "ago" counts from. */
   at: number
