@@ -1,5 +1,6 @@
 import { createRouterClient } from "@orpc/server"
 import { eq } from "drizzle-orm"
+import { afterEach, vi } from "vite-plus/test"
 import { describe, expect, test } from "vite-plus/test"
 import { newId } from "#/lib/ids.ts"
 import { callOf } from "#test/support/context.ts"
@@ -53,6 +54,8 @@ async function open(...devices: Parameters<typeof newPush>[0]) {
   const first = async () => (await list())[0]?.id ?? ""
   return { ...push, api, list, first, logs }
 }
+
+afterEach(() => void vi.useRealTimers())
 
 describe("turning notifications on", () => {
   test("puts this browser on the list, and only it learns that", async () => {
@@ -196,6 +199,11 @@ describe("what to send", () => {
   })
 
   test("says when it is quiet, and until when", async () => {
+    // At 23:58 the second one below isn't quiet: once a day, that is now.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-01T12:00:00Z"),
+    })
     const { api, quiet } = await open()
     await quiet("00:00", "23:59")
     const now = await api.get({})
