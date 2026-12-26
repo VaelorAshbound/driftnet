@@ -15,6 +15,13 @@ export const CRITICAL = [
   "src/server/auth*.ts",
 ]
 
+// Of those, what only the tests beside it may vouch for: fewer can notice a
+// mistake, so this asks more of them. Stryker runs every related test again
+// for each entry of a list that is read at start. The identity code has a
+// hundred, and all of Leads, with its databases, is related to it: more than
+// the job's ten minutes (DN-87).
+export const OWN_TESTS = ["src/modules/leads/identity/**/*.ts"]
+
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {
   testRunner: "vitest",
@@ -22,7 +29,7 @@ export default {
   // Each test file in a process of its own ("forks"), not a thread: a thread
   // leaves its test Postgres (test/support/database.ts, 240 MB) behind in
   // memory. Three such files, and GitHub's machine ran out of it (DN-17).
-  vitest: { configFile: "vite.config.ts", pool: "forks" },
+  vitest: { configFile: "vitest.mutation.config.ts", pool: "forks" },
   mutate: [...CRITICAL, "!**/*.test.ts"],
   coverageAnalysis: "perTest",
   // A process for each core: GitHub's machine has four and nothing else to
