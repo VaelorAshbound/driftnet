@@ -37,8 +37,11 @@ who was dismissed. Sources give what they have: a website, a mail address, an ac
   counts. On a site we don't know, `/@name` and `/~name` are read as an account.
 - **Capitals** don't count in links and mail addresses. They do in an account's name and in a YouTube
   channel's id: there they can be another one.
-- **A mail address at a site's domain only asks.** So free mail needs no list: two addresses at one
-  provider have nothing in common, as neither is that site.
+- **A mail address at a site's domain only asks.** Two addresses at one provider have nothing in
+  common, as neither is that site.
+- **A mail service is nobody's website** (`MAIL_SERVICES`, added with DN-79). People do type
+  `gmail.com` as their website. All of them would be one lead, and one who asks to be deleted would
+  keep everybody with such an address out for good.
 
 ## Consequences
 

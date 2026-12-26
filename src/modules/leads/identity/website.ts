@@ -2,6 +2,7 @@ import { parse } from "tldts"
 import {
   BUILDERS,
   isBuildersOwn,
+  isMailService,
   isPlaceholder,
   platformOf,
 } from "./platforms.ts"
@@ -67,7 +68,8 @@ export function siteKey(website: string): SiteKey | null {
   if (/^[@~]/.test(head)) {
     return head.length > 1 ? page(host, head.toLowerCase()) : null
   }
-  if (isPlaceholder(domain) || isShared(domain)) return null
+  if (isPlaceholder(domain) || isMailService(domain) || isShared(domain))
+    return null
   return { type: "domain", value: domain }
 }
 
