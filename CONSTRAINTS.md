@@ -109,6 +109,7 @@ The floor guard ignores a row whose date has passed.
 | W11 | assertion-removed | e2e/more.spec.ts | DN-40: going back puts the focus on the link to the page just left, instead of on the screen's name, so the next Tab goes on from there. Two lines after "Back to More" name the link; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W12 | assertion-removed | e2e/slide.spec.ts | DN-40, the same as W11 in the test of the slide: after going back from Jobs to More the focus is on the link to Jobs. One line; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
 | W13 | assertion-removed | e2e/csp.spec.ts | DN-31: the page policies end in `report-to csp`, so the two lines that compare a page's whole policy expect that too. Nothing is allowed that wasn't; nothing is checked less. Owner approved 2026-12-25. | owner | 2027-01-31 |
+| W15 | assertion-removed | src/modules/leads/forget/job.test.ts | DN-94: a new lead goes after 60 days instead of 90 (the owner's choice), so the three lines that name day 90 name day 60. New tests check the 30 days after a dismissal; nothing is checked less. Two expected dates in `list/list.test.ts` and `lead/lead.test.ts` move with it. Owner approved 2026-12-26. | owner | 2027-01-31 |
 
 ## Tools and versions
 
