@@ -1,11 +1,11 @@
 ---
 id: DN-96
 title: The db job fails on a second error of a connection that was cut off
-phase: backlog
+phase: done
 priority: medium
 origin: DN-94
 created: 2026-12-26T09:32:15Z
-updated: 2026-12-26T09:32:15Z
+updated: 2026-12-26T10:01:49Z
 ---
 
 ## Description
@@ -16,8 +16,8 @@ only the first error of the connection that the database cuts off (`client.once(
 
 ## Acceptance criteria
 
-- [ ] A second error of a connection that was cut off on purpose doesn't fail the run; any other still does
+- [x] A second error of a connection that was cut off on purpose doesn't fail the run; any other still does
 
 ## Verification
 
-- [ ] pnpm test:db
+- [x] pnpm test:db
