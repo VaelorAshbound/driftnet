@@ -63,8 +63,8 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 ### Phase 1: The store
 - [x] DN-83 · L0 A merge waits for the database tests too (S)
 - [x] DN-63 · L1 Who is who: what a sighting is recognised by (M)
-- [ ] DN-64 · L2 Foundation's page helpers, for every module's screens (S)
-- [ ] DN-65 · L3 Prototype: the Leads list and Add (S)
+- [x] DN-64 · L2 Foundation's page helpers, for every module's screens (S)
+- [x] DN-65 · L3 Prototype: the Leads list and Add (S)
 - [x] DN-66 · L4 A source hands over what it found (M) ← L0, L1
 - [x] DN-67 · L5 Status, and the timeline (M) ← L4
 - [x] DN-68 · L6 What changed: how later modules hear of leads (S) ← L5
@@ -72,7 +72,7 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 ### Checkpoint A: a source can fill it (owner: 10 minutes)
 - [ ] The made-up source and the made-up later module work against L1 alone
 - [ ] Every DB test green in CI, as the app role
-- [ ] The first prototype is chosen
+- [x] The first prototype is chosen
 
 ### Phase 2: Every day
 - [ ] DN-69 · L7 The Leads list (M) ← L2, L3, L4
@@ -94,7 +94,7 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 - [x] DN-77 · L15 Join two leads, and take them apart (M) ← L12, L14
 - [ ] DN-78 · L16 The screen for the same or not (M) ← L10, L15
 - [ ] DN-79 · L17 Delete a lead for good (M) ← L15
-- [ ] DN-80 · L18 Forgotten after two months (M) ← L17
+- [x] DN-80 · L18 Forgotten after two months (M) ← L17
 - [ ] DN-81 · L19 Leads without a connection (S) ← L2, L12, L16, L17
 
 ### Checkpoint C: nothing mixed, nothing left behind (owner: 10 minutes)

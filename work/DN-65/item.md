@@ -15,11 +15,11 @@ A brief in `docs/design/briefs/`, then the owner runs `/prototype` and chooses. 
 
 ## Acceptance criteria
 - [x] The brief names every state of the spec's "Screens" and only made-up leads
-- [ ] The owner chose one on the phone; `docs/design/screens.md` has a section 5 with each state and the procedure that feeds it
+- [x] The owner chose one on the phone; `docs/design/screens.md` has a section 5 with each state and the procedure that feeds it
 - [ ] Gaps between the choice and contract L2 are listed, and settled with the owner before L7
 
 ## Verification
-- [ ] The owner's choice, written in `wi log`
+- [x] The owner's choice, written in `wi log`
 
 ## Dependencies
 None

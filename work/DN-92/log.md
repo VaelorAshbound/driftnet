@@ -24,3 +24,9 @@ alsoTheirs, review round 2: request changes. Fixed, tests first (6 red): members
 
 ### 2026-12-26T10:37:11Z
 alsoTheirs, review round 3: approved, nothing left to fix. The reviewer compared all three versions on 389 made-up leads: nothing that should be found was lost, no strangers. Its two nits in SPEC-leads are fixed. github.com/orgs/lark is found one way only, like the two guesses above. check:task 0 on c8e1853: 4,406 tests, 79/79 changed lines. No accessibility or web performance audit: no screen changes. Still open in DN-92: finding 4, a question for the owner.
+
+### 2026-12-26T11:30:14Z
+1 is lead.alsoTheirs (#259). 4: the owner says leave it: a known limit in SPEC-leads. So each of the eight is fixed with a test or a known limit. check:task ran with #256, #257 and #259; the last change is words only.
+
+### 2026-12-26T11:30:14Z
+phase: build -> done

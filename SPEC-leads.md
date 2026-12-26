@@ -165,6 +165,9 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   - An address that an account linked to before its source changed it. The account is remembered.
   - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,
     and it leaves those.
+  - A form sent again more than 30 days after the first time (a tab left open), when its lead was
+    deleted meanwhile, adds that lead again: `claim()` has forgotten the entry by then. Not when they
+    asked for it: then it is refused, as always (owner, 2026-12-26: leave it).
 
   Nothing stays of a new one that ran out: if it posts again, it is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
