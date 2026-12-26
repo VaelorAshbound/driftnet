@@ -8,6 +8,7 @@ import { classTables } from "./scripts/lib/class-tables"
 import { iconWeights } from "./scripts/lib/icon-weights"
 import { serverCallsLater } from "./scripts/lib/server-calls-later"
 import { serviceWorker } from "./scripts/lib/service-worker"
+import { singleIcons } from "./scripts/lib/single-icons"
 
 // Vitest loads this file too. The app plugins stay out of tests: TanStack
 // Start stops Vitest at startup ("Could not resolve entry for router entry"),
@@ -24,6 +25,14 @@ process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??=
 // Emergency only, owner approval (ADR 0002, "Removing the worker"):
 // /sw.js is the kill worker and pages clear site data.
 const EMERGENCY = process.env["DRIFTNET_SW_KILL"] === "1"
+
+export const UNIT_TESTS = [
+  "src/**/*.test.{ts,tsx}",
+  "test/**/*.test.ts",
+  "scripts/**/*.test.ts",
+]
+/** These change the folder they run in, which a thread can't. */
+const OWN_PROCESS = ["scripts/lib/diff.test.ts"]
 
 export default defineConfig({
   // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
@@ -90,7 +99,7 @@ export default defineConfig({
           kill: EMERGENCY,
         }),
       ]
-    : [classTables()],
+    : [classTables(), singleIcons()],
   lint: {
     plugins: ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
@@ -180,14 +189,26 @@ export default defineConfig({
     ],
   },
   test: {
-    include: [
-      "src/**/*.test.{ts,tsx}",
-      "test/**/*.test.ts",
-      "scripts/**/*.test.ts",
-    ],
     // test/db/ needs a database, *.browser.test.* a browser: pnpm test:db
     // and pnpm test:browser (vitest.browser.config.ts).
     exclude: ["**/node_modules/**", "test/db/**", "**/*.browser.test.*"],
+    // Threads start and load a fifth faster than processes (DN-99). A
+    // project's lists are added to the ones out here, so `include` is not.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "threads",
+          pool: "threads",
+          include: UNIT_TESTS,
+          exclude: OWN_PROCESS,
+        },
+      },
+      {
+        extends: true,
+        test: { name: "own process", pool: "forks", include: OWN_PROCESS },
+      },
+    ],
     // CONSTRAINTS.md, "Coverage". Every source file is listed, tested or not,
     // so an untested file shows as 0% instead of hiding. Route files and the
     // two entry files are thin wiring that Playwright covers (DN-14); keep
