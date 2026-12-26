@@ -30,3 +30,6 @@ phase: plan -> done
 
 ### 2026-12-26T04:24:56Z
 2026-12-26, owner: "yes, keep merging today under the same rules": every CI check green (db included), the separate reviewer has nothing important left, no deploy, no production database, no label set by an agent.
+
+### 2026-12-26T04:51:47Z
+Drill check asked by the owner: simplify was done with its skill only for DN-63 (one more noted in DN-77), and DN-77 had a fourth short look before its merge although the limit is 3. A simplify pass over the merged leads code follows as its own PR; every drill step is logged per task from now on.

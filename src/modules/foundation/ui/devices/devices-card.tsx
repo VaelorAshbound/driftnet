@@ -22,7 +22,7 @@ import {
   lastActive,
   OTHERS,
 } from "./devices"
-import { OFFLINE_WHY } from "./passkeys-flow"
+import { OFFLINE_WHY } from "../connection"
 
 /** Where you are signed in (docs/design/screens.md §3). */
 export function DevicesCard({

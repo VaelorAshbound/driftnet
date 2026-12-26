@@ -16,7 +16,7 @@ import { Spinner } from "#/components/ui/spinner"
 import { cn } from "#/lib/utils"
 import { timeOf } from "#/lib/when-loaded"
 import type { JobRun } from "../../contract"
-import { OFFLINE_WHY } from "../devices/passkeys-flow"
+import { OFFLINE_WHY } from "../connection"
 import { idOf, type JobsPage, type JobsState } from "./jobs-page"
 import { clock, faceOf, runLine, type Face } from "./words"
 

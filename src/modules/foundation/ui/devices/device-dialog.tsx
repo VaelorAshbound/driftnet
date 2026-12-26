@@ -13,7 +13,8 @@ import {
 } from "#/components/ui/alert-dialog"
 import { cn } from "#/lib/utils"
 import { FingerSpot } from "../finger-spot"
-import { DIALOG, OFFLINE } from "./passkeys-flow"
+import { OFFLINE } from "../connection"
+import { DIALOG } from "./passkeys-flow"
 
 export const CONFIRM = {
   title: "Confirm it’s you",

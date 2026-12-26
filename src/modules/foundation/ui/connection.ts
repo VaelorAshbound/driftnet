@@ -8,6 +8,10 @@ export type Connection = {
   loadedAt: number | null
 }
 
+export const OFFLINE = "Changes here need a connection."
+/** Its id, once on a screen: what is off for it is described by it. */
+export const OFFLINE_WHY = "offline-why"
+
 type Host = Pick<EventTarget, "addEventListener" | "removeEventListener"> & {
   navigator: { onLine: boolean }
   location: { pathname: string }
