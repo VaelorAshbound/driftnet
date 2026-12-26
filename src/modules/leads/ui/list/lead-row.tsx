@@ -10,10 +10,12 @@ import {
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react"
+import type { ReactNode } from "react"
 import { Badge } from "#/components/ui/badge"
 import { focusRing } from "#/components/ui/control-states"
 import { cn } from "#/lib/utils"
 import type { LeadRow, LeadStatus } from "../../contract"
+import { titleOf } from "./places"
 import { ago, leaves, linkOf, marked, siteOf } from "./words"
 
 const STATUS = {
@@ -32,30 +34,35 @@ export function Row({
   lead,
   at,
   words,
-  onPeek,
+  children,
+  note,
 }: {
   lead: LeadRow
   at: number
   words: string
-  /** It is pointed at, or has the focus. */
-  onPeek: (leadId: string) => void
+  /** At its end: what can be decided. */
+  children?: ReactNode
+  /** Under it: what went wrong with that. */
+  note?: ReactNode
 }) {
-  const peek = () => onPeek(lead.leadId)
   return (
-    <div
-      onPointerEnter={peek}
-      onFocus={peek}
-      className="flex flex-col items-start gap-1 px-4 pt-3.5 pb-1 transition-colors hover:bg-accent/50"
-    >
-      <h2 className="line-clamp-2 text-body-strong wrap-anywhere">
-        <Marked text={lead.name} words={words} />
-      </h2>
-      <p className="text-meta text-muted-foreground">{seenAt(lead, at)}</p>
-      {lead.newest.line ? (
-        <p className="line-clamp-1 wrap-anywhere">{lead.newest.line}</p>
-      ) : null}
-      <Marks lead={lead} at={at} />
-      <Site lead={lead} words={words} />
+    <div className="flex flex-wrap items-start gap-x-2 gap-y-3 pt-3 pr-2 pb-1 pl-4 transition-colors hover:bg-accent/50">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 pt-0.5">
+        <h2
+          id={titleOf(lead.leadId)}
+          className="line-clamp-2 text-body-strong wrap-anywhere"
+        >
+          <Marked text={lead.name} words={words} />
+        </h2>
+        <p className="text-meta text-muted-foreground">{seenAt(lead, at)}</p>
+        {lead.newest.line ? (
+          <p className="line-clamp-1 wrap-anywhere">{lead.newest.line}</p>
+        ) : null}
+        <Marks lead={lead} at={at} />
+        <Site lead={lead} words={words} />
+      </div>
+      {children}
+      {note}
     </div>
   )
 }

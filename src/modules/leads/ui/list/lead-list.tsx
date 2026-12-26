@@ -3,6 +3,7 @@
 import { ArrowUpIcon, WarningCircleIcon } from "@phosphor-icons/react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import {
+  type ReactNode,
   use,
   useEffect,
   useLayoutEffect,
@@ -15,10 +16,12 @@ import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { LoadingStatus } from "#/components/ui/skeleton"
 import { cn } from "#/lib/utils"
-import { focusField } from "#/modules/foundation/client"
+import { focusField, OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
 import type { LeadRow } from "../../contract"
+import { Actions, RowNote } from "./actions"
 import { followAddress, openBeside } from "./address"
 import { Ending } from "./ending"
+import { Keys } from "./keys-card"
 import { Marks, Row, seenAt, Site } from "./lead-row"
 import {
   type Asked,
@@ -29,6 +32,7 @@ import {
   theLeads,
   TRY_AGAIN,
 } from "./leads-page"
+import { ofLead, pointed, titleOf } from "./places"
 import { Narrowed, Nothing } from "./nothing"
 import { TopRow, Views } from "./top-row"
 import { nameOf, sourceIn, viewIn } from "./words"
@@ -51,7 +55,8 @@ export function moveFocus(
   page: Pick<Document, "getElementById" | "activeElement" | "body">
 ) {
   const { activeElement: has, body } = page
-  if (focus?.field === TRY_AGAIN && has && has !== body) return
+  const isIfLost = focus?.isIfLost || focus?.field === TRY_AGAIN
+  if (isIfLost && has && has !== body) return
   if (focus?.field !== LIST) return focusField(focus, page)
   page.getElementById(LIST)?.focus({ preventScroll: true })
 }
@@ -156,9 +161,21 @@ function Leads({
         className="rounded-xl outline-none"
       >
         {rows ? (
-          <Card className="gap-0 py-0">
+          <Card
+            className="gap-0 py-0"
+            onFocus={ofLead(setPeeked)}
+            onPointerOver={pointed(setPeeked)}
+          >
             <Narrowed page={page} state={state} />
-            {shown.length === 0 ? (
+            {state.offline ? (
+              <p
+                id={OFFLINE_WHY}
+                className="border-b px-4 py-3 text-meta text-muted-foreground"
+              >
+                {OFFLINE}
+              </p>
+            ) : null}
+            {shown.length === 0 && !state.nextCursor ? (
               <Nothing page={page} state={state} />
             ) : (
               <>
@@ -169,19 +186,16 @@ function Leads({
                   )}
                 >
                   {shown.map((lead) => (
-                    <li
-                      key={lead.leadId}
-                      id={rowOf(lead.leadId)}
-                      tabIndex={-1}
-                      className="outline-none"
-                    >
+                    <Folds key={lead.leadId} state={state} leadId={lead.leadId}>
                       <Row
                         lead={lead}
                         at={state.at}
                         words={state.words}
-                        onPeek={setPeeked}
-                      />
-                    </li>
+                        note={<RowNote page={page} state={state} lead={lead} />}
+                      >
+                        <Actions page={page} state={state} lead={lead} />
+                      </Row>
+                    </Folds>
                   ))}
                 </ul>
                 <Ending page={page} state={state} count={shown.length} />
@@ -192,17 +206,51 @@ function Leads({
           <WaitingList />
         )}
       </section>
-      {peek ? (
+      {rows ? (
         <aside
           aria-label="Beside the list"
           className="absolute top-(--screen-top) bottom-(--screen-bottom) left-full ml-(--gutter) hidden w-(--side-width) lg:block"
         >
-          <div className="sticky top-(--screen-top)">
-            <Peek lead={peek} at={state.at} />
+          <div className="sticky top-(--screen-top) flex flex-col gap-3">
+            {peek ? <Peek lead={peek} at={state.at} /> : null}
+            <Keys page={page} peeked={peek?.leadId} />
           </div>
         </aside>
       ) : null}
     </>
+  )
+}
+
+/** Folds away while the ones below close up; under reduced motion it only
+ *  fades. One that comes back fades in. */
+function Folds({
+  state: { leaving, back },
+  leadId,
+  children,
+}: {
+  state: LeadsState
+  leadId: string
+  children: ReactNode
+}) {
+  const isLeaving = leaving?.leadId === leadId
+  return (
+    <li
+      id={rowOf(leadId)}
+      tabIndex={-1}
+      aria-labelledby={titleOf(leadId)}
+      data-leaving={isLeaving ? "" : undefined}
+      className={cn(
+        "grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-out",
+        "outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+        "data-leaving:pointer-events-none data-leaving:opacity-0 motion-safe:data-leaving:grid-rows-[0fr]",
+        back === leadId && "starting:opacity-0",
+        isLeaving && leaving.to === "saved" && "bg-brand/16"
+      )}
+    >
+      <div className={cn("min-h-0 min-w-0", isLeaving && "overflow-hidden")}>
+        {children}
+      </div>
+    </li>
   )
 }
 
