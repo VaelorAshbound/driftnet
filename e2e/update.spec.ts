@@ -230,7 +230,8 @@ test("left behind with words in the sheet: they stay, and it catches up after th
   await openApp(other, app.url)
   const today = other.url()
   await other.getByRole("link", { name: "Leads" }).first().click()
-  await other.getByRole("button", { name: "Add a lead" }).first().click()
+  const addLead = other.getByRole("button", { name: "Add a lead" }).first()
+  await addLead.click()
   const words = other.getByRole("textbox", { name: "Website or name" })
   await words.fill("Example Studio Ltd")
   const old = await state(other)
@@ -244,6 +245,7 @@ test("left behind with words in the sheet: they stay, and it catches up after th
   await other.goBack()
   await expect(other).toHaveURL(today)
   await other.goForward()
+  await addLead.click()
   await expect(words).toHaveValue("Example Studio Ltd")
   expect(await state(other)).toMatchObject({ entry: old.entry })
   // Without them, the next screen brings the new version.
