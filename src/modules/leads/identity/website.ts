@@ -53,22 +53,24 @@ const NO_MEMBER = new Set(
   reset reset-password reset_password settings sign-in sign-out sign-up
   sign_in sign_out sign_up signin signout signup unlock`.split(/\s+/)
 )
-/** What can stand before the name there: `/user/show/one`. */
-const BEFORE_NAME = new Set("details id info profile show view".split(" "))
+/** What can stand before the name there: `/user/show/one`, `/user/view/id/1`. */
+const BEFORE_NAME = new Set(
+  "detail details id info profile show view".split(" ")
+)
 
 /** On a site that isn't on our list: `/users/one`, `/user/one` and `/u/one`
  *  are its member `@one`. */
 function memberOf(parts: readonly string[]): string | null {
   const [folder = "", ...rest] = parts.map((part) => part.toLowerCase())
   if (!/^(?:u|users?)$/.test(folder)) return null
-  const [first = "", second = ""] = rest
-  const name = BEFORE_NAME.has(first) ? second : first
+  const named = rest.find((part) => !BEFORE_NAME.has(part)) ?? ""
+  const name = named.replace(/^@/, "")
   // `/u/0/` is which of one's own accounts is open.
   const isNobodys =
     NO_MEMBER.has(name) ||
-    /\.(?:php|html?)$/.test(name) ||
+    /\.(?:aspx?|cfm|cgi|html?|jsp|php)$/.test(name) ||
     (folder === "u" && /^\d$/.test(name))
-  return name && !isNobodys ? `@${name.replace(/^@/, "")}` : null
+  return name && !isNobodys ? `@${name}` : null
 }
 
 /** What a website is recognised by. Null when many share it and the link

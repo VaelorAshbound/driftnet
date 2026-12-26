@@ -127,6 +127,16 @@ describe("sitesAround", () => {
     ["youtube.com/watch?v=lark", []],
     ["patreon.com/fr/lark", ["page:patreon.com/fr", "page:patreon.com/lark"]],
     ["github.com/hm/lark", ["page:github.com/hm"]],
+    ["github.com/users/lark/projects/1", ["page:github.com/lark"]],
+    [
+      "m.one.example/user/show/1-one",
+      [
+        "domain:one.example",
+        "page:m.one.example/@1-one",
+        "page:one.example/@1-one",
+      ],
+    ],
+    ["one.example/user/info/1", ["domain:one.example", "page:one.example/@1"]],
     [
       "m.one.example/@one",
       [

@@ -98,7 +98,7 @@ const DEPTHS = [0, 1, 2, 3, 4]
 
 /** What can come before a name that is the same without it. */
 const IN_FRONT =
-  /^(?:add|blog\/view|blog|orgs|s|stories|web|[a-z]{2}-[a-z]{2})\//i
+  /^(?:add|blog\/view|blog|orgs|s|stories|users|web|[a-z]{2}-[a-z]{2})\//i
 
 /** What is left of a link that was cut, and is nobody's name: a folder of
  *  `vimeo.com/album/111`, a language of `patreon.com/en-US/larkhaven`. Some
@@ -136,9 +136,7 @@ const LIKELY_SAME: Rewrite[] = [
     "youtube.com/@",
   ],
   [/^patreon\.com\/[a-z]{2}\//i, "patreon.com/"],
-  [/^([^/]+)\/(?:u|users?)\//i, "$1/@"],
-  // After the one before: `m.one.example/users/one` is both.
-  [/^(?:m|mobile)\.(?=[^/]+\/@)/i, ""],
+  [/^(?:m|mobile)\.(?=[^/]+\/(?:@|(?:u|users?)\/))/i, ""],
 ]
 
 /** `one.example.` is `one.example`. */
@@ -148,23 +146,14 @@ function withoutDot(link: string): string {
   return url.href
 }
 
-/** What the link would be at those other addresses, by one or by several. */
+/** What the link would be at those other addresses. */
 function rewritten(link: string, rewrites: readonly Rewrite[]): string[] {
   const { hostname } = new URL(link)
-  const start = `${hostname.replace(/^www\./, "")}/${pathOf(link)}`
-  const all = rewrites.reduce(
-    (found, [from, to]) => [
-      ...found,
-      ...found
-        .filter((one) => from.test(one))
-        .map((one) => one.replace(from, to)),
-    ],
-    [start]
-  )
-  return all
-    .slice(1)
-    .map((one) => URL.parse(`https://${one}`)?.href)
-    .filter((one) => one !== undefined)
+  const written = `${hostname.replace(/^www\./, "")}/${pathOf(link)}`
+  return rewrites
+    .filter(([from]) => from.test(written))
+    .map(([from, to]) => URL.parse(`https://${written.replace(from, to)}`))
+    .flatMap((url) => url?.href ?? [])
 }
 
 /** The whole path, and what is left when its end is cut off. */

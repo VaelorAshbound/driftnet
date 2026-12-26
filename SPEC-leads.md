@@ -159,7 +159,8 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
     mostly it is the network's own. Its page there is, and so is the link `open.substack.com/pub/lark`.
   - A member's page that we can't read (`/members/one.1`, `/profile/one`, `/member.php?u=12`, on a
     site that isn't on our list) counts as the whole site. After a request by one who gave that as
-    their website, nobody else there can come.
+    their website, nobody else there can come. After `/user/` a word we don't know is taken for the
+    name (`/user/public?id=1`), so all members at such a link count as one.
   - A company's page at LinkedIn and an account of the same name, which can be a person's.
   - An address that an account linked to before its source changed it. The account is remembered.
   - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,
