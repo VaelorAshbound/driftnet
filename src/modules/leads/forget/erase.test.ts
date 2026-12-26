@@ -298,6 +298,69 @@ describe("they asked for it", () => {
     expect(await recordOne("New", site("own"), board)).toEqual(ON_REQUEST)
   })
 
+  const email = "hello@own.example"
+  const update = (leadId: LeadId, expectedVersion: number, name: string) =>
+    call(
+      procedures.update,
+      { leadId, patch: site(name), expectedVersion },
+      on()
+    )
+  test.each<[string, () => Promise<LeadId>]>([
+    [
+      "once, and it still shows",
+      async () => {
+        await find("Own", { email })
+        await find("Own", { email, ...site("own"), seenAt: JUNE(2) })
+        return find("Own", { email, seenAt: JUNE(3) })
+      },
+    ],
+    [
+      "once, of one that was joined into another",
+      async () => {
+        const older = await find("Older")
+        const own = await find("Own", { email, ...site("own") })
+        await find("Own", { email, seenAt: JUNE(2) })
+        await call(same.join, { leadId: older, otherId: own }, on())
+        return older
+      },
+    ],
+    [
+      "until the owner put it right",
+      async () => {
+        const own = await find("Own", { email, ...site("own") })
+        await update(own, 1, "right")
+        return find("Own", { email, seenAt: JUNE(2) })
+      },
+    ],
+    [
+      "by the owner, who then put it right",
+      async () => {
+        const own = await find("Own", { email })
+        await update(own, 1, "own")
+        await update(own, 2, "right")
+        return own
+      },
+    ],
+  ])("a site that is also their mail's, said %s", async (_, make) => {
+    await erase(await make(), true)
+    expect(await recordOne("New", site("own"), board)).toEqual(ON_REQUEST)
+  })
+
+  test("a mail service as a website keeps nobody else out", async () => {
+    const website = "http://www.gmail.com/"
+    await erase(await find("Own", { website, email: "own@gmail.com" }), true)
+    const others = [
+      { email: "someone@gmail.com" },
+      { email: "else@gmail.com", ...site("else") },
+      { website },
+    ]
+    for (const [index, more] of others.entries())
+      expect(await recordOne(`${index}`, more, board)).toMatchObject({
+        ok: true,
+        isNewLead: true,
+      })
+  })
+
   test("a page the owner gave, and then changed", async () => {
     const page = { website: "https://facebook.com/larkhaven" }
     const leadId = await find("Page")

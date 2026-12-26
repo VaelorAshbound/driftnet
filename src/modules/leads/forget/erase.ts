@@ -3,7 +3,6 @@ import { eq } from "void/db"
 import { log } from "#/modules/foundation"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { registrable, siteKey } from "../identity/website.ts"
 import {
   CameSecond,
   lockJoined,
@@ -69,39 +68,24 @@ async function hashesToKeep(
       type: leadKeys.type,
       value: leadKeys.value,
       isIdentity: leadKeys.isIdentity,
+      wasSite: leadKeys.wasSite,
     })
     .from(leadKeys)
     .where(eq(leadKeys.leadId, leadId))
-  const sightings = await tx
+  const items = await tx
     .select({
       sourceId: leadSightings.sourceId,
       itemId: leadSightings.itemId,
-      website: leadSightings.website,
     })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
+  const isTheirs = ({ type, isIdentity, wasSite }: (typeof keys)[number]) =>
+    isIdentity ||
+    (reason === "on-request" &&
+      (wasSite || type === "email" || type === "profile"))
   const marks: Mark[] = [
-    ...keys.filter(({ isIdentity }) => isIdentity),
-    ...sightings.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
+    ...keys.filter(isTheirs),
+    ...items.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
   ]
-  if (reason === "on-request") {
-    const services = keys
-      .filter(({ type }) => type === "email")
-      .map(({ value }) => registrable(value.slice(value.indexOf("@") + 1)))
-    marks.push(
-      ...keys.filter(
-        ({ type, value }) =>
-          type === "page" ||
-          type === "email" ||
-          type === "profile" ||
-          (type === "domain" && !services.includes(value))
-      ),
-      // One that is also their mail's: then it is theirs after all.
-      ...sightings.flatMap(({ website }) => {
-        const site = website && siteKey(website)
-        return site ? [site] : []
-      })
-    )
-  }
   return [...new Set(marks.map(hashOf))]
 }
