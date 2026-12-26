@@ -24,6 +24,7 @@ test.each([
   `import type { Icon } from ${FROM}`,
   `import { BellIcon, IconContext } from ${FROM}`,
   'import { Bell } from "./bell.tsx"',
+  `const words = 'import { BellIcon } from ${FROM}'`,
 ])("left as it is: %s", (code) => {
   expect(oneByOne(code)).toBe(code)
 })

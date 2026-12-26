@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite-plus"
 import { fileURLToPath } from "node:url"
 import { voidPlugin } from "void"
+import { BUNDLED } from "./scripts/lib/bundled"
 import { classTables } from "./scripts/lib/class-tables"
 import { iconWeights } from "./scripts/lib/icon-weights"
 import { serverCallsLater } from "./scripts/lib/server-calls-later"
@@ -34,30 +35,12 @@ export const UNIT_TESTS = [
 /** These change the folder they run in, which a thread can't. */
 const OWN_PROCESS = ["scripts/lib/diff.test.ts"]
 
-/** Bundled once for the unit tests: together they are some 500 small files,
- *  which each test file loaded again (DN-99). Left out: only slower. */
-const BUNDLED = [
-  "void/db",
-  "void/schema-pg",
-  "drizzle-orm",
-  "drizzle-orm/pglite",
-  "drizzle-orm/pg-core",
-  "drizzle-orm/node-postgres",
-  "better-auth",
-  "better-auth/api",
-  "better-auth/minimal",
-  "better-auth/db",
-  "better-auth/crypto",
-  "better-auth/adapters/drizzle",
-  "better-auth/plugins/two-factor",
-  "better-auth/plugins/captcha",
-  "@better-auth/passkey",
-  "zod",
-]
-
 export default defineConfig({
   // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
   define: { __DRIFTNET_SW_KILL__: JSON.stringify(EMERGENCY) },
+  // The bundles of the tests. In node_modules, folders that share one would
+  // replace each other's while a run reads them.
+  ...(!app && { cacheDir: ".vitest/cache" }),
   // 3300 and 3400 are taken by the other apps on this machine.
   server: { port: 3500, strictPort: true },
   preview: { port: 3501, strictPort: true },

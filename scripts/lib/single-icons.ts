@@ -25,6 +25,8 @@ export function oneByOne(code: string): string {
  * Vite plugin for the tests: the entry file of Phosphor loads its 1,512
  * icons, over a second for each test file that draws a screen (DN-99). The
  * build needs none of this: it leaves out what isn't used.
+ * "Cannot find …/csr/Activity" means one of the 18 icons that got another
+ * name: import that one.
  */
 export function singleIcons() {
   return {
