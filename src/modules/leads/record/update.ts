@@ -20,6 +20,7 @@ import {
   questionsOf,
 } from "../same/questions.ts"
 import { leadKeys, leads } from "../schema.ts"
+import type { Place } from "./record.ts"
 import { LeadName } from "./sighting.ts"
 
 export type LeadUpdated =
@@ -98,7 +99,7 @@ async function update(
   return { ...saved(version), leadId, fields, questions }
 }
 
-const isKey = ({ type, value }: SiteKey) =>
+export const isKey = ({ type, value }: SiteKey) =>
   sql`(${leadKeys.type} = ${type} and ${leadKeys.value} = ${value})`
 
 /** The lead is recognised by its new site, and any before only makes a
@@ -121,7 +122,8 @@ async function changeSite(
       if (before?.type === next.type && before.value === next.value) return
       return taken.leadId
     }
-    if (!taken) await makeIdentity(tx, lead.id, next)
+    if (!taken)
+      await makeIdentity(tx, { leadId: lead.id, cameWithId: lead.id }, next)
   }
   // Not only the one it shows: a source may have said another meanwhile. But
   // what a joined lead came with is still a site of theirs.
@@ -143,19 +145,23 @@ async function changeSite(
 
 /** The index decides, not the look before: a source may have found that site
  *  in the same moment. */
-export async function makeIdentity(tx: Queries, leadId: LeadId, key: SiteKey) {
+export async function makeIdentity(
+  tx: Queries,
+  { leadId, cameWithId }: Place,
+  key: SiteKey
+) {
   await tx
     .delete(leadKeys)
     .where(
       and(
-        eq(leadKeys.cameWithId, leadId),
+        eq(leadKeys.cameWithId, cameWithId),
         isKey(key),
         eq(leadKeys.isIdentity, false)
       )
     )
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...key, isIdentity: true, leadId, cameWithId: leadId })
+    .values({ ...key, isIdentity: true, leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   if (mine.length === 0) throw new CameSecond()

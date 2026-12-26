@@ -90,7 +90,9 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   notes and events, and the status, `contactedAt`, website, category and country from before the join,
   but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
   sightings; the 90 days of both start again from that day (`taken_apart_at`). What came after the join
-  stays with the lead that stayed, a new status too; a message sent in between counts for both.
+  stays with the lead that stayed, a new status too, but for a sighting: it goes to the lead whose
+  site or item it was found by. A message sent in between counts for both. A website of the joined
+  one that the owner had chosen meanwhile goes back with it.
   `version` rises on both, never back. It also remembers "Not the same", or the question would return.
 
 ### 2. Status

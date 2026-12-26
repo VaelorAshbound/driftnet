@@ -276,6 +276,11 @@ export const leadsContract = {
     join: contractBase
       .input(z.object({ leadId, otherId: leadId }))
       .output(z.object({ leadId, version: z.int().positive() })),
+    /** They were two after all. What came since stays with the one that
+     *  stayed. */
+    takeApart: contractBase
+      .input(z.object({ joinedId: leadId }))
+      .output(z.object({ changed: z.boolean() })),
     /** They are two. Never asked again. */
     refuse: contractBase
       .input(z.object({ leadId, otherId: leadId }))
