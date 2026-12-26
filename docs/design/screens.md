@@ -354,9 +354,8 @@ quietly in the Runs card's header. No separate note.
 
 Chosen: **List** (v1, the owner, 2026-12-26Z; it was open to them on the laptop and,
 through a tunnel, on the phone).
-Asked at the same time and not answered, so built as recommended until they say otherwise:
-after Save you stay in the list; the tab always opens on New; the keys (J, K, S, D, Z, /)
-stay, with "Turn keys off".
+The owner's answers: after Save you stay in the list; the tab always opens on New; the keys
+(J, K, S, D, Z, /) stay, with "Turn keys off".
 
 The prototype is on the branch `feat/dn-65-leads-prototype`, which is never merged. The
 states below hold for all three variants; they differ in how you get through a pile of

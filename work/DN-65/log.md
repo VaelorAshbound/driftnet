@@ -15,3 +15,6 @@ The owner looks at it on the phone, through a 45-minute tunnel that serves the p
 
 ### 2026-12-26T11:30:14Z
 The owner chose List (2026-12-26). screens.md section 5 has each state and what feeds it, and five gaps, none with a change to the contract: they wait for the owner's yes. Not answered, built as recommended: stay in the list after Save, always open on New, keep the keys. Tunnel closed (530).
+
+### 2026-12-26T11:33:25Z
+The owner answered (2026-12-26): stay in the list after Save, always open on New, keep the keys. The five gaps were asked too densely; explained again in plain words, still waiting for the yes.
