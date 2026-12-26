@@ -1,7 +1,7 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, lt, type SQL, sql } from "void/db"
+import { and, eq, lt, or, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
@@ -13,6 +13,7 @@ import {
   readTombstones,
 } from "../forget/tombstones.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
+import { siteKey } from "../identity/website.ts"
 import {
   CameSecond,
   hasMovedOn,
@@ -106,12 +107,17 @@ async function record(
   })
   const keys = keysOf(source, sighting)
   const hashes = hashesOf(hashOf, source, sighting, keys)
-  await lockHashes(tx, hashes.all)
-  const tombstones = await readTombstones(tx, hashes.all)
+  await lockHashes(tx, hashes.asked)
+  const tombstones = await readTombstones(tx, hashes.asked)
   if (isOnRequest(tombstones)) return refused("DELETED_ON_REQUEST")
   const known = await findLead(tx, source, sighting.itemId, keys)
   if (known?.status === "dismissed") return refused("DISMISSED")
-  if (!known && tombstones.some(({ hash }) => hashes.sure.includes(hash)))
+  // An item that is known can name a site that was deleted, and nobody has.
+  const away = hashes.sure.filter((hash) => !known || hash !== hashes.item)
+  if (
+    !known?.isIdentityKnown &&
+    tombstones.some(({ hash }) => away.includes(hash))
+  )
     return refused("DISMISSED")
 
   if (known?.isByItem) {
@@ -183,6 +189,27 @@ export async function findLead(
           leadKeys.isIdentity
         )
       )
+  // It is somebody's identity, or this lead has had it already: as a hint, when
+  // its double had it first.
+  const isKnown = identity
+    ? sql<boolean>`exists (${tx
+        .select({ id: leadKeys.id })
+        .from(leadKeys)
+        .where(
+          and(
+            eq(leadKeys.type, identity.type),
+            eq(leadKeys.value, identity.value),
+            or(
+              leadKeys.isIdentity,
+              and(
+                eq(leadKeys.leadId, leads.id),
+                // Not where it only has its mail.
+                identity.type === "domain" ? leadKeys.wasSite : undefined
+              )
+            )
+          )
+        )})`
+    : sql<boolean>`false`
   const found = (whose: "leadId" | "cameWithId") =>
     sql<LeadId>`coalesce(${byItem(whose)}, ${byIdentity(whose) ?? sql`null`})`
   const [lead] = await tx
@@ -191,6 +218,7 @@ export async function findLead(
       cameWithId: found("cameWithId"),
       status: leads.status,
       isByItem: sql<boolean>`${byItem("leadId")} is not null`,
+      isIdentityKnown: isKnown,
       hasMovedOn: hasMovedOn(tx),
     })
     .from(leads)
@@ -314,7 +342,8 @@ type Found = Pick<Sighting, "website" | "category" | "country">
 
 /** What a lead gets from it: only what it doesn't have. */
 function fillWith(found: Found) {
-  const website = found.website ?? null
+  // A link that says nobody's name, as a short one, could lead anywhere.
+  const website = found.website && siteKey(found.website) ? found.website : null
   const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
   return {
     getsWebsite,

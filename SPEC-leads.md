@@ -135,9 +135,14 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   source (a place without a website is known by nothing else), the reason (`dismissed`, `deleted`,
   `on-request`) and the day. On request, of every site, page, address and profile its
   sightings had, or they could come back by another one; never of a name or a mail domain, which
-  others share. A sighting is refused when any of its keys is there `on-request`; for `dismissed`
+  others share. A sighting is refused when any of its keys is there `on-request`, or another
+  spelling of one (`identity/spellings.ts`: a member's page on that site, a part of that page, the
+  account of a page, `lark.tumblr.com` for `tumblr.com/lark`); for `dismissed`
   and `deleted` only its identity or its item counts, and only while no lead has it: once you added
-  them again, their sources may come too. Nothing for a new one that ran out: if it posts again, it
+  them again, their sources may come too. An item that is known and names such a site is refused as
+  well. It costs that a whole site that asked keeps its members' pages out too, also by hand. Not
+  covered: the site itself, when only a page on it asked (`social.example` after
+  `social.example/@one`), or everybody there would be kept out. Nothing for a new one that ran out: if it posts again, it
   is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a

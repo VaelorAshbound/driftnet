@@ -15,3 +15,9 @@ Review round 1: approved, 4 optional, all taken. The gate compares what Semgrep 
 
 ### 2026-12-26T05:35:29Z
 Round 2: approved. Its two optional findings and two nits are taken: .mts, .cts and upper-case endings are on the list (Semgrep doesn't read .mts, so one is refused by name), a name like é.ts isn't, git ls-files failing stops the script, and srcdoc, writeln, parseHTMLUnsafe and dangerouslySetInnerHTML outside a tag are blocked. Tried with eight planted files in a copy.
+
+### 2026-12-26T07:14:18Z
+phase: review -> done
+
+### 2026-12-26T07:14:18Z
+Merged with #245. Left for later: the object pattern also hits a destructured dangerouslySetInnerHTML, and { srcDoc: x }, setAttribute('srcdoc'), el['innerHTML'] and window.document.write still pass.

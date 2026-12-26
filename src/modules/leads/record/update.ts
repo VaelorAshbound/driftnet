@@ -5,7 +5,7 @@ import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId, Updated, UpdateLead } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { type HashKey, hashWith } from "../forget/hash.ts"
+import { type HashKey, type HashOf, hashWith } from "../forget/hash.ts"
 import {
   isOnRequest,
   lockHashes,
@@ -13,6 +13,7 @@ import {
   removeTombstones,
 } from "../forget/tombstones.ts"
 import { tidyName } from "../identity/name.ts"
+import { sitesAround, spellingsOf } from "../identity/spellings.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
 import { lockLead, onceMoreIfSecond, type StoredLead } from "../lock.ts"
 import {
@@ -31,6 +32,20 @@ export type LeadUpdated =
 
 type Fields = Pick<StoredLead, "name" | "kind" | "website" | "hasNoWebsite">
 
+/** Of the site it is given: `own` is that one, `asked` also every other
+ *  spelling, for who asked to be deleted. */
+type SiteHashes = { own: string[]; asked: string[] }
+const NONE: SiteHashes = { own: [], asked: [] }
+
+function hashesOfSite(hashOf: HashOf, website: string): SiteHashes {
+  const site = siteKey(website)
+  const spellings = sitesAround(website).flatMap(spellingsOf)
+  return {
+    own: site ? [hashOf(site)] : [],
+    asked: [...new Set(spellings.map(hashOf))],
+  }
+}
+
 export async function updateLead(
   { db, hashKey }: { db: Database; hashKey: HashKey },
   { leadId: asked, patch, expectedVersion }: z.output<typeof UpdateLead>
@@ -43,8 +58,7 @@ export async function updateLead(
     // Taken away is more than empty: no source may fill it again.
     ...(website !== undefined && { website, hasNoWebsite: website === null }),
   }
-  const site = website ? siteKey(website) : null
-  const siteHashes = site ? [hashWith(hashKey)(site)] : []
+  const siteHashes = website ? hashesOfSite(hashWith(hashKey), website) : NONE
   const { leadId, fields, questions, ...answer } = await onceMoreIfSecond(
     db,
     "leads.update",
@@ -69,14 +83,13 @@ async function update(
   }: {
     leadId: LeadId
     given: Partial<Fields>
-    /** Of the site it is given. */
-    siteHashes: string[]
+    siteHashes: SiteHashes
     expectedVersion: number
   }
 ): Promise<
   LeadUpdated & { leadId?: LeadId; fields?: string[]; questions?: Question[] }
 > {
-  await lockHashes(tx, siteHashes)
+  await lockHashes(tx, siteHashes.asked)
   const lead = await lockLead(tx, asked)
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   if (lead.version !== expectedVersion) return { ok: false, reason: "CONFLICT" }
@@ -94,8 +107,8 @@ async function update(
   ]
   if (fields.length === 0) return saved(lead.version)
 
-  const tombstones = await readTombstones(tx, siteHashes)
-  if (isOnRequest(tombstones))
+  const tombstones = await readTombstones(tx, siteHashes.asked)
+  if (isOtherSite && isOnRequest(tombstones))
     return { ok: true, updated: { result: "deleted-on-request" } }
   // All of them, not only the five that are shown.
   const canAsk = isOther("name") || isOtherSite
@@ -106,7 +119,7 @@ async function update(
       return { ok: true, updated: { result: "website-taken", leadId: other } }
   }
   // It is this one's now, so its sources may bring it again.
-  if (tombstones.length > 0) await removeTombstones(tx, siteHashes)
+  if (isOtherSite) await removeTombstones(tx, siteHashes.own)
   if (isOther("name")) await addNameHint(tx, leadId, after.name)
   const version = lead.version + 1
   await tx
