@@ -6,7 +6,7 @@ import { authTables } from "./tables.ts"
 /** What Better Auth's queries run on: the database, or a transaction. */
 export type AuthQueries = Pick<
   PgDatabase<PgQueryResultHKT>,
-  "insert" | "select" | "update" | "delete"
+  "insert" | "select" | "update" | "delete" | "$with" | "with"
 >
 export type AuthDatabase = AuthQueries & {
   selectDistinctOn: PgDatabase<PgQueryResultHKT>["selectDistinctOn"]

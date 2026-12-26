@@ -107,7 +107,6 @@ describe("moveLead", () => {
   ] as const)(
     "no other lead is touched by %s",
     async (_, { status, ...more }) => {
-      await given(status, more)
       const other = {
         id: newId<"Lead">(),
         kind: "person",
@@ -119,8 +118,10 @@ describe("moveLead", () => {
         changedAt: NOV,
         status: "dismissed",
       } as const
+      // It comes first: a query that asks for no lead in particular gets it.
       const [before] = await db.insert(leads).values(row).returning()
-      await contacted()
+      await given(status, more)
+      expect(await contacted()).toMatchObject({ ok: true })
       const [after] = await db
         .select()
         .from(leads)

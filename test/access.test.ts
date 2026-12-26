@@ -77,6 +77,7 @@ test("each procedure in the app is the owner's, or public on purpose", async () 
     "foundation.session.revokeOthers": "owner",
     "leads.lead.list": "owner",
     "leads.lead.overview": "owner",
+    "leads.lead.setStatus": "owner",
   })
 })
 

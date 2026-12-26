@@ -13,6 +13,7 @@ export {
 export { handleWithRequestContext } from "./request-id.ts"
 export { guardConsole } from "./console-guard.ts"
 export { openToAll, ownerOnly, type RpcContext } from "./api/access.ts"
+export { sharedError } from "./api/errors.ts"
 export { foundationRouter } from "./api/router.ts"
 export { createRpcHandler, type RpcRouter } from "./api/rpc.ts"
 export type { AuthConfig } from "./auth/auth.ts"

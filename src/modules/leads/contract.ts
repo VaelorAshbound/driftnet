@@ -68,10 +68,17 @@ const LeadOverview = z.object({
 })
 export type LeadOverview = z.infer<typeof LeadOverview>
 
+/** The version it was changed from: anything newer is a CONFLICT. */
+const expectedVersion = z.int().positive()
+
 /** This module's procedures, under `leads`. */
 export const leadsContract = {
   lead: {
     list: contractBase.input(LeadListInput).output(pageSchema(LeadRow)),
     overview: contractBase.output(LeadOverview),
+    /** Any status, from the version the owner saw. */
+    setStatus: contractBase
+      .input(z.object({ leadId, status: LeadStatus, expectedVersion }))
+      .output(z.object({ version: z.int().positive() })),
   },
 }
