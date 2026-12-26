@@ -188,6 +188,39 @@ describe("leads.forget", () => {
     expect(await names()).toEqual([])
   })
 
+  test("also when one of them is joined again, into another", async () => {
+    const [right, wrong, mine] = [
+      await find("Right"),
+      await find("Wrong"),
+      await find("Mine"),
+    ]
+    await call(same.join, { leadId: wrong, otherId: mine }, on())
+    await call(same.takeApart, { joinedId: mine }, on())
+    await call(same.join, { leadId: right, otherId: mine }, on())
+    await forget()
+    expect(await names()).toEqual(["Mine", "Right", "Wrong"])
+  })
+
+  test("dismissed and joined, both stay away", async () => {
+    const [one, two] = [
+      await find("One", site("one")),
+      await find("Two", site("two")),
+    ]
+    await set(one, "dismissed")
+    await set(two, "dismissed")
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await forget()
+    expect(await names()).toEqual([])
+    const no = { ok: false, reason: "DISMISSED" }
+    for (const [name, more] of [
+      ["One", {}],
+      ["Two", {}],
+      ["Else", site("one")],
+      ["Else", site("two")],
+    ] as const)
+      expect(await recordOne(name, more)).toEqual(no)
+  })
+
   test("a note that was removed a day ago is deleted", async () => {
     const leadId = await find("One", { seenAt: ago(DAY) })
     const [old, fresh, kept] = [
