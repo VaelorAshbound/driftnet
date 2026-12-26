@@ -10,10 +10,12 @@ const only = process.env.MUTATION_TESTS
 
 export default defineConfig({
   ...base,
-  // Stryker has its own processes: no `projects`.
+  // Stryker has its own processes: no `projects`, and no bundles that all of
+  // them would write at once.
   test: {
     ...base.test,
     projects: undefined,
+    deps: undefined,
     include: only ? [only] : UNIT_TESTS,
   },
 })
