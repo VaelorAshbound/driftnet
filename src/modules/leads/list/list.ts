@@ -35,11 +35,12 @@ const having = (words: string) =>
     ilike(leads.website, patternOf(asInLinks(words)))
   )
 
-/** A link has "müller.example" as "xn--mller-kva.example". */
+/** Without http(s), and "müller.example" as "xn--mller-kva.example". */
 function asInLinks(words: string): string {
-  if (!/[^\p{ASCII}]/u.test(words)) return words
-  const link = URL.parse(`https://${words}`)?.href
-  return link ? link.replace(/^https:\/\//, "").replace(/\/$/, "") : words
+  const typed = words.replace(/^https?:\/\//i, "")
+  if (!/[^\p{ASCII}]/u.test(typed)) return typed
+  const link = URL.parse(`https://${typed}`)?.href
+  return link ? link.replace(/^https:\/\//, "").replace(/\/$/, "") : typed
 }
 
 /** Newest first. */

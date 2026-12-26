@@ -1,5 +1,6 @@
 // The owner adds a lead (SPEC-leads L2): a sighting like any other, and the
 // source is the owner.
+import { domainToUnicode } from "node:url"
 import type { z } from "zod"
 import { newId } from "#/lib/ids.ts"
 import { claim, type Claim, log } from "#/modules/foundation"
@@ -72,9 +73,12 @@ export async function addLead(
 /** Until somebody gives it a better one. */
 function nameOf(website: string): string {
   const key = siteKey(website)
-  if (key?.type === "domain") return key.value
-  const { hostname, pathname } = new URL(website)
-  return `${hostname}${pathname}`.replace(/^www\./, "").replace(/\/$/, "")
+  if (key?.type === "domain") return domainToUnicode(key.value) || key.value
+  const { hostname, pathname, searchParams } = new URL(website)
+  const page = `${hostname}${pathname}`.replace(/^www\./, "").replace(/\/$/, "")
+  // facebook.com/profile.php says nothing without it.
+  const id = pathname.endsWith(".php") && searchParams.get("id")
+  return id ? `${page}?id=${id}` : page
 }
 
 async function add(
@@ -93,6 +97,12 @@ async function add(
 
   const keys = keysOf(BY_HAND, sighting)
   const known = await findLead(tx, BY_HAND, entryId, keys)
+  // A claim is kept for 30 days, and an old form can come again after them.
+  if (known?.isByItem) {
+    const added: Added = { result: "known", leadId: known.id }
+    await claimed.finish(added)
+    return { ok: true, added, isReplay: true }
+  }
   if (note && known && (await isFull(tx, known.id))) {
     await claimed.release()
     return { ok: false, reason: "TOO_MANY" }
@@ -100,11 +110,9 @@ async function add(
   const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
   const result = resultFor(known?.status)
   if (result === "was-dismissed") await bringBack(tx, leadId)
-  // A claim is kept for 30 days, and this one can come again after them.
-  const isNew = !known?.isByItem
-  if (isNew) await insertSighting(tx, leadId, BY_HAND, sighting)
+  await insertSighting(tx, leadId, BY_HAND, sighting)
   await addTo(tx, leadId, sighting, keys, true)
-  const noteId = note && isNew ? newId<"Note">() : undefined
+  const noteId = note ? newId<"Note">() : undefined
   if (note && noteId) await insertNote(tx, leadId, { noteId, text: note })
 
   await claimed.finish({ result, leadId })

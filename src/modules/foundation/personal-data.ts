@@ -155,6 +155,7 @@ export const PERSONAL_DATA: Inventory = {
       why: "counts, never who: it goes through Google's push service",
     },
     { table: "users", column: "email_verified", why: "a yes or no" },
+    { table: "leads", column: "has_no_website", why: "a yes or no" },
     {
       table: "idempotency_keys",
       column: "payload_hash",

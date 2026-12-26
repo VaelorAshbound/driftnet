@@ -22,6 +22,9 @@ who was dismissed. Sources give what they have: a website, a mail address, an ac
   mail address, else its account, else the name that one job board gives a company. The rest are hints.
 - **A lead keeps the identity it has.** One known only by a name takes the first its own item shows,
   unless another lead has it. Every later one is a hint.
+- **The owner may give a lead another website** (DN-75). Then that site is its identity, and the one
+  before is only a hint: it may be somebody else's. An address or an account that is its identity
+  stays one, so a lead can have several.
 - **A hint never joins.** It asks "Is this the same?" and says why: the profile, the address, the
   website or the name.
 - **A name is no identity**, except a company's on one job board. A town can have two bakeries of one

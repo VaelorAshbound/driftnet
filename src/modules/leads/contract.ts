@@ -193,13 +193,16 @@ const LeadEvent = z.object({
 })
 export type LeadEvent = z.infer<typeof LeadEvent>
 
+const Website = z.string().trim().min(1).max(2048)
+const Name = z.string().trim().max(200).refine(isReadable)
+
 /** One of the two at least. */
 export const AddLead = z
   .object({
     /** Made when the form opens: a retry has the same one. */
     entryId: idSchema<"Entry">(),
-    website: z.string().trim().min(1).max(2048).optional(),
-    name: z.string().trim().max(200).refine(isReadable).optional(),
+    website: Website.optional(),
+    name: Name.optional(),
     note: NoteText.optional(),
   })
   .refine(({ website, name }) => website !== undefined || name !== undefined, {
@@ -216,6 +219,24 @@ export type Added = z.infer<typeof Added>
 /** The version it was changed from: anything newer is a CONFLICT. */
 const expectedVersion = z.int().positive()
 
+export const UpdateLead = z.object({
+  leadId,
+  /** Only what is to change. A website of null: it has none. */
+  patch: z.object({
+    name: Name.optional(),
+    website: Website.nullable().optional(),
+    kind: LeadKind.optional(),
+  }),
+  expectedVersion,
+})
+
+export const Updated = z.discriminatedUnion("result", [
+  z.object({ result: z.literal("saved"), version: z.int().positive() }),
+  /** By this lead: are the two one? */
+  z.object({ result: z.literal("website-taken"), leadId }),
+])
+export type Updated = z.infer<typeof Updated>
+
 /** This module's procedures, under `leads`. */
 export const leadsContract = {
   lead: {
@@ -230,6 +251,7 @@ export const leadsContract = {
       .input(PageInput.extend({ leadId }))
       .output(pageSchema(LeadEvent)),
     add: contractBase.input(AddLead).output(Added),
+    update: contractBase.input(UpdateLead).output(Updated),
     /** Any status, from the version the owner saw. */
     setStatus: contractBase
       .input(z.object({ leadId, status: LeadStatus, expectedVersion }))

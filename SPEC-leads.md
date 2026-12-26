@@ -199,7 +199,7 @@ schemas and types are the contract; the tables here say what a type can't.
 - **A joined lead's old id works everywhere** and means the lead that stayed. Where an
   answer has a `leadId`, it is the one that counts now; whoever saved the old one saves that instead.
 - **Who fills a field:** the first sighting. Later ones only fill what is empty; what is there stays,
-  since the owner may have corrected it.
+  since the owner may have corrected it. A website the owner took away stays away.
 - **`version` rises** when the name, website, kind or status changes, and when leads are joined or
   taken apart. Not for a sighting that fills no website, a note or an event: a source at work must
   not make the owner's tap fail.

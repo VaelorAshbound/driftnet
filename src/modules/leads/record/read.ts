@@ -19,7 +19,7 @@ export async function readLead(
 
 /** What other modules get to know of a row. */
 export function toLead(row: typeof leads.$inferSelect): Lead {
-  const { id, contactedBy: _, changedAt: __, ...lead } = row
+  const { id, contactedBy: _, changedAt: __, hasNoWebsite: ___, ...lead } = row
   return { leadId: id, ...lead }
 }
 

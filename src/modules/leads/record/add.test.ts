@@ -96,6 +96,8 @@ describe("lead.add", () => {
     ["https://www.larkhaven.example/shop?x=1", "larkhaven.example"],
     ["shop.larkhaven.example", "larkhaven.example"],
     ["https://www.instagram.com/larkhaven/", "instagram.com/larkhaven"],
+    ["https://müller.example/shop", "müller.example"],
+    ["facebook.com/profile.php?id=123", "facebook.com/profile.php?id=123"],
   ])("only a website, %s: that is its name", async (website, name) => {
     const { leadId } = await add({ website })
     expect((await leadOf(leadId))?.name).toBe(name)
@@ -139,6 +141,8 @@ describe("lead.add", () => {
     expect(await db.select().from(leadEvents)).toMatchObject([
       { leadId, type: "leads.moved", title: "New" },
     ])
+    const [event] = await db.select().from(leadEvents)
+    expect(event?.at.getTime()).toBeGreaterThan(Date.now() - 60_000)
   })
 })
 
@@ -158,6 +162,10 @@ describe("sent again", () => {
     await expect(add({ entryId, name: "Two" })).rejects.toMatchObject({
       code: "IDEMPOTENCY_KEY_REUSED",
     })
+    const website = "larkhaven.example"
+    await expect(add({ entryId, name: "One", website })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_REUSED",
+    })
     expect(await db.$count(leads)).toBe(1)
   })
 
@@ -167,6 +175,12 @@ describe("sent again", () => {
     await db.execute("delete from idempotency_keys")
     expect(await add(entry)).toEqual({ result: "known", leadId })
     expect(await db.$count(leadSightings)).toBe(1)
+    // An old form changes nothing any more.
+    await db.update(leads).set({ status: "dismissed" })
+    const before = await leadOf(leadId)
+    await db.execute("delete from idempotency_keys")
+    expect(await add(entry)).toEqual({ result: "known", leadId })
+    expect(await leadOf(leadId)).toEqual(before)
   })
 
   test("the claim keeps ids, and nothing that was typed", async () => {

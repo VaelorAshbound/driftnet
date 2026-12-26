@@ -1,0 +1,1 @@
+ALTER TABLE "leads" ADD COLUMN "has_no_website" boolean DEFAULT false NOT NULL;
