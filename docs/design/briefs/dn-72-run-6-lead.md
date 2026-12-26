@@ -71,7 +71,7 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
     these two a second time, so a wrong tap has no other way back. Then a word on what stays: what
     came since.
 18. **An old address of a joined one**: opens the lead that stayed, and says so once.
-19. **Gone**: "This lead is gone", because it was deleted or left after 90 days. Two ways on: the list,
+19. **Gone**: "This lead is gone", because it was deleted or left by itself. Two ways on: the list,
     or "Add a lead". The same page when it goes while you look at it.
 20. **Delete for good**: at the very end. Asks once, says what goes, and has one choice, **"They asked
     for it"**, with its effect in plain words: "Nobody can add them again, not even you."

@@ -142,6 +142,7 @@ export async function saveMove(
     .set({
       ...contactAfter(lead, move),
       status: to,
+      statusAt: at,
       version,
       changedAt: changedNow,
     })

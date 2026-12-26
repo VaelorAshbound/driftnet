@@ -1,4 +1,4 @@
-// What is left of a lead that was deleted (SPEC-leads, "The three months, and
+// What is left of a lead that was deleted (SPEC-leads, "The two months, and
 // deleting"): a hash that nobody without the key can turn back, or try names
 // against.
 import { createHmac } from "node:crypto"
