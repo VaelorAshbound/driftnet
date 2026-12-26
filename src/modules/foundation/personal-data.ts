@@ -141,6 +141,14 @@ export const PERSONAL_DATA: Inventory = {
       erase: "delete",
     },
     {
+      table: "lead_joins",
+      module: "leads",
+      columns: ["website"],
+      purpose:
+        "what a lead had before another was joined into it, to undo that",
+      erase: "delete",
+    },
+    {
       table: "lead_notes",
       module: "leads",
       columns: ["text"],
@@ -156,6 +164,7 @@ export const PERSONAL_DATA: Inventory = {
     },
     { table: "users", column: "email_verified", why: "a yes or no" },
     { table: "leads", column: "has_no_website", why: "a yes or no" },
+    { table: "lead_joins", column: "has_no_website", why: "a yes or no" },
     {
       table: "idempotency_keys",
       column: "payload_hash",

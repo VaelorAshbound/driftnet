@@ -2,6 +2,7 @@
 // migration (AGENTS.md, "Database code").
 import { sql } from "void/db"
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -65,9 +66,20 @@ export const leads = pgTable(
     changedAt: time("changed_at").notNull(),
     /** Not for a sighting: a source at work must not make a tap fail. */
     version: integer("version").notNull().default(1),
+    /** Joined: the lead that stayed, which every id leads to. This row stays as
+     *  it was, for taking them apart, and no list shows it. */
+    mergedIntoId: uuid("merged_into_id")
+      .$type<LeadId>()
+      .references((): AnyPgColumn => leads.id, { onDelete: "cascade" }),
+    /** The 90 days start again from here. */
+    takenApartAt: time("taken_apart_at"),
     createdAt: time("created_at").notNull().defaultNow(),
   },
   (table) => [
+    index("leads_merged")
+      .on(table.mergedIntoId)
+      .where(sql`${table.mergedIntoId} is not null`),
+    check("leads_not_into_itself", sql`${table.mergedIntoId} <> ${table.id}`),
     // Read backwards for the newest first, as lead_sightings_newest is.
     index("leads_in_view").on(table.status, table.createdAt, table.id),
     index("leads_changed").on(table.changedAt, table.id),
@@ -144,6 +156,35 @@ export const leadSightings = pgTable(
     check("lead_sightings_kind", sql`${table.kind} in ('business', 'person')`),
     check("lead_sightings_facts", sql`jsonb_typeof(${table.facts}) = 'object'`),
   ]
+)
+
+/** Which lead went into which, and what the one that stayed had until then.
+ *  Without a joined lead's own tree: that is `into_id` of another row. */
+export const leadJoins = pgTable(
+  "lead_joins",
+  {
+    leadId: uuid("lead_id")
+      .primaryKey()
+      .$type<LeadId>()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    intoId: leadId("into_id"),
+    /** Not when the transaction began: two that wait for each other stay in
+     *  order. */
+    joinedAt: time("joined_at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
+    status: text("status").notNull().$type<LeadStatus>(),
+    contactedAt: time("contacted_at"),
+    contactedBy: text("contacted_by").$type<ModuleId | "owner">(),
+    website: text("website"),
+    hasNoWebsite: boolean("has_no_website").notNull(),
+    category: text("category"),
+    country: text("country"),
+    /** The first message of a module after it: it went to both. */
+    sinceAt: time("since_at"),
+    sinceBy: text("since_by").$type<ModuleId>(),
+  },
+  (table) => [index("lead_joins_into").on(table.intoId)]
 )
 
 /** The owner said that two are two. Said of the leads they were then: each
