@@ -63,12 +63,16 @@ function keyOf(written: string): Key {
   }
 }
 
+/** `reply+123@…`: a job board gives everybody one of their own. */
+const ROLE = /^(?:apply|contact|jobs?|no-?reply|notifications?|reply|replies)\+/
+
 /** An account as most networks read it: no capitals, and no @. An address as
  *  the mail arrives: without a tag, and at Gmail without dots. */
 export function plainOf({ type, value }: Key): Key {
   if (type === "profile")
     return { type, value: value.toLowerCase().replace(/:@/, ":") }
   if (type !== "email") return { type, value }
+  if (ROLE.test(value)) return { type, value }
   const at = value.lastIndexOf("@")
   const [name, host] = [value.slice(0, at), value.slice(at + 1)]
   const plain = name.replace(/(?<=[^+])\+.*$/, "")
@@ -86,7 +90,8 @@ const IN_FRONT =
   /^(?:add|blog\/view|blog|orgs|s|stories|web|[a-z]{2}-[a-z]{2})\//i
 
 /** What is left of a link that was cut, and is nobody's name: a folder of
- *  `vimeo.com/album/111`, a language of `patreon.com/en-US/larkhaven`. */
+ *  `vimeo.com/album/111`, a language of `patreon.com/en-US/larkhaven`. Some
+ *  have a name of two letters, so it is only a guess. */
 const FOLDER = /^(?:album|ar|web|[a-z]{2}(?:-[a-z]{2})?)$/i
 
 /** `l%61rk` is `lark`. A slash in code isn't one, so only what a name has. */
@@ -97,26 +102,40 @@ const plainPath = (path: string) =>
   })
 
 /** The whole path, and what is left when its end is cut off. */
-function cuts(path: string): string[] {
+function cuts(path: string): string[][] {
   const all = path.split("/").filter(Boolean)
   const cut = DEPTHS.filter((many) => many < all.length)
-    .map((many) => all.slice(0, many))
-    .filter((parts) => !FOLDER.test(parts.at(-1) ?? ""))
-  return [all, ...cut].map((parts) => parts.join("/"))
+  return [all, ...cut.map((many) => all.slice(0, many))]
 }
 
-/** Whose site or page a link is on, also when it leads to a part of it:
- *  `instagram.com/larkhaven/reels`, `one.example/@one`. */
-export function sitesAround(website: string): SiteKey[] {
-  const url = new URL(website)
-  const path = plainPath(url.pathname).replace(/^\/+/, "")
-  const around = [path, path.replace(IN_FRONT, "")].flatMap(cuts).map((cut) => {
-    url.pathname = cut
+const pathOf = (link: string) =>
+  plainPath(new URL(link).pathname).replace(/^\/+/, "")
+
+function sitesAt(link: string, paths: readonly string[][]): SiteKey[] {
+  const url = new URL(link)
+  const found = paths.map((parts) => {
+    url.pathname = parts.join("/")
     return siteKey(url.href)
   })
-  return [siteKey(website), ...around].filter((key) => key !== null)
+  return [siteKey(link), ...found].filter((key) => key !== null)
 }
 
-/** Only pages: the site that an account is on isn't theirs. */
-export const pagesAround = (link: string | null | undefined): SiteKey[] =>
-  link ? sitesAround(link).filter(({ type }) => type === "page") : []
+/** To look for who asked: every site or page that a link could be on, also
+ *  when it leads to a part of it: `instagram.com/larkhaven/reels`,
+ *  `one.example/@one`. */
+export function sitesAround(link: string): SiteKey[] {
+  const path = pathOf(link)
+  return sitesAt(link, [path, path.replace(IN_FRONT, "")].flatMap(cuts))
+}
+
+/** To remember who asked: only pages that are theirs for sure. The site that
+ *  an account is on isn't, and what is remembered is never taken back. */
+export const pagesOf = (link: string | null | undefined): SiteKey[] =>
+  link
+    ? sitesAt(
+        link,
+        cuts(pathOf(link)).filter(
+          (parts, at) => at === 0 || !FOLDER.test(parts.at(-1) ?? "")
+        )
+      ).filter(({ type }) => type === "page")
+    : []

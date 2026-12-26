@@ -119,7 +119,7 @@ async function update(
       return { ok: true, updated: { result: "website-taken", leadId: other } }
   }
   // It is this one's now, so its sources may bring it again.
-  if (tombstones.length > 0) await removeTombstones(tx, siteHashes.own)
+  if (isOtherSite) await removeTombstones(tx, siteHashes.own)
   if (isOther("name")) await addNameHint(tx, leadId, after.name)
   const version = lead.version + 1
   await tx

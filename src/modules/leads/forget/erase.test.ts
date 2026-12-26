@@ -480,6 +480,11 @@ describe("they asked for it, and come spelled another way", () => {
       web("instagram.com/larkhaven/reels/"),
       web("instagram.com/larkhaven"),
     ],
+    [
+      "a name of two letters",
+      web("instagram.com/hm"),
+      web("instagram.com/hm/a"),
+    ],
     ["posts", web("patreon.com/c/lark"), web("patreon.com/lark/posts")],
     ["tumblr", web("lark.tumblr.com"), web("tumblr.com/lark")],
     ["tumblr, the other way", web("tumblr.com/lark"), web("lark.tumblr.com")],
@@ -596,16 +601,22 @@ describe("they asked for it, and come spelled another way", () => {
     ["vimeo.com/album/111", "vimeo.com/album/222"],
     ["patreon.com/en-US/lark", "patreon.com/en-US/harbour"],
     ["instagram.com/ar/111", "instagram.com/ar/222"],
+    [
+      "instagram.com/stories/highlights/1",
+      "instagram.com/stories/highlights/2",
+    ],
+    ["github.com/web/lark", "github.com/lark"],
   ])("nor is a folder of all somebody's name: %s", async (one, two) => {
     await erase(await find("One", web(one)), true)
     expect(await recordOne("Two", web(two))).toMatchObject({ ok: true })
   })
 
-  test("dots count in an address elsewhere", async () => {
-    await erase(await find("One", { email: "jordan.s@mail.example" }), true)
-    expect(
-      await recordOne("Two", { email: "jordans@mail.example" })
-    ).toMatchObject({ ok: true })
+  test.each([
+    ["dots count elsewhere", "jordan.s@mail.example", "jordans@mail.example"],
+    ["a board's, for each", "reply+1@board.example", "reply+2@board.example"],
+  ])("nor is an address that is only like it: %s", async (_, one, two) => {
+    await erase(await find("One", { email: one }), true)
+    expect(await recordOne("Two", { email: two })).toMatchObject({ ok: true })
   })
 
   test("nor does an account go with the network it is on", async () => {
@@ -696,6 +707,36 @@ describe("an item that is known, and names another site now", () => {
       ok: true,
       leadId: kept,
     })
+  })
+
+  test("the kept one, renamed, doesn't let the double back in", async () => {
+    const double = await find("Double", site("both"))
+    const kept = await find("Item")
+    await recordOne("Item", { ...site("both"), seenAt: JUNE(2) })
+    await db
+      .update(leads)
+      .set({ website: "https://both.example/" })
+      .where(eq(leads.id, kept))
+    await erase(double)
+    const [row] = await db.select().from(leads).where(eq(leads.id, kept))
+    const patch = { name: "Kept", ...site("both") }
+    const expectedVersion = row?.version ?? 0
+    expect(
+      await call(
+        procedures.update,
+        { leadId: kept, patch, expectedVersion },
+        on()
+      )
+    ).toMatchObject({ result: "saved" })
+    expect(await recordOne("New", site("both"), board)).toEqual(DISMISSED)
+  })
+
+  test("a lead that only has its mail there didn't have it", async () => {
+    await find("Item", { email: "hello@gone.example" })
+    await erase(await find("Gone", site("gone")))
+    expect(
+      await recordOne("Item", { ...seen("gone"), email: "hello@gone.example" })
+    ).toEqual(DISMISSED)
   })
 
   test("its item was deleted once, and a lead has it again", async () => {

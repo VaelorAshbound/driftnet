@@ -201,7 +201,11 @@ export async function findLead(
             eq(leadKeys.value, identity.value),
             or(
               leadKeys.isIdentity,
-              eq(leadKeys.leadId, sql`${leads}.${sql.identifier("id")}`)
+              and(
+                eq(leadKeys.leadId, sql`${leads}.${sql.identifier("id")}`),
+                // Not where it only has its mail.
+                identity.type === "domain" ? leadKeys.wasSite : undefined
+              )
             )
           )
         )})`

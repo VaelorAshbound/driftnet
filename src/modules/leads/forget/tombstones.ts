@@ -5,7 +5,7 @@ import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
 import { isMailService } from "../identity/platforms.ts"
-import { pagesAround, sitesAround, spellingsOf } from "../identity/spellings.ts"
+import { sitesAround, spellingsOf } from "../identity/spellings.ts"
 import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import {
@@ -48,7 +48,10 @@ export function hashesOf(
   const all = [item, ...[...sure, ...others].map(hashOf)]
   const around = [
     ...(website ? sitesAround(website) : []),
-    ...pagesAround(profile?.url),
+    // Not the site that an account is on: that isn't theirs.
+    ...(profile?.url ? sitesAround(profile.url) : []).filter(
+      ({ type }) => type === "page"
+    ),
   ]
   const spellings = [...sure, ...others, ...around].flatMap(spellingsOf)
   return {

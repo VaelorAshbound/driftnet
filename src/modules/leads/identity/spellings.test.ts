@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test"
-import { pagesAround, sitesAround, spellingsOf } from "./spellings.ts"
+import { pagesOf, sitesAround, spellingsOf } from "./spellings.ts"
 import { siteKey } from "./website.ts"
 
 const written = (keys: readonly { type: string; value: string }[]) =>
@@ -102,9 +102,19 @@ describe("sitesAround", () => {
   })
 })
 
-test("pagesAround leaves out the site that a page is on", () => {
-  expect(written(pagesAround("https://one.example/@one"))).toEqual([
-    "page:one.example/@one",
-  ])
-  expect([pagesAround(null), pagesAround(undefined)]).toEqual([[], []])
+describe("pagesOf", () => {
+  test.each([
+    ["one.example/@one", ["page:one.example/@one"]],
+    ["instagram.com/lark/reels", ["page:instagram.com/lark"]],
+    ["instagram.com/hm", ["page:instagram.com/hm"]],
+    ["vimeo.com/album/111", []],
+    ["patreon.com/en-US/lark", []],
+    ["instagram.com/stories/lark/1", []],
+  ])("only what is theirs for sure: %s", (link, pages) => {
+    expect(written(pagesOf(`https://${link}`))).toEqual(pages)
+  })
+
+  test("nothing of no link", () => {
+    expect([pagesOf(null), pagesOf(undefined)]).toEqual([[], []])
+  })
 })

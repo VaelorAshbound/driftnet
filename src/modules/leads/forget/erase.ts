@@ -17,7 +17,7 @@ import {
   leadSightings,
   type TombstoneReason,
 } from "../schema.ts"
-import { pagesAround, plainOf } from "../identity/spellings.ts"
+import { pagesOf, plainOf } from "../identity/spellings.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
@@ -92,5 +92,5 @@ async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
     ...shown.map(({ website }) => website),
     ...sightings.flatMap(({ website, profile }) => [website, profile?.url]),
   ]
-  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesAround)]
+  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesOf)]
 }
