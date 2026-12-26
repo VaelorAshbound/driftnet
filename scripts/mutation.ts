@@ -2,12 +2,13 @@
 // changed files that match CRITICAL in stryker.config.mjs. Nothing changed
 // there: nothing to run. Stryker itself fails below a score of 70.
 // CI runs it in parts side by side, each with some of the files and the same
-// 70%: --shard=2/3 is the second of three.
+// 70%: --shard=2/3 is the second of three. Files under OWN_TESTS get a run of
+// their own, with the tests of their folder.
 // Usage: node scripts/mutation.ts [--base <ref>] [--shard=<part>/<of>]
 // Exit: Stryker's code, or 0 when no critical file changed, 2 cannot run.
 import { spawnSync } from "node:child_process"
 import { existsSync, statSync } from "node:fs"
-import { matchesGlob } from "node:path"
+import { dirname, matchesGlob } from "node:path"
 import { pathToFileURL } from "node:url"
 import { GuardCannotRun, baseRef, git, mergeBaseWith } from "./lib/diff.ts"
 
@@ -55,6 +56,34 @@ export function inPart(
   return parts[part - 1]?.paths ?? []
 }
 
+/** One run of Stryker. `tests`: only these may notice a mistake. */
+export type Run = { files: string[]; tests?: string }
+
+/** The runs of one part: `own` files each folder by itself, with the tests
+ *  beside them, and all others together, with every related test. */
+export function runsOf(
+  files: readonly string[],
+  own: readonly string[]
+): Run[] {
+  const isOwn = (file: string) => own.some((glob) => matchesGlob(file, glob))
+  const others = files.filter((file) => !isOwn(file))
+  const folders = new Set(files.filter(isOwn).map((file) => dirname(file)))
+  return [
+    ...(others.length > 0 ? [{ files: others }] : []),
+    ...Array.from(folders, (folder) => ({
+      files: files.filter((file) => isOwn(file) && dirname(file) === folder),
+      tests: `${folder}/*.test.ts`,
+    })),
+  ]
+}
+
+function stryker({ files, tests }: Run): number {
+  const args = ["exec", "stryker", "run", "--mutate", files.join(",")]
+  // Read by vitest.mutation.config.ts. Empty: every related test.
+  const env = { ...process.env, MUTATION_TESTS: tests ?? "" }
+  return spawnSync("pnpm", args, { stdio: "inherit", env }).status ?? 2
+}
+
 async function main(): Promise<number> {
   try {
     const shard = partFrom(process.argv)
@@ -65,6 +94,7 @@ async function main(): Promise<number> {
     ].filter((f) => f && existsSync(f))
     const config = (await import(pathToFileURL("stryker.config.mjs").href)) as {
       CRITICAL: string[]
+      OWN_TESTS: string[]
     }
     const all = criticalFiles(changed, config.CRITICAL)
     if (all.length === 0) {
@@ -81,12 +111,8 @@ async function main(): Promise<number> {
       return 0
     }
     console.log(`${name}: ${files.join(", ")}`)
-    const run = spawnSync(
-      "pnpm",
-      ["exec", "stryker", "run", "--mutate", files.join(",")],
-      { stdio: "inherit" }
-    )
-    return run.status ?? 2
+    // All of them, also after a no: one look at CI shows everything.
+    return Math.max(...runsOf(files, config.OWN_TESTS).map(stryker))
   } catch (error) {
     if (error instanceof GuardCannotRun) {
       console.error(`mutation: cannot run: ${error.message}`)
