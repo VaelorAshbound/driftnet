@@ -1,11 +1,11 @@
 ---
 id: DN-89
 title: Make room in the 160 kB for the screens of Leads
-phase: backlog
+phase: build
 priority: high
 origin: DN-69
 created: 2026-12-26T05:40:22Z
-updated: 2026-12-26T05:40:22Z
+updated: 2026-12-26T06:05:03Z
 ---
 
 ## Description
