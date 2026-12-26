@@ -12,7 +12,7 @@ updated: 2026-12-26T05:40:22Z
 
 The budget is 160 kB of JavaScript for each page, gzip. On `main` (2026-12-26) the largest are Devices 159.05, Costs 158.91 and Notifications 158.92 kB, and the empty Leads page is 153.14. The screens of Leads (DN-69 to DN-78) have to fit in about 7 kB, or something has to go.
 
-Every page loads one file of 138.7 kB. What it is made of: react-dom 60, router-core 19, seroval 9, react-router 6, cn with its tables 8, foundation's own ui 4, react 3, start-client-core 3, Base UI 3, icons 1.5; the rest is below 2 each. About 105 kB of it is React and the router.
+Every page loads one file of 138.7 kB. What it is made of: react-dom 60, router-core 19, seroval 9, react-router 6, cn with its tables 8, foundation's own ui 4, react 3, start-client-core 3, Base UI 3, icons 1.5; the rest is below 2 each. About 100 kB of it is React, the router and what it needs (seroval).
 
 ## Acceptance criteria
 
