@@ -41,6 +41,17 @@ describe("quality gate", () => {
     expect(() => gateSemgrep(semgrep(["WEIRD"]))).toThrow("unknown severity")
   })
 
+  test("Semgrep: a folder that gave no file is unusable, never clean", () => {
+    const report = {
+      ...semgrep([]),
+      paths: { scanned: ["src/a.ts", "scripts/b.ts", "tests/c.ts"] },
+    }
+    expect(gateSemgrep(report, ["src", "scripts"]).blocking).toEqual([])
+    expect(() => gateSemgrep(report, ["src", "test"])).toThrow(
+      "scanned no files in test"
+    )
+  })
+
   test("osv: CVSS 7.0 and above block, 5.3 passes, unscored blocks", () => {
     expect(gateOsv(osv(["5.3", "6.9"])).blocking).toEqual([])
     expect(gateOsv(osv(["7.0"])).blocking).toEqual(["CVSS 7 GHSA-0 pkg@1.0.0"])

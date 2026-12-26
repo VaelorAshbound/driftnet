@@ -2,7 +2,8 @@
 // can exit 0 with findings, or 1 with only low ones. This reads the JSON and
 // blocks at "high" and above. Adapted from the constraint-driven-development
 // skill's quality-gate.mjs; osv-scanner added.
-// Usage: node scripts/quality-gate.ts <semgrep|osv> <report.json>
+// Usage: node scripts/quality-gate.ts semgrep <report.json> <folder>…
+//        node scripts/quality-gate.ts osv <report.json>
 // Exit: 0 below threshold, 1 blocking findings, 2 unusable report.
 import { readFileSync } from "node:fs"
 import { pathToFileURL } from "node:url"
@@ -21,12 +22,21 @@ type SemgrepReport = {
   paths?: { scanned?: unknown[] }
 }
 
-export function gateSemgrep(report: SemgrepReport): GateResult {
+/** `folders`: what it was told to read. One that gave no file was skipped, as
+ *  `test` was by Semgrep's built-in ignore list (DN-84). */
+export function gateSemgrep(
+  report: SemgrepReport,
+  folders: readonly string[] = []
+): GateResult {
   const { results, errors, paths } = report
   if (!Array.isArray(results) || !Array.isArray(errors) || errors.length > 0)
     throw new UnusableReport("incomplete Semgrep scan")
   if (!Array.isArray(paths?.scanned) || paths.scanned.length === 0)
     throw new UnusableReport("Semgrep scanned no files")
+  const scanned = paths.scanned.map(String)
+  for (const folder of folders)
+    if (!scanned.some((path) => path.startsWith(`${folder}/`)))
+      throw new UnusableReport(`Semgrep scanned no files in ${folder}`)
   const allowed = [
     "INFO",
     "WARNING",
@@ -79,10 +89,12 @@ export function gateOsv(report: OsvReport): GateResult {
 }
 
 function main(): number {
-  const [tool, file, ...extra] = process.argv.slice(2)
-  if (!tool || !["semgrep", "osv"].includes(tool) || !file || extra.length) {
+  const [tool, file, ...folders] = process.argv.slice(2)
+  const isAsked =
+    tool === "semgrep" ? folders.length > 0 : tool === "osv" && !folders.length
+  if (!file || !isAsked) {
     console.error(
-      "quality-gate: usage: node scripts/quality-gate.ts <semgrep|osv> <report.json>"
+      "quality-gate: usage: node scripts/quality-gate.ts <semgrep|osv> <report.json> [folders, for semgrep]"
     )
     return 2
   }
@@ -90,7 +102,7 @@ function main(): number {
     const report: unknown = JSON.parse(readFileSync(file, "utf8"))
     const result =
       tool === "semgrep"
-        ? gateSemgrep(report as SemgrepReport)
+        ? gateSemgrep(report as SemgrepReport, folders)
         : gateOsv(report as OsvReport)
     console.log(
       `${tool}: ${result.total} findings, ${result.blocking.length} blocking (high or above)`

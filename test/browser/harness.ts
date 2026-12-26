@@ -42,7 +42,9 @@ function firstChild(main: HTMLElement, what: string): HTMLElement {
 /** Adds markup to a fresh <main> and returns its first element. */
 export function mount(html: string): HTMLElement {
   const main = freshMain()
-  main.innerHTML = html
+  // Read by a parser of its own: a script in it would never run.
+  const { body } = new DOMParser().parseFromString(html, "text/html")
+  while (body.firstChild) main.appendChild(body.firstChild)
   return firstChild(main, html)
 }
 

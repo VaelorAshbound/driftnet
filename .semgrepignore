@@ -1,0 +1,4 @@
+# What Semgrep leaves out (scripts/security.sh). Without this file it uses a
+# list of its own, which has test/ in it (DN-84). Files that git doesn't track
+# are out anyway.
+node_modules/
