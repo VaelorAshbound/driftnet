@@ -41,14 +41,24 @@ describe("quality gate", () => {
     expect(() => gateSemgrep(semgrep(["WEIRD"]))).toThrow("unknown severity")
   })
 
-  test("Semgrep: a folder that gave no file is unusable, never clean", () => {
+  test("Semgrep: a code file it didn't read makes the scan unusable, by name", () => {
     const report = {
       ...semgrep([]),
       paths: { scanned: ["src/a.ts", "scripts/b.ts", "tests/c.ts"] },
     }
-    expect(gateSemgrep(report, ["src", "scripts"]).blocking).toEqual([])
-    expect(() => gateSemgrep(report, ["src", "test"])).toThrow(
-      "scanned no files in test"
+    expect(gateSemgrep(report, ["src/a.ts", "scripts/b.ts"]).blocking).toEqual(
+      []
+    )
+    expect(() =>
+      gateSemgrep(report, ["src/a.ts", "src/new/d.ts", "test/c.ts"])
+    ).toThrow("Semgrep didn't read 2 files: src/new/d.ts, test/c.ts")
+    expect(() => gateSemgrep(report, [])).toThrow("no list of files")
+  })
+
+  test("Semgrep: many it didn't read are counted, and the first ones named", () => {
+    const files = Array.from({ length: 300 }, (_, i) => `src/${i}.ts`)
+    expect(() => gateSemgrep(semgrep([]), files)).toThrow(
+      "Semgrep didn't read 300 files: src/0.ts, src/1.ts, src/2.ts, src/3.ts, src/4.ts and more"
     )
   })
 

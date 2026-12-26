@@ -43,7 +43,8 @@ function firstChild(main: HTMLElement, what: string): HTMLElement {
 export function mount(html: string): HTMLElement {
   const main = freshMain()
   // Read by a parser of its own: a script in it would never run.
-  const { body } = new DOMParser().parseFromString(html, "text/html")
+  const page = `<!doctype html><body>${html}`
+  const { body } = new DOMParser().parseFromString(page, "text/html")
   while (body.firstChild) main.appendChild(body.firstChild)
   return firstChild(main, html)
 }

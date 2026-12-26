@@ -20,11 +20,11 @@ case $? in
 esac
 
 echo "== code: Semgrep (registry default, TypeScript, React + .semgrep/)"
-folders=(src scripts test)
+git ls-files -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' >"$out/code.txt"
 if semgrep scan --metrics=off --quiet --json --output "$out/semgrep.json" \
   --config p/default --config p/typescript --config p/react \
-  --config .semgrep/ "${folders[@]}"; then
-  node scripts/quality-gate.ts semgrep "$out/semgrep.json" "${folders[@]}" || status=1
+  --config .semgrep/ .; then
+  node scripts/quality-gate.ts semgrep "$out/semgrep.json" "$out/code.txt" || status=1
 else
   echo "semgrep could not run" >&2
   exit 2
