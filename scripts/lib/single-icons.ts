@@ -10,10 +10,12 @@ export function oneByOne(code: string): string {
       .map((name) => name.trim())
       .filter((name) => name && !name.startsWith("type "))
     if (!wanted.every((name) => ICON.test(name))) return whole
-    const imports = wanted.map((name) => {
-      const file = ICON.exec(name)?.[1] ?? ""
-      return `import { ${name} } from "@phosphor-icons/react/dist/csr/${file}"; `
-    })
+    const imports = wanted.map((name) =>
+      name.replace(
+        ICON,
+        'import { $& } from "@phosphor-icons/react/dist/csr/$1"; '
+      )
+    )
     // Coverage and errors name a line.
     return imports.join("") + "\n".repeat(whole.split("\n").length - 1)
   })
