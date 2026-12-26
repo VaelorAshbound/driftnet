@@ -1,9 +1,10 @@
-import { eq } from "void/db"
-import { log, type ModuleId, timedQuery } from "#/modules/foundation"
+import { and, eq, inArray, isNull } from "void/db"
+import { log, type ModuleId } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId, LeadStatus } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
-import { leadEvents, leads } from "../schema.ts"
+import { lockLead, onceMoreIfSecond, type StoredLead } from "../lock.ts"
+import { leadEvents, leadJoins, leads } from "../schema.ts"
 import { contactAfter, moduleMove, type ModuleStatus } from "./moves.ts"
 
 export type LeadMove = {
@@ -32,9 +33,11 @@ const TITLES: Record<LeadStatus, string> = {
  *  here first and writes only on `ok`: a dismissal in the same moment comes
  *  before, and nothing goes out, or after. */
 export async function moveLead(db: Database, move: LeadMove): Promise<Moved> {
-  const { leadId, to, by } = move
-  const { from, moved } = await timedQuery("leads.move", () =>
-    db.transaction((tx) => moveOnce(tx, move))
+  const { to, by } = move
+  const { from, moved, leadId } = await onceMoreIfSecond(
+    db,
+    "leads.move",
+    (tx) => moveOnce(tx, move)
   )
   if (!moved.ok) {
     log.warn("leads.move.refused", { leadId, by, reason: moved.reason })
@@ -46,25 +49,27 @@ export async function moveLead(db: Database, move: LeadMove): Promise<Moved> {
 
 async function moveOnce(
   tx: Queries,
-  { leadId, to, by, at }: LeadMove
-): Promise<{ from?: LeadStatus; moved: Moved }> {
-  const lead = await lockLead(tx, leadId)
-  if (!lead) return { moved: { ok: false, reason: "NOT_FOUND" } }
+  { leadId: asked, to, by, at }: LeadMove
+): Promise<{ from?: LeadStatus; moved: Moved; leadId: LeadId }> {
+  const lead = await lockLead(tx, asked)
+  if (!lead) return { moved: { ok: false, reason: "NOT_FOUND" }, leadId: asked }
+  const leadId = lead.id
   const from = lead.status
   const move = moduleMove(from, to)
   if (move === "dismissed") {
-    return { from, moved: { ok: false, reason: "DISMISSED" } }
+    return { from, moved: { ok: false, reason: "DISMISSED" }, leadId }
   }
+  await rememberSince(tx, leadId, { by, at })
   if (move === "stays") {
     // What the owner had set by hand is now sure.
     const contact = contactAfter(lead, { to, by, at })
     if (contact.contactedBy !== lead.contactedBy) {
       await tx.update(leads).set(contact).where(eq(leads.id, leadId))
     }
-    return { from, moved: { ok: true, changed: false, status: from } }
+    return { from, moved: { ok: true, changed: false, status: from }, leadId }
   }
   await saveMove(tx, lead, { to, by, at })
-  return { from, moved: { ok: true, changed: true, status: to } }
+  return { from, moved: { ok: true, changed: true, status: to }, leadId }
 }
 
 export type StatusSet =
@@ -76,40 +81,53 @@ export async function setStatus(
   db: Database,
   move: { leadId: LeadId; status: LeadStatus; expectedVersion: number }
 ): Promise<StatusSet> {
-  const { leadId, status: to, expectedVersion } = move
+  const { status: to, expectedVersion } = move
   const by = "owner"
-  const { from, set } = await timedQuery("leads.set-status", () =>
-    db.transaction(
-      async (tx): Promise<{ from?: LeadStatus; set: StatusSet }> => {
-        const lead = await lockLead(tx, leadId)
-        if (!lead) return { set: { ok: false, reason: "NOT_FOUND" } }
-        const { status, version } = lead
-        if (version !== expectedVersion)
-          return { set: { ok: false, reason: "CONFLICT" } }
-        if (status === to) return { set: { ok: true, version } }
-        const next = await saveMove(tx, lead, { to, by, at: new Date() })
-        return { from: status, set: { ok: true, version: next } }
+  const { moved, set } = await onceMoreIfSecond(
+    db,
+    "leads.set-status",
+    async (
+      tx
+    ): Promise<{ moved?: Record<string, unknown>; set: StatusSet }> => {
+      const lead = await lockLead(tx, move.leadId)
+      if (!lead) return { set: { ok: false, reason: "NOT_FOUND" } }
+      const { status, version } = lead
+      if (version !== expectedVersion)
+        return { set: { ok: false, reason: "CONFLICT" } }
+      if (status === to) return { set: { ok: true, version } }
+      const next = await saveMove(tx, lead, { to, by, at: new Date() })
+      return {
+        moved: { leadId: lead.id, from: status, to, by },
+        set: { ok: true, version: next },
       }
-    )
+    }
   )
-  if (from) log.info("leads.lead.moved", { leadId, from, to, by })
+  if (moved) log.info("leads.lead.moved", moved)
   return set
 }
 
-type StoredLead = typeof leads.$inferSelect
-
-/** Until the transaction ends nobody else changes it. */
-export async function lockLead(
+/** For taking apart what is joined into it: a message in between went to all
+ *  of them, and leaves no other mark when the lead was contacted before. */
+const rememberSince = (
   tx: Queries,
-  leadId: LeadId
-): Promise<StoredLead | undefined> {
-  const [lead] = await tx
-    .select()
-    .from(leads)
-    .where(eq(leads.id, leadId))
-    .for("update")
-  return lead
-}
+  leadId: LeadId,
+  { by, at }: { by: ModuleId; at: Date }
+) =>
+  tx
+    .update(leadJoins)
+    .set({ sinceAt: at, sinceBy: by })
+    .where(
+      and(
+        isNull(leadJoins.sinceAt),
+        inArray(
+          leadJoins.leadId,
+          tx
+            .select({ id: leads.id })
+            .from(leads)
+            .where(eq(leads.mergedIntoId, leadId))
+        )
+      )
+    )
 
 /** The new status and its line in the timeline; the new version. */
 export async function saveMove(

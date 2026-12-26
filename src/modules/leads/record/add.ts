@@ -14,16 +14,11 @@ import {
 import type { Database, Queries } from "../db.ts"
 import { keysOf } from "../identity/keys.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
+import { lockLead, onceMoreIfSecond } from "../lock.ts"
 import { insertNote, isFull } from "../notes/notes.ts"
 import { logAsked, type Question } from "../same/questions.ts"
-import { lockLead, saveMove } from "../status/move.ts"
-import {
-  addTo,
-  findLead,
-  insertSighting,
-  makeLead,
-  onceMoreIfSecond,
-} from "./record.ts"
+import { saveMove } from "../status/move.ts"
+import { addTo, findLead, insertSighting, makeLead } from "./record.ts"
 import { type Sighting, SightingInput, type Source } from "./sighting.ts"
 
 export const BY_HAND: Source = { id: "leads.by-hand", name: "Added by hand" }
@@ -107,19 +102,20 @@ async function add(
   const known = await findLead(tx, BY_HAND, entryId, keys)
   // A claim is kept for 30 days, and an old form can come again after them.
   if (known?.isByItem) {
-    const added: Added = { result: "known", leadId: known.id }
+    const added: Added = { result: "known", leadId: known.leadId }
     await claimed.finish(added)
     return { ok: true, added, isReplay: true }
   }
-  if (note && known && (await isFull(tx, known.id))) {
+  if (note && known && (await isFull(tx, known.leadId))) {
     await claimed.release()
     return { ok: false, reason: "TOO_MANY" }
   }
-  const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
+  const place = known ?? (await makeLead(tx, sighting, keys))
+  const { leadId } = place
   const result = resultFor(known?.status)
   if (result === "was-dismissed") await bringBack(tx, leadId)
-  await insertSighting(tx, leadId, BY_HAND, sighting)
-  const asked = await addTo(tx, leadId, sighting, keys, true)
+  await insertSighting(tx, place, BY_HAND, sighting)
+  const asked = await addTo(tx, place, sighting, keys, true)
   const noteId = note ? newId<"Note">() : undefined
   if (note && noteId) await insertNote(tx, leadId, { noteId, text: note })
 

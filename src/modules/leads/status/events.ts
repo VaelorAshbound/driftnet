@@ -4,7 +4,8 @@ import { type ModuleId, timedQuery } from "#/modules/foundation"
 import type { LeadEvent } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { isAfter } from "../newest.ts"
-import { leadEvents, type LeadId, leads } from "../schema.ts"
+import { lockLead, onceMoreIfSecond } from "../lock.ts"
+import { leadEvents, type LeadId } from "../schema.ts"
 
 export type LeadEventInput = {
   leadId: LeadId
@@ -29,9 +30,7 @@ export const addLeadEvent = (
   db: Database,
   event: LeadEventInput
 ): Promise<EventAdded> =>
-  timedQuery("leads.add-event", () =>
-    db.transaction((tx) => addOnce(tx, event))
-  )
+  onceMoreIfSecond(db, "leads.add-event", (tx) => addOnce(tx, event))
 
 /** Without half an emoji, where somebody cut the text: the database would keep
  *  another character, and the same call again would look like a new one. */
@@ -42,11 +41,7 @@ async function addOnce(
   { leadId, type, key, at, title, detail, url }: LeadEventInput
 ): Promise<EventAdded> {
   // It can't be deleted until the line is in.
-  const [lead] = await tx
-    .select({ id: leads.id })
-    .from(leads)
-    .where(eq(leads.id, leadId))
-    .for("key share")
+  const lead = await lockLead(tx, leadId, "key share")
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   const line = {
     at,

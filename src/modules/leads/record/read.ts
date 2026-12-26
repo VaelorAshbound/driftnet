@@ -1,25 +1,46 @@
-import { and, desc, eq } from "void/db"
+import { and, desc, eq, or } from "void/db"
 import { type Page, type PageAsked, PageInput, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
 import type { Lead, LeadId, StoredSighting } from "../contract.ts"
 import type { Queries } from "../db.ts"
+import { stayedOf } from "../lock.ts"
 import { isAfter } from "../newest.ts"
 import { leads, leadSightings } from "../schema.ts"
 
-export async function readLead(
-  db: Queries,
-  leadId: LeadId
-): Promise<{ ok: true; lead: Lead } | { ok: false; reason: "NOT_FOUND" }> {
-  const [row] = await timedQuery("leads.read", () =>
-    db.select().from(leads).where(eq(leads.id, leadId))
+export type LeadRead =
+  | {
+      ok: true
+      lead: Lead
+      /** Of the leads that were joined into it. */
+      formerIds: LeadId[]
+    }
+  | { ok: false; reason: "NOT_FOUND" }
+
+export async function readLead(db: Queries, leadId: LeadId): Promise<LeadRead> {
+  const stayed = stayedOf(db, leadId)
+  const rows = await timedQuery("leads.read", () =>
+    db
+      .select()
+      .from(leads)
+      .where(or(eq(leads.id, stayed), eq(leads.mergedIntoId, stayed)))
   )
-  if (!row) return { ok: false, reason: "NOT_FOUND" }
-  return { ok: true, lead: toLead(row) }
+  const lead = rows.find(({ mergedIntoId }) => mergedIntoId === null)
+  if (!lead) return { ok: false, reason: "NOT_FOUND" }
+  const formerIds = rows.filter((row) => row !== lead).map(({ id }) => id)
+  return { ok: true, lead: toLead(lead), formerIds }
 }
 
 /** What other modules get to know of a row. */
 export function toLead(row: typeof leads.$inferSelect): Lead {
-  const { id, contactedBy: _, changedAt: __, hasNoWebsite: ___, ...lead } = row
+  const {
+    id,
+    contactedBy: _,
+    changedAt: __,
+    hasNoWebsite: ___,
+    mergedIntoId: ____,
+    takenApartAt: _____,
+    ...lead
+  } = row
   return { leadId: id, ...lead }
 }
 
@@ -41,7 +62,10 @@ export async function sightingsPage(
       .select()
       .from(leadSightings)
       .where(
-        and(eq(leadSightings.leadId, leadId), isAfter(leadSightings, cursor))
+        and(
+          eq(leadSightings.leadId, stayedOf(db, leadId)),
+          isAfter(leadSightings, cursor)
+        )
       )
       .orderBy(desc(leadSightings.createdAt), desc(leadSightings.id))
       .limit(limit + 1)

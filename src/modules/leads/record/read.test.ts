@@ -48,6 +48,7 @@ test("a lead, and one that isn't there", async () => {
       createdAt: expect.any(Date),
       version: 1,
     },
+    formerIds: [],
   })
   expect(await readLead(db, newId<"Lead">())).toEqual({
     ok: false,

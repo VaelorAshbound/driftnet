@@ -1,0 +1,97 @@
+// How writes to a lead wait for each other (SPEC-leads L1). Each locks the
+// lead first. Who waited for one that was joined or taken apart meanwhile
+// holds the wrong one now, and starts over.
+import { count, eq, inArray, sql } from "void/db"
+import { alias } from "void/schema-pg"
+import { timedQuery } from "#/modules/foundation"
+import type { LeadId } from "./contract.ts"
+import type { Database, Queries } from "./db.ts"
+import { leads } from "./schema.ts"
+
+type Reads = Pick<Queries, "select">
+export type StoredLead = typeof leads.$inferSelect
+
+const MOST_TRIES = 5
+
+/** Somebody else was first. It undoes the transaction, and isn't a failure. */
+export class CameSecond extends Error {}
+
+/** All of it or nothing. Who comes second starts over. */
+export async function onceMoreIfSecond<T>(
+  db: Database,
+  /** In the log. */
+  name: string,
+  work: (tx: Queries) => Promise<T>
+): Promise<T> {
+  for (let tried = 1; tried <= MOST_TRIES; tried += 1) {
+    const done = await timedQuery(name, () =>
+      db
+        .transaction(async (tx) => ({ value: await work(tx) }))
+        .catch((error: unknown) => {
+          if (error instanceof CameSecond) return undefined
+          throw error
+        })
+    )
+    if (done) return done.value
+  }
+  throw new Error("somebody else was first, each time")
+}
+
+const asked = alias(leads, "asked")
+const stayed = sql<LeadId>`coalesce(${asked.mergedIntoId}, ${asked.id})`
+
+/** The lead that an id means now: a joined one is the lead it went into. */
+export const stayedOf = (db: Reads, leadId: LeadId) =>
+  db.select({ id: stayed }).from(asked).where(eq(asked.id, leadId))
+
+const before = alias(leads, "before")
+
+/** Joined or taken apart while this query waited for its lock: the row is as
+ *  it is now, and what the query reads beside it is from before the wait. */
+export const hasMovedOn = (db: Reads) =>
+  sql<boolean>`(${leads.mergedIntoId} is not null or ${leads.takenApartAt} is distinct from ${db
+    .select({ at: before.takenApartAt })
+    .from(before)
+    .where(eq(before.id, leads.id))})`
+
+/** Until the transaction ends nobody else changes it. */
+export async function lockLead(
+  tx: Queries,
+  leadId: LeadId,
+  strength: "update" | "key share" = "update"
+): Promise<StoredLead | undefined> {
+  const [row] = await tx
+    .select({ lead: leads, hasMovedOn: hasMovedOn(tx) })
+    .from(leads)
+    .where(eq(leads.id, stayedOf(tx, leadId)))
+    .for(strength)
+  if (row?.hasMovedOn) throw new CameSecond()
+  return row?.lead
+}
+
+/** Both, the smaller id first, so that two who want the same two can't block
+ *  each other. One when they are joined, none when one of them is gone. */
+export async function lockBoth(
+  tx: Queries,
+  leadId: LeadId,
+  otherId: LeadId
+): Promise<StoredLead[]> {
+  const isEither = inArray(asked.id, [leadId, otherId])
+  const rows = await tx
+    .select({ lead: leads, hasMovedOn: hasMovedOn(tx) })
+    .from(leads)
+    .where(
+      inArray(leads.id, tx.select({ id: stayed }).from(asked).where(isEither))
+    )
+    .orderBy(leads.id)
+    .for("update")
+  if (rows.some((row) => row.hasMovedOn)) throw new CameSecond()
+  if (rows.length === 1 && leadId !== otherId) {
+    const [known] = await tx
+      .select({ leads: count() })
+      .from(asked)
+      .where(isEither)
+    if (known?.leads !== 2) return []
+  }
+  return rows.map(({ lead }) => lead)
+}
