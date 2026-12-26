@@ -79,8 +79,9 @@ export function runsOf(
 
 function stryker({ files, tests }: Run): number {
   const args = ["exec", "stryker", "run", "--mutate", files.join(",")]
-  if (tests !== undefined) args.push("--testFiles", tests)
-  return spawnSync("pnpm", args, { stdio: "inherit" }).status ?? 2
+  // Read by vitest.mutation.config.ts. Empty: every related test.
+  const env = { ...process.env, MUTATION_TESTS: tests ?? "" }
+  return spawnSync("pnpm", args, { stdio: "inherit", env }).status ?? 2
 }
 
 async function main(): Promise<number> {

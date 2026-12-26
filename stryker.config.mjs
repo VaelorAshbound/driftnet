@@ -29,7 +29,7 @@ export default {
   // Each test file in a process of its own ("forks"), not a thread: a thread
   // leaves its test Postgres (test/support/database.ts, 240 MB) behind in
   // memory. Three such files, and GitHub's machine ran out of it (DN-17).
-  vitest: { configFile: "vite.config.ts", pool: "forks" },
+  vitest: { configFile: "vitest.mutation.config.ts", pool: "forks" },
   mutate: [...CRITICAL, "!**/*.test.ts"],
   coverageAnalysis: "perTest",
   // A process for each core: GitHub's machine has four and nothing else to

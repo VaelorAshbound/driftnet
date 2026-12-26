@@ -27,3 +27,6 @@ Plan approved by owner 2026-12-25, with the three spec changes and the GitHub ru
 
 ### 2026-12-25T22:01:51Z
 phase: plan -> done
+
+### 2026-12-26T04:24:56Z
+2026-12-26, owner: "yes, keep merging today under the same rules": every CI check green (db included), the separate reviewer has nothing important left, no deploy, no production database, no label set by an agent.
