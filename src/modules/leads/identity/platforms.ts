@@ -59,7 +59,12 @@ const MAIL_SERVICES = new Set(
   juno.com laposte.net libero.it list.ru live.be live.ca live.co.uk live.com
   live.com.au live.com.mx live.de live.dk live.fr live.it live.nl live.no
   live.se mac.com mail.com mail.de mail.ru mailbox.org mailfence.com me.com
-  msn.com naver.com ntlworld.com o2.pl onet.pl optonline.net orange.fr pm.me
+  msn.com naver.com ntlworld.com o2.pl onet.pl optonline.net orange.fr
+  outlook.at outlook.be outlook.cl outlook.co outlook.co.id outlook.co.il
+  outlook.co.th outlook.com outlook.com.ar outlook.com.au outlook.com.br
+  outlook.com.gr outlook.com.tr outlook.com.vn outlook.cz outlook.de outlook.dk
+  outlook.es outlook.fr outlook.hu outlook.ie outlook.in outlook.it outlook.jp
+  outlook.kr outlook.ph outlook.pt outlook.sa outlook.sg outlook.sk pm.me
   posteo.de proton.me protonmail.com qq.com rediffmail.com rocketmail.com
   rogers.com sbcglobal.net seznam.cz sfr.fr shaw.ca sina.com sky.com skynet.be
   sympatico.ca t-online.de talktalk.net telenet.be telus.net terra.com.br tin.it
@@ -68,7 +73,7 @@ const MAIL_SERVICES = new Set(
   ymail.com ziggo.nl zoho.com`.split(/\s+/)
 )
 /** These have an ending for each country: `yahoo.co.uk`. */
-const MAIL_ANYWHERE = /^(?:gmail|gmx|googlemail|hotmail|outlook|yahoo|yandex)\./
+const MAIL_ANYWHERE = /^(?:gmail|gmx|googlemail|hotmail|yahoo|yandex)\./
 
 export const isMailService = (domain: string): boolean =>
   MAIL_SERVICES.has(domain) || MAIL_ANYWHERE.test(domain)
