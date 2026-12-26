@@ -45,7 +45,11 @@ test("what can be decided, and what it is called then", () => {
     "Dismissed",
     "Back in New",
   ])
-  expect([VIEW_OF.talking, VIEW_OF.won]).toEqual(["in-contact", "closed"])
+  expect([VIEW_OF.talking, VIEW_OF.won, VIEW_OF.lost]).toEqual([
+    "in-contact",
+    "closed",
+    "closed",
+  ])
 })
 
 test("each view has its name", () => {
