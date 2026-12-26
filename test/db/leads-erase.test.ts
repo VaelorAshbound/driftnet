@@ -61,7 +61,7 @@ let itemId: string
 let mine: string
 let one: LeadId
 beforeEach(async () => {
-  items += 1
+  const nth = (items += 1)
   itemId = `${items}`
   mine = `${run} ${items}:`
   website = `${run}-${items}.example`
@@ -73,7 +73,8 @@ beforeEach(async () => {
   )
   const first = await record(itemId)
   if (!first?.ok) throw new Error("refused")
-  one = first.leadId
+  // Too late, and it is the next test's turn already.
+  if (nth === items) one = first.leadId
 })
 async function record(item: string, on = db, path = "") {
   const [answer] = await recordSightings({ db: on, leads: access }, source, [
