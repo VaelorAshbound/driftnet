@@ -17,6 +17,8 @@ Found by the security review of leads, all low, and not fixed with DN-91:
 3. A page that names nobody (`doordash.com/store/…`) can be added again after a request.
 4. A form that is sent again after 30 days adds a lead that was deleted meanwhile. Needs an answer of its own in the contract.
 5. The app's database role may delete tombstones `on-request`; a trigger could refuse that. Needs a migration.
+6. Rare spellings that still come in after a request: `open.substack.com/pub/lark`, `sites.google.com.` with a dot, `m.one.example/@one`, `one.example/users/one`, a company's page and the profile `linkedin:lark`, and two steps at once (`tumblr.com/lark` after `bsky.app/profile/lark.tumblr.com`).
+7. Names drawn as nothing with U+1D159, U+13441 or U+FFFC are still accepted.
 
 ## Acceptance criteria
 

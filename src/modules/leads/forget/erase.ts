@@ -17,7 +17,7 @@ import {
   leadSightings,
   type TombstoneReason,
 } from "../schema.ts"
-import { pagesAround, plainProfile } from "../identity/spellings.ts"
+import { pagesAround, plainOf } from "../identity/spellings.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
@@ -79,21 +79,18 @@ async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
         or(leadKeys.wasSite, inArray(leadKeys.type, ["email", "profile"]))
       )
     )
-  const [lead] = await tx
+  // Also of those that were joined into it.
+  const shown = await tx
     .select({ website: leads.website })
     .from(leads)
-    .where(eq(leads.id, leadId))
+    .where(or(eq(leads.id, leadId), eq(leads.mergedIntoId, leadId)))
   const sightings = await tx
     .select({ website: leadSightings.website, profile: leadSightings.profile })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
   const links = [
-    lead?.website,
+    ...shown.map(({ website }) => website),
     ...sightings.flatMap(({ website, profile }) => [website, profile?.url]),
   ]
-  return [
-    ...keys,
-    ...keys.filter(({ type }) => type === "profile").map(plainProfile),
-    ...links.flatMap(pagesAround),
-  ]
+  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesAround)]
 }

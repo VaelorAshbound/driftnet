@@ -140,7 +140,8 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   account of a page, `lark.tumblr.com` for `tumblr.com/lark`); for `dismissed`
   and `deleted` only its identity or its item counts, and only while no lead has it: once you added
   them again, their sources may come too. An item that is known and names such a site is refused as
-  well. Not covered: the site itself, when only a page on it asked (`social.example` after
+  well. It costs that a whole site that asked keeps its members' pages out too, also by hand. Not
+  covered: the site itself, when only a page on it asked (`social.example` after
   `social.example/@one`), or everybody there would be kept out. Nothing for a new one that ran out: if it posts again, it
   is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".

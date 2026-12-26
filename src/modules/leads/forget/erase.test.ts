@@ -502,6 +502,69 @@ describe("they asked for it, and come spelled another way", () => {
       web("github.com/jordansample/lark"),
     ],
     [
+      "behind a language",
+      web("patreon.com/lark"),
+      web("patreon.com/en-US/lark"),
+    ],
+    ["stories", web("instagram.com/lark"), web("instagram.com/stories/lark/1")],
+    [
+      "tumblr's own view",
+      web("tumblr.com/lark"),
+      web("tumblr.com/blog/view/lark"),
+    ],
+    [
+      "add, in capitals",
+      web("snapchat.com/@lark"),
+      web("snapchat.com/Add/lark"),
+    ],
+    [
+      "a part of an account's page",
+      web("instagram.com/lark"),
+      {
+        profile: {
+          network: "forum",
+          account: "lark",
+          url: "https://instagram.com/lark/reels",
+        },
+      },
+    ],
+    ["a letter in code", web("lark.example/@one"), web("lark.example/@%6fne")],
+    [
+      "a letter in code, for who asked",
+      web("instagram.com/l%61rk"),
+      web("instagram.com/lark"),
+    ],
+    [
+      "a site at GitHub",
+      web("github.com/jordansample"),
+      web("jordansample.github.io"),
+    ],
+    [
+      "a site at GitLab, the other way",
+      web("jordansample.gitlab.io/lark"),
+      web("gitlab.com/jordansample"),
+    ],
+    [
+      "a channel by its id",
+      web("youtube.com/channel/UCaB12"),
+      { profile: { network: "youtube", account: "UCaB12" } },
+    ],
+    [
+      "an address with a tag",
+      { email: "jordan@mail.example" },
+      { email: "jordan+jobs@mail.example" },
+    ],
+    [
+      "an address with a tag, for who asked",
+      { email: "jordan+jobs@mail.example" },
+      { email: "jordan@mail.example" },
+    ],
+    [
+      "an address with dots, where they don't count",
+      { email: "jordansample@gmail.com" },
+      { email: "jordan.sample@googlemail.com" },
+    ],
+    [
       "capitals",
       { profile: { network: "forum", account: "JordanSample" } },
       { profile: { network: "forum", account: "@jordansample" } },
@@ -529,6 +592,22 @@ describe("they asked for it, and come spelled another way", () => {
     })
   })
 
+  test.each([
+    ["vimeo.com/album/111", "vimeo.com/album/222"],
+    ["patreon.com/en-US/lark", "patreon.com/en-US/harbour"],
+    ["instagram.com/ar/111", "instagram.com/ar/222"],
+  ])("nor is a folder of all somebody's name: %s", async (one, two) => {
+    await erase(await find("One", web(one)), true)
+    expect(await recordOne("Two", web(two))).toMatchObject({ ok: true })
+  })
+
+  test("dots count in an address elsewhere", async () => {
+    await erase(await find("One", { email: "jordan.s@mail.example" }), true)
+    expect(
+      await recordOne("Two", { email: "jordans@mail.example" })
+    ).toMatchObject({ ok: true })
+  })
+
   test("nor does an account go with the network it is on", async () => {
     await erase(await find("Forum", web("forum.example")), true)
     const url = "https://forum.example/user?id=jordansample"
@@ -539,12 +618,51 @@ describe("they asked for it, and come spelled another way", () => {
     ).toMatchObject({ ok: true })
   })
 
+  test("of one that was joined into another", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    const patch = web("instagram.com/lark/reels")
+    await call(
+      procedures.update,
+      { leadId: two, patch, expectedVersion: 1 },
+      on()
+    )
+    await call(
+      procedures.update,
+      { leadId: one, patch: site("one"), expectedVersion: 1 },
+      on()
+    )
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await erase(one, true)
+    expect(await recordOne("New", web("instagram.com/lark"), board)).toEqual(
+      ON_REQUEST
+    )
+  })
+
+  test("a lead with such a site already can still be renamed", async () => {
+    const leadId = await find("Two", web("one.example/@two"))
+    await erase(await find("One", web("one.example")), true)
+    const patch = { name: "Second", ...web("one.example/@two") }
+    expect(
+      await call(procedures.update, { leadId, patch, expectedVersion: 1 }, on())
+    ).toEqual({ result: "saved", version: 2 })
+  })
+
   test("without a request another spelling is another lead", async () => {
     await erase(await find("One", web("one.example")))
+    await db.update(leadTombstones).set({ reason: "dismissed" })
     const page = web("one.example/@one")
     expect(await recordOne("New", page, board)).toMatchObject({ ok: true })
-    // Nor does adding that one take the other one's tombstone away.
-    await add(web("one.example/@two"))
+    // Nor does adding that one take the other one's tombstone away, or giving
+    // it to a lead.
+    expect(await add(web("one.example/@two"))).toMatchObject({
+      result: "added",
+    })
+    const leadId = await find("Two")
+    await call(
+      procedures.update,
+      { leadId, patch: web("one.example/@three"), expectedVersion: 1 },
+      on()
+    )
     expect(await recordOne("One more", web("one.example"), board)).toEqual(
       DISMISSED
     )
@@ -569,9 +687,26 @@ describe("an item that is known, and names another site now", () => {
     expect(await recordOne("Item", seen("gone"))).toMatchObject({ ok: true })
   })
 
-  test("its own item, deleted once, doesn't count", async () => {
-    await erase(await find("Item"))
+  test("the lead that is kept, when its double is deleted", async () => {
+    const double = await find("Double", site("both"))
+    const kept = await find("Item")
+    await recordOne("Item", { ...site("both"), seenAt: JUNE(2) })
+    await erase(double)
+    expect(await recordOne("Item", seen("both"))).toMatchObject({
+      ok: true,
+      leadId: kept,
+    })
+  })
+
+  test("its item was deleted once, and a lead has it again", async () => {
+    await erase(await find("Item", site("old")))
     expect(await recordOne("Item", seen("new"))).toEqual(DISMISSED)
+    await add(site("old"))
+    const leadId = await find("Item", site("old"))
+    expect(await recordOne("Item", seen("new"))).toMatchObject({
+      ok: true,
+      leadId,
+    })
   })
 })
 

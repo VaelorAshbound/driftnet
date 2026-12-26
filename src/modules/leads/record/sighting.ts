@@ -30,9 +30,9 @@ export const cut = (text: string, max: number) =>
 
 const readable = z.string().refine(isReadable, "Nothing to read here.")
 
-/** Far more than any line is. `normalize` takes a minute for 200,000 marks
+/** More than any line may have. `normalize` takes a minute for 200,000 marks
  *  above one letter, so it gets no more than this. */
-const MOST_OF_A_LINE = 5000
+const MOST_OF_A_LINE = 1000
 
 /** One line, as a name or a title is. */
 const line = (max: number) =>

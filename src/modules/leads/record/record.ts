@@ -1,7 +1,7 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, lt, type SQL, sql } from "void/db"
+import { and, eq, lt, or, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
@@ -113,7 +113,7 @@ async function record(
   const known = await findLead(tx, source, sighting.itemId, keys)
   if (known?.status === "dismissed") return refused("DISMISSED")
   // An item that is known can name a site that was deleted, and nobody has.
-  const away = known ? hashes.sure.slice(1) : hashes.sure
+  const away = hashes.sure.filter((hash) => !known || hash !== hashes.item)
   if (
     !known?.isIdentityKnown &&
     tombstones.some(({ hash }) => away.includes(hash))
@@ -189,6 +189,23 @@ export async function findLead(
           leadKeys.isIdentity
         )
       )
+  // It is somebody's identity, or this lead has had it already: as a hint, when
+  // its double had it first. By its full name, or it would be the key's own id.
+  const isKnown = identity
+    ? sql<boolean>`exists (${tx
+        .select({ id: leadKeys.id })
+        .from(leadKeys)
+        .where(
+          and(
+            eq(leadKeys.type, identity.type),
+            eq(leadKeys.value, identity.value),
+            or(
+              leadKeys.isIdentity,
+              eq(leadKeys.leadId, sql`${leads}.${sql.identifier("id")}`)
+            )
+          )
+        )})`
+    : sql<boolean>`false`
   const found = (whose: "leadId" | "cameWithId") =>
     sql<LeadId>`coalesce(${byItem(whose)}, ${byIdentity(whose) ?? sql`null`})`
   const [lead] = await tx
@@ -197,7 +214,7 @@ export async function findLead(
       cameWithId: found("cameWithId"),
       status: leads.status,
       isByItem: sql<boolean>`${byItem("leadId")} is not null`,
-      isIdentityKnown: sql<boolean>`${byIdentity("leadId") ?? sql`null`} is not null`,
+      isIdentityKnown: isKnown,
       hasMovedOn: hasMovedOn(tx),
     })
     .from(leads)

@@ -26,7 +26,8 @@ export const itemMark = (sourceId: string, itemId: string): Mark => ({
 
 /** What a sighting could be one of the deleted by: all but its name and its
  *  mail service, which others share. `sure` is what makes it the same lead: its
- *  item first. `asked` is `all` and every other spelling, for who asked. */
+ *  `item`, and its identity. `asked` is `all` and every other spelling, for who
+ *  asked. */
 export function hashesOf(
   hashOf: HashOf,
   source: Source,
@@ -36,7 +37,7 @@ export function hashesOf(
     website,
   }: Pick<Sighting, "itemId" | "profile" | "website">,
   keys: readonly LeadKey[]
-): { sure: string[]; all: string[]; asked: string[] } {
+): { item: string; sure: string[]; all: string[]; asked: string[] } {
   const item = hashOf(itemMark(source.id, itemId))
   const sure = keys.filter(({ isIdentity }) => isIdentity)
   const others: Pick<LeadKey, "type" | "value">[] = keys
@@ -51,6 +52,7 @@ export function hashesOf(
   ]
   const spellings = [...sure, ...others, ...around].flatMap(spellingsOf)
   return {
+    item,
     sure: [item, ...sure.map(hashOf)],
     all,
     asked: [...new Set([...all, ...spellings.map(hashOf)])],

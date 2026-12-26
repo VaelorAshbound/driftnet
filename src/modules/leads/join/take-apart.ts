@@ -161,6 +161,19 @@ function siteBefore(family: Family, after: Family, path: readonly LeadId[]) {
   return { website: shows.website, hasNoWebsite: shows.hasNoWebsite }
 }
 
+/** The first that any of its own sources said. Not a link that says nobody's
+ *  name: that could lead anywhere. */
+async function firstSite(tx: Queries, leadId: LeadId) {
+  const said = await tx
+    .select({ website: leadSightings.website })
+    .from(leadSightings)
+    .where(eq(leadSightings.cameWithId, leadId))
+    .orderBy(leadSightings.createdAt, leadSightings.id)
+  return (
+    said.find(({ website }) => website && siteKey(website))?.website ?? null
+  )
+}
+
 /** A lead of its own, recognised by the site it shows. */
 async function free(
   tx: Queries,
@@ -186,7 +199,7 @@ async function free(
       category: fields.category ?? firstSaid(leadSightings.category),
       country: fields.country ?? firstSaid(leadSightings.country),
       ...(!fields.website &&
-        !fields.hasNoWebsite && { website: firstSaid(leadSightings.website) }),
+        !fields.hasNoWebsite && { website: await firstSite(tx, leadId) }),
       mergedIntoId: null,
       lastSeenAt: sql`coalesce(${lastSeen}, ${leads.lastSeenAt})`,
       takenApartAt: sql`now()`,

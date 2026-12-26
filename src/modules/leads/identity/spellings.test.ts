@@ -37,6 +37,7 @@ describe("spellingsOf", () => {
   test.each([
     ["a name that others have too", "name", "lark"],
     ["an address", "email", "lark@tumblr.com"],
+    ["an address that begins with a plus", "email", "+lark@one.example"],
     ["a page with another folder", "page", "linkedin.com/company/lark"],
     ["nobody's page", "page", "github.com/"],
   ] as const)("only itself: %s", (_, type, value) => {
@@ -83,8 +84,17 @@ describe("sitesAround", () => {
     ["instagram.com/lark/reels/", ["page:instagram.com/lark"]],
     ["patreon.com/c/lark/posts", ["page:patreon.com/lark"]],
     ["facebook.com/people/Lark/100012345", ["page:facebook.com/100012345"]],
+    [
+      "facebook.com/people/Lark/100012345/about",
+      ["page:facebook.com/100012345"],
+    ],
+    [
+      "facebook.com/pages/category/Shop/Lark-100012345/about",
+      ["page:facebook.com/100012345"],
+    ],
     ["facebook.com/profile.php?id=10001", ["page:facebook.com/10001"]],
     ["linkedin.com/company/lark", ["page:linkedin.com/company/lark"]],
+    ["one.example/%2540one%2Fa", ["domain:one.example"]],
     ["bit.ly/abc", []],
     ["instagram.com/reel/abc", []],
   ])("%s", (link, sites) => {

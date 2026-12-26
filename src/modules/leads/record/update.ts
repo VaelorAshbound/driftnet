@@ -108,7 +108,7 @@ async function update(
   if (fields.length === 0) return saved(lead.version)
 
   const tombstones = await readTombstones(tx, siteHashes.asked)
-  if (isOnRequest(tombstones))
+  if (isOtherSite && isOnRequest(tombstones))
     return { ok: true, updated: { result: "deleted-on-request" } }
   // All of them, not only the five that are shown.
   const canAsk = isOther("name") || isOtherSite
