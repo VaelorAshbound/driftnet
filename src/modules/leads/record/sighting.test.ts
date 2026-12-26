@@ -200,6 +200,7 @@ describe("long text from strangers takes no time", () => {
     ["hidden characters", at(0x20_0b).repeat(LONG)],
     ["half characters", "\uD83D".repeat(LONG)],
     ["dots", "a.".repeat(LONG / 2)],
+    ["marks above a letter", `a${"\u0301\u0316".repeat(LONG / 2)}`],
     ["at signs", "@".repeat(LONG)],
     ["slashes", `https://larkhaven.example${"/".repeat(LONG)}`],
   ])("%s", (_, long) => {
