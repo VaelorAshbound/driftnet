@@ -10,16 +10,18 @@ import { describe, expect, test, vi } from "vite-plus/test"
 import { BesideContext } from "#/components/shell/screen.tsx"
 import type { Id } from "#/lib/ids.ts"
 import { aLead, NOW } from "#test/support/a-lead.ts"
-import type { LeadRow } from "../../contract.ts"
-import LeadList, { moveFocus } from "./lead-list.tsx"
+import type { FirstLeads, LeadRow } from "../../contract.ts"
+import LeadList, { type Brought, moveFocus } from "./lead-list.tsx"
 import {
   LIST,
   leadsPage,
   type LeadsState,
   SEARCH,
+  theLeads,
   TRY_AGAIN,
 } from "./leads-page.ts"
 import { filterGoes } from "./nothing.tsx"
+import { START } from "./state.ts"
 import { stayHere, typedBefore } from "./top-row.tsx"
 import { WaitingScreen } from "./waiting-list.tsx"
 
@@ -34,7 +36,11 @@ const overview = {
 /** Without React's marks between two pieces of text. */
 async function list(
   next: Partial<LeadsState> = {},
-  { at = "/leads", isBeside = false } = {}
+  {
+    at = "/leads",
+    isBeside = false,
+    brought,
+  }: { at?: string; isBeside?: boolean; brought?: Brought } = {}
 ) {
   const page = leadsPage()
   const state = { ...page.state(), overview, at: NOW, ...next }
@@ -47,7 +53,10 @@ async function list(
         path: "/leads",
         component: () => (
           <BesideContext value={isBeside}>
-            <LeadList page={{ ...page, state: () => state }} />
+            <LeadList
+              page={{ ...page, state: () => state }}
+              brought={brought}
+            />
           </BesideContext>
         ),
       }),
@@ -67,8 +76,34 @@ test("on the server: the search and the views, and that it loads", async () => {
   expect(html).not.toMatch(/\sstyle=/)
 })
 
+describe("on the server, with the leads for this page", () => {
+  const first: FirstLeads = {
+    view: "new",
+    sourceId: "",
+    page: { items: [aLead()], nextCursor: null },
+    overview,
+    at: NOW,
+  }
+
+  test("they are in it, and nowhere another request could find them", async () => {
+    const html = await list({ overview: null }, { brought: { ready: first } })
+    expect(html).toContain("Larkhaven Bakery")
+    expect(html).not.toContain("Loading leads")
+    expect(theLeads.state()).toBe(START)
+  })
+
+  test("they didn't come: it loads, as without", async () => {
+    const html = await list({ overview: null }, { brought: {} })
+    expect(html).toContain("Loading leads")
+  })
+})
+
 test("before its code is here there is room for the views", async () => {
   expect(renderToString(<WaitingScreen />)).toContain("h-15")
+})
+
+test("and it says that it loads: the leads can take seconds", () => {
+  expect(renderToString(<WaitingScreen />)).toMatch(/<output.*Loading leads/)
 })
 
 describe("a lead", () => {
@@ -93,6 +128,10 @@ describe("nobody", () => {
     const html = await list({ rows: [], overview: none })
     expect(html).toContain("No leads yet")
     expect(html).not.toContain("<search")
+    expect(html).toContain("Add a lead</button>")
+    const off = await list({ rows: [], overview: none, offline: true })
+    expect(off).toContain('aria-describedby="offline-why"')
+    expect(off).toContain("Changes here need a connection.")
   })
 
   test("here, but there are others", async () => {
@@ -134,6 +173,10 @@ test("new ones wait over the list, and are said", async () => {
   })
   expect(held).toContain("25+ new · Show")
   expect(held).toContain("Larkhaven Bakery")
+})
+
+test("a lead can be added from the top row", async () => {
+  expect(await list({ rows: [aLead()] })).toContain('aria-label="Add a lead"')
 })
 
 describe("it didn't come", () => {

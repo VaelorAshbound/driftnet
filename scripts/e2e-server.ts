@@ -1,6 +1,8 @@
 // The built Worker for the end-to-end tests and Lighthouse, with a database
 // of its own (ADR 0007): empty but for a made-up owner, who can sign in.
 // Usage: node scripts/e2e-server.ts <port> [a session's file]
+//   [a second port: the same app with a page of leads, compressed as the live
+//   site is]
 // Leaves in .e2e/ (git-ignored), or in the folder E2E_DIR names, for the
 // tests: mails/, every mail the app sent (scripts/lib/mail-catcher.ts),
 // owner.json, the owner's
@@ -26,8 +28,10 @@ import { APP_ROLE, appGrantsSql } from "./lib/db-roles.ts"
 import { applyMigrations, readMigrations } from "./lib/migrations.ts"
 import { createOwner, newTotpSecret } from "./lib/owner.ts"
 import { addFailedRun } from "./lib/test-runs.ts"
+import { serveCompressed } from "./lib/compressed.ts"
 import { catchMail } from "./lib/mail-catcher.ts"
 import { openPort } from "./lib/postgres-port.ts"
+import { addLeads } from "./lib/test-leads.ts"
 import {
   addSession,
   browserState,
@@ -35,7 +39,7 @@ import {
   readTestSession,
 } from "./lib/test-session.ts"
 
-const [port = "4318", sessionFile] = process.argv.slice(2)
+const [port = "4318", sessionFile, compressedPort] = process.argv.slice(2)
 const folder = process.env["E2E_DIR"] ?? ".e2e"
 
 /** Without a .env (in CI) it makes one, of names only. */
@@ -76,6 +80,7 @@ const db = drizzle({ client: postgres })
 const backupCodes = await createOwner(db, { ...owner, authSecret })
 await addSession(db, session)
 if (process.env["E2E_FAILED_RUN"]) await addFailedRun(db)
+if (compressedPort) await addLeads(db)
 // From here on with the app's own limited rights, as in production.
 await postgres.exec(`set role "${APP_ROLE}"`)
 const { url } = await openPort(postgres)
@@ -113,5 +118,6 @@ const worker = spawn("vp", command, {
 })
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.on(signal, () => worker.kill(signal))
+if (compressedPort) await serveCompressed(Number(compressedPort), Number(port))
 const [code] = (await once(worker, "exit")) as [number | null]
 process.exit(code ?? 0)

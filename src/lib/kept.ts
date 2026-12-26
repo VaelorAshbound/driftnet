@@ -2,6 +2,9 @@
 // (DN-26, ADR 0013). The worker's side: src/sw-kept.ts. The page's:
 // src/modules/foundation/ui/kept.ts.
 
+/** On a page that came with data of its own (ADR 0017): it is never kept. */
+export const HOLDS_DATA = "x-holds-data"
+
 /** `entry`: the page's own entry file, which names its build. A worker of
  *  another build keeps nothing for it, and gives it nothing. */
 export type KeptMessage =

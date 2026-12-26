@@ -19,6 +19,8 @@ import {
   DrawerTrigger,
 } from "#/components/ui/drawer"
 import { cn } from "#/lib/utils"
+import type { AddLead } from "../add/add-lead"
+import { AddRound } from "../add/add-sheet"
 import { type LeadsPage, type LeadsState, SEARCH } from "./leads-page"
 import { addressOf, sourceNameOf, VIEWS } from "./words"
 
@@ -34,9 +36,11 @@ export const typedBefore = (
 export function TopRow({
   page,
   state,
+  sheet,
 }: {
   page: LeadsPage
   state: LeadsState
+  sheet: Pick<AddLead, "open">
 }) {
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -71,6 +75,7 @@ export function TopRow({
         ) : null}
       </search>
       <SourceFilter state={state} />
+      <AddRound sheet={sheet} offline={state.offline} />
     </ShellRow>
   )
 }

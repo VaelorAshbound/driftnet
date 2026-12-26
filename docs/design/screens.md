@@ -389,9 +389,11 @@ new ones.
 | Added, known, dismissed once | The sheet closes, a message with Open | `lead.add` → `added`, `known`, `was-dismissed` |
 | Known, with 100 notes | Stays open, nothing saved; the words are kept, without a link to the lead (gap 3) | `lead.add` → `VALIDATION_FAILED` on `note` |
 | Asked to be deleted | Stays open: "So they can't be added again." | `deleted-on-request` |
-| Not valid, sending, failed, offline | What was typed stays | `VALIDATION_FAILED`, errors |
-| Sent, no answer, then changed | The first one may be there: "This may be in your leads already." Look, or add it as a new one | `IDEMPOTENCY_KEY_REUSED` |
-| Closed with words in it | "Discard this lead?" Keep writing has the focus | none |
+| Not valid, sending, offline | What was typed stays | `VALIDATION_FAILED`, errors |
+| No answer | "No answer from Driftnet. It may have been added. Trying again won't add it twice." | errors |
+| Sent, no answer, then changed | The first one came through: "This may be in your leads already." Look finds that one, or add this as a new one | `IDEMPOTENCY_KEY_REUSED`, then the earlier tries sent again: the one that came through gets its answer |
+| Closed with words in it | "Discard this lead?" Keep writing has the focus. After a try without an answer it says that it may be in your leads already, and if you changed something since, that this isn’t saved | none |
+| Left for another tab on the way | It comes as a message: added, "Not added yet", or that it may have been added; and that it is still in the sheet | the answer |
 
 ### Contract gaps found
 

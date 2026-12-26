@@ -33,6 +33,7 @@ import {
 import { Toaster } from "#/components/ui/toast.tsx"
 import type { Id } from "#/lib/ids.ts"
 import type { LeadRow, LeadStatus, LeadView } from "../../contract.ts"
+import { addLead } from "../add/add-lead.ts"
 import { keys } from "./keys.ts"
 import LeadList from "./lead-list.tsx"
 import { type callApi, leadsPage } from "./leads-page.ts"
@@ -116,7 +117,13 @@ async function leads(
   rows: LeadRow[],
   { at = "/leads", words = "", over = null as ReactNode } = {}
 ) {
-  const server = { rows, works: true, isSlow: false }
+  const server = {
+    rows,
+    works: true,
+    isSlow: false,
+    /** What the next lead that is added gets. */
+    answer: null as Awaited<ReturnType<typeof callApi>> | null,
+  }
   const inView = (view: LeadView) =>
     server.rows.filter(({ status }) => VIEW_OF[status] === view)
   const ours = {
@@ -141,6 +148,14 @@ async function leads(
           nextCursor: found.length > end ? String(end) : null,
         }
       },
+      add: async ({ name = "" }: { name?: string }) => {
+        const added = lead(server.rows.length + 100, name, {
+          createdAt: new Date(),
+          lastSeenAt: new Date(),
+        })
+        server.rows = [added, ...server.rows]
+        return { leadId: added.leadId, result: "added" }
+      },
       get: async ({ leadId }: { leadId: string }) =>
         server.rows.find((row) => row.leadId === leadId),
       setStatus: async (move: { leadId: string; status: LeadStatus }) => {
@@ -160,6 +175,12 @@ async function leads(
     return { kind: "done", value: await ask(ours as never) }
   }) as typeof callApi
   const page = leadsPage({ api, report: async () => "0193c7d2-made-up" })
+  const sheet = addLead({
+    api: (async (ask: Parameters<typeof callApi>[0]) =>
+      server.answer ?? api(ask)) as typeof callApi,
+    again: page.on.readAgain,
+    find: page.on.find,
+  })
   const root = createRootRoute()
   const history = createMemoryHistory({ initialEntries: [at] })
   if (words) history.replace(at, { ...history.location.state, words })
@@ -172,7 +193,7 @@ async function leads(
         component: () => (
           <div className="relative flex flex-col gap-3 p-4 pt-24">
             <h1>Leads</h1>
-            <LeadList page={page} />
+            <LeadList page={page} sheet={sheet} />
             {over}
             <Toaster />
           </div>
@@ -556,6 +577,51 @@ describe("Save, Dismiss and Undo", () => {
     await button("Save Larkhaven Bakery").click()
     expect(row.getBoundingClientRect().height).toBe(height)
     await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+  })
+})
+
+describe("Add a lead", () => {
+  const what = () => screen.getByRole("textbox", { name: "Website or name" })
+
+  test("the first one: it is in the list, and the focus on the way to the next", async () => {
+    await leads([])
+    await button("Add a lead").click()
+    await what().fill("Larkhaven Bakery")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await expect.element(button("Add a lead")).toHaveFocus()
+    await expect
+      .element(screen.getByRole("dialog", { name: "Added" }))
+      .toBeVisible()
+  })
+
+  test("another one, from the top row: the focus goes back there", async () => {
+    await leads(EVERY_KIND)
+    await button("Add a lead").click()
+    await what().fill("Oakfield Tiles")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(heading("Oakfield Tiles")).toBeVisible()
+    await expect.element(button("Add a lead")).toHaveFocus()
+    await expect.element(link("5 New")).toBeVisible()
+  })
+
+  test("it may be there already: the look finds it in every view", async () => {
+    const { server } = await leads(EVERY_KIND)
+    await button("Add a lead").click()
+    server.answer = { kind: "failed" }
+    await what().fill("Old Lark")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(button("Try again")).toBeVisible()
+    server.answer = { kind: "used-key" }
+    await what().fill("Another")
+    await userEvent.keyboard("{Enter}")
+    await button("Look").click()
+    await expect.element(heading("Old Lark Inn")).toBeVisible()
+    await expect.element(field()).toHaveValue("Old Lark")
+    await expect.element(list("Every view")).toHaveFocus()
+    // What waits in the sheet is still there.
+    await button("Add a lead").click()
+    await expect.element(what()).toHaveValue("Another")
   })
 })
 

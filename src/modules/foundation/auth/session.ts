@@ -12,9 +12,12 @@ export type SessionCheck = {
   cookies: string[]
 }
 
+/** `isRenewed: false`: for a page that is on its way already, and can't take
+ *  the renewed cookie along. The session would go on without its browser. */
 export async function readSession(
   config: AuthConfig,
-  request: Request
+  request: Request,
+  { isRenewed = true }: { isRenewed?: boolean } = {}
 ): Promise<SessionCheck> {
   const auth = createAuth(config, new URL(request.url).origin)
   // Better Auth would look for any value we signed (cookie.ts).
@@ -22,6 +25,7 @@ export async function readSession(
   try {
     const { headers, response } = await auth.api.getSession({
       headers: request.headers,
+      query: { disableRefresh: !isRenewed },
       returnHeaders: true,
     })
     return {

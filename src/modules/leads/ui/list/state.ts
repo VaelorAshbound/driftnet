@@ -1,6 +1,7 @@
 // What the Leads list knows at any moment. What it does: leads-page.ts.
 import { apiOf } from "#/modules/foundation/client"
 import type {
+  FirstLeads,
   LeadOverview,
   LeadRow,
   leadsContract,
@@ -78,3 +79,15 @@ export const START: LeadsState = {
   notes: {},
   focus: null,
 }
+
+/** With what the page brought (ADR 0017). */
+export const startOf = ({
+  page: { items, nextCursor },
+  ...first
+}: FirstLeads): LeadsState => ({
+  ...START,
+  ...first,
+  rows: items,
+  nextCursor,
+  end: items.at(-1) ?? null,
+})
