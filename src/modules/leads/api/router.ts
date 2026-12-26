@@ -6,6 +6,7 @@ import { listLeads, readOverview } from "../list/list.ts"
 import { MOST_NOTES, removeNote, saveNote } from "../notes/notes.ts"
 import { addLead } from "../record/add.ts"
 import type { LeadsAccess } from "../record/record.ts"
+import { updateLead } from "../record/update.ts"
 import { setStatus } from "../status/move.ts"
 
 const owner = implement(leadsContract).$context<RpcContext>().use(ownerOnly)
@@ -17,6 +18,8 @@ const doesntFit = (field: string, message: string) =>
   sharedError("VALIDATION_FAILED", {
     data: { issues: [{ path: [field], message }] },
   })
+
+const notAWebsite = () => doesntFit("website", "This isn't a website.")
 
 /** This module's procedures (contract.ts), for what src/server gives it. */
 export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
@@ -39,9 +42,14 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
     add: owner.lead.add.handler(async ({ context, input }) => {
       const answer = await addLead(context.db, input)
       if (answer.ok) return answer.added
-      if (answer.reason === "NOT_A_WEBSITE")
-        throw doesntFit("website", "This isn't a website.")
+      if (answer.reason === "NOT_A_WEBSITE") throw notAWebsite()
       if (answer.reason === "TOO_MANY") throw doesntFit("note", NO_ROOM)
+      throw sharedError(answer.reason)
+    }),
+    update: owner.lead.update.handler(async ({ context, input }) => {
+      const answer = await updateLead(context.db, input)
+      if (answer.ok) return answer.updated
+      if (answer.reason === "NOT_A_WEBSITE") throw notAWebsite()
       throw sharedError(answer.reason)
     }),
     setStatus: owner.lead.setStatus.handler(async ({ context, input }) => {

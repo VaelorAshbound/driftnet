@@ -45,6 +45,9 @@ const line = (max: number) =>
     )
     .pipe(readable)
 
+/** A name, as a source or the owner gives it. */
+export const LeadName = line(200)
+
 const text = (max: number) =>
   z
     .string()
@@ -114,7 +117,7 @@ export const SightingInput = z
     itemId: exact(200),
     seenAt: day,
     kind: z.enum(["business", "person"]),
-    name: line(200),
+    name: LeadName,
     website: orNothing(link(websiteOf)),
     email: orNothing(z.string().trim().toLowerCase().max(254).pipe(z.email())),
     profile: orNothing(

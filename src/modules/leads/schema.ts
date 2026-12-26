@@ -49,6 +49,8 @@ export const leads = pgTable(
     kind: text("kind").notNull().$type<LeadKind>(),
     name: text("name").notNull(),
     website: text("website"),
+    /** The owner took it away: no source fills it again. */
+    hasNoWebsite: boolean("has_no_website").notNull().default(false),
     category: text("category"),
     country: text("country"),
     status: text("status").notNull().default("new").$type<LeadStatus>(),

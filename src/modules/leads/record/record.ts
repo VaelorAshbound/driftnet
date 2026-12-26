@@ -62,7 +62,7 @@ function report(source: Source, given: number, recorded: Recorded[]) {
 
 /** Somebody else was first with this identity or this item. It undoes the
  *  transaction, and isn't a failure. */
-class CameSecond extends Error {}
+export class CameSecond extends Error {}
 
 const recordOne = (db: Database, source: Source, sighting: Sighting) =>
   onceMoreIfSecond(db, "leads.record", (tx) => record(tx, source, sighting))
@@ -291,13 +291,13 @@ export async function addTo(
   isChanged: boolean
 ) {
   const website = found.website ?? null
-  const getsWebsite = sql`${leads.website} is null and ${website}::text is not null`
+  const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
   const update = (from: Pick<Queries, "update">) =>
     from
       .update(leads)
       .set({
         lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
-        website: sql`coalesce(${leads.website}, ${website})`,
+        website: sql`case when ${getsWebsite} then ${website} else ${leads.website} end`,
         category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
         country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
         version: sql`${leads.version} + (${getsWebsite})::int`,

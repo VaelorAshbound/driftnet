@@ -12,3 +12,6 @@ lead/lead.ts: leadOf is the one place that has to follow an old id to the lead t
 
 ### 2026-12-26T00:12:35Z
 Notes: saveNote and removeNote (notes/notes.ts) must follow an old id to the lead that stayed; removeNote locks the lead it read before the wait, so ask again after the lock. lead_notes has came_with_id for taking apart.
+
+### 2026-12-26T00:16:21Z
+leads.has_no_website (DN-75): a lead whose website the owner took away gets none from the other one when they are joined, and taking apart puts the mark back.
