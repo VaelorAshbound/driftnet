@@ -47,8 +47,8 @@ Never negotiable, no number to tune. `pnpm check:fast` enforces all of them.
   (`pnpm check:secrets`, always `--redact`), and nothing in history (CI).
 - Privacy: nothing from `private/denylist.txt` in staged files or pushed commits
   (`scripts/privacy-scan.sh`, pre-commit and pre-push hooks).
-- Module boundaries: modules import each other only through `index.ts` or
-  `contract.ts`, only in the direction `CAPABILITY-MAP.md` allows, with no cycles and no
+- Module boundaries: modules import each other only through `index.ts`,
+  `contract.ts` or, in screens, `client.ts`, only in the direction `CAPABILITY-MAP.md` allows, with no cycles and no
   devDependencies in app code (`pnpm check:boundaries`, dependency-cruiser; the direction
   rules are generated from the map).
 
