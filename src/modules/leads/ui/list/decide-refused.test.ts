@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm"
 import { describe, expect, test, vi } from "vite-plus/test"
+import { aLead } from "#test/support/a-lead.ts"
 import { useDecisions } from "#test/support/decisions.ts"
+import type { Id } from "#/lib/ids.ts"
+import type { LeadRow } from "../../contract.ts"
 import { leads } from "../../schema.ts"
+import { stillSaid } from "./decide.ts"
 
 // DN-70: what our server says no to, or doesn’t answer, and what the row says
 // then.
@@ -143,5 +147,22 @@ describe("our server says no", () => {
     expect(seen()).toEqual(ids.slice(1))
     expect(page.state().notes).toEqual({})
     expect(said).toMatchObject({ last: "", told: ["Not dismissed: Larkhaven"] })
+  })
+})
+
+describe("what the row says", () => {
+  test("not by a page that doesn’t have it, nor what another device did", () => {
+    const [a, b, c] = ["a", "b", "c"].map((id) =>
+      aLead({ leadId: id as Id<"Lead"> })
+    ) as [LeadRow, LeadRow, LeadRow]
+    const silent = { kind: "silent", to: "saved" } as const
+    const changed = { kind: "changed", to: "new" } as const
+    const notes = { a: silent, b: silent, c: changed }
+    const read = [{ ...a }, b, { ...c }]
+    expect(stillSaid({ notes, rows: [a, b, c] }, read)).toEqual({
+      a: { kind: "failed", to: "saved" },
+      b: silent,
+      c: changed,
+    })
   })
 })
