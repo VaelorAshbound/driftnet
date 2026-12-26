@@ -127,8 +127,26 @@ describe("sitesAround", () => {
     ["youtube.com/watch?v=lark", []],
     ["patreon.com/fr/lark", ["page:patreon.com/fr", "page:patreon.com/lark"]],
     ["github.com/hm/lark", ["page:github.com/hm"]],
+    ["github.com/users/lark/projects/1", ["page:github.com/lark"]],
+    [
+      "m.one.example/user/show/1-one",
+      [
+        "domain:one.example",
+        "page:m.one.example/@1-one",
+        "page:one.example/@1-one",
+      ],
+    ],
+    ["one.example/user/info/1", ["domain:one.example", "page:one.example/@1"]],
     [
       "m.one.example/@one",
+      [
+        "domain:one.example",
+        "page:m.one.example/@one",
+        "page:one.example/@one",
+      ],
+    ],
+    [
+      "m.one.example/user/one",
       [
         "domain:one.example",
         "page:m.one.example/@one",
@@ -152,6 +170,7 @@ describe("pagesOf", () => {
     ["instagram.com/lark/reels", ["page:instagram.com/lark"]],
     ["instagram.com/hm", ["page:instagram.com/hm"]],
     ["vimeo.com/album/111", []],
+    ["one.example/users/one", ["page:one.example/@one"]],
     ["t.me/s/lark", ["page:t.me/lark"]],
     ["t.me/s/lark/12", ["page:t.me/lark"]],
     ["telegram.me/s/lark", ["page:t.me/lark"]],

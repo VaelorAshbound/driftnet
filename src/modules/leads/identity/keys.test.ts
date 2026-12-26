@@ -241,6 +241,11 @@ const DIFFERENT: [string, Given, Given][] = [
     site("https://social.example/@studio"),
   ],
   [
+    "two members of one server",
+    site("https://social.example/users/larkhaven"),
+    site("https://social.example/users/studio"),
+  ],
+  [
     "two people's pages of one university",
     site("https://uni.example/~jordan"),
     site("https://uni.example/~sam"),

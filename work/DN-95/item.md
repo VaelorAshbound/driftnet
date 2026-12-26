@@ -1,12 +1,12 @@
 ---
 id: DN-95
 title: A member's page at /users/ isn't the whole site
-phase: backlog
+phase: done
 priority: high
 parent: DN-62
 origin: DN-92
 created: 2026-12-26T09:32:15Z
-updated: 2026-12-26T09:32:15Z
+updated: 2026-12-26T10:00:22Z
 ---
 
 ## Description
@@ -21,9 +21,9 @@ still change.
 
 ## Acceptance criteria
 
-- [ ] `/users/<name>` on a site that isn't on our list is that member's page, as `/@<name>` is
-- [ ] Two members of one server are two leads, and a request by one keeps no other out
+- [x] `/users/<name>` on a site that isn't on our list is that member's page, as `/@<name>` is
+- [x] Two members of one server are two leads, and a request by one keeps no other out
 
 ## Verification
 
-- [ ] pnpm check:task
+- [x] pnpm check:task
