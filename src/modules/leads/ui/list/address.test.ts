@@ -1,0 +1,93 @@
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router"
+import { expect, test, vi } from "vite-plus/test"
+import { followAddress, openBeside } from "./address.ts"
+import { leadsPage } from "./leads-page.ts"
+
+// DN-69: the address, its history entry and the Leads tab stay together.
+async function leadsAt(at = "/leads", words?: string) {
+  const root = createRootRoute()
+  const history = createMemoryHistory({ initialEntries: [at] })
+  if (words) history.replace(at, { ...history.location.state, words })
+  const router = createRouter({
+    history,
+    // Vitest has no `document`, so it would think it is a server.
+    isServer: false,
+    origin: "http://localhost",
+    routeTree: root.addChildren([
+      createRoute({ getParentRoute: () => root, path: "/leads" }),
+      createRoute({
+        getParentRoute: () => root,
+        path: "/slow",
+        loader: () => new Promise((done) => setTimeout(done, 60)),
+      }),
+    ]),
+  })
+  await router.load()
+  // As <RouterProvider> does.
+  history.subscribe(() => void router.load())
+  const page = leadsPage({ report: async () => undefined })
+  const said = () => router.state.location.state.words
+  return { router, page, said }
+}
+const NEW = { view: "new", sourceId: "" } as const
+
+test("the words of the entry are asked for; new ones are written in it", async () => {
+  const { router, page, said } = await leadsAt("/leads", "lark")
+  const stop = followAddress(page, router, NEW)
+  expect(page.state()).toMatchObject({ words: "lark", typed: "lark" })
+  void page.search("")
+  await vi.waitFor(() => expect(said()).toBe(""))
+  expect(router.state.location.href).toBe("/leads")
+  expect(router.history.length).toBe(1)
+
+  // Not after it stopped.
+  stop()
+  void page.open({ ...NEW, words: "oak" })
+  await new Promise((done) => setTimeout(done, 20))
+  expect(said()).toBe("")
+})
+
+test("back to an entry of the same address asks for its words", async () => {
+  const { router, page, said } = await leadsAt()
+  followAddress(page, router, NEW)
+  router.history.push("/leads", { words: "lark" })
+  await vi.waitFor(() => expect(said()).toBe("lark"))
+  void page.open({ ...NEW, words: "lark" })
+  router.history.back()
+  await vi.waitFor(() => expect(page.state().words).toBe(""))
+  router.history.forward()
+  await vi.waitFor(() => expect(page.state().words).toBe("lark"))
+})
+
+test("back to another address is not its business", async () => {
+  const { router, page, said } = await leadsAt("/leads?view=saved", "oak")
+  router.history.push("/leads", { words: "lark" })
+  await vi.waitFor(() => expect(said()).toBe("lark"))
+  followAddress(page, router, NEW)
+  router.history.back()
+  await vi.waitFor(() => expect(router.state.location.search).not.toEqual({}))
+  expect(page.state().words).toBe("lark")
+})
+
+test("the tab beside this one opens on New, whatever it had", async () => {
+  const { page } = await leadsAt()
+  void page.open({ view: "saved", sourceId: "a.b", words: "lark" })
+  openBeside(page)
+  expect(page.state()).toMatchObject({ view: "new", sourceId: "", words: "" })
+})
+
+test("on the way to another page nothing is written in its entry", async () => {
+  const { router, page } = await leadsAt()
+  followAddress(page, router, NEW)
+  router.history.push("/slow")
+  void page.open({ ...NEW, words: "lark" })
+  await vi.waitFor(() =>
+    expect(router.state.resolvedLocation?.pathname).toBe("/slow")
+  )
+  expect(router.state.location.state.words).toBeUndefined()
+})
