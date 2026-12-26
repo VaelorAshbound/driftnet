@@ -174,14 +174,16 @@ needs a delta spec.
 
 ### C0. Shared rules (every module follows these)
 
-**Module boundary.** Each module exposes exactly two entry points:
+**Module boundary.** Each module exposes at most three entry points:
 
 ```
 src/modules/<id>/index.ts      → server-side API for other modules (functions + types)
 src/modules/<id>/contract.ts   → oRPC contract for the UI (schemas only, no server imports)
+src/modules/<id>/client.ts     → what the screens of other modules use (browser only, ADR 0015)
 ```
 
-- Other modules import only `#/modules/<id>` (the index) or `#/modules/<id>/contract`.
+- Other modules import only `#/modules/<id>` (the index), `#/modules/<id>/contract` or, in
+  their `ui/`, `#/modules/<id>/client`.
   Never a module's `schema.ts`, `db`, or internals. dependency-cruiser rules (see
   `CONSTRAINTS.md`) fail on a violation, in `check:fast` and in CI. A `contract.ts` may
   import only `src/lib` (which can't use Node), other contracts, `zod` and
