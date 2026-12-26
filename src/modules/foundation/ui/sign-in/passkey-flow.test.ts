@@ -94,7 +94,7 @@ describe("the passkey's button", () => {
       focus: { field: "sign-in-title" },
     })
     const { ask, answer } = await prompted()
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     expect(flow.state()).toMatchObject({ step: "device", busy: true })
     answer({ kind: "done" })
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce())
@@ -179,7 +179,7 @@ describe("cancelling", () => {
     const { flow, prompted } = screen()
     void flow.askPasskey()
     const { ask } = await prompted()
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     flow.cancel()
     expect(ask.signal.aborted).toBe(false)
     expect(flow.state().step).toBe("device")
@@ -223,7 +223,7 @@ describe("the email field's list", () => {
       busy: false,
       focus: null,
     })
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     expect(flow.state().busy).toBe(true)
     answer({ kind: "done" })
     await vi.waitFor(() => expect(onDone).toHaveBeenCalledOnce())
@@ -292,7 +292,7 @@ describe("the email field's list", () => {
   test("not anew while the one you chose is on its way", async () => {
     const { happens, open, prompted } = screen({ last: "passkey" })
     const { ask } = await prompted()
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     happens("online")
     await settled()
     expect(ask.signal.aborted).toBe(false)
@@ -318,7 +318,7 @@ describe("the email field's list", () => {
   test("chosen and refused, it says so, and offers it again", async () => {
     const { flow, prompted } = screen({ last: "passkey" })
     const { ask, answer } = await prompted()
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     answer({ kind: "expired" })
     await prompted(2)
     expect(flow.state()).toMatchObject({
@@ -365,7 +365,7 @@ describe("the email field's list", () => {
     vi.useFakeTimers({ now: Date.now() + 4.5 * 60_000 })
     happens("focus")
     await vi.advanceTimersByTimeAsync(100)
-    ask.onAnswered()
+    ask.onAnswered("a passkey")
     await vi.advanceTimersByTimeAsync(5000)
     expect(ask.signal.aborted).toBe(false)
     expect(open).toHaveLength(1)

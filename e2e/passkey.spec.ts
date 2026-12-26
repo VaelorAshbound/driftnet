@@ -28,18 +28,24 @@ async function device(page: Page) {
       },
     }
   )
+  const credentials = async () => {
+    const answer = await browser.send("WebAuthn.getCredentials", {
+      authenticatorId,
+    })
+    return answer.credentials
+  }
   return {
     touch: (enabled: boolean) =>
       browser.send("WebAuthn.setAutomaticPresenceSimulation", {
         authenticatorId,
         enabled,
       }),
-    passkeys: async () => {
-      const { credentials } = await browser.send("WebAuthn.getCredentials", {
-        authenticatorId,
-      })
-      return credentials.length
-    },
+    passkeys: async () => (await credentials()).length,
+    /** Their ids, as our server and the page write them. */
+    ids: async () =>
+      (await credentials()).map(({ credentialId }) =>
+        Buffer.from(credentialId, "base64").toString("base64url")
+      ),
   }
 }
 
@@ -139,11 +145,35 @@ test("add one on its page, name it, and remove it", async ({ page }) => {
   await button(page, "Save").click()
   await expect(button(page, `Rename ${name}`)).toBeFocused()
 
+  // A slow device: the page may not say that it is done before the device is.
+  const own = await phone.ids()
+  const heard: string[] = []
+  await page.exposeFunction("hear", (what: string) => void heard.push(what))
+  await page.addInitScript(() => {
+    const { hear } = window as unknown as {
+      hear: (what: string) => Promise<void>
+    }
+    type Which = { credentialId: string }
+    const api = PublicKeyCredential as unknown as {
+      signalUnknownCredential: (which: Which) => Promise<void>
+    }
+    const real = api.signalUnknownCredential.bind(api)
+    api.signalUnknownCredential = async (which) => {
+      await hear(which.credentialId)
+      await new Promise((done) => setTimeout(done, 300))
+      await real(which).then(
+        () => hear("forgotten"),
+        (error: Error) => hear(`${error.name}: ${error.message}`)
+      )
+    }
+  })
   await page.reload()
   await button(page, `Remove ${name}`).click()
   const dialog = page.getByRole("alertdialog", { name: `Remove ${name}?` })
   await dialog.getByRole("button", { name: "Remove passkey" }).click()
   await expect(page.getByText(`${name} removed.`)).toBeVisible()
+  // Its own passkey, not the one that another device added meanwhile.
+  expect(heard).toEqual([...own, "forgotten"])
   await page.reload()
   await expect(button(page, "Add a passkey on this device")).toBeEnabled()
   await expect(page.getByText(name)).toHaveCount(0)
@@ -182,7 +212,8 @@ test("on a phone the fingerprint waits where the reader is", async ({
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 }
   const at = await spot.boundingBox()
   const card = await page.locator("[data-slot=card]").boundingBox()
-  if (!at || !card) throw new Error("nothing drawn")
+  if (!at || !card)
+    throw new Error(`not drawn: the ${at ? "card" : "spot"}, ${page.url()}`)
   // The middle of the reader (finger-spot.tsx).
   expect(at.x + at.width / 2).toBeCloseTo(width / 2, 0)
   expect(at.y + at.height / 2).toBeCloseTo(height - 189, 0)

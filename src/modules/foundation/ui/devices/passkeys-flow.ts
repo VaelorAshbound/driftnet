@@ -1,5 +1,6 @@
 // The owner's passkeys without their looks (DN-18): the list, and what
 // adding, renaming and removing one does. passkeys-card.tsx draws it.
+import { inTime } from "#/lib/in-time"
 import type { PasskeyRow } from "../../auth/passkey"
 import { callAuth, tooManyTries, type Refused, type Send } from "../auth-call"
 import { withCookie } from "../cookie-turn"
@@ -17,6 +18,9 @@ export const OFFLINE = "Changes here need a connection."
 /** Its id, once on a screen: what is off for it is described by it. */
 export const OFFLINE_WHY = "offline-why"
 export const renameButton = (id: string) => `rename-${id}`
+
+/** Milliseconds. It is gone either way: nobody waits for long. */
+const DEVICE_WITHIN = 2000
 
 export type Said = { text: string; again?: boolean }
 
@@ -169,13 +173,20 @@ export function passkeysFlow({
   }
 
   /** The device is asked one thing at a time: the last one counts. */
-  function askDevice(dialog: "confirm" | "add") {
+  function askDevice(
+    dialog: "confirm" | "add",
+    answered = (_credentialId: string) => {}
+  ) {
     asking.abort()
     asking = new AbortController()
     // The dialog may be open with other words: the focus starts over.
     const focus = state.open ? { field: DIALOG } : null
     set({ dialog, open: true, busy: false, said: null, focus })
-    return { signal: asking.signal, onAnswered: () => set({ busy: true }) }
+    const onAnswered = (credentialId: string) => {
+      answered(credentialId)
+      set({ busy: true })
+    }
+    return { signal: asking.signal, onAnswered }
   }
 
   /** Does it; on a sign-in of a while ago once the owner has shown that it's
@@ -196,17 +207,19 @@ export function passkeysFlow({
     if (stopped()) return
     set({ renaming: null })
     const mine = ++current
-    const outcome = await sensitive(() => passkeys.add(askDevice("add")))
+    let made: string | undefined
+    const ask = () => askDevice("add", (credentialId) => (made = credentialId))
+    const outcome = await sensitive(() => passkeys.add(ask()))
     if (mine !== current) return
     const here = outcome.kind === "done" || outcome.kind === "here-already"
     if (!here) return ended(outcome)
     set({ busy: true })
     memory.passkeyAdded()
-    const before = new Set(state.passkeys?.map(({ id }) => id))
     // For one that was here already too: its answer may have been lost.
     await load()
     if (outcome.kind !== "done") return ended(outcome)
-    const added = state.passkeys?.find(({ id }) => !before.has(id))
+    // Not just any that is new: another device may have added one meanwhile.
+    const added = state.passkeys?.find((one) => one.credentialId === made)
     set({
       busy: false,
       open: false,
@@ -251,9 +264,11 @@ export function passkeysFlow({
     // Not there any more: that is what was asked for.
     if (outcome.kind !== "done" && outcome.kind !== "unknown-passkey")
       return ended(outcome)
-    void passkeys.forget(credentialId)
+    const left = without(id)
+    // Before it says so: whoever leaves then would keep it in the phone's list.
+    await inTime(passkeys.forget(credentialId), DEVICE_WITHIN).catch(() => {})
     set({
-      passkeys: without(id),
+      passkeys: left,
       busy: false,
       open: false,
       said: { text: `${name} removed.` },

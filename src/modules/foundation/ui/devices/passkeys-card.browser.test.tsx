@@ -305,7 +305,7 @@ describe("adding", () => {
     await add().click()
     await dialog("Add a passkey")
     const { ask, answer } = await prompt()
-    ask.onAnswered()
+    ask.onAnswered(NEW.credentialId)
     await expect
       .element(button("Cancel"))
       .toHaveAttribute("aria-disabled", "true")
