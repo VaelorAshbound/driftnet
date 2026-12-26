@@ -1,5 +1,5 @@
 // The owner corrects a lead (SPEC-leads L2, `lead.update`).
-import { and, eq } from "void/db"
+import { and, eq, inArray, not, sql } from "void/db"
 import type { z } from "zod"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
@@ -85,9 +85,9 @@ async function update(
 }
 
 const isKey = ({ type, value }: SiteKey) =>
-  and(eq(leadKeys.type, type), eq(leadKeys.value, value))
+  sql`(${leadKeys.type} = ${type} and ${leadKeys.value} = ${value})`
 
-/** The lead is recognised by its new site, and the one before only makes a
+/** The lead is recognised by its new site, and any before only makes a
  *  question. What else it is recognised by stays. The other lead, when one has
  *  that site already: then nothing was written. */
 async function changeSite(
@@ -97,20 +97,29 @@ async function changeSite(
 ): Promise<LeadId | undefined> {
   const before = lead.website ? siteKey(lead.website) : null
   const next = website ? siteKey(website) : null
-  if (before?.type === next?.type && before?.value === next?.value) return
   if (next) {
     const [taken] = await tx
       .select({ leadId: leadKeys.leadId })
       .from(leadKeys)
       .where(and(isKey(next), leadKeys.isIdentity))
-    if (taken && taken.leadId !== lead.id) return taken.leadId
+    if (taken && taken.leadId !== lead.id) {
+      // Only another page of a site that both have already.
+      if (before?.type === next.type && before.value === next.value) return
+      return taken.leadId
+    }
     if (!taken) await makeIdentity(tx, lead.id, next)
   }
-  if (before)
-    await tx
-      .update(leadKeys)
-      .set({ isIdentity: false })
-      .where(and(eq(leadKeys.leadId, lead.id), isKey(before)))
+  // Not only the one it shows: a source may have said another meanwhile.
+  await tx
+    .update(leadKeys)
+    .set({ isIdentity: false })
+    .where(
+      and(
+        eq(leadKeys.leadId, lead.id),
+        inArray(leadKeys.type, ["domain", "page"]),
+        next ? not(isKey(next)) : undefined
+      )
+    )
 }
 
 /** The index decides, not the look before: a source may have found that site

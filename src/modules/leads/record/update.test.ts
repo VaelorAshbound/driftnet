@@ -216,6 +216,56 @@ describe("another website", () => {
     })
   })
 
+  test("no site from before stays an identity, also one it didn't show", async () => {
+    // Taken away, then its own item says another one.
+    const wrong = await find("1", { website: "https://wrong.example" })
+    await change(wrong, { website: null })
+    const seenAt = new Date(Date.UTC(2026, 6, 1))
+    await find("1", { website: "https://right.example", seenAt })
+    await change(wrong, { website: "final.example" }, 2)
+    expect(await keysOfLead(wrong)).toEqual([
+      "=domain final.example",
+      "?domain right.example",
+      "?domain wrong.example",
+      "?name larkhaven bakery",
+    ])
+    // A link many share, and only later a site of its own.
+    const shared = await find("2", { website: "https://instagram.com" })
+    await find("2", { website: "https://shown.example", seenAt })
+    await change(shared, { website: "mine.example" })
+    expect(
+      await find("3", { website: "https://shown.example" }, board)
+    ).not.toBe(shared)
+  })
+
+  test("another page of a site it wasn't recognised by: now it is", async () => {
+    const leadId = await find("1")
+    await db.update(leadKeys).set({ isIdentity: false })
+    await change(leadId, { website: "https://larkhaven.example/shop" })
+    expect(await keysOfLead(leadId)).toEqual([
+      "=domain larkhaven.example",
+      "?name larkhaven bakery",
+    ])
+  })
+
+  test("another page of a site that is another lead's by now is saved", async () => {
+    const leadId = await find("1")
+    await db.update(leadKeys).set({ isIdentity: false })
+    const other = await find("2", {}, board)
+    const website = "https://larkhaven.example/shop"
+    expect(await change(leadId, { website })).toMatchObject({ result: "saved" })
+    expect((await leadOf(leadId))?.website).toBe(website)
+    expect(await keysOfLead(other)).toContain("=domain larkhaven.example")
+  })
+
+  test("another lead's identity stays, also for a site both had", async () => {
+    const leadId = await find("1")
+    await change(leadId, { website: "new.example" })
+    const other = await find("2", {}, board)
+    await change(leadId, { website: "newer.example" }, 2)
+    expect(await keysOfLead(other)).toContain("=domain larkhaven.example")
+  })
+
   test.each(["larkhaven", "https://a:b@new.example", ""])(
     "%j isn't one, and its field says so",
     async (website) => {
