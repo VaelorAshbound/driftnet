@@ -87,6 +87,13 @@ function settle(
   }
 }
 
+/** What a source said of the one that goes after another was joined too: that
+ *  one's `before` doesn't know it. */
+function filled(before: Shared, gone: Shared): Shared {
+  const { website, hasNoWebsite, category, country } = merge(before, gone)
+  return { ...before, website, hasNoWebsite, category, country }
+}
+
 export type Join = {
   leadId: LeadId
   intoId: LeadId
@@ -121,6 +128,7 @@ export function takeOut(family: Family, joinedId: LeadId): Family {
   let was = merge(out.before, joined)
   let wouldBe = out.before
   let since = out.since
+  let gone = joined
   while (join) {
     const { intoId } = join
     // What was joined into it after: each had this one's things before it.
@@ -128,7 +136,7 @@ export function takeOut(family: Family, joinedId: LeadId): Family {
       if (later.intoId !== intoId) continue
       const { before } = later
       later.before = settle(before, was, wouldBe, out.since)
-      was = merge(before, lead(later.leadId))
+      was = merge(filled(before, gone), lead(later.leadId))
       wouldBe = merge(later.before, lead(later.leadId))
     }
     const now = lead(intoId)
@@ -136,6 +144,7 @@ export function takeOut(family: Family, joinedId: LeadId): Family {
     const next = settle(now, was, wouldBe, out.since)
     leads.set(intoId, next)
     // And it may be in another one itself.
+    gone = now
     index = indexOf(intoId)
     join = joins[index]
     if (join) {
