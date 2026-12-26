@@ -4,6 +4,8 @@ import { expect, type Page } from "@playwright/test"
 import { open } from "./screens"
 import { test } from "./support/own-app"
 
+test.use({ leadsOf: "add" })
+
 // DN-71: a lead added by hand on the built Worker. What each answer does:
 // src/modules/leads/ui/add/add-lead.test.ts.
 const button = (page: Page, name: string) =>
