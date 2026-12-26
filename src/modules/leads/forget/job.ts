@@ -132,9 +132,9 @@ async function forgetThese(
   // Found by something new in this moment: the next night.
   const late = hashes.filter(({ hash }) => !locked.has(hash))
   const stay = new Set([...noted, ...late].map(({ leadId }) => leadId))
-  const [fresh, dismissed] = [idsOf("new"), idsOf("dismissed")].map((all) =>
-    all.filter((id) => !stay.has(id))
-  ) as [LeadId[], LeadId[]]
+  const leaves = (id: LeadId) => !stay.has(id)
+  const fresh = idsOf("new").filter(leaves)
+  const dismissed = idsOf("dismissed").filter(leaves)
 
   await tx.delete(leads).where(inArray(leads.id, [...fresh, ...dismissed]))
   await addTombstones(

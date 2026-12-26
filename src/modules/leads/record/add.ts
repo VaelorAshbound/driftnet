@@ -9,6 +9,7 @@ import type { Database, Queries } from "../db.ts"
 import { type HashKey, type HashOf, hashWith } from "../forget/hash.ts"
 import {
   hashesOf,
+  isOnRequest,
   lockHashes,
   readTombstones,
   removeTombstones,
@@ -119,7 +120,7 @@ async function add(
   const { all: hashes } = hashesOf(hashOf, BY_HAND, sighting, keys)
   await lockHashes(tx, hashes)
   const tombstones = await readTombstones(tx, hashes)
-  if (tombstones.some(({ reason }) => reason === "on-request")) {
+  if (isOnRequest(tombstones)) {
     const added: Added = { result: "deleted-on-request" }
     await claimed.finish(added)
     return { ok: true, added }
@@ -143,7 +144,8 @@ async function add(
   if (isMoved) await bringBack(tx, leadId)
   const wasDismissed =
     isMoved || tombstones.some(({ reason }) => reason === "dismissed")
-  const result = wasDismissed ? "was-dismissed" : known ? "known" : "added"
+  const found = known ? "known" : "added"
+  const result = wasDismissed ? "was-dismissed" : found
   await insertSighting(tx, place, BY_HAND, sighting)
   const asked = await addTo(tx, place, sighting, keys, true)
   const noteId = note ? newId<"Note">() : undefined
