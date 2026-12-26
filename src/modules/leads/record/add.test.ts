@@ -192,6 +192,22 @@ describe("sent again", () => {
     expect(rows).toHaveLength(1)
     expect(JSON.stringify(rows)).not.toMatch(/marked|larkhaven/i)
   })
+
+  test("nor a hash that anybody could try websites against", async () => {
+    const entry = { entryId: newId<"Entry">(), website: "larkhaven.example" }
+    const claimedWith = async (key: string) => {
+      const { lead } = leadsRouter({ ...access, hashKey: () => key })
+      await call(lead.add, entry, { context: ownersCall({ db }) })
+      const { rows } = await db.execute<{ payload_hash: string }>(
+        "delete from idempotency_keys returning payload_hash"
+      )
+      return rows[0]?.payload_hash
+    }
+    const first = await claimedWith("one key")
+    expect(first).toMatch(/^[0-9a-f]{64}$/)
+    expect(await claimedWith("one key")).toBe(first)
+    expect(await claimedWith("another key")).not.toBe(first)
+  })
 })
 
 describe("what doesn't fit", () => {

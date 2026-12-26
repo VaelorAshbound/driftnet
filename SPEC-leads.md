@@ -482,7 +482,7 @@ send again:
 | Table | Holds | Rules in the database |
 |---|---|---|
 | `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
-| `lead_keys` | type, value, identity or hint, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
+| `lead_keys` | type, value, identity or hint, whether it ever was their website, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
 | `lead_notes` | text ≤ 5,000, version, `removed_at`, the lead it came with | — |
