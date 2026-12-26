@@ -39,8 +39,9 @@ export default defineConfig({
   // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
   define: { __DRIFTNET_SW_KILL__: JSON.stringify(EMERGENCY) },
   // The bundles of the tests. In node_modules, folders that share one would
-  // replace each other's while a run reads them.
-  ...(!app && { cacheDir: ".vitest/cache" }),
+  // replace each other's while a run reads them. Its own name still says
+  // node_modules: by that the React Compiler knows not to touch a package.
+  ...(!app && { cacheDir: ".vitest/node_modules" }),
   // 3300 and 3400 are taken by the other apps on this machine.
   server: { port: 3500, strictPort: true },
   preview: { port: 3501, strictPort: true },
