@@ -1,15 +1,18 @@
+import { RouterContextProvider } from "@tanstack/react-router"
 import { renderToString } from "react-dom/server"
 import { describe, expect, test } from "vite-plus/test"
 import { aLead, NOW } from "#test/support/a-lead.ts"
+import { anyRouter } from "#test/support/any-router.ts"
 import type { LeadRow } from "../../contract.ts"
 import { Row } from "./lead-row.tsx"
 
 // DN-69: what a lead's row says, without a browser.
 const row = (more: Partial<LeadRow> = {}, words = "") =>
-  renderToString(<Row lead={aLead(more)} at={NOW} words={words} />).replaceAll(
-    "<!-- -->",
-    ""
-  )
+  renderToString(
+    <RouterContextProvider router={anyRouter()}>
+      <Row lead={aLead(more)} at={NOW} words={words} />
+    </RouterContextProvider>
+  ).replaceAll("<!-- -->", "")
 
 describe("a lead", () => {
   test("who, where and when, what it said, and the way to its website", () => {
@@ -19,6 +22,10 @@ describe("a lead", () => {
     expect(html).toContain("Orders by phone only.")
     expect(html).toContain('href="https://larkhaven.example/"')
     expect(html).toContain('rel="noopener noreferrer"')
+  })
+
+  test("what it says opens its page", () => {
+    expect(row()).toMatch(/<a[^>]* href="\/leads\/1"[^>]*><h2/)
   })
 
   test("a website that no browser may open is no link", () => {

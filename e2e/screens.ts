@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { ConsoleMessage, Page } from "@playwright/test"
 
 /** Loaded and hydrated: before that, a link is a full page load. */
 export async function open(page: Page, path: string) {
@@ -50,6 +50,8 @@ export const SCREENS: Record<string, Screen> = {
   "/more/costs": page("Costs"),
   // No such page: at the top, under a tab, and under More.
   "/no-such-page": missing,
+  // As it stands here: no lead has that id.
+  "/leads/0193c7d2-8a4e-7c31-9b52-6f0d3e1a7b48": page("Lead"),
   "/leads/no-such-page": missing,
   "/more/no-such-page": missing,
   // DN-17: outside the frame, with Turnstile.
@@ -68,3 +70,9 @@ export const SCREENS: Record<string, Screen> = {
 export const TABS = Object.entries(SCREENS).flatMap(([path, { frame }]) =>
   frame?.tab ? [{ path, name: frame.name }] : []
 )
+
+/** No lead has the id above: the browser logs our API's 404 for it. */
+export const isNoLead = (path: string, said: ConsoleMessage) =>
+  path.startsWith("/leads/") &&
+  /\/api\/rpc\/leads\/lead\/(get|timeline)$/.test(said.location().url) &&
+  said.text().includes("404")

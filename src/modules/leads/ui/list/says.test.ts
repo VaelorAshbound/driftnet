@@ -10,7 +10,7 @@ import { sayInToast, sayWith } from "./says.ts"
 
 // DN-70: the messages over the Leads list. How they look: toast.browser.test.
 beforeEach(() => void vi.useFakeTimers())
-afterEach(() => void vi.useRealTimers())
+afterEach(() => void vi.useRealTimers().unstubAllGlobals())
 
 function made(isThere = true) {
   const app = { isThere }
@@ -51,6 +51,24 @@ describe("a message", () => {
     expect(add).toHaveBeenCalledTimes(2)
   })
 
+  test("one that is added can be opened, and the next one takes its place", () => {
+    const { add, close, say } = made()
+    const open = vi.fn<() => void>()
+    say.tell("Added", "Larkhaven", open)
+    say.tell("Added", "Jordan Sample", open)
+    expect(add.mock.calls.map(([{ id }]) => id)).toEqual([
+      "leads-added",
+      "leads-added",
+    ])
+    const [{ actionProps }] = add.mock.lastCall as unknown as [
+      { actionProps: { children: string; onClick: () => void } },
+    ]
+    expect(actionProps.children).toBe("Open")
+    actionProps.onClick()
+    expect(close).toHaveBeenCalledExactlyOnceWith("leads-added")
+    expect(open).toHaveBeenCalledOnce()
+  })
+
   test("closed before they are there: it never comes", () => {
     const { app, add, say } = made(false)
     say.done("Saved", "One", () => {})
@@ -71,5 +89,4 @@ test("in the app, it waits for the place where messages are drawn", () => {
   querySelector.mockReturnValue({})
   vi.advanceTimersByTime(100)
   expect(vi.getTimerCount()).toBe(0)
-  vi.unstubAllGlobals()
 })

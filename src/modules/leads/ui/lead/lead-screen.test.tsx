@@ -174,6 +174,8 @@ test("an old address says which lead it was", async () => {
   const html = await screen({ lead })
   expect(html).toContain("Larkhaven Cafe is part of this lead")
   expect(html).toContain("The two were joined 3 days ago.")
+  const read = await screen({ lead, isOldRead: true })
+  expect(read).not.toContain("is part of this lead")
 })
 
 test("a history that didn't come can be asked for again", async () => {
@@ -264,6 +266,23 @@ test("it didn't load: said at once, with the number to find it by", async () => 
 test("without a connection: that it comes by itself", async () => {
   const html = await screen({ failed: { id: null }, offline: true })
   expect(html).toContain("It comes by itself when it’s back.")
+})
+
+test("one post to show, and more on our server: they can be asked for", async () => {
+  const html = await screen({
+    lead: LEAD,
+    sightings: { ...list(aSighting()), nextCursor: "older" },
+  })
+  expect(html).toContain('Show older<span class="sr-only"> in ')
+})
+
+test("nothing to show on the first page, but there is more: the same", async () => {
+  const byHand = aSighting({ facts: { type: "by-hand" } })
+  const html = await screen({
+    lead: LEAD,
+    sightings: { ...list(byHand), nextCursor: "older" },
+  })
+  expect(html).toContain('Show older<span class="sr-only"> in ')
 })
 
 test.each([

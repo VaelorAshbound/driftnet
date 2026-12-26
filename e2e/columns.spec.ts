@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { SCREENS, open } from "./screens"
+import { SCREENS, open, isNoLead } from "./screens"
 
 // DN-14 T3: the Columns layout from 1024px (docs/design/screens.md §1), on
 // the built Worker: the menu, the main column and room for a side column,
@@ -13,7 +13,7 @@ const ROWS = FRAMED.filter(
   ({ path, status }) =>
     status === 200 &&
     path !== "/more" &&
-    !/^\/more\/(jobs|settings)\//.test(path)
+    !/^\/(leads|more\/(jobs|settings))\//.test(path)
 )
 
 /** Screens with content. The others hold one card that says what is to come. */
@@ -75,6 +75,7 @@ for (const { path, status, name } of FRAMED) {
       if (m.type() !== "error" && m.type() !== "warning") return
       // The browser logs a 404 page's own status: expected.
       if (status === 404 && m.location().url === ownUrl) return
+      if (isNoLead(path, m)) return
       problems.push(m.text())
     })
     page.on("pageerror", (e) => problems.push(e.message))

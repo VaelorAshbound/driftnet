@@ -19,6 +19,8 @@ export const leadAt = (place: Pick<Element, "closest"> | null) =>
   place?.closest(`li[id^="${ROW}"]`)?.id.slice(ROW.length)
 /** The name in it: what a screen reader says for the row. */
 export const titleOf = (leadId: string) => `${rowOf(leadId)}-name`
+/** The link in it to the lead's own page. */
+export const openOf = (leadId: string) => `${rowOf(leadId)}-open`
 /** Pointing at a row is for nothing while another one has the ring of the
  *  keyboard: the list also moves under a mouse that stands still. */
 export const pointed =

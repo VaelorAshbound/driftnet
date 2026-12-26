@@ -9,11 +9,14 @@ import {
   XCircleIcon,
   XIcon,
 } from "@phosphor-icons/react"
+import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { Badge } from "#/components/ui/badge"
+import { focusRing } from "#/components/ui/control-states"
+import { cn } from "#/lib/utils"
 import type { LeadRow, LeadStatus } from "../../contract"
 import { Outside } from "../outside"
-import { titleOf } from "./places"
+import { openOf, titleOf } from "./places"
 import { ago, leaves, linkOf, marked, siteOf } from "./words"
 
 const STATUS = {
@@ -46,17 +49,29 @@ export function Row({
   return (
     <div className="flex flex-wrap items-start gap-x-2 gap-y-3 pt-3 pr-2 pb-1 pl-4 transition-colors hover:bg-accent/50">
       <div className="flex min-w-0 flex-1 flex-col items-start gap-1 pt-0.5">
-        <h2
-          id={titleOf(lead.leadId)}
-          className="line-clamp-2 text-body-strong wrap-anywhere"
+        {/* All it says opens its page. */}
+        <Link
+          id={openOf(lead.leadId)}
+          to="/leads/$leadId"
+          params={{ leadId: lead.leadId }}
+          state={{ leadName: lead.name }}
+          className={cn(
+            focusRing,
+            "-mt-3.5 -ml-4 flex min-h-11 flex-col items-start gap-1 self-stretch rounded-lg pt-3.5 pl-4 focus-visible:-outline-offset-2"
+          )}
         >
-          <Marked text={lead.name} words={words} />
-        </h2>
-        <p className="text-meta text-muted-foreground">{seenAt(lead, at)}</p>
-        {lead.newest.line ? (
-          <p className="line-clamp-1 wrap-anywhere">{lead.newest.line}</p>
-        ) : null}
-        <Marks lead={lead} at={at} />
+          <h2
+            id={titleOf(lead.leadId)}
+            className="line-clamp-2 text-body-strong wrap-anywhere"
+          >
+            <Marked text={lead.name} words={words} />
+          </h2>
+          <p className="text-meta text-muted-foreground">{seenAt(lead, at)}</p>
+          {lead.newest.line ? (
+            <p className="line-clamp-1 wrap-anywhere">{lead.newest.line}</p>
+          ) : null}
+          <Marks lead={lead} at={at} />
+        </Link>
         <Site lead={lead} words={words} />
       </div>
       {children}

@@ -23,7 +23,7 @@ import type { AddLead } from "../add/add-lead"
 import { AddButton, AddSheet } from "../add/add-sheet"
 import { theSheet } from "../add/the-sheet"
 import { Actions, RowNote } from "./actions"
-import { followAddress, openBeside } from "./address"
+import { followAddress, openBeside, toLead } from "./address"
 import { LEAVES_MS } from "./decide"
 import { Ending } from "./ending"
 import { Keys } from "./keys-card"
@@ -97,6 +97,7 @@ export default function LeadList({
   }, [page, router, isBeside, view, sourceId, first])
   const now = useSyncExternalStore(page.subscribe, page.state, () => begun)
   useEffect(() => page.watch(window), [page])
+  useEffect(() => sheet.opensWith(toLead(router)), [sheet, router])
   // After it: from here on the buttons do what they say.
   useLayoutEffect(() => stopKeepingTaps(window), [])
   useEffect(

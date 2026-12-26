@@ -21,6 +21,7 @@ import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as DevDeviceRouteImport } from './routes/dev/device'
 import { Route as DevKitRouteImport } from './routes/dev/kit'
 import { Route as SpikePushRouteImport } from './routes/spike/push'
+import { Route as AppLeadsLeadIdRouteImport } from './routes/_app/leads_.$leadId'
 import { Route as AppMoreIndexRouteImport } from './routes/_app/more/index'
 import { Route as AppMoreCostsRouteImport } from './routes/_app/more/costs'
 import { Route as AppMoreDevicesRouteImport } from './routes/_app/more/devices'
@@ -89,6 +90,11 @@ const SpikePushRoute = SpikePushRouteImport.update({
   path: '/spike/push',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppLeadsLeadIdRoute = AppLeadsLeadIdRouteImport.update({
+  id: '/leads_/$leadId',
+  path: '/leads/$leadId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMoreIndexRoute = AppMoreIndexRouteImport.update({
   id: '/more/',
   path: '/more/',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/dev/device': typeof DevDeviceRoute
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
+  '/leads/$leadId': typeof AppLeadsLeadIdRoute
   '/more/costs': typeof AppMoreCostsRoute
   '/more/devices': typeof AppMoreDevicesRoute
   '/more/jobs': typeof AppMoreJobsRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByTo {
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
   '/': typeof AppIndexRoute
+  '/leads/$leadId': typeof AppLeadsLeadIdRoute
   '/more/costs': typeof AppMoreCostsRoute
   '/more/devices': typeof AppMoreDevicesRoute
   '/more/jobs': typeof AppMoreJobsRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/dev/kit': typeof DevKitRoute
   '/spike/push': typeof SpikePushRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/leads_/$leadId': typeof AppLeadsLeadIdRoute
   '/_app/more/costs': typeof AppMoreCostsRoute
   '/_app/more/devices': typeof AppMoreDevicesRoute
   '/_app/more/jobs': typeof AppMoreJobsRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/dev/device'
     | '/dev/kit'
     | '/spike/push'
+    | '/leads/$leadId'
     | '/more/costs'
     | '/more/devices'
     | '/more/jobs'
@@ -230,6 +240,7 @@ export interface FileRouteTypes {
     | '/dev/kit'
     | '/spike/push'
     | '/'
+    | '/leads/$leadId'
     | '/more/costs'
     | '/more/devices'
     | '/more/jobs'
@@ -252,6 +263,7 @@ export interface FileRouteTypes {
     | '/dev/kit'
     | '/spike/push'
     | '/_app/'
+    | '/_app/leads_/$leadId'
     | '/_app/more/costs'
     | '/_app/more/devices'
     | '/_app/more/jobs'
@@ -358,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpikePushRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/leads_/$leadId': {
+      id: '/_app/leads_/$leadId'
+      path: '/leads/$leadId'
+      fullPath: '/leads/$leadId'
+      preLoaderRoute: typeof AppLeadsLeadIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/more/': {
       id: '/_app/more/'
       path: '/more'
@@ -423,6 +442,7 @@ interface AppRouteChildren {
   AppInboxRoute: typeof AppInboxRoute
   AppLeadsRoute: typeof AppLeadsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppLeadsLeadIdRoute: typeof AppLeadsLeadIdRoute
   AppMoreCostsRoute: typeof AppMoreCostsRoute
   AppMoreDevicesRoute: typeof AppMoreDevicesRoute
   AppMoreJobsRoute: typeof AppMoreJobsRoute
@@ -439,6 +459,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppInboxRoute: AppInboxRoute,
   AppLeadsRoute: AppLeadsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppLeadsLeadIdRoute: AppLeadsLeadIdRoute,
   AppMoreCostsRoute: AppMoreCostsRoute,
   AppMoreDevicesRoute: AppMoreDevicesRoute,
   AppMoreJobsRoute: AppMoreJobsRoute,

@@ -372,6 +372,7 @@ new ones.
 | Loading | Skeleton in the shape of the rows | `lead.list` |
 | No leads yet | One centred card with "Add a lead"; no search, no views | `lead.overview` → all counts 0 |
 | Ready | Five views with counts; name, where and when it was seen, the post, the site | `lead.list({ view })`, `lead.overview` |
+| Open one | What a row says is one link to the lead's page (DN-73); Enter opens the one with the focus. Back is on that lead, in the same place | `/leads/$leadId` |
 | Other views | Status with icon and word; Dismissed has "Bring back" | `lead.list`, `lead.setStatus` |
 | Empty view | Words of its own for each | `lead.list` → empty |
 | Same as another?, Leaves in 5 days | A mark on the row | `hasQuestion`, `leavesAt` |
