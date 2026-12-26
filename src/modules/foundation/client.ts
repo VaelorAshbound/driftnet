@@ -6,6 +6,7 @@ export { connection, OFFLINE, OFFLINE_WHY } from "./ui/connection"
 export { DidNotLoad } from "./ui/did-not-load"
 export { errorReporter, toReport } from "./ui/error-reporting"
 export { focusField } from "./ui/form"
+export { unlessGoing } from "./ui/leaving"
 export { listeners } from "./ui/listeners"
 export {
   leaveSignedOut,

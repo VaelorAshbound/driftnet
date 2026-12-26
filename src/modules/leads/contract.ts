@@ -3,7 +3,7 @@
 import { z } from "zod"
 import { idSchema, type Id } from "#/lib/ids.ts"
 import { PageInput, pageSchema } from "#/lib/page.ts"
-import { isReadable } from "#/lib/readable.ts"
+import { asKept, isReadable } from "#/lib/readable.ts"
 import { contractBase } from "#/modules/foundation/contract"
 
 export type LeadId = Id<"Lead">
@@ -154,12 +154,7 @@ const noteId = idSchema<"Note">()
 /** As the owner wrote it, but for what Postgres can't keep. */
 const NoteText = z
   .string()
-  .transform((text) =>
-    text
-      .replace(/\r\n?/g, "\n")
-      .replace(/(?![\n\t])[\p{Cc}\p{Cs}]/gu, "")
-      .trim()
-  )
+  .transform(asKept)
   .pipe(
     z
       .string()

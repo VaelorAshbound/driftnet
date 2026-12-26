@@ -2,6 +2,7 @@
 // source, its history entry the words, which can be a person's name.
 import type { AnyRouter, RouterHistory } from "@tanstack/react-router"
 import type { Asked, LeadsPage } from "./leads-page"
+import { addressOf } from "./words"
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -30,14 +31,14 @@ export function followAddress(
   void page.open({ ...at, words })
 
   const stopWriting = page.subscribe(() => {
-    const now = page.state().words
-    if (now === words) return
+    const { words: now, sourceId } = page.state()
+    if (now === words && sourceId === at.sourceId) return
     // On the way to another page: that entry is not ours.
     if (router.latestLocation.pathname !== pathname) return
     words = now
     void router.navigate({
       to: ".",
-      search: true,
+      search: addressOf({ view: at.view, sourceId }),
       state: (entry) => ({ ...entry, words }),
       replace: true,
       resetScroll: false,

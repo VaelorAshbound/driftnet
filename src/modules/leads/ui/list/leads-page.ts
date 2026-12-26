@@ -13,10 +13,12 @@ import {
 import type { LeadRow, LeadView } from "../../contract"
 import { decisions, stillSaid } from "./decide"
 import {
+  ADD,
   byAge,
   END,
   isOlder,
   LIST,
+  MOST_WORDS,
   MORE,
   rowOf,
   SEARCH,
@@ -301,6 +303,21 @@ export function leadsPage({
     return ask({ isEverywhere: true })
   }
 
+  /** In every view, whatever was asked for before. */
+  function find(text: string) {
+    // No half of a character at its end.
+    const words = text.slice(0, MOST_WORDS).replace(/\p{Cs}$/u, "")
+    toList()
+    typedNow()
+    return ask({ words, typed: words, sourceId: "", isEverywhere: true })
+  }
+
+  /** One was added. With the first one the button is another one. */
+  async function readAgain() {
+    await load(true)
+    set({ focus: { field: ADD, isIfLost: true } })
+  }
+
   /** This view by its name, while all of them are searched. */
   const onlyHere = () =>
     state.isEverywhere ? ask({ isEverywhere: false }) : undefined
@@ -401,6 +418,8 @@ export function leadsPage({
     clearSearch,
     everywhere,
     onlyHere,
+    find,
+    readAgain,
     toList,
     showMore,
     showNew,
@@ -412,6 +431,8 @@ export function leadsPage({
       clearSearch: () => void clearSearch(),
       everywhere: () => void everywhere(),
       onlyHere: () => void onlyHere(),
+      find: (words: string) => void find(words),
+      readAgain: () => void readAgain(),
       showMore: () => void showMore(),
       tryAgain: () => void tryAgain(),
       typed: ({ target }: { target: { value: string } }) =>

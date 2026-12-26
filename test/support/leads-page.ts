@@ -15,6 +15,8 @@ import {
 import { ownersCall } from "./context.ts"
 import { freshDatabase } from "./database.ts"
 
+export { pageGoes } from "#/modules/foundation/ui/leaving.ts"
+
 const SOURCES = [
   { id: "sources-places.map", name: "The map" },
   { id: "sources-jobs.board", name: "The board" },
@@ -164,6 +166,9 @@ export function useLeadsPage() {
       add,
       ids,
       server,
+      /** For another part of the tab, with the same server and messages. */
+      api,
+      say,
       page,
       host,
       report,
