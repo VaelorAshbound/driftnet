@@ -1,32 +1,10 @@
-import { and, desc, eq, lt, or } from "void/db"
-import type { Id } from "#/lib/ids.ts"
-import { type Page, PageInput, toPage } from "#/lib/page.ts"
+import { and, desc, eq } from "void/db"
+import { type Page, type PageAsked, PageInput, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
-import type { LeadKind } from "../contract.ts"
+import type { Lead, LeadId, StoredSighting } from "../contract.ts"
 import type { Queries } from "../db.ts"
-import {
-  leads,
-  leadSightings,
-  type LeadId,
-  type LeadStatus,
-} from "../schema.ts"
-import type { SightingFields } from "./sighting.ts"
-
-export type Lead = {
-  leadId: LeadId
-  kind: LeadKind
-  name: string
-  website: string | null
-  /** A slug, from the source. */
-  category: string | null
-  /** ISO 3166-1 alpha-2, in capitals. */
-  country: string | null
-  status: LeadStatus
-  contactedAt: Date | null
-  lastSeenAt: Date
-  createdAt: Date
-  version: number
-}
+import { isAfter } from "../newest.ts"
+import { leads, leadSightings } from "../schema.ts"
 
 export async function readLead(
   db: Queries,
@@ -45,35 +23,25 @@ export function toLead(row: typeof leads.$inferSelect): Lead {
   return { leadId: id, ...lead }
 }
 
-export type StoredSighting = SightingFields & {
-  sightingId: Id<"Sighting">
-  sourceId: string
-  createdAt: Date
-}
-
 /** Newest first. Of a lead that is gone: an empty page. */
-export async function readSightings(
+export const readSightings = (
   db: Queries,
   leadId: LeadId,
   page: { cursor?: string | undefined; limit?: number }
+): Promise<Page<StoredSighting>> =>
+  sightingsPage(db, leadId, PageInput.parse(page))
+
+export async function sightingsPage(
+  db: Queries,
+  leadId: LeadId,
+  { cursor, limit }: PageAsked
 ): Promise<Page<StoredSighting>> {
-  const { cursor, limit } = PageInput.parse(page)
   const rows = await timedQuery("leads.read-sightings", () =>
     db
       .select()
       .from(leadSightings)
       .where(
-        and(
-          eq(leadSightings.leadId, leadId),
-          cursor &&
-            or(
-              lt(leadSightings.createdAt, cursor.createdAt),
-              and(
-                eq(leadSightings.createdAt, cursor.createdAt),
-                lt(leadSightings.id, cursor.id)
-              )
-            )
-        )
+        and(eq(leadSightings.leadId, leadId), isAfter(leadSightings, cursor))
       )
       .orderBy(desc(leadSightings.createdAt), desc(leadSightings.id))
       .limit(limit + 1)

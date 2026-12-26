@@ -15,9 +15,14 @@ import {
 } from "void/schema-pg"
 import type { Id } from "#/lib/ids.ts"
 import type { ModuleId } from "#/modules/foundation"
-import type { LeadId, LeadKind, LeadStatus } from "./contract.ts"
+import type {
+  Facts,
+  LeadId,
+  LeadKind,
+  LeadStatus,
+  SightingFields,
+} from "./contract.ts"
 import type { KeyType } from "./identity/keys.ts"
-import type { Facts, SightingFields } from "./record/sighting.ts"
 
 export type { LeadId, LeadStatus }
 

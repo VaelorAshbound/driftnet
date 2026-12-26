@@ -1,6 +1,6 @@
 import { and, count, desc, eq, exists, ilike, or, sql } from "void/db"
 import { unionAll } from "void/schema-pg"
-import { type Page, type PageStart, toPage } from "#/lib/page.ts"
+import { type Page, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
 import type {
   LeadListInput,
@@ -10,7 +10,8 @@ import type {
   LeadView,
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
-import { cut, type Source } from "../record/sighting.ts"
+import { isAfter } from "../newest.ts"
+import { cut, nameOf, type Source } from "../record/sighting.ts"
 import { leads, leadSightings } from "../schema.ts"
 
 type Statuses = readonly [LeadStatus, LeadStatus?]
@@ -40,10 +41,6 @@ function asInLinks(words: string): string {
   const link = URL.parse(`https://${words}`)?.href
   return link ? link.replace(/^https:\/\//, "").replace(/\/$/, "") : words
 }
-
-/** As a pair, so that the index starts there and doesn't read what is before. */
-const isAfter = ({ createdAt, id }: PageStart) =>
-  sql`(${leads.createdAt}, ${leads.id}) < (${sql.param(createdAt, leads.createdAt)}, ${id}::uuid)`
 
 /** Newest first. */
 export async function listLeads(
@@ -82,7 +79,7 @@ export async function listLeads(
           eq(leads.status, status),
           search ? having(search) : undefined,
           seenBy || undefined,
-          cursor && isAfter(cursor)
+          isAfter(leads, cursor)
         )
       )
       .orderBy(desc(leads.createdAt), desc(leads.id))
@@ -131,10 +128,6 @@ export async function listLeads(
     nextCursor,
   }
 }
-
-/** One that was taken out of the code still has its sightings. */
-const nameOf = (sources: readonly Source[], sourceId: string | undefined) =>
-  sources.find(({ id }) => id === sourceId)?.name ?? "An earlier source"
 
 const oneLine = (text: string | null | undefined) =>
   cut(text?.replace(/\s+/g, " ").trim() ?? "", 200) || null

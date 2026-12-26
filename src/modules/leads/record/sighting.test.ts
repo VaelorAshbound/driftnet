@@ -7,11 +7,8 @@ import {
   test,
   vi,
 } from "vite-plus/test"
-import {
-  SightingInput,
-  type Sighting,
-  type SightingFields,
-} from "./sighting.ts"
+import { SightingInput, type Sighting } from "./sighting.ts"
+import type { SightingFields } from "../contract.ts"
 
 const NOW = new Date("2026-12-25T12:00:00Z")
 beforeEach(() => {

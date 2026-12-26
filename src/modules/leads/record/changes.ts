@@ -3,9 +3,10 @@
 import { and, asc, sql } from "void/db"
 import { PageInput, type PageStart, toCursor } from "#/lib/page.ts"
 import { log, timedQuery } from "#/modules/foundation"
+import type { Lead } from "../contract.ts"
 import type { Queries } from "../db.ts"
 import { leads } from "../schema.ts"
-import { type Lead, toLead } from "./read.ts"
+import { toLead } from "./read.ts"
 
 /** As a pair, so that the index starts there and doesn't read what is before. */
 const isAfter = ({ createdAt, id }: PageStart) =>
