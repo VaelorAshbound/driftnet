@@ -152,9 +152,11 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   - A link that names nobody (`doordash.com/store/…`) can come again, by hand or by a source under
     another item.
   - A link whose owner is only a guess (`youtube.com/lark`, `instagram.com/stories/lark/1`,
-    `tumblr.com/blog/view/lark`, `patreon.com/en-US/lark`, a site for phones) finds who asked, but
-    isn't remembered, or a stranger could be kept out for good. After a request for a lead that
-    shows nothing else, it can come again, also by that link.
+    `tumblr.com/blog/view/lark`, `patreon.com/en-US/lark`) finds who asked, but isn't remembered,
+    or a stranger could be kept out for good. After a request for a lead that shows nothing else,
+    it can come again, also by that link. After `m.one.example/@one`, `one.example/@one` can.
+  - A site that an account links to (`lark.substack.com`) isn't looked up: mostly it is the
+    network's own. Its page there is, and so is the link `open.substack.com/pub/lark`.
   - A company's page at LinkedIn and an account of the same name, which can be a person's.
   - An address that an account linked to before its source changed it. The account is remembered.
   - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,

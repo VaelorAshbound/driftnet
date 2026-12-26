@@ -495,6 +495,17 @@ describe("they asked for it, and come spelled another way", () => {
       web("lark.substack.com"),
       web("open.substack.com/pub/lark"),
     ],
+    [
+      "a newsletter that an account links to",
+      web("lark.substack.com"),
+      {
+        profile: {
+          network: "forum",
+          account: "jordansample",
+          url: "https://open.substack.com/pub/lark",
+        },
+      },
+    ],
     ["a channel's preview", web("t.me/s/lark/12"), web("t.me/lark")],
     [
       "a language",

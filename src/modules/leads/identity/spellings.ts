@@ -117,7 +117,7 @@ type Rewrite = [from: RegExp, to: string]
 
 /** The same page at another address, for sure. */
 const SAME_PAGE: Rewrite[] = [
-  [/^open\.substack\.com\/pub\/([^/]+)/i, "$1.substack.com"],
+  [/^open\.substack\.com\/pub\/([\w-]+)(?=\/|$)/i, "$1.substack.com"],
   [/^(t|telegram)\.me\/s\//i, "$1.me/"],
   [/^patreon\.com\/[a-z]{2}(?:-[a-z]{2})?\/cw?\//i, "patreon.com/"],
 ]

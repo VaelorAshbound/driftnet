@@ -6,3 +6,6 @@ Fixed with tests: 6 (rare spellings, also two steps at once; not the company pag
 
 ### 2026-12-26T09:32:15Z
 Review 1: changes asked for in the limits only. Corrected (a source can bring a nameless link back too; every guessed link, not only Patreon's). Also taken: rules one after another, more of YouTube's own names, open.substack.com is remembered as the site (its @ page can be a co-writer's), tests for 7 small breakages. Correction of the first log line: a trigger wouldn't stop the owner's undo; it is left out because one guarded function deletes there. The older lockout by /users/ is DN-95.
+
+### 2026-12-26T09:38:56Z
+Review 2: one regression of round 1's fix: an account whose link is open.substack.com/pub/x wasn't found any more. Fixed, red first, with an API test. Also: only a real newsletter name is taken (x.harbour, x@harbour are none), the limits about sites for phones and an account's own site corrected, more of YouTube's own names tested.
