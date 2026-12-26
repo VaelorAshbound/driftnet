@@ -16,7 +16,7 @@ import { cspReports, type CspReportsEnv } from "./csp-reports"
 import { createHealth, type HealthEnv } from "./health"
 import { SOURCES } from "./leads"
 import { API_NOT_FOUND } from "./not-found"
-import { rateKey } from "./rate-limit"
+import { isUnderLimit } from "./rate-limit"
 import { createPushSpike, type PushSpikeEnv } from "./push-spike"
 
 /**
@@ -104,10 +104,7 @@ export function createApi({
         jobs,
         origin: new URL(raw.url).origin,
         secret: c.env.BETTER_AUTH_SECRET,
-        async mayTry() {
-          const key = rateKey(requestIp)
-          return (await c.env.SIGN_IN_LIMITER.limit({ key })).success
-        },
+        mayTry: () => isUnderLimit(c.env.SIGN_IN_LIMITER, requestIp),
         readSession: () => readSession(raw, c.env.BETTER_AUTH_SECRET),
       })
       return response ?? next()

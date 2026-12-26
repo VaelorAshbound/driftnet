@@ -102,11 +102,16 @@ export function openBrowser(
     readSession: (request, secret) => readSession({ db, secret }, request),
   })
   const env = {
-    SIGN_IN_LIMITER: { limit: async () => ({ success: limiter.allows }) },
+    SIGN_IN_LIMITER: {
+      limit: async ({ key }: { key: string }) => {
+        limiter.keys.push(key)
+        return { success: limiter.allows }
+      },
+    },
     BETTER_AUTH_SECRET: authSecret,
     TURNSTILE_SECRET_KEY: turnstileSecret,
   }
-  const limiter = { allows: true }
+  const limiter = { allows: true, keys: [] as string[] }
   const jar = new Map<string, string>()
   const send = async (
     path: string,

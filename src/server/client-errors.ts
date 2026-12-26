@@ -5,7 +5,7 @@ import { redactMessage, redactStack } from "#/lib/redact"
 import { log, withLogContext } from "#/modules/foundation"
 import { ClientErrorReport } from "#/modules/foundation/contract"
 import { apiError, isJson } from "./json-api"
-import { rateKey, rateLimited, type Limiter } from "./rate-limit"
+import { isUnderLimit, rateLimited, type Limiter } from "./rate-limit"
 
 /**
  * POST /api/client-errors (DN-20): window.onerror, unhandledrejection and
@@ -42,8 +42,8 @@ export const clientErrors = new Hono<ClientErrorsEnv>().post(
       c.json(apiError("VALIDATION_FAILED", "Report too large."), 413),
   }),
   async (c) => {
-    const key = rateKey(c.req.header("cf-connecting-ip"))
-    const { success } = await c.env.CLIENT_ERRORS_LIMITER.limit({ key })
+    const ip = c.req.header("cf-connecting-ip")
+    const success = await isUnderLimit(c.env.CLIENT_ERRORS_LIMITER, ip)
     if (!success) {
       log.warn("client.error.rate-limited")
       return rateLimited("Too many error reports.")
