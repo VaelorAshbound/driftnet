@@ -299,14 +299,19 @@ test("what moves sideways inside a tab keeps the finger to itself", async ({
   await page.evaluate(() => {
     const box = document.createElement("div")
     box.style.cssText = "position:absolute;inset:100px 0 auto;display:grid"
-    box.innerHTML = `<div id="row"><p>wide</p></div><input type="range">`
+    const row = document.createElement("div")
+    row.id = "row"
+    row.style.cssText = "overflow-x:auto;height:60px"
+    const wide = document.createElement("p")
+    wide.textContent = "wide"
+    wide.style.cssText = "width:2000px;height:60px"
+    const range = document.createElement("input")
+    range.type = "range"
+    range.style.cssText = "height:60px;width:100%"
+    row.appendChild(wide)
+    box.appendChild(row)
+    box.appendChild(range)
     document.querySelector("#main")?.appendChild(box)
-    const row = box.querySelector<HTMLElement>("#row")
-    if (row) row.style.cssText = "overflow-x:auto;height:60px"
-    const wide = box.querySelector("p")
-    if (wide) wide.style.cssText = "width:2000px;height:60px"
-    const range = box.querySelector("input")
-    if (range) range.style.cssText = "height:60px;width:100%"
   })
   const hand = await fingers(page)
   for (const y of [130, 190]) {

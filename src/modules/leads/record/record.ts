@@ -6,7 +6,12 @@ import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { type HashKey, type HashOf, hashWith } from "../forget/hash.ts"
-import { hashesOf, lockHashes, readTombstones } from "../forget/tombstones.ts"
+import {
+  hashesOf,
+  isOnRequest,
+  lockHashes,
+  readTombstones,
+} from "../forget/tombstones.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
 import {
   CameSecond,
@@ -23,6 +28,7 @@ import {
   type LeadId,
 } from "../schema.ts"
 import type { Sighting, Source } from "./sighting.ts"
+import { hasIdentity, type Place } from "./site.ts"
 
 /** Given once, in src/server: the Worker's secret, and every module's
  *  sources. */
@@ -102,44 +108,45 @@ async function record(
   const hashes = hashesOf(hashOf, source, sighting, keys)
   await lockHashes(tx, hashes.all)
   const tombstones = await readTombstones(tx, hashes.all)
-  if (tombstones.some(({ reason }) => reason === "on-request"))
-    return refused("DELETED_ON_REQUEST")
+  if (isOnRequest(tombstones)) return refused("DELETED_ON_REQUEST")
   const known = await findLead(tx, source, sighting.itemId, keys)
   if (known?.status === "dismissed") return refused("DISMISSED")
   if (!known && tombstones.some(({ hash }) => hashes.sure.includes(hash)))
     return refused("DISMISSED")
 
   if (known?.isByItem) {
-    const seen = await seeAgain(tx, source, sighting)
-    let asked: Question[] = []
-    if (seen) {
-      // Another lead may have it already: then it is a hint like the others.
-      if (!(await hasIdentity(tx, known))) await takeIdentity(tx, known, keys)
-      asked = await addTo(tx, known, sighting, keys, seen.isChanged)
-    }
+    const asked = await seeAgain(tx, known, source, sighting, keys)
     return {
-      recorded: {
-        ok: true,
-        leadId: known.leadId,
-        isNewLead: false,
-        isNewSighting: false,
-      },
+      recorded: savedAs(known, { isNewLead: false, isNew: false }),
       asked,
     }
   }
   const place = known ?? (await makeLead(tx, sighting, keys))
   await insertSighting(tx, place, source, sighting)
   const asked = await addTo(tx, place, sighting, keys, true)
-  const { leadId } = place
-  return {
-    recorded: { ok: true, leadId, isNewLead: !known, isNewSighting: true },
-    asked,
-  }
+  return { recorded: savedAs(place, { isNewLead: !known, isNew: true }), asked }
 }
 
-/** Whose a row is, and whose it was before any join: the lead that its item or
- *  its key belongs to. Taking leads apart puts it back there. */
-export type Place = { leadId: LeadId; cameWithId: LeadId }
+const savedAs = (
+  { leadId }: Place,
+  { isNewLead, isNew }: { isNewLead: boolean; isNew: boolean }
+): Recorded => ({ ok: true, leadId, isNewLead, isNewSighting: isNew })
+
+/** An item that the lead has already. Nothing changes when it was seen later
+ *  than this. */
+async function seeAgain(
+  tx: Queries,
+  known: Place,
+  source: Source,
+  sighting: Sighting,
+  keys: readonly LeadKey[]
+): Promise<Question[]> {
+  const seen = await updateSighting(tx, source, sighting)
+  if (!seen) return []
+  // Another lead may have it already: then it is a hint like the others.
+  if (!(await hasIdentity(tx, known))) await takeIdentity(tx, known, keys)
+  return addTo(tx, known, sighting, keys, seen.isChanged)
+}
 
 /** The lead that has this item already, or else this identity. Locked until
  *  the end: who dismisses it now waits, or was first. In one question, since
@@ -215,20 +222,6 @@ export async function makeLead(
   return place
 }
 
-/** Only true for as long as the lead is locked. findLead can't tell: what it
- *  reads beside the lead is from before it waited for the lock. */
-export async function hasIdentity(
-  tx: Queries,
-  { cameWithId }: Place
-): Promise<boolean> {
-  const [identity] = await tx
-    .select({ id: leadKeys.id })
-    .from(leadKeys)
-    .where(and(eq(leadKeys.cameWithId, cameWithId), leadKeys.isIdentity))
-    .limit(1)
-  return identity !== undefined
-}
-
 /** A sighting's website is its surest key; the domain of its mail never is. */
 const isSite = ({ type, isIdentity }: LeadKey) =>
   isIdentity && (type === "domain" || type === "page")
@@ -288,7 +281,7 @@ export async function insertSighting(
 }
 
 /** Undefined when it was seen later than this already: a job that ran late. */
-async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
+async function updateSighting(tx: Queries, source: Source, sighting: Sighting) {
   const { lastSeenAt, ...content } = contentOf(sighting)
   const words = Object.keys(content).map(
     (field) => leadSightings[field as keyof typeof content]
