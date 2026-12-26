@@ -14,6 +14,11 @@ test.each([
   ["\u3164", false],
   ["\u115F \u1160", false],
   ["\uFFA0\u2800", false],
+  ["\u{1D159}", false],
+  ["\u{13441}\u{13442}", false],
+  ["\uFFFC", false],
+  ["\u{1D11E}", true],
+  ["\u{13000}", true],
   ["\u3164Jordan", true],
 ])("%j is readable: %s", (text, is) => {
   expect(isReadable(text)).toBe(is)

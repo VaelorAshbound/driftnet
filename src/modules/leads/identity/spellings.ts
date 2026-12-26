@@ -34,9 +34,20 @@ const SAME = `
       .map((spelling) => spelling.split("{}") as [string, string])
   )
 
-/** This one first, then the others. */
-export const spellingsOf = (key: Key): Key[] =>
-  [key, plainOf(key)].flatMap((one) => [one, ...othersOf(one)])
+/** This one first, then the others, and theirs: `bsky.app/profile/lark.tumblr.com`
+ *  is the site `lark.tumblr.com`, and that is `tumblr.com/lark`. */
+export function spellingsOf(key: Key): Key[] {
+  const found = new Map<string, Key>()
+  const add = (one: Key) => {
+    const written = `${one.type}:${one.value}`
+    if (found.has(written)) return
+    found.set(written, one)
+    othersOf(one).forEach(add)
+  }
+  add(key)
+  add(plainOf(key))
+  return [...found.values()]
+}
 
 function othersOf({ type, value }: Key): Key[] {
   const written = `${type}:${value}`
@@ -102,6 +113,60 @@ const plainPath = (path: string) =>
     return /[\w.~@-]/.test(letter) ? letter : code
   })
 
+type Rewrite = [from: RegExp, to: string]
+
+/** The same page at another address, for sure. */
+const SAME_PAGE: Rewrite[] = [
+  [/^open\.substack\.com\/pub\/([\w-]+)(?=\/|$)/i, "$1.substack.com"],
+  [/^(t|telegram)\.me\/s\//i, "$1.me/"],
+  [/^patreon\.com\/[a-z]{2}(?:-[a-z]{2})?\/cw?\//i, "patreon.com/"],
+]
+
+/** What comes first at YouTube and is no channel's name. */
+const YOUTUBES_OWN =
+  "c|channel|clip|embed|feed|gaming|hashtag|live|playlist|post|premium|redirect|results|shorts|t|user|v|watch"
+
+/** Most likely the same: enough to look for who asked, not to remember. */
+const LIKELY_SAME: Rewrite[] = [
+  [
+    new RegExp(
+      `^(?:m\\.)?youtube\\.com/(?!(?:${YOUTUBES_OWN})(?:/|$))(?=[^@])`,
+      "i"
+    ),
+    "youtube.com/@",
+  ],
+  [/^patreon\.com\/[a-z]{2}\//i, "patreon.com/"],
+  [/^([^/]+)\/users\//i, "$1/@"],
+  // After the one before: `m.one.example/users/one` is both.
+  [/^(?:m|mobile)\.(?=[^/]+\/@)/i, ""],
+]
+
+/** `one.example.` is `one.example`. */
+function withoutDot(link: string): string {
+  const url = new URL(link)
+  url.hostname = url.hostname.replace(/\.$/, "")
+  return url.href
+}
+
+/** What the link would be at those other addresses, by one or by several. */
+function rewritten(link: string, rewrites: readonly Rewrite[]): string[] {
+  const { hostname } = new URL(link)
+  const start = `${hostname.replace(/^www\./, "")}/${pathOf(link)}`
+  const all = rewrites.reduce(
+    (found, [from, to]) => [
+      ...found,
+      ...found
+        .filter((one) => from.test(one))
+        .map((one) => one.replace(from, to)),
+    ],
+    [start]
+  )
+  return all
+    .slice(1)
+    .map((one) => URL.parse(`https://${one}`)?.href)
+    .filter((one) => one !== undefined)
+}
+
 /** The whole path, and what is left when its end is cut off. */
 function cuts(path: string): string[][] {
   const all = path.split("/").filter(Boolean)
@@ -124,19 +189,31 @@ function sitesAt(link: string, paths: readonly string[][]): SiteKey[] {
 /** To look for who asked: every site or page that a link could be on, also
  *  when it leads to a part of it: `instagram.com/larkhaven/reels`,
  *  `one.example/@one`. */
-export function sitesAround(link: string): SiteKey[] {
-  const path = pathOf(link)
-  return sitesAt(link, [path, path.replace(IN_FRONT, "")].flatMap(cuts))
+export function sitesAround(given: string): SiteKey[] {
+  const link = withoutDot(given)
+  const others = rewritten(link, [...SAME_PAGE, ...LIKELY_SAME])
+  return [link, ...others].flatMap((one) => {
+    const path = pathOf(one)
+    return sitesAt(one, [path, path.replace(IN_FRONT, "")].flatMap(cuts))
+  })
 }
 
 /** To remember who asked: only pages that are theirs for sure. The site that
  *  an account is on isn't, and what is remembered is never taken back. */
-export const pagesOf = (link: string | null | undefined): SiteKey[] =>
-  link
-    ? sitesAt(
-        link,
-        cuts(pathOf(link)).filter(
-          (parts, at) => at === 0 || !FOLDER.test(parts.at(-1) ?? "")
-        )
-      ).filter(({ type }) => type === "page")
-    : []
+export function pagesOf(given: string | null | undefined): SiteKey[] {
+  if (!given) return []
+  const link = withoutDot(given)
+  return [
+    ...sitesAlong(link).filter(({ type }) => type === "page"),
+    // Also a site: `lark.substack.com` is theirs.
+    ...rewritten(link, SAME_PAGE).flatMap(sitesAlong),
+  ]
+}
+
+const sitesAlong = (link: string): SiteKey[] =>
+  sitesAt(
+    link,
+    cuts(pathOf(link)).filter(
+      (parts, at) => at === 0 || !FOLDER.test(parts.at(-1) ?? "")
+    )
+  )

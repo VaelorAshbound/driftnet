@@ -44,6 +44,14 @@ describe("spellingsOf", () => {
     expect(written(spellingsOf({ type, value }))).toEqual([`${type}:${value}`])
   })
 
+  test("one that leads to another, and that one to a third", () => {
+    expect(
+      written(
+        spellingsOf({ type: "page", value: "bsky.app/profile/lark.tumblr.com" })
+      )
+    ).toEqual(LARK_ON_TUMBLR)
+  })
+
   test("an account as it was written, and in small letters", () => {
     expect(
       written(spellingsOf({ type: "profile", value: "forum:@Jordan" }))
@@ -95,6 +103,42 @@ describe("sitesAround", () => {
     ["facebook.com/profile.php?id=10001", ["page:facebook.com/10001"]],
     ["linkedin.com/company/lark", ["page:linkedin.com/company/lark"]],
     ["one.example/%2540one%2Fa", ["domain:one.example"]],
+    ["open.substack.com/pub/lark/p/a", ["domain:lark.substack.com"]],
+    ["open.substack.com/pub/a%20b", []],
+    [
+      "mobile.one.example/users/one",
+      [
+        "domain:one.example",
+        "page:mobile.one.example/@one",
+        "page:one.example/@one",
+      ],
+    ],
+    ["m.youtube.com/lark", ["page:youtube.com/@lark"]],
+    ["youtube.com/hashtag/lark", []],
+    ["youtube.com/results?search_query=lark", []],
+    ["youtube.com/embed/abc", []],
+    ["youtube.com/playlist?list=abc", []],
+    ["youtube.com/gaming", []],
+    ["youtube.com/shorts/abc", []],
+    ["youtube.com/post/abc", []],
+    ["sites.google.com./view/lark", ["page:google.com/view/lark"]],
+    ["youtube.com/lark", ["page:youtube.com/@lark"]],
+    ["www.youtube.com/lark/videos", ["page:youtube.com/@lark"]],
+    ["youtube.com/watch?v=lark", []],
+    ["patreon.com/fr/lark", ["page:patreon.com/fr", "page:patreon.com/lark"]],
+    ["github.com/hm/lark", ["page:github.com/hm"]],
+    [
+      "m.one.example/@one",
+      [
+        "domain:one.example",
+        "page:m.one.example/@one",
+        "page:one.example/@one",
+      ],
+    ],
+    [
+      "one.example/users/one/a",
+      ["domain:one.example", "page:one.example/@one"],
+    ],
     ["bit.ly/abc", []],
     ["instagram.com/reel/abc", []],
   ])("%s", (link, sites) => {
@@ -108,6 +152,18 @@ describe("pagesOf", () => {
     ["instagram.com/lark/reels", ["page:instagram.com/lark"]],
     ["instagram.com/hm", ["page:instagram.com/hm"]],
     ["vimeo.com/album/111", []],
+    ["t.me/s/lark", ["page:t.me/lark"]],
+    ["t.me/s/lark/12", ["page:t.me/lark"]],
+    ["telegram.me/s/lark", ["page:t.me/lark"]],
+    // Its page with an @ can be another's who writes there too.
+    ["open.substack.com/pub/lark", ["domain:lark.substack.com"]],
+    ["open.substack.com/pub/x.harbour", []],
+    ["open.substack.com/pub/x@harbour", []],
+    ["patreon.com/fr/CW/lark", ["page:patreon.com/lark"]],
+    ["patreon.com/en-US/c/lark/posts", ["page:patreon.com/lark"]],
+    ["sites.google.com./view/lark", ["page:google.com/view/lark"]],
+    ["m.one.example/@one", ["page:m.one.example/@one"]],
+    ["youtube.com/lark", []],
     ["patreon.com/en-US/lark", []],
     ["instagram.com/stories/lark/1", []],
   ])("only what is theirs for sure: %s", (link, pages) => {

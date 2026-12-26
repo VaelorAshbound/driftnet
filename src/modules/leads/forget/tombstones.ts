@@ -5,7 +5,7 @@ import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
 import { isMailService } from "../identity/platforms.ts"
-import { sitesAround, spellingsOf } from "../identity/spellings.ts"
+import { pagesOf, sitesAround, spellingsOf } from "../identity/spellings.ts"
 import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import {
@@ -52,6 +52,8 @@ export function hashesOf(
     ...(profile?.url ? sitesAround(profile.url) : []).filter(
       ({ type }) => type === "page"
     ),
+    // But a newsletter is, and has no page.
+    ...pagesOf(profile?.url),
   ]
   const spellings = [...sure, ...others, ...around].flatMap(spellingsOf)
   return {

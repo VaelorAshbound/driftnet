@@ -147,8 +147,22 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   them again, their sources may come too. An item that is known and names such a site is refused as
   well. It costs that a whole site that asked keeps its members' pages out too, also by hand. Not
   covered: the site itself, when only a page on it asked (`social.example` after
-  `social.example/@one`), or everybody there would be kept out. Nothing for a new one that ran out: if it posts again, it
-  is new again.
+  `social.example/@one`), or everybody there would be kept out.
+  Not covered either, all rare and each a choice (DN-92):
+  - A link that names nobody (`doordash.com/store/…`) can come again, by hand or by a source under
+    another item.
+  - A link whose owner is only a guess (`youtube.com/lark`, `instagram.com/stories/lark/1`,
+    `tumblr.com/blog/view/lark`, `patreon.com/en-US/lark`) finds who asked, but isn't remembered,
+    or a stranger could be kept out for good. After a request for a lead that shows nothing else,
+    it can come again, also by that link. After `m.one.example/@one`, `one.example/@one` can.
+  - A site that an account links to (`lark.substack.com`) isn't looked up: mostly it is the
+    network's own. Its page there is, and so is the link `open.substack.com/pub/lark`.
+  - A company's page at LinkedIn and an account of the same name, which can be a person's.
+  - An address that an account linked to before its source changed it. The account is remembered.
+  - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,
+    and it leaves those.
+
+  Nothing stays of a new one that ran out: if it posts again, it is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a
   source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. Somebody known only by
