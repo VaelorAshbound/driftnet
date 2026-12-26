@@ -86,12 +86,15 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   older lead doesn't have (website, category, country) it gets from the other. The other's id keeps
   working: it answers with the lead it became, and its row stays until that lead goes: no list,
   count, search or change shows it.
-- **Taking apart** puts back what came with each, for as long as the lead exists: sightings, keys,
-  notes and events, and the status, `contactedAt`, website, category and country from before the join,
-  but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
-  sightings; the 90 days of both start again from that day (`taken_apart_at`). What came after the join
-  stays with the lead that stayed, a new status too; a message sent in between counts for both.
-  `version` rises on both, never back. It also remembers "Not the same", or the question would return.
+- **Taking apart** (ADR 0016) puts back what came with each, for as long as the lead exists:
+  sightings, keys, notes and events, and the status, `contactedAt`, website, category and country from
+  before the join, but for what the owner changed since. `lastSeenAt` is worked out again from each
+  lead's own sightings; the 90 days of both start again from that day (`taken_apart_at`). What came
+  after the join stays with the lead that stayed, a new status too, but for a sighting: it goes to
+  the lead whose site or item it was found by, with the website, category and country it said. A
+  message sent in between counts for both. A website of the joined one that the owner had chosen
+  meanwhile goes back with it. `version` rises on both, never back. It also remembers "Not the same",
+  or the question would return.
 
 ### 2. Status
 

@@ -19,7 +19,8 @@ import {
   type Question,
   questionsOf,
 } from "../same/questions.ts"
-import { leadKeys, leads } from "../schema.ts"
+import { leadJoins, leadKeys, leads } from "../schema.ts"
+import type { Place } from "./record.ts"
 import { LeadName } from "./sighting.ts"
 
 export type LeadUpdated =
@@ -98,7 +99,7 @@ async function update(
   return { ...saved(version), leadId, fields, questions }
 }
 
-const isKey = ({ type, value }: SiteKey) =>
+export const isKey = ({ type, value }: SiteKey) =>
   sql`(${leadKeys.type} = ${type} and ${leadKeys.value} = ${value})`
 
 /** The lead is recognised by its new site, and any before only makes a
@@ -121,7 +122,10 @@ async function changeSite(
       if (before?.type === next.type && before.value === next.value) return
       return taken.leadId
     }
-    if (!taken) await makeIdentity(tx, lead.id, next)
+    if (!taken) {
+      const cameWithId = await whoseSite(tx, lead.id, next)
+      await makeIdentity(tx, { leadId: lead.id, cameWithId }, next)
+    }
   }
   // Not only the one it shows: a source may have said another meanwhile. But
   // what a joined lead came with is still a site of theirs.
@@ -141,21 +145,54 @@ async function changeSite(
     )
 }
 
+/** Of the first that came with it, unless the lead showed it before any was
+ *  joined into it: taken apart, that one is recognised by it again. */
+export async function whoseSite(
+  tx: Queries,
+  leadId: LeadId,
+  site: SiteKey
+): Promise<LeadId> {
+  const hints = await tx
+    .select({ id: leadKeys.cameWithId, website: leads.website })
+    .from(leadKeys)
+    .innerJoin(leads, eq(leads.id, leadKeys.cameWithId))
+    .leftJoin(leadJoins, eq(leadJoins.leadId, leads.id))
+    .where(and(eq(leadKeys.leadId, leadId), isKey(site)))
+    .orderBy(leadJoins.joinedAt)
+  const [first] = await tx
+    .select({ website: leadJoins.website })
+    .from(leadJoins)
+    .where(eq(leadJoins.intoId, leadId))
+    .orderBy(leadJoins.joinedAt)
+    .limit(1)
+  if (isPageOf(first?.website, site)) return leadId
+  return hints.find(({ website }) => isPageOf(website, site))?.id ?? leadId
+}
+
+export function isPageOf(website: string | null | undefined, site: SiteKey) {
+  const its = website ? siteKey(website) : null
+  return its?.type === site.type && its.value === site.value
+}
+
 /** The index decides, not the look before: a source may have found that site
  *  in the same moment. */
-export async function makeIdentity(tx: Queries, leadId: LeadId, key: SiteKey) {
+export async function makeIdentity(
+  tx: Queries,
+  { leadId, cameWithId }: Place,
+  key: SiteKey
+) {
   await tx
     .delete(leadKeys)
     .where(
       and(
-        eq(leadKeys.cameWithId, leadId),
+        eq(leadKeys.cameWithId, cameWithId),
         isKey(key),
         eq(leadKeys.isIdentity, false)
       )
     )
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...key, isIdentity: true, leadId, cameWithId: leadId })
+    .values({ ...key, isIdentity: true, leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   if (mine.length === 0) throw new CameSecond()
