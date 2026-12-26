@@ -45,7 +45,8 @@ test("the leads, page after page, searched, and back to where you were", async (
 
   await open(page, "/leads")
   await expect(page.getByText("No leads yet")).toBeVisible()
-  for (let nth = 1; nth <= 30; nth += 1) await add(page, `Example ${nth}`)
+  const examples = Array.from({ length: 30 }, (_, nth) => `Example ${nth + 1}`)
+  await Promise.all(examples.map((name) => add(page, name)))
   await add(page, "Larkhaven Bakery")
   await page.reload()
   await expect(rows.first()).toContainText("Larkhaven Bakery")
