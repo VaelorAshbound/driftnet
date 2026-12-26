@@ -93,13 +93,17 @@ test(
   "one that takes over 30 seconds is stopped, and nothing of it stays",
   async () => {
     const client = await pool.connect()
-    const ended = new Promise<Error>((done) => client.once("error", done))
+    // Not `once`: the pooler can send its own error after the database's, and
+    // one that nobody hears fails the whole run.
+    const ended = new Promise<Error>((done) => client.on("error", done))
     let leadId: LeadId | undefined
     const slow = drizzle({ client }).transaction(async (tx) => {
       leadId = await find(tx)
       expect(await ended).toMatchObject({ code: "25P04" })
     })
     await expect(slow).rejects.toThrow(/rollback|terminat|timeout|connection/i)
+    // Again: in there, the rollback that can't be sent hides a wrong code.
+    expect(await ended).toMatchObject({ code: "25P04" })
     client.release(true)
     expect(leadId).toBeDefined()
     expect(await db.$count(leads, eq(leads.id, leadId ?? newId()))).toBe(0)
