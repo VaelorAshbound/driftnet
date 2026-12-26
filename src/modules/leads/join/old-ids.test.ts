@@ -18,13 +18,7 @@ import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId, LeadStatus } from "../contract.ts"
 import { lockBoth } from "../lock.ts"
-import {
-  leadEvents,
-  leadKeys,
-  leadNotes,
-  leads,
-  leadSightings,
-} from "../schema.ts"
+import { leadKeys, leads, leadSightings } from "../schema.ts"
 
 const map: Source = { id: "sources-places.map", name: "The map" }
 const access = { hashKey: () => "made up", sources: [map] }
@@ -37,16 +31,8 @@ beforeEach(async () => {
 const context = () => ownersCall({ db })
 const get = (leadId: LeadId) =>
   call(procedures.get, { leadId }, { context: context() })
-/** What `same.join` will do. */
-async function join(leadId: LeadId, joinedId: LeadId) {
-  await db
-    .update(leads)
-    .set({ mergedIntoId: leadId })
-    .where(eq(leads.id, joinedId))
-  await db.update(leads).set({ version: 2 }).where(eq(leads.id, leadId))
-  for (const table of [leadKeys, leadSightings, leadNotes, leadEvents])
-    await db.update(table).set({ leadId }).where(eq(table.leadId, joinedId))
-}
+const join = (leadId: LeadId, otherId: LeadId) =>
+  call(same.join, { leadId, otherId }, { context: context() })
 
 const JUNE = (day: number) => new Date(Date.UTC(2026, 5, day))
 async function find(name: string, more: object = {}): Promise<LeadId> {

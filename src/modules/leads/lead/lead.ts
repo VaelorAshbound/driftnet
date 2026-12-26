@@ -1,5 +1,6 @@
 // The lead's own page (SPEC-leads L2): what is known, where from, and what
 // happened.
+import { desc, eq } from "void/db"
 import { type Page, PageInput, type PageAsked } from "#/lib/page.ts"
 import { sharedError, timedQuery } from "#/modules/foundation"
 import type {
@@ -15,6 +16,7 @@ import { readNotes } from "../notes/notes.ts"
 import { readLead, sightingsPage } from "../record/read.ts"
 import { nameOf, type Source } from "../record/sighting.ts"
 import { questionsOf } from "../same/questions.ts"
+import { leadJoins, leads } from "../schema.ts"
 import { readTimeline } from "../status/events.ts"
 
 type Deps = { db: Queries; sources: readonly Source[] }
@@ -24,13 +26,28 @@ const FIRST_PAGE = PageInput.parse({})
 
 export async function getLead(deps: Deps, asked: LeadId): Promise<LeadPage> {
   const lead = await leadOf(deps.db, asked)
-  const [sightings, notes, questions] = await Promise.all([
+  const [sightings, notes, questions, joined] = await Promise.all([
     shown(deps, lead.leadId, FIRST_PAGE),
     readNotes(deps.db, lead.leadId),
     readQuestions(deps, lead.leadId),
+    readJoined(deps, lead.leadId),
   ])
-  return { ...lead, sightings, notes, questions }
+  return { ...lead, sightings, notes, questions, joined }
 }
+
+const readJoined = ({ db }: Deps, leadId: LeadId) =>
+  timedQuery("leads.read-joined", () =>
+    db
+      .select({
+        leadId: leads.id,
+        name: leads.name,
+        joinedAt: leadJoins.joinedAt,
+      })
+      .from(leads)
+      .innerJoin(leadJoins, eq(leadJoins.leadId, leads.id))
+      .where(eq(leads.mergedIntoId, leadId))
+      .orderBy(desc(leadJoins.joinedAt))
+  )
 
 async function readQuestions(
   deps: Deps,

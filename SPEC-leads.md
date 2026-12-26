@@ -469,7 +469,7 @@ send again:
 | `lead.add` | `claim()` with `entryId`, in the same transaction: the first answer again; other content with that id is refused. Two entries with only a name are two leads and a question, since two people can share one |
 | `lead.update`, `lead.setStatus` | `CONFLICT`; the screen reads again and, when it finds what it wanted, says "saved", as Settings does |
 | `lead.erase`, `note.remove`, `same.refuse`, `same.takeApart` | nothing left to do: `false` |
-| `same.join` | already one: the same answer. Both rows are locked, the smaller id first, so A+B and B+A at once can't block each other |
+| `same.join` | already one: the same answer. Both rows are locked, the older lead first (ADR 0016), so A+B and B+A at once can't block each other |
 | `note.save` | the form makes `noteId`, version 0 is a new note. The same text again gives its version, another text `CONFLICT`. It locks the lead, so a note is never saved on one that `leads.forget` is deleting |
 
 ### L3. Tables
