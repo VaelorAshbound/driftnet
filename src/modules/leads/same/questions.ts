@@ -111,7 +111,7 @@ export async function questionsOf(
     .having(onlyNew ? isWrittenNow : undefined)
     .orderBy(
       min(
-        sql`array_position(array['profile', 'email', 'domain', 'page'], ${mine.type})`
+        sql`array_position(array['profile', 'email', 'domain'], replace(${mine.type}, 'page', 'domain'))`
       ),
       desc(theirs.leadId)
     )

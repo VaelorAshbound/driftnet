@@ -7,7 +7,12 @@ import type { LeadId, Updated, UpdateLead } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { tidyName } from "../identity/name.ts"
 import { siteKey, type SiteKey, websiteOf } from "../identity/website.ts"
-import { logAsked, type Question, questionsOf } from "../same/questions.ts"
+import {
+  askedOf,
+  logAsked,
+  type Question,
+  questionsOf,
+} from "../same/questions.ts"
 import { leadKeys, leads } from "../schema.ts"
 import { lockLead } from "../status/move.ts"
 import { CameSecond, onceMoreIfSecond } from "./record.ts"
@@ -66,7 +71,8 @@ async function update(
   ]
   if (fields.length === 0) return saved(lead.version)
 
-  const before = await questionsOf(tx, leadId)
+  // All of them, not only the five that are shown.
+  const before = await askedOf(tx, leadId)
   if (isOtherSite) {
     const other = await changeSite(tx, lead, after.website)
     if (other)

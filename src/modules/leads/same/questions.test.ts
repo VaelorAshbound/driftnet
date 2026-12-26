@@ -96,6 +96,40 @@ describe("asked on both leads, and why", () => {
     expect(await marks()).toEqual({ [one]: false, [two]: false })
   })
 
+  test.each([
+    [
+      "a page is a site too",
+      { website: "https://facebook.com/larkhaven", name },
+      { ...site("a"), name },
+    ],
+    [
+      "nor does a mail service that many share",
+      { ...site("a"), email: "one@gmail.com" },
+      { ...site("b"), email: "two@gmail.com" },
+    ],
+  ])("no mark in the list: %s", async (_, a, b) => {
+    const [one, two] = [await find(a), await find(b)]
+    expect([await asked(one), await asked(two)]).toEqual([[], []])
+    expect(await marks()).toEqual({ [one]: false, [two]: false })
+  })
+
+  test("a page and a domain are as sure: the newest first", async () => {
+    const one = await find({ ...site("a"), email: "a@b.example" })
+    const page = "https://facebook.com/larkhaven"
+    const [older, newer] = [
+      await find(site("b")),
+      await find({ website: page }),
+    ]
+    await db.insert(leadKeys).values({
+      type: "page",
+      value: "facebook.com/larkhaven",
+      isIdentity: false,
+      leadId: one,
+      cameWithId: one,
+    })
+    expect((await asked(one)).map(([id]) => id)).toEqual([newer, older])
+  })
+
   test("the database finds what the pure rule says, for each pair", async () => {
     const sites = [{}, site("a"), site("b"), { website: "facebook.com/a" }]
     const ways = [
@@ -312,6 +346,27 @@ describe("logged when it comes up, with the reasons and no names", () => {
       otherId: one,
       because: ["name"],
     })
+  })
+
+  test("not by one that was there, and now is among the five", async () => {
+    const one = await find({ name })
+    const oldest = await find({ name })
+    // Asked about first, until the lead has a website too.
+    for (const at of ["a", "b", "c", "d", "e"])
+      await find({ ...site(at), name })
+    expect((await asked(one)).map(([id]) => id)).not.toContain(oldest)
+    const logs = captureLogs()
+    await call(
+      procedures.update,
+      {
+        leadId: one,
+        patch: { website: "mine.example" },
+        expectedVersion: 1,
+      },
+      { context: context() }
+    )
+    expect((await asked(one)).map(([id]) => id)).toEqual([oldest])
+    expect(events(logs, "leads.question.asked")).toEqual([])
   })
 
   test("and the answer, once", async () => {

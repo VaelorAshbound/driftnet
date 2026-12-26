@@ -482,7 +482,7 @@ send again:
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
 | `lead_notes` | text ≤ 5,000, version, `removed_at`, the lead it came with | — |
 | `lead_joins` | the joined lead and the one it went into, `joined_at`, and what the one that stayed had before: status, `contacted_at` and who set it, website, category, country | one row for a joined lead |
-| `lead_not_same` | two ids, the smaller first | primary key of both |
+| `lead_not_same` | the two leads, and the two they were when the owner said it, the smaller id first | primary key of the latter two |
 | `lead_tombstones` | hash, reason, day | the app may add and remove, not change |
 
 Hacker News, map and board ids are a source's own, so they make a sighting unique, not a lead.
