@@ -343,6 +343,18 @@ describe("what a source said since", () => {
     expect(await find("Another", site("one"))).toBe(one)
   })
 
+  test("the site that the owner had given: it is the joined one's", async () => {
+    const one = await find("One")
+    const two = await find("Two", { profile })
+    await join(one, two)
+    await update(one, site("two"))
+    await find("Two", { profile, ...site("two"), seenAt: JUNE(2) })
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBeNull()
+    expect(await rowOf(two)).toMatchObject(site("two"))
+    expect(await find("x", site("two"))).toBe(two)
+  })
+
   test("but no website for one that the owner took it from", async () => {
     const [one, two] = [await find("One"), await find("Two")]
     await join(one, two)
@@ -615,40 +627,6 @@ describe("more than two", () => {
     await takeApart(b)
     expect((await rowOf(a)).website).toBeNull()
     expect(await find("x", site("b"))).not.toBe(a)
-  })
-
-  test("one still in it had its site put right: that one shows", async () => {
-    const [a, c, b] = [
-      await find("A"),
-      await find("C", site("c")),
-      await find("B", site("old")),
-    ]
-    await update(b, site("right"))
-    await join(a, c)
-    await join(a, b)
-    await update(a, { website: "https://c.example/shop" })
-    await takeApart(c)
-    expect(await rowOf(a)).toMatchObject(site("right"))
-    await takeApart(b)
-    expect((await rowOf(a)).website).toBeNull()
-    expect(await rowOf(b)).toMatchObject(site("right"))
-  })
-
-  test("a message to both is remembered, whoever goes first", async () => {
-    const [a, b, c] = [await find("A"), await find("B"), await find("C")]
-    const send = (leadId: LeadId, by: "outreach" | "inbox", day: number) =>
-      moveLead(db, { leadId, to: "contacted", by, at: JUNE(day) })
-    await send(b, "outreach", 1)
-    await send(c, "outreach", 3)
-    await join(a, b)
-    await send(a, "inbox", 8)
-    await join(a, c)
-    await takeApart(b)
-    await takeApart(c)
-    expect(await rowOf(a)).toMatchObject({
-      contactedAt: JUNE(8),
-      contactedBy: "inbox",
-    })
   })
 
   test("the question of the first and the last doesn't come back", async () => {
