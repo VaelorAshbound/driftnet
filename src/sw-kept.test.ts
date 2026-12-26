@@ -6,7 +6,7 @@ import {
   test,
   vi,
 } from "vite-plus/test"
-import type { KeptMessage } from "#/lib/kept.ts"
+import { HOLDS_DATA, type KeptMessage } from "#/lib/kept.ts"
 import { answerNavigation, keeper, KEPT_MS, notKept } from "./sw-kept.ts"
 
 // DN-26 (ADR 0013). The real worker, offline: e2e/offline.spec.ts.
@@ -215,6 +215,18 @@ describe("pages", () => {
     const { pages, page } = newKeeper(answer)
     expect(await pages("/")).toEqual([null])
     expect(await page("/")).toBeUndefined()
+  })
+
+  test("never one that somebody's data came with", async () => {
+    const { store, pages, page } = newKeeper((path) => {
+      const answer = html()
+      if (path === "/leads") answer.headers.set(HOLDS_DATA, "leads")
+      return answer
+    })
+    await pages("/leads", "/jobs")
+    expect(await page("/leads")).toBeUndefined()
+    expect([...store.held.keys()].join(" ")).not.toContain("leads")
+    expect(await page("/jobs")).toBeDefined()
   })
 
   test("never one that is open to anyone", async () => {

@@ -6,8 +6,9 @@ import { END, type LeadsPage, type LeadsState, MORE } from "./leads-page"
 /** Asks for the next page as soon as this is near. */
 export function whenNear(end: Element, showMore: () => unknown) {
   const near = new IntersectionObserver(
-    ([seen]) => {
-      if (seen?.isIntersecting) void showMore()
+    (seen) => {
+      // Several, when it was busy: the last one is how it is now.
+      if (seen.at(-1)?.isIntersecting) void showMore()
     },
     { rootMargin: "300px" }
   )
@@ -30,7 +31,9 @@ export function Ending({
   const isWanted = nextCursor !== null && more === "idle" && !stale && !offline
   useEffect(() => {
     if (end.current && isWanted) return whenNear(end.current, page.showMore)
-  }, [page, isWanted])
+    // The cursor: a page can come so fast that the end was never away, and
+    // then nothing would say that it is near.
+  }, [page, isWanted, nextCursor])
   return (
     <div
       ref={end}

@@ -19,6 +19,8 @@ import {
   DrawerTrigger,
 } from "#/components/ui/drawer"
 import { cn } from "#/lib/utils"
+import type { AddLead } from "../add/add-lead"
+import { AddRound } from "../add/add-sheet"
 import { type LeadsPage, type LeadsState, SEARCH } from "./leads-page"
 import { addressOf, sourceNameOf, VIEWS } from "./words"
 
@@ -34,9 +36,11 @@ export const typedBefore = (
 export function TopRow({
   page,
   state,
+  sheet,
 }: {
   page: LeadsPage
   state: LeadsState
+  sheet: Pick<AddLead, "open">
 }) {
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -56,7 +60,7 @@ export function TopRow({
           aria-label="Search by name or website"
           placeholder="Search leads"
           value={state.typed}
-          onChange={(event) => void page.search(event.target.value)}
+          onChange={page.on.typed}
           className="h-12 min-w-0 flex-1 bg-transparent px-3 py-2.5 text-body outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />
         {state.typed ? (
@@ -71,6 +75,7 @@ export function TopRow({
         ) : null}
       </search>
       <SourceFilter state={state} />
+      <AddRound sheet={sheet} offline={state.offline} />
     </ShellRow>
   )
 }

@@ -5,6 +5,8 @@ import { newId } from "../src/lib/ids"
 import { open } from "./screens"
 import { test } from "./support/own-app"
 
+test.use({ leadsOf: "list" })
+
 // DN-69: the Leads tab on the built Worker, with leads of its own. What each
 // answer does: src/modules/leads/ui/list/*.test.ts(x).
 /** As the owner's own screen would (its form is DN-71's). */
@@ -48,12 +50,34 @@ test("the leads, page after page, searched, and back to where you were", async (
   const examples = Array.from({ length: 30 }, (_, nth) => `Example ${nth + 1}`)
   await Promise.all(examples.map((name) => add(page, name)))
   await add(page, "Larkhaven Bakery")
-  await page.reload()
+  // They come with the page (ADR 0017): the list asks for nothing.
+  const asks = () => urls.filter((url) => /lead\/(list|overview)$/.test(url))
+  const before = asks().length
+  const answer = await page.reload()
+  expect(answer?.headers()["x-holds-data"]).toBe("leads")
+  expect(await answer?.text()).toContain("Larkhaven Bakery")
+  await page.waitForLoadState("networkidle")
+  expect(asks()).toHaveLength(before)
   await expect(rows.first()).toContainText("Larkhaven Bakery")
   await expect(rows).toHaveCount(25)
   await expect(page.getByRole("link", { name: "31 New" })).toBeVisible()
   const { violations } = await new AxeBuilder({ page }).analyze()
   expect(violations).toEqual([])
+
+  // What the service worker keeps to read offline has none of them.
+  const kept = async () =>
+    page.evaluate(async () => {
+      const pages: string[] = []
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name)
+        for (const request of await cache.keys())
+          if (request.url.includes("/__kept/page"))
+            pages.push((await (await cache.match(request))?.text()) ?? "")
+      }
+      return pages
+    })
+  await expect.poll(async () => (await kept()).length).toBeGreaterThan(5)
+  expect((await kept()).join("")).not.toMatch(/Larkhaven|Example \d/)
 
   // The rest comes by itself, each of them once.
   await rows.last().scrollIntoViewIfNeeded()

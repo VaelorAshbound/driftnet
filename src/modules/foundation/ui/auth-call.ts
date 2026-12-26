@@ -3,8 +3,10 @@
 import { inTime } from "#/lib/in-time"
 
 export type Refused =
-  /** What was typed is wrong. */
-  | { kind: "wrong" }
+  /** What was typed is wrong; in these fields, where our server says so. */
+  | { kind: "wrong"; fields?: string[] }
+  /** An `idempotencyKey` that came with something else before. */
+  | { kind: "used-key" }
   /** The step before was too long ago; or too many codes were wrong. */
   | { kind: "expired" | "used-up" }
   /** Turnstile said no; nothing we know of came back. */

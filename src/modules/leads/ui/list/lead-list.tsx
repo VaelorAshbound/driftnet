@@ -1,8 +1,9 @@
 // The Leads tab (docs/design/screens.md §5, List): what stands where. What it
 // does: leads-page.ts.
 import { ArrowUpIcon, WarningCircleIcon } from "@phosphor-icons/react"
-import { useRouter, useSearch } from "@tanstack/react-router"
+import { ScriptOnce, useRouter, useSearch } from "@tanstack/react-router"
 import {
+  type ReactNode,
   use,
   useEffect,
   useLayoutEffect,
@@ -14,11 +15,18 @@ import { BesideContext, EmptyScreen } from "#/components/shell/screen"
 import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { LoadingStatus } from "#/components/ui/skeleton"
+import { earlyTapsScript, stopKeepingTaps, tapAgain } from "#/lib/early-taps"
 import { cn } from "#/lib/utils"
-import { focusField } from "#/modules/foundation/client"
-import type { LeadRow } from "../../contract"
+import { focusField, OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
+import type { FirstLeads, LeadRow } from "../../contract"
+import type { AddLead } from "../add/add-lead"
+import { AddButton, AddSheet } from "../add/add-sheet"
+import { theSheet } from "../add/the-sheet"
+import { Actions, RowNote } from "./actions"
 import { followAddress, openBeside } from "./address"
+import { LEAVES_MS } from "./decide"
 import { Ending } from "./ending"
+import { Keys } from "./keys-card"
 import { Marks, Row, seenAt, Site } from "./lead-row"
 import {
   type Asked,
@@ -29,7 +37,9 @@ import {
   theLeads,
   TRY_AGAIN,
 } from "./leads-page"
+import { ofLead, pointed, titleOf } from "./places"
 import { Narrowed, Nothing } from "./nothing"
+import { startOf } from "./state"
 import { TopRow, Views } from "./top-row"
 import { nameOf, sourceIn, viewIn } from "./words"
 import { WaitingList } from "./waiting-list"
@@ -51,45 +61,103 @@ export function moveFocus(
   page: Pick<Document, "getElementById" | "activeElement" | "body">
 ) {
   const { activeElement: has, body } = page
-  if (focus?.field === TRY_AGAIN && has && has !== body) return
+  const isIfLost = focus?.isIfLost || focus?.field === TRY_AGAIN
+  if (isIfLost && has && has !== body) return
   if (focus?.field !== LIST) return focusField(focus, page)
   page.getElementById(LIST)?.focus({ preventScroll: true })
 }
 
-export default function LeadList({ page = theLeads }: { page?: LeadsPage }) {
+/** With the page, or after it (ADR 0017). Neither: the list asks. */
+export type Brought = {
+  ready?: FirstLeads
+  later?: Promise<FirstLeads | undefined>
+}
+
+export default function LeadList({
+  page = theLeads,
+  sheet = theSheet,
+  brought: { ready, later } = {},
+}: {
+  page?: LeadsPage
+  sheet?: AddLead
+  brought?: Brought
+}) {
+  const first = ready ?? (later && use(later))
+  // On the server the page's store is everybody's: they never go into it.
+  const [begun] = useState(() => (first ? startOf(first) : page.state()))
   const asked = useAsked()
   const { view, sourceId } = asked
   const isBeside = use(BesideContext)
   const router = useRouter()
   // Before anything is drawn: what it had for another address isn't shown.
   useLayoutEffect(() => {
+    if (first) page.begin(first)
     if (isBeside) return openBeside(page)
     return followAddress(page, router, { view, sourceId })
-  }, [page, router, isBeside, view, sourceId])
-  const now = useSyncExternalStore(page.subscribe, page.state, page.state)
+  }, [page, router, isBeside, view, sourceId, first])
+  const now = useSyncExternalStore(page.subscribe, page.state, () => begun)
   useEffect(() => page.watch(window), [page])
+  // After it: from here on the buttons do what they say.
+  useLayoutEffect(() => stopKeepingTaps(window), [])
+  useEffect(
+    () => (isBeside ? undefined : tapAgain(window, LEAVES_MS + 50)),
+    [isBeside]
+  )
   const { focus } = now
   useEffect(() => moveFocus(focus, document), [focus])
   const isAsked = now.view === asked.view && now.sourceId === asked.sourceId
   // Until the page has heard of a new address, it shows none of the old rows.
   const state = isAsked ? now : { ...now, ...asked, rows: null, failed: null }
 
-  if (isEmpty(state))
-    return (
-      <>
-        <Says state={state} />
-        <EmptyScreen icon={<PlaceIcon of="/leads" />} title="No leads yet">
-          Businesses the engine finds land here with their audit and score,
-          after its first search.
-        </EmptyScreen>
-      </>
-    )
   return (
     <>
+      <ScriptOnce>{earlyTapsScript}</ScriptOnce>
       <Says state={state} />
+      {isEmpty(state) ? (
+        <NoLeads sheet={sheet} offline={state.offline} />
+      ) : (
+        <SomeLeads page={page} sheet={sheet} state={state} />
+      )}
+      {/* The same one with and without leads: the first is added in it. */}
+      {isBeside ? null : <AddSheet sheet={sheet} />}
+    </>
+  )
+}
+
+function NoLeads({ sheet, offline }: { sheet: AddLead; offline: boolean }) {
+  return (
+    <EmptyScreen
+      icon={<PlaceIcon of="/leads" />}
+      title="No leads yet"
+      action={<AddButton sheet={sheet} offline={offline} />}
+      note={
+        offline ? (
+          <p id={OFFLINE_WHY} className="text-meta text-muted-foreground">
+            {OFFLINE}
+          </p>
+        ) : null
+      }
+    >
+      Businesses the engine finds land here with their audit and score, after
+      its first search.
+    </EmptyScreen>
+  )
+}
+
+function SomeLeads({
+  page,
+  sheet,
+  state,
+}: {
+  page: LeadsPage
+  sheet: AddLead
+  state: LeadsState
+}) {
+  return (
+    <>
       {state.failed && !state.overview ? null : (
         <>
-          <TopRow page={page} state={state} />
+          <TopRow page={page} state={state} sheet={sheet} />
           <Views page={page} state={state} />
         </>
       )}
@@ -156,9 +224,21 @@ function Leads({
         className="rounded-xl outline-none"
       >
         {rows ? (
-          <Card className="gap-0 py-0">
+          <Card
+            className="gap-0 py-0"
+            onFocus={ofLead(setPeeked)}
+            onPointerOver={pointed(setPeeked)}
+          >
             <Narrowed page={page} state={state} />
-            {shown.length === 0 ? (
+            {state.offline ? (
+              <p
+                id={OFFLINE_WHY}
+                className="border-b px-4 py-3 text-meta text-muted-foreground"
+              >
+                {OFFLINE}
+              </p>
+            ) : null}
+            {shown.length === 0 && !state.nextCursor ? (
               <Nothing page={page} state={state} />
             ) : (
               <>
@@ -169,19 +249,16 @@ function Leads({
                   )}
                 >
                   {shown.map((lead) => (
-                    <li
-                      key={lead.leadId}
-                      id={rowOf(lead.leadId)}
-                      tabIndex={-1}
-                      className="outline-none"
-                    >
+                    <Folds key={lead.leadId} state={state} leadId={lead.leadId}>
                       <Row
                         lead={lead}
                         at={state.at}
                         words={state.words}
-                        onPeek={setPeeked}
-                      />
-                    </li>
+                        note={<RowNote page={page} state={state} lead={lead} />}
+                      >
+                        <Actions page={page} state={state} lead={lead} />
+                      </Row>
+                    </Folds>
                   ))}
                 </ul>
                 <Ending page={page} state={state} count={shown.length} />
@@ -192,17 +269,51 @@ function Leads({
           <WaitingList />
         )}
       </section>
-      {peek ? (
+      {rows ? (
         <aside
           aria-label="Beside the list"
           className="absolute top-(--screen-top) bottom-(--screen-bottom) left-full ml-(--gutter) hidden w-(--side-width) lg:block"
         >
-          <div className="sticky top-(--screen-top)">
-            <Peek lead={peek} at={state.at} />
+          <div className="sticky top-(--screen-top) flex flex-col gap-3">
+            {peek ? <Peek lead={peek} at={state.at} /> : null}
+            <Keys page={page} peeked={peek?.leadId} />
           </div>
         </aside>
       ) : null}
     </>
+  )
+}
+
+/** Folds away while the ones below close up; under reduced motion it only
+ *  fades. One that comes back fades in. */
+function Folds({
+  state: { leaving, back },
+  leadId,
+  children,
+}: {
+  state: LeadsState
+  leadId: string
+  children: ReactNode
+}) {
+  const isLeaving = leaving?.leadId === leadId
+  return (
+    <li
+      id={rowOf(leadId)}
+      tabIndex={-1}
+      aria-labelledby={titleOf(leadId)}
+      data-leaving={isLeaving ? "" : undefined}
+      className={cn(
+        "grid grid-rows-[1fr] transition-[grid-template-rows,opacity] duration-(--duration-base) ease-out",
+        "outline-none focus-visible:rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+        "data-leaving:pointer-events-none data-leaving:opacity-0 motion-safe:data-leaving:grid-rows-[0fr]",
+        back === leadId && "starting:opacity-0",
+        isLeaving && leaving.to === "saved" && "bg-brand/16"
+      )}
+    >
+      <div className={cn("min-h-0 min-w-0", isLeaving && "overflow-hidden")}>
+        {children}
+      </div>
+    </li>
   )
 }
 

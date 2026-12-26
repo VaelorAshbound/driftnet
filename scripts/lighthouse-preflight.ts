@@ -1,6 +1,6 @@
 // Runs before Lighthouse (package.json "lighthouse"), so the gate can't pass
 // on the wrong page (DN-6 review). The target comes from lighthouserc.cjs:
-// - local: the port of the server LHCI starts must be free. When that
+// - local: the ports of the server LHCI starts must be free. When that
 //   server can't start, LHCI only warns and then scores whatever answers
 //   on the port (a stale preview, another app).
 // - live (LIGHTHOUSE_URL): the URL must answer 200 itself. Lighthouse
@@ -25,6 +25,11 @@ export function targetOf(collect: Collect): Target {
     ? { kind: "local", port: Number(new URL(url).port) }
     : { kind: "live", url }
 }
+
+/** Of every page that a local run scores. */
+export const portsOf = ({ url }: Collect): number[] => [
+  ...new Set(url.map((one) => Number(new URL(one).port))),
+]
 
 /**
  * A problem to print, or undefined when nothing answers on the port. No
@@ -74,11 +79,12 @@ export async function checkLive(
 
 async function main(): Promise<number> {
   const require = createRequire(import.meta.url)
-  const target = targetOf(require("../lighthouserc.cjs").ci.collect)
+  const { collect } = require("../lighthouserc.cjs").ci
+  const target = targetOf(collect)
   try {
     const problem =
       target.kind === "local"
-        ? await checkPort(target.port)
+        ? (await Promise.all(portsOf(collect).map(checkPort))).find(Boolean)
         : await checkLive(target.url, (url, init) => fetch(url, init))
     if (problem === undefined) {
       if (target.kind === "local") writeTestSession(".e2e/lighthouse.json")

@@ -250,6 +250,25 @@ describe("the rate limit", () => {
   })
 })
 
+test("Cloudflare's limit breaks once: the sign-in goes on", async () => {
+  const logs = captureLogs()
+  const asked = vi.fn<AskAuth>(async () => Response.json({ ok: true }))
+  let tries = 0
+  const limit = async () => {
+    tries += 1
+    if (tries === 1) throw new Error("internal error; reference = made-up")
+    return { success: true }
+  }
+  const response = await createAuthRoutes(asked, tellNobody).request(
+    "/passkey/generate-authenticate-options",
+    { headers: { "sec-fetch-site": "same-origin" } },
+    { SIGN_IN_LIMITER: { limit } }
+  )
+  expect(response.status).toBe(200)
+  expect(asked).toHaveBeenCalledOnce()
+  logs.expectLogged("foundation.rate-limit.failed")
+})
+
 test("an answer that isn't the library's own words is still reported", async () => {
   const logs = captureLogs()
   const response = await createAuthRoutes(

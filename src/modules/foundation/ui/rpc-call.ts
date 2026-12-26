@@ -14,6 +14,15 @@ import { KEPT, kept, type NameIn } from "./kept"
 /** The database may be asleep, and a mail goes out while we wait. */
 const PATIENCE = 30_000
 
+/** Which fields don't fit, by the first part of their path. */
+function fieldsOf(data: unknown): { fields?: string[] } {
+  const { issues = [] } = { ...(data as { issues?: { path?: unknown[] }[] }) }
+  const fields = issues.flatMap(
+    ({ path }) => path?.slice(0, 1).map(String) ?? []
+  )
+  return fields.length > 0 ? { fields } : {}
+}
+
 export function refusal(error: unknown): Refused {
   if (!(error instanceof ORPCError)) return { kind: "failed" }
   const { retryAfterSeconds = 60 } = {
@@ -25,7 +34,9 @@ export function refusal(error: unknown): Refused {
     case "SESSION_NOT_FRESH":
       return { kind: "not-fresh" }
     case "VALIDATION_FAILED":
-      return { kind: "wrong" }
+      return { kind: "wrong", ...fieldsOf(error.data) }
+    case "IDEMPOTENCY_KEY_REUSED":
+      return { kind: "used-key" }
     case "CONFLICT":
       return { kind: "conflict" }
     case "NOT_FOUND":

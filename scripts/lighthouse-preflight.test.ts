@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test"
 import {
   checkLive,
   checkPort,
+  portsOf,
   targetOf,
   type Fetch,
 } from "./lighthouse-preflight.ts"
@@ -34,6 +35,10 @@ function loadCollect(live?: string) {
 describe("targetOf", () => {
   test("the local run checks the port of the server it starts", () => {
     expect(targetOf(loadCollect())).toEqual({ kind: "local", port: 4320 })
+  })
+
+  test("and every other port it scores a page on", () => {
+    expect(portsOf(loadCollect())).toEqual([4320, 4329])
   })
 
   test("the live run checks the URL it scores", () => {

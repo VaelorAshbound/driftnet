@@ -9,6 +9,9 @@ const { existsSync } = require("node:fs")
 const { chromium } = require("@playwright/test")
 
 const PORT = 4320
+// Compressed as the live site is: what a page with leads in it needs, which is
+// long (DN-98, ADR 0017). The other two stay as they were, the harder way.
+const COMPRESSED = 4329
 // Our own build is scored as the owner sees it, signed in: the preflight
 // leaves a session here for the server below to start with.
 const SESSION = ".e2e/lighthouse.json"
@@ -31,11 +34,15 @@ module.exports = {
     collect: {
       url: live
         ? [live]
-        : ["", "sign-in"].map((path) => `http://localhost:${PORT}/${path}`),
+        : [
+            `http://localhost:${PORT}/`,
+            `http://localhost:${PORT}/sign-in`,
+            `http://localhost:${COMPRESSED}/leads`,
+          ],
       ...(live
         ? {}
         : {
-            startServerCommand: `node scripts/e2e-server.ts ${PORT} ${SESSION}`,
+            startServerCommand: `node scripts/e2e-server.ts ${PORT} ${SESSION} ${COMPRESSED}`,
             // The "Local: http://localhost:4320/" line vp preview prints once ready.
             startServerReadyPattern: "Local:\\s+http",
             startServerReadyTimeout: 60_000,

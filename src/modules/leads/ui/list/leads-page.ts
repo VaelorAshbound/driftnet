@@ -1,7 +1,6 @@
 // The Leads tab (DN-69): one view of the leads, narrowed by a source and by
 // words, page after page. What it looks like: lead-list.tsx.
 import {
-  apiOf,
   errorReporter,
   type Got,
   leaveSignedOut,
@@ -11,104 +10,55 @@ import {
   toReport,
   watchPage,
 } from "#/modules/foundation/client"
-import type {
-  LeadOverview,
-  LeadRow,
-  leadsContract,
-  LeadView,
-} from "../../contract"
+import type { FirstLeads, LeadRow, LeadView } from "../../contract"
+import { decisions, stillSaid } from "./decide"
+import {
+  ADD,
+  byAge,
+  END,
+  isOlder,
+  LIST,
+  MOST_WORDS,
+  MORE,
+  rowOf,
+  SEARCH,
+  TRY_AGAIN,
+} from "./places"
+import { type Say, sayInToast } from "./says"
+import { type Asked, callApi, type LeadsState, START, startOf } from "./state"
 import { VIEWS } from "./words"
 
-export const callApi = apiOf<typeof leadsContract>("leads", [])
+export { type Asked, callApi, type LeadsState } from "./state"
 
-/** What the address says, and its history entry: `words` can be a person's
- *  name, so they are in no address (SPEC-leads, Screens). */
-export type Asked = { view: LeadView; sourceId: string; words: string }
-
-export type LeadsState = Asked & {
-  /** What is typed: `words` are the ones that were asked for. */
-  typed: string
-  /** The words are looked for in every view. */
-  isEverywhere: boolean
-  /** Null until they are here, newest first. */
-  rows: LeadRow[] | null
-  /** So many on top came while you read further down: not drawn yet. */
-  unseen: number
-  /** More came than one page has: the list as it is now, for when you ask
-   *  for it. What you read stays. */
-  held: { rows: LeadRow[]; nextCursor: string } | null
-  overview: LeadOverview | null
-  /** When they came: what "ago" counts from. */
-  at: number
-  /** The rows answer what was asked before. */
-  stale: boolean
-  /** They didn't come. `id` finds it in the log, once it is there. */
-  failed: { id: string | null } | null
-  /** There are more, but not to ask for: of a search through every view. */
-  hasRest: boolean
-  nextCursor: string | null
-  more: "idle" | "busy" | "failed"
-  offline: boolean
-  /** Where the focus goes: a new object each time it has to go there. */
-  focus: { field: string } | null
-}
-
-const START: LeadsState = {
-  view: "new",
-  sourceId: "",
-  words: "",
-  typed: "",
-  isEverywhere: false,
-  rows: null,
-  unseen: 0,
-  held: null,
-  overview: null,
-  at: 0,
-  stale: false,
-  failed: null,
-  hasRest: false,
-  nextCursor: null,
-  more: "idle",
-  offline: false,
-  focus: null,
-}
-
-export const LIST = "leads-list"
-export const SEARCH = "leads-search"
-export const TRY_AGAIN = "leads-again"
-/** Where the next ones come, and its button when they didn't. */
-export const END = "leads-end"
-export const MORE = "leads-more"
-export const rowOf = (leadId: string) => `lead-${leadId}`
+export { END, LIST, MORE, rowOf, SEARCH, TRY_AGAIN }
 
 const PAGE = 25
 const MOST = 100
 /** After the last letter. */
 export const TYPING_MS = 250
+/** What the page brought is as new as the page, for so long. */
+const YOUNG_MS = 30_000
 /** From here on a new lead on top would move what you read. */
 const DOWN = 120
-
-type Place = Pick<LeadRow, "createdAt" | "leadId">
-/** Newest first, as our server sorts them. */
-const byAge = (a: Place, b: Place) =>
-  b.createdAt.getTime() - a.createdAt.getTime() ||
-  (a.leadId < b.leadId ? 1 : -1)
-const isOlder = (row: Place, than: Place) =>
-  row.leadId !== than.leadId && byAge(row, than) > 0
 
 type Host = PageHost & {
   scrollY?: number
   scrollTo?: (options: { top: number }) => void
 }
-type Shown = Pick<LeadsState, "nextCursor" | "hasRest"> & { rows: LeadRow[] }
+type Shown = Pick<LeadsState, "nextCursor" | "end" | "hasRest"> & {
+  rows: LeadRow[]
+}
+const idOf = ({ leadId }: LeadRow): string => leadId
 
 export type LeadsPage = ReturnType<typeof leadsPage>
 
 export function leadsPage({
   api = callApi,
   report = errorReporter.report,
+  say = sayInToast,
 }: {
   api?: typeof callApi
+  say?: Say
   report?: typeof errorReporter.report
 } = {}) {
   let state = START
@@ -120,6 +70,8 @@ export function leadsPage({
   let loads = 0
   /** The button that asked is gone, and the focus waits on the list. */
   let isGone = false
+  /** The page brought the rows just now, and nobody has watched them yet. */
+  let isBrought = false
   /** While what is typed is not asked for yet. */
   let typing: ReturnType<typeof setTimeout> | undefined
   const { subscribe, tell } = listeners()
@@ -127,6 +79,20 @@ export function leadsPage({
     state = { ...state, ...next }
     tell()
   }
+
+  const signedOut = () => {
+    loads += 1
+    leaveSignedOut(host)
+  }
+  const deciding = decisions({
+    state: () => state,
+    set,
+    api,
+    say,
+    again: async () => (host ? load(true) : true),
+    isOpen: () => host !== undefined,
+    signedOut,
+  })
 
   const read = (
     view: LeadView,
@@ -165,7 +131,10 @@ export function leadsPage({
       hasRest ||= got.value.nextCursor !== null
     }
     const rows = [...found.values()].toSorted(byAge)
-    return { kind: "done", value: { rows, nextCursor: null, hasRest } }
+    return {
+      kind: "done",
+      value: { rows, nextCursor: null, end: null, hasRest },
+    }
   }
 
   /** The newest ones, in front of the older ones that are there already. */
@@ -182,12 +151,18 @@ export function leadsPage({
     const joins = nextCursor && old.some(({ leadId }) => isThere.has(leadId))
     // By now there may be more of them than when it was asked.
     const now = joins ? (state.rows ?? []) : []
-    const older = last ? now.filter((row) => isOlder(row, last)) : []
+    // One that stays for its note is of no page.
+    const isOfPage = (row: LeadRow) =>
+      state.notes[row.leadId]?.kind !== "changed"
+    const older = last
+      ? now.filter((row) => isOlder(row, last) && isOfPage(row))
+      : []
     return {
       kind: "done",
       value: {
         rows: [...items, ...older],
         nextCursor: older.length ? state.nextCursor : nextCursor,
+        end: older.length ? state.end : (last ?? null),
         hasRest: false,
       },
     }
@@ -197,12 +172,14 @@ export function leadsPage({
   function shownWith(next: Shown): Partial<LeadsState> {
     const top = state.rows?.[state.unseen]
     const isReading = top && !state.stale && (host?.scrollY ?? 0) > DOWN
-    if (!isReading) return { ...next, unseen: 0, held: null }
-    const at = next.rows.findIndex((row) => !isOlder(top, row))
+    const isDown = (row: LeadRow) => !top || !isOlder(top, row)
+    const { nextCursor, end } = next
     // None of them reaches down to it, and there are more.
-    const { rows, nextCursor } = next
-    if (at < 0 && nextCursor) return { held: { rows, nextCursor } }
-    return { ...next, unseen: Math.max(0, at), held: null }
+    if (isReading && nextCursor && !next.rows.some(isDown))
+      return { held: { rows: next.rows, nextCursor, end } }
+    const rows = state.stale ? next.rows : deciding.withNotes(next.rows)
+    const unseen = isReading ? Math.max(0, rows.findIndex(isDown)) : 0
+    return { ...next, rows, unseen, held: null }
   }
 
   async function failed() {
@@ -222,6 +199,7 @@ export function leadsPage({
   /** Whether they came. `withCounts`: ask for those as well. */
   async function load(withCounts = state.overview === null): Promise<boolean> {
     const mine = ++loads
+    const { isAsItIs } = deciding.asking()
     const words = typedNow() ?? state.words
     set({
       failed: null,
@@ -235,13 +213,17 @@ export function leadsPage({
     // Another one takes over.
     if (mine !== loads) return true
     if ([overview?.kind, shown.kind].includes("signed-out")) {
-      loads += 1
-      leaveSignedOut(host)
+      signedOut()
       return true
     }
     if (shown.kind === "done" && (!overview || overview.kind === "done")) {
+      if (!isAsItIs()) return deciding.late()
+      const next = shownWith(shown.value)
       set({
-        ...shownWith(shown.value),
+        ...next,
+        notes: stillSaid(state, next.rows ?? state.rows ?? []),
+        // What folds away was one of the list before.
+        ...(state.stale && { leaving: null }),
         overview: overview?.value ?? state.overview,
         at: Date.now(),
         stale: false,
@@ -267,7 +249,8 @@ export function leadsPage({
     const rows = host ? state.rows : null
     const isEverywhere = state.isEverywhere && next.words !== ""
     const stale = rows !== null
-    return { isEverywhere, ...next, rows, unseen: 0, held: null, stale }
+    const isNew = { unseen: 0, held: null, notes: {}, back: null }
+    return { isEverywhere, ...next, ...isNew, rows, stale }
   }
 
   function ask(next: Partial<LeadsState>) {
@@ -324,6 +307,21 @@ export function leadsPage({
     return ask({ isEverywhere: true })
   }
 
+  /** In every view, whatever was asked for before. */
+  function find(text: string) {
+    // No half of a character at its end.
+    const words = text.slice(0, MOST_WORDS).replace(/\p{Cs}$/u, "")
+    toList()
+    typedNow()
+    return ask({ words, typed: words, sourceId: "", isEverywhere: true })
+  }
+
+  /** One was added. With the first one the button is another one. */
+  async function readAgain() {
+    await load(true)
+    set({ focus: { field: ADD, isIfLost: true } })
+  }
+
   /** This view by its name, while all of them are searched. */
   const onlyHere = () =>
     state.isEverywhere ? ask({ isEverywhere: false }) : undefined
@@ -332,6 +330,7 @@ export function leadsPage({
     const { nextCursor, more, stale, offline, view } = state
     if (!nextCursor || more === "busy" || stale || offline) return
     const mine = loads
+    const { hasMoved, isAsItIs } = deciding.asking()
     // Its button goes, so the focus has to.
     const isAgain = more === "failed"
     set({ more: "busy", ...(isAgain && { focus: { field: END } }) })
@@ -346,20 +345,32 @@ export function leadsPage({
         ...(isAgain && { focus: { field: MORE } }),
       })
     const rows = state.rows ?? []
-    const isThere = new Set<string>(rows.map(({ leadId }) => leadId))
-    const next = got.value.items.filter(({ leadId }) => !isThere.has(leadId))
+    const { items } = got.value
+    const isThere = new Set(rows.map(idOf))
+    const next = items.filter(
+      ({ leadId }) => !isThere.has(leadId) && !hasMoved(leadId)
+    )
     const [first] = next
     set({
       ...(isAgain && first && { focus: { field: rowOf(first.leadId) } }),
-      rows: [...rows, ...next],
+      rows: [...rows, ...next].toSorted(byAge),
       nextCursor: got.value.nextCursor,
+      end: items.at(-1) ?? state.end,
       more: "idle",
     })
+    // One that is back by now may be missing.
+    if (!isAsItIs()) void deciding.late()
   }
 
   /** The new ones that waited on top. */
   function showNew() {
-    set({ ...state.held, held: null, unseen: 0, focus: { field: LIST } })
+    const { held } = state
+    set({
+      ...(held && { ...held, rows: deciding.withNotes(held.rows) }),
+      held: null,
+      unseen: 0,
+      focus: { field: LIST },
+    })
     host?.scrollTo?.({ top: 0 })
   }
 
@@ -370,14 +381,27 @@ export function leadsPage({
     await load()
   }
 
+  /** Only at the very start: the router shows the same ones again on the way
+   *  back, and by then they are old. */
+  function begin(first: FirstLeads) {
+    if (state.rows !== null || loads > 0) return
+    // Since the page was asked for: you can leave it before they are drawn.
+    isBrought = performance.now() < YOUNG_MS
+    set(startOf(first))
+  }
+
   function watch(on: Host) {
     watchers += 1
     host = on
+    // Not asked for again right away.
+    let isNew = isBrought && state.rows !== null
+    isBrought = false
     const stop = watchPage(on, {
       offline: (offline) => set({ offline }),
       // One of its own: the other's goes when that one does.
-      look: () => look(),
+      look: async () => isNew || look(),
     })
+    isNew = false
     return () => {
       stop()
       watchers -= 1
@@ -388,8 +412,11 @@ export function leadsPage({
       // What still comes is for nobody. The list itself stays, for when you
       // come back to it.
       loads += 1
+      deciding.leave()
       set({
         typed: state.words,
+        notes: {},
+        back: null,
         unseen: 0,
         held: null,
         focus: null,
@@ -402,23 +429,32 @@ export function leadsPage({
   return {
     state: () => state,
     subscribe,
+    begin,
     watch,
     open,
     search,
     clearSearch,
     everywhere,
     onlyHere,
+    find,
+    readAgain,
     toList,
     showMore,
     showNew,
     tryAgain,
+    decide: deciding.decide,
+    undo: deciding.undo,
     /** What a tap starts, and doesn't wait for. */
     on: {
       clearSearch: () => void clearSearch(),
       everywhere: () => void everywhere(),
       onlyHere: () => void onlyHere(),
+      find: (words: string) => void find(words),
+      readAgain: () => void readAgain(),
       showMore: () => void showMore(),
       tryAgain: () => void tryAgain(),
+      typed: ({ target }: { target: { value: string } }) =>
+        void search(target.value),
     },
   }
 }

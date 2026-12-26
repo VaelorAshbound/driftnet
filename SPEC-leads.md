@@ -205,7 +205,7 @@ Each one is a prototype first (`/prototype`, the owner chooses), then built, as 
 |---|---|
 | **Leads** (the tab) | Views New, Saved, In contact, Closed, Dismissed, with counts; search by name or website; filter by source. A row: name, website, where it was last seen and when, one line of the newest post. Save and Dismiss are buttons on the row, each with Undo. The view and filter are in the address; the words of a search are kept in the browser's history entry, never in a URL: Cloudflare's logs and traces keep every address, and a search can be a person's name |
 | **A lead** (`/leads/<id>`) | Name, website, place, status; "Is this the same?" when there is a question; notes; sightings with the original text and a link; the timeline. Save, Dismiss, change status, edit, take apart, delete for good |
-| **Add a lead** (a sheet) | Website or name, and a note. If it is known: "You have this one already", with a link to it |
+| **Add a lead** (a sheet) | Website or name, and a note. If it is known: "You have this one already", with a link to it, except when it already has 100 notes (nothing was saved then) |
 | **Is this the same?** | Both side by side, what matches is marked, Same or Not the same |
 
 - States for each: loading, empty (each view its own words; New says when the next search is, once

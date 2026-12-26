@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import {
   createMemoryHistory,
   createRootRoute,
@@ -13,7 +14,7 @@ import {
   test,
   vi,
 } from "vite-plus/test"
-import { commands, page as screen } from "vite-plus/test/browser"
+import { commands, page as screen, userEvent } from "vite-plus/test/browser"
 import {
   axeBoth,
   finished,
@@ -22,8 +23,18 @@ import {
   wallpaperReady,
   worstContrast,
 } from "#test/browser/harness.ts"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "#/components/ui/alert-dialog.tsx"
+import { Toaster } from "#/components/ui/toast.tsx"
 import type { Id } from "#/lib/ids.ts"
 import type { LeadRow, LeadStatus, LeadView } from "../../contract.ts"
+import { addLead } from "../add/add-lead.ts"
+import { keys } from "./keys.ts"
 import LeadList from "./lead-list.tsx"
 import { type callApi, leadsPage } from "./leads-page.ts"
 import { VIEWS } from "./words.ts"
@@ -102,8 +113,17 @@ type Listed = {
 }
 
 /** The tab at an address, and a server with these leads. */
-async function leads(rows: LeadRow[], { at = "/leads", words = "" } = {}) {
-  const server = { rows, works: true, isSlow: false }
+async function leads(
+  rows: LeadRow[],
+  { at = "/leads", words = "", over = null as ReactNode } = {}
+) {
+  const server = {
+    rows,
+    works: true,
+    isSlow: false,
+    /** What the next lead that is added gets. */
+    answer: null as Awaited<ReturnType<typeof callApi>> | null,
+  }
   const inView = (view: LeadView) =>
     server.rows.filter(({ status }) => VIEW_OF[status] === view)
   const ours = {
@@ -128,6 +148,25 @@ async function leads(rows: LeadRow[], { at = "/leads", words = "" } = {}) {
           nextCursor: found.length > end ? String(end) : null,
         }
       },
+      add: async ({ name = "" }: { name?: string }) => {
+        const added = lead(server.rows.length + 100, name, {
+          createdAt: new Date(),
+          lastSeenAt: new Date(),
+        })
+        server.rows = [added, ...server.rows]
+        return { leadId: added.leadId, result: "added" }
+      },
+      get: async ({ leadId }: { leadId: string }) =>
+        server.rows.find((row) => row.leadId === leadId),
+      setStatus: async (move: { leadId: string; status: LeadStatus }) => {
+        const { leadId, status } = move
+        server.rows = server.rows.map((row) =>
+          row.leadId === leadId
+            ? { ...row, status, version: row.version + 1 }
+            : row
+        )
+        return { version: 2 }
+      },
     },
   }
   const api = (async (ask: Parameters<typeof callApi>[0]) => {
@@ -136,6 +175,12 @@ async function leads(rows: LeadRow[], { at = "/leads", words = "" } = {}) {
     return { kind: "done", value: await ask(ours as never) }
   }) as typeof callApi
   const page = leadsPage({ api, report: async () => "0193c7d2-made-up" })
+  const sheet = addLead({
+    api: (async (ask: Parameters<typeof callApi>[0]) =>
+      server.answer ?? api(ask)) as typeof callApi,
+    again: page.on.readAgain,
+    find: page.on.find,
+  })
   const root = createRootRoute()
   const history = createMemoryHistory({ initialEntries: [at] })
   if (words) history.replace(at, { ...history.location.state, words })
@@ -148,7 +193,9 @@ async function leads(rows: LeadRow[], { at = "/leads", words = "" } = {}) {
         component: () => (
           <div className="relative flex flex-col gap-3 p-4 pt-24">
             <h1>Leads</h1>
-            <LeadList page={page} />
+            <LeadList page={page} sheet={sheet} />
+            {over}
+            <Toaster />
           </div>
         ),
       }),
@@ -448,4 +495,229 @@ test("at 320px, with long words, nothing sticks out, and 44px to tap", async () 
     if (Math.min(width, height) < 44) tooSmall.push(one.textContent)
   }
   expect(tooSmall).toEqual([])
+})
+
+describe("Save, Dismiss and Undo", () => {
+  const THREE = EVERY_KIND.slice(0, 3)
+  const rowOf = (name: string) =>
+    heading(name).element().closest("li") as HTMLElement
+  const count = (name: string) => link(new RegExp(`${name}$`))
+
+  test("a tap: the row goes, the counts follow, Undo brings it back", async () => {
+    const { server } = await leads(THREE)
+    await button("Save Larkhaven Bakery").click()
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+    await expect.element(count("Saved")).toHaveTextContent("1Saved")
+    expect(document.activeElement).toBe(rowOf("Jordan Sample"))
+    await expect
+      .element(screen.getByText("Saved", { exact: true }).last())
+      .toBeVisible()
+    await button("Undo").click()
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await expect.element(count("Saved")).toHaveTextContent("0Saved")
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(rowOf("Larkhaven Bakery"))
+    )
+    await vi.waitFor(() => expect(server.rows[0]?.status).toBe("new"))
+    // Right after that, another one: its Undo is there as well.
+    await button("Dismiss Driftwood Joinery").click()
+    await expect.element(screen.getByText("Dismissed").last()).toBeVisible()
+    await expect.element(button("Undo")).toBeVisible()
+  })
+
+  test("our server says no: the row is back and says why, in both themes", async () => {
+    const { el, server } = await leads(THREE)
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    server.works = false
+    await button("Save Larkhaven Bakery").click()
+    await expect
+      .element(
+        screen
+          .getByRole("alert")
+          .getByText("No answer from Driftnet. It may be done already.")
+      )
+      .toBeVisible()
+    await expect.element(button("Undo")).not.toBeInTheDocument()
+    await isReadable(el, "failed")
+    server.works = true
+    await button("Try again").click()
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+  })
+
+  test("offline: they are off, say why, and keep the focus", async () => {
+    const { el } = await leads(THREE)
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    window.dispatchEvent(new Event("offline"))
+    const save = button("Save Larkhaven Bakery")
+    await expect
+      .element(save)
+      .toHaveAccessibleDescription("Changes here need a connection.")
+    ;(save.element() as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(document.activeElement).toBe(save.element())
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    // What is off may be pale (WCAG 1.4.3); why it is off may not.
+    expect(await axeBoth(el)).toEqual({ light: [], dark: [] })
+    const why = screen.getByText("Changes here need a connection.")
+    for (const theme of ["light", "dark"] as const) {
+      await inTheme(theme)
+      expect(
+        await worstContrast(why.element() as HTMLElement)
+      ).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  test("without motion nothing folds, it only fades", async () => {
+    await commands.emulateMedia({ reducedMotion: "reduce" })
+    await leads(THREE)
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    const row = rowOf("Larkhaven Bakery")
+    const { height } = row.getBoundingClientRect()
+    await button("Save Larkhaven Bakery").click()
+    expect(row.getBoundingClientRect().height).toBe(height)
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+  })
+})
+
+describe("Add a lead", () => {
+  const what = () => screen.getByRole("textbox", { name: "Website or name" })
+
+  test("the first one: it is in the list, and the focus on the way to the next", async () => {
+    await leads([])
+    await button("Add a lead").click()
+    await what().fill("Larkhaven Bakery")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await expect.element(button("Add a lead")).toHaveFocus()
+    await expect
+      .element(screen.getByRole("dialog", { name: "Added" }))
+      .toBeVisible()
+  })
+
+  test("another one, from the top row: the focus goes back there", async () => {
+    await leads(EVERY_KIND)
+    await button("Add a lead").click()
+    await what().fill("Oakfield Tiles")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(heading("Oakfield Tiles")).toBeVisible()
+    await expect.element(button("Add a lead")).toHaveFocus()
+    await expect.element(link("5 New")).toBeVisible()
+  })
+
+  test("it may be there already: the look finds it in every view", async () => {
+    const { server } = await leads(EVERY_KIND)
+    await button("Add a lead").click()
+    server.answer = { kind: "failed" }
+    await what().fill("Old Lark")
+    await userEvent.keyboard("{Enter}")
+    await expect.element(button("Try again")).toBeVisible()
+    server.answer = { kind: "used-key" }
+    await what().fill("Another")
+    await userEvent.keyboard("{Enter}")
+    await button("Look").click()
+    await expect.element(heading("Old Lark Inn")).toBeVisible()
+    await expect.element(field()).toHaveValue("Old Lark")
+    await expect.element(list("Every view")).toHaveFocus()
+    // What waits in the sheet is still there.
+    await button("Add a lead").click()
+    await expect.element(what()).toHaveValue("Another")
+  })
+})
+
+describe("the keys, on a wide window", () => {
+  beforeEach(() => screen.viewport(1400, 1000))
+  afterEach(() => keys.turn(true))
+
+  test("through the list, decide, and take back; in both themes", async () => {
+    const { el } = await leads(EVERY_KIND.slice(0, 3))
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    const beside = screen.getByRole("complementary")
+    await userEvent.keyboard("jj")
+    await expect
+      .element(beside.getByRole("heading", { name: "Jordan Sample" }))
+      .toBeVisible()
+    const row = document.activeElement as HTMLElement
+    expect(getComputedStyle(row).outlineStyle).toBe("solid")
+    await isReadable(el, "keys")
+    await userEvent.keyboard("d")
+    await expect.element(heading("Jordan Sample")).not.toBeInTheDocument()
+    await userEvent.keyboard("z")
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toContain("Jordan Sample")
+    )
+    await userEvent.keyboard("/")
+    expect(document.activeElement).toBe(field().element())
+    // In a field they are letters.
+    await userEvent.keyboard("s")
+    await expect.element(field()).toHaveValue("s")
+  })
+
+  test("decide about the lead beside the list, whatever the mouse is on", async () => {
+    await leads(EVERY_KIND.slice(0, 4))
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    const beside = screen.getByRole("complementary")
+    const shown = (name: string) =>
+      expect.element(beside.getByRole("heading", { name })).toBeVisible()
+    // The mouse shows a lead, until the keyboard has another.
+    await userEvent.hover(heading("Driftwood Joinery"))
+    await shown("Driftwood Joinery")
+    await userEvent.keyboard("j")
+    await shown("Larkhaven Bakery")
+    await userEvent.hover(heading("Jordan Sample"))
+    await shown("Larkhaven Bakery")
+    await userEvent.keyboard("d")
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+    // A click leaves no ring, so the mouse shows leads again.
+    await button("Save Jordan Sample").click()
+    await expect.element(heading("Jordan Sample")).not.toBeInTheDocument()
+    await userEvent.hover(heading("Example Studio Ltd"))
+    await shown("Example Studio Ltd")
+  })
+
+  test("a row says its lead's name when it gets the focus", async () => {
+    await leads(EVERY_KIND.slice(0, 1))
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await userEvent.keyboard("j")
+    expect(document.activeElement).toHaveAccessibleName("Larkhaven Bakery")
+  })
+
+  test("under a question they are the question’s", async () => {
+    const { server } = await leads(EVERY_KIND, {
+      over: (
+        <AlertDialog>
+          <AlertDialogTrigger>Cancel</AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogTitle>Discard this lead?</AlertDialogTitle>
+            <AlertDialogCancel>Keep writing</AlertDialogCancel>
+          </AlertDialogContent>
+        </AlertDialog>
+      ),
+    })
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await button("Cancel").click()
+    await expect
+      .element(screen.getByRole("button", { name: "Keep writing" }))
+      .toHaveFocus()
+    await userEvent.keyboard("sd")
+    await button("Keep writing").click()
+    await expect
+      .element(screen.getByRole("alertdialog"))
+      .not.toBeInTheDocument()
+    expect(server.rows).toEqual(EVERY_KIND)
+    // Nor a message.
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  test("turned off they do nothing, and the button is still there", async () => {
+    await leads(EVERY_KIND.slice(0, 3))
+    await button("Turn keys off").click()
+    await userEvent.keyboard("s")
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    await expect.element(button("Undo")).not.toBeInTheDocument()
+    await button("Turn keys on").click()
+    // To a row first: the mouse may still rest on one, and then it counts.
+    await userEvent.keyboard("js")
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+  })
 })

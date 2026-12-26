@@ -17,11 +17,26 @@ export type PageHost = Pick<
 /** Whether leaving would lose something, asked of each part of the page. */
 const typed = new Set<() => boolean>()
 
-/** As an effect, where something is typed or shown only once. */
-export function staysFor(hasSomething: () => boolean): () => void {
+/** Those that come along to every screen: a change of screen doesn't ask. */
+const carried = new Set<() => boolean>()
+
+/** As an effect, where something is typed or shown only once.
+ *  `onEveryScreen`: it isn't lost on another screen, only with the page. */
+export function staysFor(
+  hasSomething: () => boolean,
+  { onEveryScreen = false } = {}
+): () => void {
   typed.add(hasSomething)
-  return () => void typed.delete(hasSomething)
+  if (onEveryScreen) carried.add(hasSomething)
+  return () => {
+    typed.delete(hasSomething)
+    carried.delete(hasSomething)
+  }
 }
+
+/** Whether loading the page again would lose something without a question. */
+export const carriesWords = () =>
+  [...carried].some((hasSomething) => hasSomething())
 
 /** The toast that says so. It comes only when it is needed. */
 let said: Promise<typeof import("./signed-out")> | undefined

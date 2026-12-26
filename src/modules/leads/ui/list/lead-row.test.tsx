@@ -6,9 +6,10 @@ import { Row } from "./lead-row.tsx"
 
 // DN-69: what a lead's row says, without a browser.
 const row = (more: Partial<LeadRow> = {}, words = "") =>
-  renderToString(
-    <Row lead={aLead(more)} at={NOW} words={words} onPeek={() => {}} />
-  ).replaceAll("<!-- -->", "")
+  renderToString(<Row lead={aLead(more)} at={NOW} words={words} />).replaceAll(
+    "<!-- -->",
+    ""
+  )
 
 describe("a lead", () => {
   test("who, where and when, what it said, and the way to its website", () => {

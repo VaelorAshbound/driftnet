@@ -32,7 +32,12 @@ async function stop(server: ChildProcess) {
   await ended
 }
 
-type Mine = { app: OwnApp; hasFailedRun: boolean; signsOthersOut: boolean }
+type Mine = {
+  app: OwnApp
+  hasFailedRun: boolean
+  signsOthersOut: boolean
+  leadsOf: string
+}
 
 export const test = base.extend<object, Mine>({
   // Another worker, so another app, for the files that want one.
@@ -40,6 +45,9 @@ export const test = base.extend<object, Mine>({
   // The same, for a file after which `signedIn` isn't any more: the next one
   // on its app would wait on the sign-in page (DN-56).
   signsOthersOut: [false, { option: true, scope: "worker" }],
+  // The same, for a file that adds leads, by its name: the next one would
+  // find them in its list (DN-70).
+  leadsOf: ["", { option: true, scope: "worker" }],
   app: [
     async ({ playwright, hasFailedRun }, use, { parallelIndex }) => {
       const port = String(4330 + parallelIndex)

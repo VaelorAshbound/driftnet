@@ -1,5 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
+import { afterEach, beforeEach } from "vite-plus/test"
 import { useLeadsPage } from "#test/support/leads-page.ts"
+import { readFirstLeads } from "../../list/first.ts"
 import { leads } from "../../schema.ts"
 import {
   END,
@@ -85,6 +87,117 @@ describe("a view", () => {
     const { ids, show, seen } = await open({}, { source: 1 })
     await show({ sourceId: "sources-jobs.board" })
     expect(seen()).toEqual(ids.slice(1))
+  })
+})
+
+describe("brought by the page", () => {
+  const NEW = { view: "new", sourceId: "" } as const
+  /** Since the page was asked for. */
+  const pageIs = (seconds: number) =>
+    vi.spyOn(performance, "now").mockReturnValue(seconds * 1000)
+  beforeEach(() => void pageIs(1))
+  afterEach(() => void vi.restoreAllMocks())
+
+  test("they are there at once, and nothing is asked", async () => {
+    const { db, ids, page, server, watch } = await open(...many(27))
+    page.begin(await readFirstLeads({ db, sources: [] }, NEW))
+    watch()
+    expect(page.state().rows).toHaveLength(25)
+    expect(page.state().overview?.counts.new).toBe(27)
+    expect(page.state().at).toBeGreaterThan(0)
+    expect(server.asked).toEqual([])
+    // From here on it is the list it always was.
+    await page.showMore()
+    expect(page.state().rows?.map(({ leadId }) => leadId)).toEqual(ids)
+  })
+
+  test("left before they were drawn, and back minutes later: shown, and asked for", async () => {
+    const { add, db, page, server, watch } = await open({})
+    const first = await readFirstLeads({ db, sources: [] }, NEW)
+    await add()
+    pageIs(240)
+    page.begin(first)
+    expect(page.state().rows).toHaveLength(1)
+    watch()
+    await vi.waitUntil(() => page.state().rows?.length === 2)
+    expect(server.asked).toContain("lead.list")
+  })
+
+  test("the next look asks", async () => {
+    const { add, db, page, server, watch, comeBack } = await open({})
+    page.begin(await readFirstLeads({ db, sources: [] }, NEW))
+    watch()
+    await add()
+    comeBack()
+    await vi.waitUntil(() => page.state().rows?.length === 2)
+    expect(server.asked).toContain("lead.list")
+  })
+
+  test("opened where nobody looks: asked when you come to it", async () => {
+    const { db, host, page, server, watch, comeBack } = await open({})
+    host.document.visibilityState = "hidden"
+    page.begin(await readFirstLeads({ db, sources: [] }, NEW))
+    watch()
+    host.document.visibilityState = "visible"
+    comeBack()
+    await vi.waitUntil(() => server.answered === 2)
+    expect(server.asked).toContain("lead.list")
+  })
+
+  test("after a reload the words of the search are asked for", async () => {
+    const { db, page, watch, settled } = await open(
+      { name: "Lark" },
+      { name: "Beacon" }
+    )
+    page.begin(await readFirstLeads({ db, sources: [] }, NEW))
+    void page.open({ ...NEW, words: "lark" })
+    watch()
+    await settled()
+    expect(page.state().rows?.map(({ name }) => name)).toEqual(["Lark"])
+  })
+
+  test("what the list has already is newer", async () => {
+    const { add, db, page, show, seen } = await open({})
+    const first = await readFirstLeads({ db, sources: [] }, NEW)
+    await add()
+    await show()
+    page.begin(first)
+    expect(seen()).toHaveLength(2)
+  })
+
+  // The router shows what the page brought once more on the way back.
+  describe("back from another view that didn't load", () => {
+    async function back() {
+      const all = await open({ name: "Saved one", status: "saved" }, {})
+      const { db, page, server, watch } = all
+      const first = await readFirstLeads({ db, sources: [] }, NEW)
+      page.begin(first)
+      watch()
+      server.works = false
+      await page.open({ ...NEW, view: "saved", words: "" })
+      expect(page.state().failed).toBeTruthy()
+      server.works = true
+      return { ...all, first }
+    }
+
+    test("the list is asked for, not taken from the page", async () => {
+      const { add, first, page, seen } = await back()
+      const leadId = await add()
+      page.begin(first)
+      await page.open({ ...NEW, words: "" })
+      expect(seen()).toContain(leadId)
+    })
+
+    test("while that one is tried again: its leads don't come under this one", async () => {
+      const { first, ids, page, seen, settled } = await back()
+      const trying = page.tryAgain()
+      page.begin(first)
+      const opening = page.open({ ...NEW, words: "" })
+      await Promise.all([trying, opening])
+      await settled()
+      expect(page.state().view).toBe("new")
+      expect(seen()).toEqual(ids.slice(1))
+    })
   })
 })
 
@@ -238,6 +351,53 @@ describe("a search", () => {
     expect(page.state().isEverywhere).toBe(false)
   })
 
+  test("found in every view, whatever was asked for before", async () => {
+    const { ids, page, server, show, seen } = await open(
+      { name: "Lark one", status: "dismissed" },
+      { name: "Oak" },
+      { name: "Lark two", source: 1 }
+    )
+    await show({ sourceId: "sources-places.map" })
+    server.asked.length = 0
+    await page.find("lark")
+    expect(server.asked).toEqual(Array(5).fill("lead.list"))
+    expect(seen()).toEqual([ids[0], ids[2]])
+    expect(page.state()).toMatchObject({
+      typed: "lark",
+      words: "lark",
+      sourceId: "",
+      isEverywhere: true,
+      focus: { field: LIST },
+    })
+  })
+
+  test("more than can be looked for: as much of it as can", async () => {
+    const { page, show, seen, ids } = await open({ name: "a".repeat(120) })
+    await show()
+    await page.find("a".repeat(150))
+    expect(page.state()).toMatchObject({
+      failed: null,
+      words: "a".repeat(100),
+    })
+    expect(seen()).toEqual(ids)
+    // Not half of the last one.
+    await page.find(`${"a".repeat(99)}🙂`)
+    expect(page.state()).toMatchObject({ failed: null, words: "a".repeat(99) })
+  })
+
+  test("after one is added: read again, with the counts", async () => {
+    const { add, page, server, show, seen } = await open()
+    await show()
+    expect(seen()).toEqual([])
+    const leadId = await add()
+    server.asked.length = 0
+    await page.readAgain()
+    expect(server.asked.toSorted()).toEqual(["lead.list", "lead.overview"])
+    expect(seen()).toEqual([leadId])
+    // The button that added it was all there was on the screen.
+    expect(page.state().focus).toEqual({ field: "leads-add", isIfLost: true })
+  })
+
   test("through every view: back to this one alone by its name", async () => {
     const { ids, page, show, seen } = await open(
       { name: "Lark one", status: "saved" },
@@ -376,6 +536,8 @@ describe("the screen", () => {
     page.on.onlyHere()
     await settled()
     expect(seen()).toEqual(ids.slice(1, 2))
+    page.on.typed({ target: { value: "nobody" } })
+    await vi.waitUntil(() => seen()?.length === 0)
     page.on.clearSearch()
     await settled()
     expect(seen()).toHaveLength(25)
@@ -387,5 +549,21 @@ describe("the screen", () => {
     server.works = true
     page.on.tryAgain()
     await vi.waitUntil(() => seen()?.length === 1)
+  })
+
+  test("so do the message after a new lead, and the sheet that added it", async () => {
+    const { add, ids, page, seen, settled, show } = await open(
+      { name: "Lark one", status: "saved" },
+      { name: "Wren" }
+    )
+    await show()
+    page.on.find("lark")
+    await settled()
+    expect(seen()).toEqual(ids.slice(0, 1))
+    page.on.find("wren")
+    await settled()
+    const leadId = await add({ name: "Wren two" })
+    page.on.readAgain()
+    await vi.waitUntil(() => seen()?.includes(leadId))
   })
 })
