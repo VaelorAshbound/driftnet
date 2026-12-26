@@ -57,12 +57,21 @@ const isSameContact = (a: Contact, b: Contact) =>
   a.contactedBy === b.contactedBy
 
 /** What nobody touched since goes from how it was to how it would have been. */
-function settle(now: Shared, was: Shared, wouldBe: Shared): Shared {
+function settle(
+  now: Shared,
+  was: Shared,
+  wouldBe: Shared,
+  /** What went to both. */
+  since = NO_CONTACT
+): Shared {
   const status = now.status === was.status ? wouldBe.status : now.status
-  const settled = isSameContact(now, was) ? wouldBe : now
-  // Who is in contact has a day for it.
-  const contact =
-    isContacted(status) && settled.contactedAt === null ? now : settled
+  const settled = firstContact(isSameContact(now, was) ? wouldBe : now, since)
+  // Who is in contact has a day for it. The message was the other's, so it is
+  // only the owner who says so here.
+  const contact: Contact =
+    isContacted(status) && settled.contactedAt === null
+      ? { contactedAt: now.contactedAt, contactedBy: "owner" }
+      : settled
   const site =
     now.website === was.website && now.hasNoWebsite === was.hasNoWebsite
       ? wouldBe
@@ -124,8 +133,7 @@ export function takeOut(family: Family, joinedId: LeadId): Family {
     }
     const now = lead(intoId)
     if (!isSameContact(now, was)) since = firstContact(since, now)
-    const settled = settle(now, was, wouldBe)
-    const next = { ...settled, ...firstContact(settled, out.since) }
+    const next = settle(now, was, wouldBe, out.since)
     leads.set(intoId, next)
     // And it may be in another one itself.
     index = indexOf(intoId)
