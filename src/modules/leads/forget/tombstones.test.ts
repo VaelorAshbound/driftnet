@@ -75,6 +75,26 @@ test("what a sighting could be known by: never its name", () => {
   expect(all).toEqual([item, site, hashOf({ type: "email", value: "x" })])
 })
 
+test("nor a mail service, whatever was remembered before it was on our list", () => {
+  const source: Source = { id: "sources-places.map", name: "The map" }
+  const gmail: LeadKey = {
+    type: "domain",
+    value: "gmail.com",
+    isIdentity: false,
+  }
+  // An address that only begins like one is somebody's.
+  const own: LeadKey = {
+    type: "email",
+    value: "yahoo.sam@larkhaven.example",
+    isIdentity: false,
+  }
+  const { all } = hashesOf(hashOf, source, { itemId: "7" }, [gmail, own])
+  expect(all).toEqual([
+    hashOf(itemMark("sources-places.map", "7")),
+    hashOf(own),
+  ])
+})
+
 test.each([
   [{ toDelete: true }, "ExclusiveLock"],
   [{}, "ShareLock"],

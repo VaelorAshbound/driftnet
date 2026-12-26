@@ -361,6 +361,9 @@ describe("a domain, of a website or only of a mail address", () => {
   test("only their mail's, until a source says that it is their site", async () => {
     const { leadId } = await recordOne(map, { website: undefined, email })
     expect(await wasSite(leadId)).toBe(false)
+    // The same again says no more than the first time.
+    await recordOne(map, { website: undefined, email })
+    expect(await wasSite(leadId)).toBe(false)
     await recordOne(map, { email, seenAt: JULY })
     expect(await wasSite(leadId)).toBe(true)
     // It says so no longer: it was.

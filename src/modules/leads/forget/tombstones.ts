@@ -4,6 +4,7 @@
 import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
+import { isMailService } from "../identity/platforms.ts"
 import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import { leadTombstones, type TombstoneReason } from "../schema.ts"
@@ -14,8 +15,8 @@ export const itemMark = (sourceId: string, itemId: string): Mark => ({
   value: `${sourceId}:${itemId}`,
 })
 
-/** What a sighting could be one of the deleted by: all but its name, which
- *  others share. `sure` is what makes it the same lead. */
+/** What a sighting could be one of the deleted by: all but its name and its
+ *  mail service, which others share. `sure` is what makes it the same lead. */
 export function hashesOf(
   hashOf: HashOf,
   source: Source,
@@ -26,6 +27,7 @@ export function hashesOf(
   const sure = keys.filter(({ isIdentity }) => isIdentity).map(hashOf)
   const others = keys
     .filter(({ isIdentity, type }) => !isIdentity && type !== "name")
+    .filter(({ type, value }) => type !== "domain" || !isMailService(value))
     .map(hashOf)
   const page = pageOf(profile?.url)
   if (page) others.push(hashOf(page))
