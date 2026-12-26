@@ -138,11 +138,11 @@ describe("lead.add", () => {
       leadId,
     })
     expect(await leadOf(leadId)).toMatchObject({ status: "new", version: 2 })
-    const events = await db.select().from(leadEvents)
-    expect(events).toMatchObject([
+    expect(await db.select().from(leadEvents)).toMatchObject([
       { leadId, type: "leads.moved", title: "New" },
     ])
-    expect(events[0]?.at.getTime()).toBeGreaterThan(Date.now() - 60_000)
+    const [event] = await db.select().from(leadEvents)
+    expect(event?.at.getTime()).toBeGreaterThan(Date.now() - 60_000)
   })
 })
 
@@ -159,13 +159,13 @@ describe("sent again", () => {
   test("other content with that id is refused", async () => {
     const entryId = newId<"Entry">()
     await add({ entryId, name: "One" })
-    for (const other of [
-      { name: "Two" },
-      { name: "One", website: "larkhaven.example" },
-    ])
-      await expect(add({ entryId, ...other })).rejects.toMatchObject({
-        code: "IDEMPOTENCY_KEY_REUSED",
-      })
+    await expect(add({ entryId, name: "Two" })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_REUSED",
+    })
+    const website = "larkhaven.example"
+    await expect(add({ entryId, name: "One", website })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_KEY_REUSED",
+    })
     expect(await db.$count(leads)).toBe(1)
   })
 
