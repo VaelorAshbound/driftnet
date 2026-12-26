@@ -69,3 +69,18 @@ test("what our server can't take is what somebody typed", async () => {
   server.mockResolvedValueOnce(no(422, "VALIDATION_FAILED", { issues: [] }))
   expect(await ask()).toEqual({ kind: "wrong" })
 })
+
+test("and which fields it is about", async () => {
+  const issues = [
+    { path: ["note"], message: "No room." },
+    { path: ["tags", 1], message: "Too long." },
+    { path: [], message: "One of the two." },
+  ]
+  server.mockResolvedValueOnce(no(422, "VALIDATION_FAILED", { issues }))
+  expect(await ask()).toEqual({ kind: "wrong", fields: ["note", "tags"] })
+})
+
+test("the key of something else that was sent before", async () => {
+  server.mockResolvedValueOnce(no(422, "IDEMPOTENCY_KEY_REUSED"))
+  expect(await ask()).toEqual({ kind: "used-key" })
+})

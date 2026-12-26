@@ -4,6 +4,10 @@ import type { LeadRow } from "../../contract"
 
 export const LIST = "leads-list"
 export const SEARCH = "leads-search"
+/** What can be looked for: so many letters. */
+export const MOST_WORDS = 100
+/** "Add a lead", in the top row or, while there are none, in its place. */
+export const ADD = "leads-add"
 export const TRY_AGAIN = "leads-again"
 /** Where the next ones come, and its button when they didn't. */
 export const END = "leads-end"

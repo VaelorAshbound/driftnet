@@ -238,6 +238,53 @@ describe("a search", () => {
     expect(page.state().isEverywhere).toBe(false)
   })
 
+  test("found in every view, whatever was asked for before", async () => {
+    const { ids, page, server, show, seen } = await open(
+      { name: "Lark one", status: "dismissed" },
+      { name: "Oak" },
+      { name: "Lark two", source: 1 }
+    )
+    await show({ sourceId: "sources-places.map" })
+    server.asked.length = 0
+    await page.find("lark")
+    expect(server.asked).toEqual(Array(5).fill("lead.list"))
+    expect(seen()).toEqual([ids[0], ids[2]])
+    expect(page.state()).toMatchObject({
+      typed: "lark",
+      words: "lark",
+      sourceId: "",
+      isEverywhere: true,
+      focus: { field: LIST },
+    })
+  })
+
+  test("more than can be looked for: as much of it as can", async () => {
+    const { page, show, seen, ids } = await open({ name: "a".repeat(120) })
+    await show()
+    await page.find("a".repeat(150))
+    expect(page.state()).toMatchObject({
+      failed: null,
+      words: "a".repeat(100),
+    })
+    expect(seen()).toEqual(ids)
+    // Not half of the last one.
+    await page.find(`${"a".repeat(99)}🙂`)
+    expect(page.state()).toMatchObject({ failed: null, words: "a".repeat(99) })
+  })
+
+  test("after one is added: read again, with the counts", async () => {
+    const { add, page, server, show, seen } = await open()
+    await show()
+    expect(seen()).toEqual([])
+    const leadId = await add()
+    server.asked.length = 0
+    await page.readAgain()
+    expect(server.asked.toSorted()).toEqual(["lead.list", "lead.overview"])
+    expect(seen()).toEqual([leadId])
+    // The button that added it was all there was on the screen.
+    expect(page.state().focus).toEqual({ field: "leads-add", isIfLost: true })
+  })
+
   test("through every view: back to this one alone by its name", async () => {
     const { ids, page, show, seen } = await open(
       { name: "Lark one", status: "saved" },

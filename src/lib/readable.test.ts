@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test"
-import { isReadable } from "./readable.ts"
+import { asKept, isReadable } from "./readable.ts"
 
 test.each([
   ["Jordan", true],
@@ -23,3 +23,9 @@ test.each([
 ])("%j is readable: %s", (text, is) => {
   expect(isReadable(text)).toBe(is)
 })
+
+test.each([
+  [" one\r\ntwo\rthree\n", "one\ntwo\nthree"],
+  ["a\tb\u0000\u0007c", "a\tbc"],
+  ["Jordan \uD83D, 🙂", "Jordan , 🙂"],
+])("%j is kept as %j", (text, kept) => expect(asKept(text)).toBe(kept))
