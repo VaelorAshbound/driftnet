@@ -235,6 +235,7 @@ test("left behind with words in the sheet: they stay, and it catches up after th
   const words = other.getByRole("textbox", { name: "Website or name" })
   await words.fill("Example Studio Ltd")
   const old = await state(other)
+  await other.evaluate(() => Object.assign(window, { __samePage: true }))
   app.deploy()
   await look(page)
   await expect(offer(page)).toBeVisible()
@@ -242,9 +243,14 @@ test("left behind with words in the sheet: they stay, and it catches up after th
   await expect
     .poll(() => state(page).catch(() => null))
     .toMatchObject({ entry: app.entry(), waiting: false })
+  // The other window has heard of it, or this would prove nothing.
+  await settled(other)
   await other.goBack()
   await expect(other).toHaveURL(today)
+  await settled(other)
   await other.goForward()
+  await settled(other)
+  expect(await samePage(other)).toBe(true)
   await addLead.click()
   await expect(words).toHaveValue("Example Studio Ltd")
   expect(await state(other)).toMatchObject({ entry: old.entry })

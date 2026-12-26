@@ -12,13 +12,15 @@ export function useAddLead() {
     const again = vi.fn<() => void>()
     const find = vi.fn<(words: string) => void>()
     let hasWords = () => false
+    let isCarried = false
     const sheet = addLead({
       api: all.api,
       say: all.say,
       again,
       find,
-      stays: (has) => {
+      stays: (has, how) => {
         hasWords = has
+        isCarried = how?.onEveryScreen === true
         return () => (hasWords = () => false)
       },
     })
@@ -31,6 +33,7 @@ export function useAddLead() {
       find,
       stop,
       hasWords: () => hasWords(),
+      isCarried: () => isCarried,
       names: async () =>
         (await all.db.select().from(leads)).map(({ name }) => name),
       notes: async () =>
