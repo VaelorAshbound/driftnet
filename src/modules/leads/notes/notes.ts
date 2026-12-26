@@ -56,9 +56,9 @@ async function saveOnce(
     return { ok: true, version: 1, isWritten: true }
   }
   if (note.leadId !== lead.id) return { ok: false, reason: "NOT_FOUND" }
+  if (note.removedAt) return { ok: false, reason: "CONFLICT" }
   if (note.text === text) return { ok: true, version: note.version }
-  if (note.version !== expectedVersion || note.removedAt)
-    return { ok: false, reason: "CONFLICT" }
+  if (note.version !== expectedVersion) return { ok: false, reason: "CONFLICT" }
   const version = note.version + 1
   await tx
     .update(leadNotes)

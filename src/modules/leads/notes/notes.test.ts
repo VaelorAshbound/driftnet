@@ -129,6 +129,9 @@ describe("note.save", () => {
     await expect(save("One more")).rejects.toMatchObject(TOO_MANY)
     await save("Changed", { noteId, expectedVersion: 1 })
     expect(await textsOf()).toHaveLength(100)
+    // A removed one makes room.
+    await remove(noteId)
+    await save("In its place")
     // Another lead has its own hundred.
     const other = await add({ name: "Another" })
     await save("Its first", { of: other.leadId })
@@ -161,6 +164,15 @@ describe("note.remove", () => {
     expect(await remove(noteId, false)).toEqual({ changed: true })
     expect(await remove(noteId, false)).toEqual({ changed: false })
     expect(await notesOf()).toMatchObject([{ text: "One", version: 1 }])
+  })
+
+  test("saved again while it is removed: refused, not lost", async () => {
+    const noteId = newId<"Note">()
+    await save("One", { noteId })
+    await remove(noteId)
+    await expect(save("One", { noteId })).rejects.toMatchObject({
+      code: "CONFLICT",
+    })
   })
 
   test("no other note goes with it", async () => {
