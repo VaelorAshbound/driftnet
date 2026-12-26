@@ -11,7 +11,7 @@ import { leads } from "./schema.ts"
 type Reads = Pick<Queries, "select">
 export type StoredLead = typeof leads.$inferSelect
 
-const MOST_TRIES = 5
+const MOST_TRIES = 10
 
 /** Somebody else was first. It undoes the transaction, and isn't a failure. */
 export class CameSecond extends Error {}
@@ -33,6 +33,10 @@ export async function onceMoreIfSecond<T>(
         })
     )
     if (done) return done.value
+    // Not all of them at the same moment again.
+    await new Promise((resolve) =>
+      setTimeout(resolve, Math.random() * tried * 10)
+    )
   }
   throw new Error("somebody else was first, each time")
 }
@@ -69,8 +73,12 @@ export async function lockLead(
   return row?.lead
 }
 
-/** Both, the smaller id first, so that two who want the same two can't block
- *  each other. One when they are joined, none when one of them is gone. */
+/** Everybody locks the older one first, or two could wait for each other. A
+ *  lead that stayed is older than all that were joined into it. */
+export const OLDEST_FIRST = [leads.createdAt, leads.id] as const
+
+/** Both, the older one first. One when they are joined, none when one of them
+ *  is gone. */
 export async function lockBoth(
   tx: Queries,
   leadId: LeadId,
@@ -83,7 +91,7 @@ export async function lockBoth(
     .where(
       inArray(leads.id, tx.select({ id: stayed }).from(asked).where(isEither))
     )
-    .orderBy(leads.id)
+    .orderBy(...OLDEST_FIRST)
     .for("update")
   if (rows.some((row) => row.hasMovedOn)) throw new CameSecond()
   if (rows.length === 1 && leadId !== otherId) {

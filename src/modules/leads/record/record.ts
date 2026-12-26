@@ -1,14 +1,25 @@
 // What a source found becomes a sighting of a lead (SPEC-leads L1). Two
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
-import { and, eq, lt, type SQL, sql } from "void/db"
+import { and, eq, inArray, lt, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
-import { CameSecond, hasMovedOn, onceMoreIfSecond } from "../lock.ts"
+import {
+  CameSecond,
+  hasMovedOn,
+  OLDEST_FIRST,
+  onceMoreIfSecond,
+} from "../lock.ts"
 import { logAsked, type Question, questionsOf } from "../same/questions.ts"
-import { leadKeys, leads, leadSightings, type LeadId } from "../schema.ts"
+import {
+  leadJoins,
+  leadKeys,
+  leads,
+  leadSightings,
+  type LeadId,
+} from "../schema.ts"
 import type { Sighting, Source } from "./sighting.ts"
 
 /** Given once, in src/server: the Worker's secret, and every module's
@@ -278,6 +289,46 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
   return seen
 }
 
+type Found = Pick<Sighting, "website" | "category" | "country">
+
+/** What a lead gets from it: only what it doesn't have. */
+function fillWith(found: Found) {
+  const website = found.website ?? null
+  const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
+  return {
+    getsWebsite,
+    website: sql`case when ${getsWebsite} then ${website} else ${leads.website} end`,
+    category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
+    country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+  }
+}
+
+/** Found for one that was joined: its own row has it too, and that of each it
+ *  went into on the way. Taken out, it takes it along. */
+async function fillJoined(
+  tx: Queries,
+  { leadId, cameWithId }: Place,
+  found: Found
+) {
+  const way = sql`(with recursive way (id) as (select ${cameWithId}::uuid union select ${leadJoins.intoId} from ${leadJoins} join way on ${leadJoins.leadId} = way.id) select id from way where id <> ${leadId})`
+  const joined = await tx
+    .select({ id: leads.id })
+    .from(leads)
+    .where(sql`${leads.id} in ${way}`)
+    .orderBy(...OLDEST_FIRST)
+    .for("update")
+  const { getsWebsite: _, ...filled } = fillWith(found)
+  await tx
+    .update(leads)
+    .set(filled)
+    .where(
+      inArray(
+        leads.id,
+        joined.map(({ id }) => id)
+      )
+    )
+}
+
 /** Its days start again, and it gets what it didn't have yet. What it has
  *  stays: the owner may have corrected it. The questions that come with it. */
 export async function addTo(
@@ -288,20 +339,18 @@ export async function addTo(
   /** For later modules. Only seen again is nothing new. */
   isChanged: boolean
 ): Promise<Question[]> {
-  const website = found.website ?? null
-  const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
+  const { getsWebsite, ...filled } = fillWith(found)
   const update = (from: Pick<Queries, "update">) =>
     from
       .update(leads)
       .set({
         lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
-        website: sql`case when ${getsWebsite} then ${website} else ${leads.website} end`,
-        category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
-        country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+        ...filled,
         version: sql`${leads.version} + (${getsWebsite})::int`,
         changedAt: sql`case when ${isChanged} or (${getsWebsite}) then ${changedNow} else ${leads.changedAt} end`,
       })
       .where(eq(leads.id, leadId))
+  if (cameWithId !== leadId) await fillJoined(tx, { leadId, cameWithId }, found)
   if (keys.length === 0) {
     await update(tx)
     return []

@@ -17,6 +17,7 @@ import { freshDatabase } from "../../../../test/support/database.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId, LeadStatus } from "../contract.ts"
+import { lockBoth } from "../lock.ts"
 import {
   leadEvents,
   leadKeys,
@@ -188,6 +189,32 @@ describe("the old id keeps working", () => {
     expect(await call(same.refuse, { ...asked, otherId: one }, on)).toEqual({
       changed: false,
     })
+  })
+
+  test("an entry sent again answers with the one that stayed", async () => {
+    const entry = { entryId: newId<"Entry">(), name: "By hand" }
+    const send = () => call(procedures.add, entry, { context: context() })
+    const { leadId } = await send()
+    await join(one, leadId)
+    expect(await send()).toEqual({ result: "added", leadId: one })
+    // Gone by now: as it was answered.
+    await db.delete(leads)
+    expect(await send()).toEqual({ result: "added", leadId })
+  })
+
+  test("two are locked in the order they were made, whatever their ids", async () => {
+    const at = (id: LeadId, createdAt: Date) =>
+      db.update(leads).set({ createdAt }).where(eq(leads.id, id))
+    const three = await find("Three")
+    await at(one, JUNE(2))
+    await at(three, JUNE(1))
+    for (const pair of [
+      [one, three],
+      [three, one],
+    ] as const) {
+      const both = await db.transaction((tx) => lockBoth(tx, ...pair))
+      expect(both.map(({ id }) => id)).toEqual([three, one])
+    }
   })
 
   test("no list, count or change shows the joined one", async () => {
