@@ -77,11 +77,15 @@ export function runsOf(
   ]
 }
 
-function stryker({ files, tests }: Run): number {
+/** The worst of them; null is a run that was killed or never started. */
+export const exitOf = (statuses: readonly (number | null)[]): number =>
+  Math.max(...statuses.map((status) => status ?? 2))
+
+function stryker({ files, tests }: Run): number | null {
   const args = ["exec", "stryker", "run", "--mutate", files.join(",")]
   // Read by vitest.mutation.config.ts. Empty: every related test.
   const env = { ...process.env, MUTATION_TESTS: tests ?? "" }
-  return spawnSync("pnpm", args, { stdio: "inherit", env }).status ?? 2
+  return spawnSync("pnpm", args, { stdio: "inherit", env }).status
 }
 
 async function main(): Promise<number> {
@@ -112,7 +116,7 @@ async function main(): Promise<number> {
     }
     console.log(`${name}: ${files.join(", ")}`)
     // All of them, also after a no: one look at CI shows everything.
-    return Math.max(...runsOf(files, config.OWN_TESTS).map(stryker))
+    return exitOf(runsOf(files, config.OWN_TESTS).map(stryker))
   } catch (error) {
     if (error instanceof GuardCannotRun) {
       console.error(`mutation: cannot run: ${error.message}`)
