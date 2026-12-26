@@ -21,3 +21,6 @@ alsoTheirs, review round 1 (separate reviewer): request changes. It looked only 
 
 ### 2026-12-26T10:32:43Z
 alsoTheirs, review round 2: request changes. Fixed, tests first (6 red): members of the asking lead's site were named and could push out who is really theirs (only pages count now, as with accounts); an account that ends in / was missed; a coded @ was missed; the spec's sentence claimed more than is true. Left, all rare: two leads with the same address of a service's front page that isn't / (facebook.com/login) name each other, and tumblr.com/blog/view/lark and instagram.com/stories/lark/1 are found one way only. The owner decides about each, so a wrong name costs a look. Cost limit in PGlite: about 150 websites of one person in 10 s, not 300.
+
+### 2026-12-26T10:37:11Z
+alsoTheirs, review round 3: approved, nothing left to fix. The reviewer compared all three versions on 389 made-up leads: nothing that should be found was lost, no strangers. Its two nits in SPEC-leads are fixed. github.com/orgs/lark is found one way only, like the two guesses above. check:task 0 on c8e1853: 4,406 tests, 79/79 changed lines. No accessibility or web performance audit: no screen changes. Still open in DN-92: finding 4, a question for the owner.

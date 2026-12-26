@@ -176,8 +176,8 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   the other leads with an address, an account or a site of theirs (`lead.alsoTheirs`), and you decide
   about each. Before deleting and not after: once the lead is gone, nobody can say what it shared.
   A name, a mail service or the company they write from is nobody's own. It names whoever has the same
-  address, account or page, in any spelling that Driftnet looks for, also one that is only a guess,
-  or the very same link. Somebody who only has a page on their site isn't named, though a request
+  address, account, site or page, in any spelling that Driftnet looks for, also one that is only a
+  guess, or the very same link, unless that is a site's front page. Somebody who only has a page on their site isn't named, though a request
   keeps them out. "None" means that it found none. At most 20 at a time.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
   Adding by hand, or giving a lead that website, removes the tombstone, or its sources would still
