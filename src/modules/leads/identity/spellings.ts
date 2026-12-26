@@ -34,12 +34,15 @@ const SAME = `
       .map((spelling) => spelling.split("{}") as [string, string])
   )
 
+/** `type:value`: two with the same are the same key. */
+export const writtenKey = ({ type, value }: Key) => `${type}:${value}`
+
 /** This one first, then the others, and theirs: `bsky.app/profile/lark.tumblr.com`
  *  is the site `lark.tumblr.com`, and that is `tumblr.com/lark`. */
 export function spellingsOf(key: Key): Key[] {
   const found = new Map<string, Key>()
   const add = (one: Key) => {
-    const written = `${one.type}:${one.value}`
+    const written = writtenKey(one)
     if (found.has(written)) return
     found.set(written, one)
     othersOf(one).forEach(add)
@@ -49,8 +52,8 @@ export function spellingsOf(key: Key): Key[] {
   return [...found.values()]
 }
 
-function othersOf({ type, value }: Key): Key[] {
-  const written = `${type}:${value}`
+function othersOf(key: Key): Key[] {
+  const written = writtenKey(key)
   return SAME.flatMap((spellings) =>
     spellings
       .filter(
