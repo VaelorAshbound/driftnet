@@ -1,0 +1,4 @@
+# What Semgrep leaves out (scripts/security.sh): nothing of ours. Without this
+# file it uses a list of its own, which has test/ in it (DN-84). What
+# .gitignore names is out anyway. A code file named here fails the gate.
+node_modules/
