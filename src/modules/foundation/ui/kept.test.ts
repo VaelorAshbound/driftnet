@@ -174,7 +174,7 @@ test("another module keeps its own, and changes nobody else's", async () => {
   expect((await ask("plant/list")).ok).toBe(true)
 })
 
-test("a module that keeps nothing drops nothing", async () => {
+test("a change counts for its module, also from a screen that keeps nothing", async () => {
   const { kept, told, start } = app()
   start()
   ok()
@@ -184,7 +184,7 @@ test("a module that keeps nothing drops nothing", async () => {
     { id: "garden", kept: new Set() }
   )
   await settled()
-  expect(told.map(({ type }) => type)).toEqual(["KEEP_PAGES"])
+  expect(told.slice(1)).toEqual([{ type: "DROP_ANSWERS", group: "garden" }])
 })
 
 test("no module has the name of one of foundation's groups", () => {

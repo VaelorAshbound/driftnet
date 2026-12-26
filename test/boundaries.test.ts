@@ -61,7 +61,12 @@ describe("a module's doors", () => {
   const isRefused = (from: string, to: string) =>
     config.forbidden
       .filter(({ name }) =>
-        ["no-module-internals", "client-is-for-screens"].includes(name)
+        [
+          "no-module-internals",
+          "client-is-for-screens",
+          "client-is-for-the-browser",
+          "app-uses-module-entry-points",
+        ].includes(name)
       )
       .some((rule) => {
         const [, module = "none"] =
@@ -78,10 +83,24 @@ describe("a module's doors", () => {
       })
   const foundation = "src/modules/foundation"
 
-  test("the screens of another module come in by client.ts", () => {
-    const screen = "src/modules/leads/ui/list/leads-page.ts"
+  test.each([
+    "src/modules/leads/ui/list/leads-page.ts",
+    "src/routes/_app/leads.tsx",
+    "src/components/shell/screen.tsx",
+  ])("%s comes in by client.ts", (screen) => {
     expect(isRefused(screen, `${foundation}/client.ts`)).toBe(false)
     expect(isRefused(screen, `${foundation}/contract.ts`)).toBe(false)
+  })
+
+  test("client.ts hands out screen code only", () => {
+    const door = `${foundation}/client.ts`
+    expect(isRefused(door, `${foundation}/ui/connection.ts`)).toBe(false)
+    expect(isRefused(door, "src/lib/kept.ts")).toBe(false)
+    expect(isRefused(door, `${foundation}/schema.ts`)).toBe(true)
+    expect(isRefused(door, `${foundation}/index.ts`)).toBe(true)
+    expect(isRefused(door, "src/modules/leads/ui/list/leads-page.ts")).toBe(
+      true
+    )
   })
 
   test.each([

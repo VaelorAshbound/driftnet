@@ -23,11 +23,16 @@ only, and the server reads it too.
 
 - **`src/modules/<id>/client.ts` is for screens only:** a module's `ui/`, the routes and the shared
   components. The server, a module's own logic and `src/lib` may not import it. dependency-cruiser
-  refuses it, as it does every other file of another module.
+  refuses it, as it does every other file of another module. A `client.ts` itself may only hand out
+  its module's `ui/`, so no server code can slip into the browser.
 - **`apiOf<typeof contract>("leads", [...])`** makes the calls of one module, typed by its contract.
   Foundation's own `callApi` is made by the same function, so there is one way to our server.
 - **The list in it names what may be kept to read offline**, by hand, as ADR 0013 asks. A name that is
-  not in the contract is a type error. Everything that isn't on the list counts as a change.
+  not in the contract is a type error, and so is `foundation` as the module: what of its answers may
+  be kept (never the legal name or the account) is for its own list to say.
+- **Everything that isn't on the list counts as a change**, a read too. So a page that reads something
+  private, not to be kept, beside something kept shows neither without a connection. Leads has no such
+  read. The first module that does adds a way to name them.
 - **What another module keeps is one group, under its id** (`leads/lead/list`). A change of its own
   drops all of that module's kept answers, and nobody else's. Coarser than foundation's groups, which
   stay: a change of a lead shows on its page, in the list and in the counts, so nearly all of it

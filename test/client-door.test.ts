@@ -1,6 +1,13 @@
 import { oc } from "@orpc/contract"
 import { implement } from "@orpc/server"
-import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
+import {
+  afterEach,
+  beforeEach,
+  expect,
+  expectTypeOf,
+  test,
+  vi,
+} from "vite-plus/test"
 import { z } from "zod"
 import type { KeptMessage } from "#/lib/kept.ts"
 import {
@@ -9,13 +16,14 @@ import {
   type RpcContext,
   sharedError,
 } from "#/modules/foundation"
+import type { apiOf } from "#/modules/foundation/client.ts"
 import { API_ERRORS } from "#/modules/foundation/contract.ts"
 import { createApi } from "#/server/api.ts"
 import { newId } from "#/lib/ids.ts"
 import { noJobs, noMail } from "#test/support/context.ts"
 import { captureLogs } from "#test/support/logs.ts"
 
-// DN-64: the screens of another module, a made-up one, come in through
+// DN-64: the screens of another module, with a made-up contract, come in through
 // foundation's third door. Its calls go to our real API; the network and the
 // service worker are made up.
 const base = oc.errors(API_ERRORS)
@@ -50,7 +58,7 @@ const server = createApi({
   }),
   mailer: noMail,
   jobs: noJobs,
-  router: { garden },
+  router: { radar: garden },
 })
 const allow = { limit: async () => ({ success: true }) }
 
@@ -88,7 +96,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 async function openGarden() {
   const { apiOf, connection } = await import("#/modules/foundation/client.ts")
-  const callGarden = apiOf<typeof contract>("garden", ["plant/list"])
+  const callGarden = apiOf<typeof contract>("radar", ["plant/list"])
   return {
     connection,
     list: () => callGarden((api) => api.plant.list()),
@@ -101,12 +109,12 @@ test("it calls its own procedures, and the log has their names", async () => {
   const logs = captureLogs()
   expect(await list()).toEqual({ kind: "done", value: ["fern"] })
   logs.expectLogged("foundation.rpc.completed", {
-    procedure: "garden.plant.list",
+    procedure: "radar.plant.list",
     requestId: expect.any(String),
   })
   expect(await water("rose")).toEqual({ kind: "missing" })
   logs.expectLogged("foundation.rpc.failed", {
-    procedure: "garden.plant.water",
+    procedure: "radar.plant.water",
     code: "NOT_FOUND",
     requestId: expect.any(String),
   })
@@ -122,10 +130,34 @@ test("without a connection it shows the last answer, until something was changed
   isOnline = true
   await water("fern")
   await vi.waitFor(() =>
-    expect(told).toContainEqual({ type: "DROP_ANSWERS", group: "garden" })
+    expect(told).toContainEqual({ type: "DROP_ANSWERS", group: "radar" })
   )
   isOnline = false
   expect(await list()).toEqual({ kind: "failed" })
+})
+
+test("only its own reads can be kept, and foundation's list is not to be had", () => {
+  type Args = Parameters<typeof apiOf<typeof contract>>
+  expectTypeOf<"plant/list" | "plant/water">().toEqualTypeOf<
+    Args[1] extends Iterable<infer Name> ? Name : never
+  >()
+  expectTypeOf<"leads">().toExtend<Args[0]>()
+  expectTypeOf<"foundation">().not.toExtend<Args[0]>()
+  expectTypeOf<"jobs">().not.toExtend<Args[0]>()
+})
+
+test("what didn't load is in the log too", async () => {
+  const logs = captureLogs()
+  const { errorReporter, toReport } =
+    await import("#/modules/foundation/client.ts")
+  const id = await errorReporter.report(
+    toReport("error", new Error("the plants didn't load"), "/garden")
+  )
+  logs.expectLogged("client.error.reported", {
+    kind: "error",
+    route: "/garden",
+    requestId: id,
+  })
 })
 
 test("a screen of it that crashes is in the log", async () => {

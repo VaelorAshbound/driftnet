@@ -64,6 +64,17 @@ module.exports = {
       to: { path: "^src/modules/[^/]+/client\\.tsx?$" },
     },
     {
+      name: "client-is-for-the-browser",
+      comment:
+        "A client.ts hands out its module's own screen code: anything else would ship the server to the browser (ADR 0015).",
+      severity: "error",
+      from: { path: "^src/modules/([^/]+)/client\\.tsx?$" },
+      to: {
+        path: ".",
+        pathNot: ["^src/lib/", "^src/modules/$1/(ui/|contract\\.ts$)"],
+      },
+    },
+    {
       name: "legal-name-is-for-pipeline",
       comment:
         "The owner's legal name goes into proposals, contracts and invoices, which `pipeline` makes, and nowhere else (SPEC-foundation C2).",
@@ -85,7 +96,7 @@ module.exports = {
       from: { path: "^src/(routes|server|lib|components)/|^src/[^/]+\\.tsx?$" },
       to: {
         path: "^src/modules/[^/]+/",
-        pathNot: "^src/modules/[^/]+/((index|contract)\\.tsx?$|ui/)",
+        pathNot: "^src/modules/[^/]+/((index|contract|client)\\.tsx?$|ui/)",
       },
     },
     {

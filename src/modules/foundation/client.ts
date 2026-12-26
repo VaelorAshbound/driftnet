@@ -4,6 +4,7 @@
 export { type Refused, tooManyTries } from "./ui/auth-call"
 export { connection, OFFLINE, OFFLINE_WHY } from "./ui/connection"
 export { DidNotLoad } from "./ui/did-not-load"
+export { errorReporter, toReport } from "./ui/error-reporting"
 export { focusField } from "./ui/form"
 export { listeners } from "./ui/listeners"
 export {

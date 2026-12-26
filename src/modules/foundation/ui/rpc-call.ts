@@ -6,6 +6,7 @@ import { RPCLink } from "@orpc/client/fetch"
 import type { AnyContractRouter, ContractRouterClient } from "@orpc/contract"
 import { inTime } from "#/lib/in-time"
 import type { foundationContract } from "../contract"
+import type { ModuleId } from "../personal-data"
 import type { Refused } from "./auth-call"
 import { withCookie } from "./cookie-turn"
 import { KEPT, kept, type NameIn } from "./kept"
@@ -38,14 +39,8 @@ export function refusal(error: unknown): Refused {
 
 export type Got<T> = { kind: "done"; value: T }
 
-/**
- * The calls of one module's screens, typed by its contract:
- * `const callApi = apiOf<typeof leadsContract>("leads", ["lead/list"])`.
- * `mayKeep`: what may be read without a connection, and so is kept on the
- * device. Everything else counts as a change, and drops them.
- */
-export function apiOf<C extends AnyContractRouter>(
-  id: string,
+function callsOf<C extends AnyContractRouter>(
+  id: ModuleId,
   mayKeep: Iterable<NameIn<C>>
 ) {
   const module = { id, kept: new Set<string>(mayKeep) }
@@ -74,4 +69,16 @@ export function apiOf<C extends AnyContractRouter>(
 }
 
 /** Foundation's own. */
-export const callApi = apiOf<typeof foundationContract>("foundation", KEPT)
+export const callApi = callsOf<typeof foundationContract>("foundation", KEPT)
+
+/**
+ * The calls of another module's screens, typed by its contract:
+ * `const callApi = apiOf<typeof leadsContract>("leads", ["lead/list"])`.
+ * `mayKeep`: what may be read without a connection, and so is kept on the
+ * device. Everything else counts as a change of that module's, and drops them.
+ */
+export const apiOf = <C extends AnyContractRouter>(
+  // What foundation keeps is its own list's to say (kept.ts, KEPT).
+  id: Exclude<ModuleId, "foundation">,
+  mayKeep: Iterable<NameIn<C>>
+) => callsOf<C>(id, mayKeep)

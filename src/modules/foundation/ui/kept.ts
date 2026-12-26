@@ -203,8 +203,8 @@ export function keptAnswers({
     const send = () => fetch(request, init)
     if (!container) return send()
     if (!mayKeep.has(asked)) {
-      const its = mayKeep.size > 0 ? [id] : []
-      const groups = id === FOUNDATION.id ? changedBy(asked) : its
+      // Another module's: also from a screen that keeps nothing itself.
+      const groups = id === FOUNDATION.id ? changedBy(asked) : [id]
       return groups.length ? change(groups, send) : heard(await send())
     }
     const key = `${name}?${await request.clone().text()}`

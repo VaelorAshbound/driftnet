@@ -27,3 +27,6 @@ Plan approved by owner 2026-12-25, with the three spec changes and the GitHub ru
 
 ### 2026-12-25T22:01:51Z
 phase: plan -> done
+
+### 2026-12-26T04:51:47Z
+Drill check asked by the owner: simplify was done with its skill only for DN-63 (one more noted in DN-77), and DN-77 had a fourth short look before its merge although the limit is 3. A simplify pass over the merged leads code follows as its own PR; every drill step is logged per task from now on.
