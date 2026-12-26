@@ -37,6 +37,23 @@ rules:
       - pattern: $X.outerHTML = $Y
       - pattern: $X.insertAdjacentHTML(...)
       - pattern: document.write(...)
+      - pattern: document.writeln(...)
+      - pattern: <$EL srcDoc={...} />
+      - pattern: <$EL srcDoc={...}>...</$EL>
+      - pattern: $X.srcdoc = $Y
+      - pattern: "({ dangerouslySetInnerHTML: $Y })"
+      - pattern: $X.setHTMLUnsafe(...)
+      - pattern: Document.parseHTMLUnsafe(...)
+      - pattern: $X.createContextualFragment(...)
+
+  - id: driftnet-no-html-parser
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      What DOMParser gives can go into the page with its onerror and its links:
+      the same hole as raw HTML, by another way.
+    paths: { include: ["/src/"] }
+    pattern: new DOMParser(...)
 
   - id: driftnet-no-raw-sql
     languages: [typescript, javascript]
