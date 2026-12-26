@@ -5,7 +5,7 @@ import { Field, FieldError, FieldLabel } from "#/components/ui/field"
 import { Spinner } from "#/components/ui/spinner"
 import { PasswordInput } from "../password-input"
 import type { AccountState } from "./account-page"
-import { OFFLINE_WHY } from "./passkeys-flow"
+import { OFFLINE_WHY } from "../connection"
 
 /** What a field needs to say what is wrong with it. */
 export function aboutField(id: string, { problems }: AccountState) {

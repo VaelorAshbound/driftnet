@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import type { KeptMessage } from "#/lib/kept.ts"
-import type { ClientErrorReport } from "../contract.ts"
+import { type ClientErrorReport, foundationContract } from "../contract.ts"
+import { MODULE_IDS } from "../personal-data.ts"
 import { KEPT, keptAnswers } from "./kept.ts"
 
 // DN-26: what goes to the service worker, and when its answer counts. The
@@ -134,6 +135,62 @@ test("no connection and nothing kept: it fails as before", async () => {
   start()
   lost()
   await expect(call("jobs/overview")).rejects.toThrow("no network")
+})
+
+test("another module keeps its own, and changes nobody else's", async () => {
+  const { call, kept, told, start } = app()
+  start()
+  const ask = (name: string) =>
+    kept.load(
+      new Request(`https://app.example.test/api/rpc/garden/${name}`, {
+        method: "POST",
+        body: "{}",
+      }),
+      undefined,
+      { id: "garden", kept: new Set(["plant/list"]) }
+    )
+  for (const get of [() => ask("plant/list"), () => call("jobs/list")]) {
+    ok()
+    await get()
+  }
+  ok()
+  await ask("plant/water")
+  await settled()
+  expect(told.slice(1)).toEqual([
+    expect.objectContaining({ key: "garden/plant/list?{}" }),
+    expect.objectContaining({ key: "jobs/list?{}" }),
+    { type: "DROP_ANSWERS", group: "garden" },
+  ])
+  lost()
+  await expect(ask("plant/list")).rejects.toThrow("no network")
+  lost()
+  expect((await call("jobs/list")).ok).toBe(true)
+  // Nor does foundation change anything of it.
+  ok()
+  await ask("plant/list")
+  ok()
+  await call("jobs/retry")
+  lost()
+  expect((await ask("plant/list")).ok).toBe(true)
+})
+
+test("a module that keeps nothing drops nothing", async () => {
+  const { kept, told, start } = app()
+  start()
+  ok()
+  await kept.load(
+    new Request("https://app.example.test/api/rpc/garden/plant/water"),
+    undefined,
+    { id: "garden", kept: new Set() }
+  )
+  await settled()
+  expect(told.map(({ type }) => type)).toEqual(["KEEP_PAGES"])
+})
+
+test("no module has the name of one of foundation's groups", () => {
+  const groups = Object.keys(foundationContract)
+  expect(groups).toContain("jobs")
+  expect(MODULE_IDS.filter((id) => groups.includes(id))).toEqual([])
 })
 
 test("a no of our server is no missing connection", async () => {

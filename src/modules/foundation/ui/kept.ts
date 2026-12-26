@@ -1,9 +1,11 @@
 // The last answers of our server, to read without a connection (DN-26, ADR
 // 0013). The service worker keeps them (src/sw-kept.ts); every call of a
 // screen passes through here (rpc-call.ts).
+import type { AnyContractProcedure } from "@orpc/contract"
 import { inTime } from "#/lib/in-time"
 import type { KeepFailure, KeptAnswer, KeptMessage } from "#/lib/kept"
 import { SIGN_IN } from "#/lib/sign-in-page"
+import type { foundationContract } from "../contract"
 import { connection } from "./connection"
 import { errorReporter } from "./error-reporting"
 
@@ -13,7 +15,7 @@ import { errorReporter } from "./error-reporting"
  * (account.get, session.list): too private for a cache, and an old list of
  * devices would be a false comfort. A new one has to be put here by hand.
  */
-export const KEPT: ReadonlySet<string> = new Set([
+export const KEPT = new Set<NameIn<typeof foundationContract>>([
   "jobs/get",
   "jobs/list",
   "jobs/overview",
@@ -22,7 +24,19 @@ export const KEPT: ReadonlySet<string> = new Set([
   "spend/summary",
 ])
 
-const OURS = "/api/rpc/foundation/"
+/** `lead/list`: the procedures of a contract, by their address. */
+export type NameIn<C> = {
+  [K in keyof C & string]: C[K] extends AnyContractProcedure
+    ? K
+    : `${K}/${NameIn<C[K]>}`
+}[keyof C & string]
+
+/** Whose screen asks, and which of its answers may be kept, by hand as above
+ *  (ADR 0015). */
+export type Module = { id: string; kept: ReadonlySet<string> }
+const FOUNDATION: Module = { id: "foundation", kept: KEPT }
+
+const OURS = "/api/rpc/"
 const ANSWER_WITHIN = 3000
 /** Nobody waits for it: all of the app's pages, one after the other, and a
  *  worker that is still being installed. */
@@ -177,12 +191,20 @@ export function keptAnswers({
 
   /** Like fetch(), for a call to our own API: without a connection a screen
    *  gets what it got the last time. */
-  async function load(request: Request, init?: RequestInit): Promise<Response> {
-    const name = new URL(request.url).pathname.slice(OURS.length)
+  async function load(
+    request: Request,
+    init?: RequestInit,
+    { id, kept: mayKeep } = FOUNDATION
+  ): Promise<Response> {
+    const asked = new URL(request.url).pathname.slice(`${OURS}${id}/`.length)
+    // Another module's are one group, with its name: any change of its own
+    // ends them all.
+    const name = id === FOUNDATION.id ? asked : `${id}/${asked}`
     const send = () => fetch(request, init)
     if (!container) return send()
-    if (!KEPT.has(name)) {
-      const groups = changedBy(name)
+    if (!mayKeep.has(asked)) {
+      const its = mayKeep.size > 0 ? [id] : []
+      const groups = id === FOUNDATION.id ? changedBy(asked) : its
       return groups.length ? change(groups, send) : heard(await send())
     }
     const key = `${name}?${await request.clone().text()}`

@@ -54,6 +54,55 @@ describe("module boundaries from CAPABILITY-MAP.md", () => {
   })
 })
 
+describe("a module's doors", () => {
+  const hits = (patterns: string | string[] | undefined, path: string) =>
+    [patterns ?? []].flat().some((pattern) => new RegExp(pattern).test(path))
+  /** As dependency-cruiser reads the rules, `$1` included. */
+  const isRefused = (from: string, to: string) =>
+    config.forbidden
+      .filter(({ name }) =>
+        ["no-module-internals", "client-is-for-screens"].includes(name)
+      )
+      .some((rule) => {
+        const [, module = "none"] =
+          new RegExp(rule.from.path ?? "").exec(from) ?? []
+        const own = [rule.to.pathNot ?? []]
+          .flat()
+          .map((pattern) => pattern.replace("$1", module))
+        return (
+          hits(rule.from.path ?? ".", from) &&
+          !hits(rule.from.pathNot, from) &&
+          hits(rule.to.path, to) &&
+          !hits(own, to)
+        )
+      })
+  const foundation = "src/modules/foundation"
+
+  test("the screens of another module come in by client.ts", () => {
+    const screen = "src/modules/leads/ui/list/leads-page.ts"
+    expect(isRefused(screen, `${foundation}/client.ts`)).toBe(false)
+    expect(isRefused(screen, `${foundation}/contract.ts`)).toBe(false)
+  })
+
+  test.each([
+    `${foundation}/ui/rpc-call.ts`,
+    `${foundation}/ui/client.ts`,
+    `${foundation}/clients.ts`,
+    `${foundation}/schema.ts`,
+  ])("not by %s", (to) => {
+    expect(isRefused("src/modules/leads/ui/list/leads-page.ts", to)).toBe(true)
+  })
+
+  test.each([
+    "src/modules/leads/record/add.ts",
+    "src/modules/leads/index.ts",
+    "src/server/api.ts",
+    "src/lib/page.ts",
+  ])("%s is no screen: not by client.ts", (from) => {
+    expect(isRefused(from, `${foundation}/client.ts`)).toBe(true)
+  })
+})
+
 describe("a contract ships to the browser", () => {
   const rule = config.forbidden.find(
     (r) => r.name === "contract-is-for-the-browser"

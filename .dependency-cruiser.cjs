@@ -40,17 +40,28 @@ module.exports = {
     {
       name: "no-module-internals",
       comment:
-        "Another module is reached only through its index.ts or contract.ts (SPEC-foundation C0).",
+        "Another module is reached only through its index.ts, contract.ts or, by screens, client.ts (SPEC-foundation C0, ADR 0015).",
       severity: "error",
       from: { path: "^src/modules/([^/]+)/" },
       to: {
         path: "^src/modules/[^/]+/",
         pathNot: [
           "^src/modules/$1/",
-          "^src/modules/[^/]+/(index|contract)\\.tsx?$",
+          "^src/modules/[^/]+/(index|contract|client)\\.tsx?$",
           LEGAL_NAME,
         ],
       },
+    },
+    {
+      name: "client-is-for-screens",
+      comment:
+        "A client.ts runs in the browser: only screens (ui/, routes, components) import it (ADR 0015).",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot: ["^src/modules/[^/]+/ui/", "^src/(routes|components)/"],
+      },
+      to: { path: "^src/modules/[^/]+/client\\.tsx?$" },
     },
     {
       name: "legal-name-is-for-pipeline",
