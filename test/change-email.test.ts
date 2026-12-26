@@ -348,5 +348,7 @@ describe("another email", () => {
     expect(await errorOf(await follow("a".repeat(64), browser))).toBe(
       "RATE_LIMITED"
     )
+    // Counted by the address it came from.
+    expect(new Set(browser.limiter.keys)).toEqual(new Set(["203.0.113.7"]))
   })
 })

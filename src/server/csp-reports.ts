@@ -4,7 +4,7 @@ import { z } from "zod"
 import { fromOtherSite } from "#/lib/other-site"
 import { log, withLogContext } from "#/modules/foundation"
 import { apiError } from "./json-api"
-import { rateKey, rateLimited, type Limiter } from "./rate-limit"
+import { isUnderLimit, rateLimited, type Limiter } from "./rate-limit"
 
 /**
  * POST /api/csp-reports (DN-31): what the browser refused on one of our pages
@@ -82,8 +82,8 @@ export const cspReports = new Hono<CspReportsEnv>().post(
       c.json(apiError("VALIDATION_FAILED", "Reports too large."), 413),
   }),
   async (c) => {
-    const key = rateKey(c.req.header("cf-connecting-ip"))
-    const { success } = await c.env.CSP_REPORTS_LIMITER.limit({ key })
+    const ip = c.req.header("cf-connecting-ip")
+    const success = await isUnderLimit(c.env.CSP_REPORTS_LIMITER, ip)
     if (!success) {
       log.warn("csp.report.rate-limited")
       return rateLimited("Too many reports.")
