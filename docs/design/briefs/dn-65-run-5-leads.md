@@ -122,7 +122,8 @@ Run 4's list, at 360, 400, 400×500 (keyboard), 768, 1024, 1280 and 1440:
   `CONFLICT`), `lead.add` (`added`, `known`, `was-dismissed`, `deleted-on-request`).
 - Gaps between the choice and contract L2, listed, not decided here. Likely: "when the next search is"
   has no source yet (it comes with the first source module); nothing says how many a filter or a
-  search found; "3 new" needs `overview` read again.
+  search found; "3 new" needs `overview` read again; a known lead with 100 notes is refused without its
+  `leadId`, so state 19 has nothing to link to.
 
 ## Open questions for the owner
 

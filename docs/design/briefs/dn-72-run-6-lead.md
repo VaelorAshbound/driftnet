@@ -127,7 +127,8 @@ note, answer two questions, take one apart, delete one for good.
 - Gaps between the choice and contract L2, listed, not decided here. Likely: `lead.get` answers an old
   id with the lead that stayed, and the page sees it by the other `leadId`; the row of a question has one
   line of the other lead and no category or place; one mixed timeline (Story) needs notes, sightings
-  and events paged together, which are three lists now.
+  and events paged together, which are three lists now; `contactedAt` doesn't say who set it, so
+  state 7 can't tell Driftnet's message from the owner's own yet.
 
 ## Open questions for the owner
 
