@@ -15,3 +15,9 @@ Merge stopped: e2e 2 failed once more in CI (run of 07:43), with the fix in. So 
 
 ### 2026-12-26T08:46:21Z
 Second cause, found by the reviewer: after adding, the page took the first passkey that was new in its list for its own. With another device adding one meanwhile (the browser tests share an owner) the name went to that one, and removing it later removed the other device's passkey. Now the device says which one it made. Proven in Chromium with a second device: the old code asks to forget an id the device doesn't have, the new one its own. Accessibility and web performance: nothing on the page changes.
+
+### 2026-12-26T08:50:35Z
+phase: build -> done
+
+### 2026-12-26T08:50:35Z
+Review 3: approved. check:task 0, 4,243 tests, 11/11 changed lines; browser tests of the three touched files 102 passed; passkey e2e 6 passed. Follow-ups, optional: 'Give it a name' without a field when the list doesn't come; a fixed e2e test with a second device.

@@ -1,11 +1,11 @@
 ---
 id: DN-93
 title: The device is told that a passkey is gone before the page says so
-phase: build
+phase: done
 priority: high
 origin: DN-18
 created: 2026-12-26T07:28:20Z
-updated: 2026-12-26T08:18:20Z
+updated: 2026-12-26T08:50:35Z
 ---
 
 ## Description
