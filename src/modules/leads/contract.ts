@@ -44,6 +44,9 @@ const Lead = z.object({
 })
 export type Lead = z.infer<typeof Lead>
 
+/** When a new one is forgotten, in its last 7 days. */
+const leavesAt = z.date().nullable()
+
 const LeadRow = Lead.omit({
   category: true,
   country: true,
@@ -56,6 +59,7 @@ const LeadRow = Lead.omit({
   }),
   /** Another lead may be the same one. */
   hasQuestion: z.boolean(),
+  leavesAt,
 })
 export type LeadRow = z.infer<typeof LeadRow>
 
@@ -190,6 +194,7 @@ const LeadPage = Lead.extend({
     .max(5),
   /** The last one first. */
   joined: z.array(z.object({ leadId, name: z.string(), joinedAt: z.date() })),
+  leavesAt,
 })
 export type LeadPage = z.infer<typeof LeadPage>
 

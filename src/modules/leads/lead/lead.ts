@@ -11,6 +11,7 @@ import type {
   ShownSighting,
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
+import { leavesAt } from "../forget/leaves.ts"
 import { readRowsOf } from "../list/rows.ts"
 import { readNotes } from "../notes/notes.ts"
 import { readLead, sightingsPage } from "../record/read.ts"
@@ -26,13 +27,24 @@ const FIRST_PAGE = PageInput.parse({})
 
 export async function getLead(deps: Deps, asked: LeadId): Promise<LeadPage> {
   const lead = await leadOf(deps.db, asked)
-  const [sightings, notes, questions, joined] = await Promise.all([
+  const [sightings, notes, questions, joined, leaving] = await Promise.all([
     shown(deps, lead.leadId, FIRST_PAGE),
     readNotes(deps.db, lead.leadId),
     readQuestions(deps, lead.leadId),
     readJoined(deps, lead.leadId),
+    readLeavesAt(deps, lead.leadId),
   ])
-  return { ...lead, sightings, notes, questions, joined }
+  return { ...lead, sightings, notes, questions, joined, leavesAt: leaving }
+}
+
+async function readLeavesAt({ db }: Deps, leadId: LeadId) {
+  const [lead] = await timedQuery("leads.read-leaves-at", () =>
+    db
+      .select({ at: leavesAt(db, new Date()) })
+      .from(leads)
+      .where(eq(leads.id, leadId))
+  )
+  return lead?.at ?? null
 }
 
 const readJoined = ({ db }: Deps, leadId: LeadId) =>

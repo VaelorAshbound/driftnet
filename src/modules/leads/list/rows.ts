@@ -3,6 +3,7 @@ import { and, desc, eq, exists, inArray, isNull, type SQL, sql } from "void/db"
 import { timedQuery } from "#/modules/foundation"
 import type { LeadId, LeadRow } from "../contract.ts"
 import type { Queries } from "../db.ts"
+import { leavesAt } from "../forget/leaves.ts"
 import { cut, nameOf, type Source } from "../record/sighting.ts"
 import { askedOf } from "../same/questions.ts"
 import { leads, leadSightings } from "../schema.ts"
@@ -21,6 +22,7 @@ export const newestLeads = (db: Reads, where: SQL | undefined, limit: number) =>
       lastSeenAt: leads.lastSeenAt,
       createdAt: leads.createdAt,
       version: leads.version,
+      leavesAt: leavesAt(db, new Date()).as("leaves_at"),
     })
     .from(leads)
     .where(and(isNull(leads.mergedIntoId), where))

@@ -4,8 +4,16 @@
 import { and, inArray, ne, sql } from "void/db"
 import type { Queries } from "../db.ts"
 import type { LeadKey } from "../identity/keys.ts"
+import { isMailService } from "../identity/platforms.ts"
+import { pageOf } from "../identity/website.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
-import { leadTombstones, type TombstoneReason } from "../schema.ts"
+import {
+  type LeadId,
+  leadKeys,
+  leadSightings,
+  leadTombstones,
+  type TombstoneReason,
+} from "../schema.ts"
 import type { HashOf, Mark } from "./hash.ts"
 
 export const itemMark = (sourceId: string, itemId: string): Mark => ({
@@ -13,19 +21,22 @@ export const itemMark = (sourceId: string, itemId: string): Mark => ({
   value: `${sourceId}:${itemId}`,
 })
 
-/** What a sighting could be one of the deleted by: all but its name, which
- *  others share. `sure` is what makes it the same lead. */
+/** What a sighting could be one of the deleted by: all but its name and its
+ *  mail service, which others share. `sure` is what makes it the same lead. */
 export function hashesOf(
   hashOf: HashOf,
   source: Source,
-  { itemId }: Pick<Sighting, "itemId">,
+  { itemId, profile }: Pick<Sighting, "itemId" | "profile">,
   keys: readonly LeadKey[]
 ): { sure: string[]; all: string[] } {
   const item = hashOf(itemMark(source.id, itemId))
   const sure = keys.filter(({ isIdentity }) => isIdentity).map(hashOf)
   const others = keys
     .filter(({ isIdentity, type }) => !isIdentity && type !== "name")
+    .filter(({ type, value }) => type !== "domain" || !isMailService(value))
     .map(hashOf)
+  const page = pageOf(profile?.url)
+  if (page) others.push(hashOf(page))
   return { sure: [item, ...sure], all: [item, ...sure, ...others] }
 }
 
@@ -90,4 +101,37 @@ export async function removeTombstones(
         ne(leadTombstones.reason, "on-request")
       )
     )
+}
+
+/** Of leads that are deleted: their identities, and their items at their
+ *  sources. */
+export async function sureHashes(
+  tx: Queries,
+  hashOf: HashOf,
+  leadIds: LeadId[]
+): Promise<{ leadId: LeadId; hash: string }[]> {
+  if (leadIds.length === 0) return []
+  const keys = await tx
+    .select({
+      leadId: leadKeys.leadId,
+      type: leadKeys.type,
+      value: leadKeys.value,
+    })
+    .from(leadKeys)
+    .where(and(inArray(leadKeys.leadId, leadIds), leadKeys.isIdentity))
+  const items = await tx
+    .select({
+      leadId: leadSightings.leadId,
+      sourceId: leadSightings.sourceId,
+      itemId: leadSightings.itemId,
+    })
+    .from(leadSightings)
+    .where(inArray(leadSightings.leadId, leadIds))
+  return [
+    ...keys.map((key) => ({ leadId: key.leadId, hash: hashOf(key) })),
+    ...items.map(({ leadId, sourceId, itemId }) => ({
+      leadId,
+      hash: hashOf(itemMark(sourceId, itemId)),
+    })),
+  ]
 }

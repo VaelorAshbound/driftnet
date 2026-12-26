@@ -96,10 +96,13 @@ async function add(
     asked?: Question[]
   }
 > {
+  // With the key: a claim outlives a lead that was deleted, and a plain hash of
+  // a website is found by trying them.
+  const typed = JSON.stringify([website, name, note])
   const claimed = await claim(tx, {
     scope: "leads.add",
     key: entryId,
-    payload: { website, name, note },
+    payload: hashOf({ type: "entry", value: typed }),
   })
   if (!claimed.ok) return claimed
   if (claimed.replayed) {

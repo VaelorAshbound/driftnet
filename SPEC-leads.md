@@ -344,7 +344,8 @@ left out, and the sighting stays; without a name or an item id it is refused.
 - *A deletion in the same moment:* deleting, `leads.forget`, recording, `lead.add` and `lead.update`
   all lock in one order: first each key they are about (`pg_advisory_xact_lock`, sorted), then the
   lead; then they read the tombstones. Who deletes reads the lead's keys before, and again after: if
-  they changed, it starts over. An index can't decide this one: the tombstone is in another table.
+  they changed, it starts over; the nightly job leaves that lead for the next night. An index can't
+  decide this one: the tombstone is in another table.
 - `DISMISSED` and `DELETED_ON_REQUEST` are final: don't try again, don't keep the item.
 - Without `LEAD_HASH_KEY` it throws, as deleting and `leads.forget` do: a deleted lead must never
   slip back in because a secret is missing.
@@ -373,7 +374,7 @@ left out, and the sighting stays; without a name or an item id it is refused.
 **Rows of later modules.** A table with a `lead_id` has the cascading key of "The three months, and
 deleting". What must outlive a lead has none: `outreach` keeps who must never be mailed by address.
 
-**Jobs that need `LeadsAccess`** are made by a function that gets it (`forgetLeads(access)`), in
+**Jobs that need `LeadsAccess`** are made by a function that gets it (`forgetLeads(hashKey)`), in
 `src/server/jobs.ts`. So foundation's `JobContext` stays as it is.
 
 Who will ask for what, checked against this:
@@ -482,7 +483,7 @@ send again:
 | Table | Holds | Rules in the database |
 |---|---|---|
 | `leads` | the fields of `Lead`, who set `contacted_at`, `changed_at`, `merged_into_id`, `taken_apart_at` | status and kind checked; times are `timestamptz(3)`; indexes `(status, created_at, id)`, read once for each status of a view, and `(changed_at, id)` |
-| `lead_keys` | type, value, identity or hint, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
+| `lead_keys` | type, value, identity or hint, whether it ever was their website, its lead, the lead it came with | one lead per identity (partial unique index); index on (type, value) |
 | `lead_sightings` | a sighting, first and last seen, its lead, the lead it came with | unique `(source_id, item_id)`; `facts` is an object |
 | `lead_events` | the timeline, and the id it was called with | unique `(called_with_id, type, key)`; index `(lead_id, created_at, id)` |
 | `lead_notes` | text ≤ 5,000, version, `removed_at`, the lead it came with | — |
@@ -499,7 +500,7 @@ how many new, known, refused), `leads.lead.added`, `.moved` (from, to, by), `.jo
 `.taken-apart`, `.updated` (the names of the changed fields), `.erased` (reason), `leads.move.refused`
 (by, reason), `leads.changes.read` (how many, how far behind), `leads.note.saved` and `.removed`,
 `leads.question.asked` (reason) and `.refused`, `leads.add.refused` and `leads.update.refused` (they
-asked to be deleted), `leads.forget.finished` (how many),
+asked to be deleted), `leads.forget.finished` and `leads.forget.stopped` (how many),
 `leads.hash-key.missing`.
 
 ## Tech Stack

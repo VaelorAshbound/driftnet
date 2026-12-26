@@ -47,7 +47,11 @@ const page = (name: string, account: string): SiteKey => ({
 })
 
 /** What a website is recognised by. Null when many share it and the link
- *  doesn't say whose page it is. */
+ *  doesn't say whose page it is.
+ *
+ *  Whoever was deleted is known by a hash of this (forget/): spelled another
+ *  way, they aren't recognised any more, and nobody can look them up. So what
+ *  it says for a link that had an answer stays as it is. */
 export function siteKey(website: string): SiteKey | null {
   const url = new URL(website)
   const host = hostOf(website)
@@ -71,6 +75,12 @@ export function siteKey(website: string): SiteKey | null {
   if (isPlaceholder(domain) || isMailService(domain) || isShared(domain))
     return null
   return { type: "domain", value: domain }
+}
+
+/** An account's own page, when its link leads to one that we know. */
+export function pageOf(url: string | null | undefined): SiteKey | null {
+  const key = url ? siteKey(url) : null
+  return key?.type === "page" ? key : null
 }
 
 /** `app.acuityscheduling.com` belongs to no customer. */
