@@ -2,6 +2,7 @@ import { implement } from "@orpc/server"
 import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
 import { listLeads, readOverview } from "../list/list.ts"
+import { addLead } from "../record/add.ts"
 import type { LeadsAccess } from "../record/record.ts"
 import { setStatus } from "../status/move.ts"
 
@@ -16,6 +17,16 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
     overview: owner.lead.overview.handler(({ context: { db } }) =>
       readOverview({ db, sources })
     ),
+    add: owner.lead.add.handler(async ({ context, input }) => {
+      const answer = await addLead(context.db, input)
+      if (answer.ok) return answer.added
+      if (answer.reason !== "NOT_A_WEBSITE") throw sharedError(answer.reason)
+      throw sharedError("VALIDATION_FAILED", {
+        data: {
+          issues: [{ path: ["website"], message: "This isn't a website." }],
+        },
+      })
+    }),
     setStatus: owner.lead.setStatus.handler(async ({ context, input }) => {
       const set = await setStatus(context.db, input)
       if (!set.ok) throw sharedError(set.reason)

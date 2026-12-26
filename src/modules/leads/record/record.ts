@@ -64,21 +64,26 @@ function report(source: Source, given: number, recorded: Recorded[]) {
  *  transaction, and isn't a failure. */
 class CameSecond extends Error {}
 
-async function recordOne(
+const recordOne = (db: Database, source: Source, sighting: Sighting) =>
+  onceMoreIfSecond(db, "leads.record", (tx) => record(tx, source, sighting))
+
+/** All of it or nothing. Who comes second starts over. */
+export async function onceMoreIfSecond<T>(
   db: Database,
-  source: Source,
-  sighting: Sighting
-): Promise<Recorded> {
+  /** In the log. */
+  name: string,
+  work: (tx: Queries) => Promise<T>
+): Promise<T> {
   for (let tried = 1; tried <= MOST_TRIES; tried += 1) {
-    const recorded = await timedQuery("leads.record", () =>
+    const done = await timedQuery(name, () =>
       db
-        .transaction((tx) => record(tx, source, sighting))
+        .transaction(async (tx) => ({ value: await work(tx) }))
         .catch((error: unknown) => {
           if (error instanceof CameSecond) return undefined
           throw error
         })
     )
-    if (recorded) return recorded
+    if (done) return done.value
   }
   throw new Error("somebody else was first, each time")
 }
@@ -116,7 +121,7 @@ async function record(
 /** The lead that has this item already, or else this identity. Locked until
  *  the end: who dismisses it now waits, or was first. In one question, since
  *  others wait as long as this one asks. */
-async function findLead(
+export async function findLead(
   tx: Queries,
   source: Source,
   itemId: string,
@@ -161,7 +166,7 @@ async function findLead(
   return lead
 }
 
-async function makeLead(
+export async function makeLead(
   tx: Queries,
   { kind, name, website, category, country, seenAt }: Sighting,
   keys: readonly LeadKey[]
@@ -227,7 +232,7 @@ const contentOf = (sighting: Sighting) => ({
   lastSeenAt: sighting.seenAt,
 })
 
-async function insertSighting(
+export async function insertSighting(
   tx: Queries,
   leadId: LeadId,
   source: Source,
@@ -277,7 +282,7 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
 
 /** Its days start again, and it gets what it didn't have yet. What it has
  *  stays: the owner may have corrected it. */
-async function addTo(
+export async function addTo(
   tx: Queries,
   leadId: LeadId,
   { seenAt, ...found }: Sighting,

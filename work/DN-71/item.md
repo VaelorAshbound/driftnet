@@ -1,11 +1,11 @@
 ---
 id: DN-71
 title: "L9: Add a lead by hand"
-phase: backlog
+phase: build
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-25T23:47:43Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: M
