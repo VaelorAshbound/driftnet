@@ -1,7 +1,7 @@
 // The lead's own page (SPEC-leads L2): what is known, where from, and what
 // happened.
 import { type Page, PageInput, type PageAsked } from "#/lib/page.ts"
-import { sharedError } from "#/modules/foundation"
+import { sharedError, timedQuery } from "#/modules/foundation"
 import type {
   Lead,
   LeadEvent,
@@ -10,9 +10,11 @@ import type {
   ShownSighting,
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
+import { readRowsOf } from "../list/rows.ts"
 import { readNotes } from "../notes/notes.ts"
 import { readLead, sightingsPage } from "../record/read.ts"
 import { nameOf, type Source } from "../record/sighting.ts"
+import { questionsOf } from "../same/questions.ts"
 import { readTimeline } from "../status/events.ts"
 
 type Deps = { db: Queries; sources: readonly Source[] }
@@ -22,11 +24,31 @@ const FIRST_PAGE = PageInput.parse({})
 
 export async function getLead(deps: Deps, asked: LeadId): Promise<LeadPage> {
   const lead = await leadOf(deps.db, asked)
-  const [sightings, notes] = await Promise.all([
+  const [sightings, notes, questions] = await Promise.all([
     shown(deps, lead.leadId, FIRST_PAGE),
     readNotes(deps.db, lead.leadId),
+    readQuestions(deps, lead.leadId),
   ])
-  return { ...lead, sightings, notes }
+  return { ...lead, sightings, notes, questions }
+}
+
+async function readQuestions(
+  deps: Deps,
+  leadId: LeadId
+): Promise<LeadPage["questions"]> {
+  const questions = await timedQuery("leads.read-questions", () =>
+    questionsOf(deps.db, leadId)
+  )
+  if (questions.length === 0) return []
+  const others = await readRowsOf(
+    deps,
+    questions.map(({ otherId }) => otherId)
+  )
+  return questions.flatMap(({ otherId, because }) => {
+    const other = others.find((row) => row.leadId === otherId)
+    // Deleted between the two reads.
+    return other ? [{ other, because }] : []
+  })
 }
 
 export async function getSightings(

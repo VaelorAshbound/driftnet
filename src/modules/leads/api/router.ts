@@ -7,6 +7,7 @@ import { MOST_NOTES, removeNote, saveNote } from "../notes/notes.ts"
 import { addLead } from "../record/add.ts"
 import type { LeadsAccess } from "../record/record.ts"
 import { updateLead } from "../record/update.ts"
+import { refuse } from "../same/questions.ts"
 import { setStatus } from "../status/move.ts"
 
 const owner = implement(leadsContract).$context<RpcContext>().use(ownerOnly)
@@ -56,6 +57,13 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
       const set = await setStatus(context.db, input)
       if (!set.ok) throw sharedError(set.reason)
       return { version: set.version }
+    }),
+  },
+  same: {
+    refuse: owner.same.refuse.handler(async ({ context, input }) => {
+      const refused = await refuse(context.db, input)
+      if (!refused.ok) throw sharedError(refused.reason)
+      return { changed: refused.changed }
     }),
   },
   note: {

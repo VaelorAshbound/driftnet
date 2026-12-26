@@ -74,6 +74,7 @@ describe("lead.list", () => {
           createdAt: expect.any(Date),
           version: 1,
           newest: { sourceName: "The map", line: "Fresh bread" },
+          hasQuestion: false,
         },
       ],
       nextCursor: null,

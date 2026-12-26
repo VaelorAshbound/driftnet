@@ -54,6 +54,8 @@ const LeadRow = Lead.omit({
     sourceName: z.string(),
     line: z.string().max(200).nullable(),
   }),
+  /** Another lead may be the same one. */
+  hasQuestion: z.boolean(),
 })
 export type LeadRow = z.infer<typeof LeadRow>
 
@@ -170,12 +172,22 @@ const LeadNote = z.object({
 })
 export type LeadNote = z.infer<typeof LeadNote>
 
+/** Why two leads may be one, the surest first. */
+export const QuestionReason = z.enum(["profile", "email", "website", "name"])
+export type QuestionReason = z.infer<typeof QuestionReason>
+
 /** The lead's own page. */
 const LeadPage = Lead.extend({
   /** The first page of them. */
   sightings: pageSchema(ShownSighting),
   /** All of them, the newest first. */
   notes: z.array(LeadNote).max(100),
+  /** "Is this the same?" The surest first. */
+  questions: z
+    .array(
+      z.object({ other: LeadRow, because: z.array(QuestionReason).min(1) })
+    )
+    .max(5),
 })
 export type LeadPage = z.infer<typeof LeadPage>
 
@@ -256,6 +268,12 @@ export const leadsContract = {
     setStatus: contractBase
       .input(z.object({ leadId, status: LeadStatus, expectedVersion }))
       .output(z.object({ version: z.int().positive() })),
+  },
+  same: {
+    /** They are two. Never asked again. */
+    refuse: contractBase
+      .input(z.object({ leadId, otherId: leadId }))
+      .output(z.object({ changed: z.boolean() })),
   },
   note: {
     /** Version 0 is a new one: the form makes its id. */

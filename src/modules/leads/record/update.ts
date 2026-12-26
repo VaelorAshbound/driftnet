@@ -7,6 +7,12 @@ import type { LeadId, Updated, UpdateLead } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { tidyName } from "../identity/name.ts"
 import { siteKey, type SiteKey, websiteOf } from "../identity/website.ts"
+import {
+  askedOf,
+  logAsked,
+  type Question,
+  questionsOf,
+} from "../same/questions.ts"
 import { leadKeys, leads } from "../schema.ts"
 import { lockLead } from "../status/move.ts"
 import { CameSecond, onceMoreIfSecond } from "./record.ts"
@@ -31,12 +37,13 @@ export async function updateLead(
     // Taken away is more than empty: no source may fill it again.
     ...(website !== undefined && { website, hasNoWebsite: website === null }),
   }
-  const { fields, ...answer } = await onceMoreIfSecond(
+  const { fields, asked, ...answer } = await onceMoreIfSecond(
     db,
     "leads.update",
     (tx) => update(tx, { leadId, given, expectedVersion })
   )
   if (fields) log.info("leads.lead.updated", { leadId, fields })
+  if (asked) logAsked(leadId, asked)
   return answer
 }
 
@@ -47,7 +54,7 @@ async function update(
     given,
     expectedVersion,
   }: { leadId: LeadId; given: Partial<Fields>; expectedVersion: number }
-): Promise<LeadUpdated & { fields?: string[] }> {
+): Promise<LeadUpdated & { fields?: string[]; asked?: Question[] }> {
   const lead = await lockLead(tx, leadId)
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   if (lead.version !== expectedVersion) return { ok: false, reason: "CONFLICT" }
@@ -64,6 +71,8 @@ async function update(
   ]
   if (fields.length === 0) return saved(lead.version)
 
+  // All of them, not only the five that are shown.
+  const before = await askedOf(tx, leadId)
   if (isOtherSite) {
     const other = await changeSite(tx, lead, after.website)
     if (other)
@@ -75,7 +84,10 @@ async function update(
     .update(leads)
     .set({ ...given, version, changedAt: changedNow })
     .where(eq(leads.id, leadId))
-  return { ...saved(version), fields }
+  const asked = (await questionsOf(tx, leadId)).filter(
+    ({ otherId }) => !before.some((one) => one.otherId === otherId)
+  )
+  return { ...saved(version), fields, asked }
 }
 
 const isKey = ({ type, value }: SiteKey) =>

@@ -6,6 +6,7 @@ import { log, timedQuery } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
+import { logAsked, type Question, questionsOf } from "../same/questions.ts"
 import { leadKeys, leads, leadSightings, type LeadId } from "../schema.ts"
 import type { Sighting, Source } from "./sighting.ts"
 
@@ -64,8 +65,13 @@ function report(source: Source, given: number, recorded: Recorded[]) {
  *  transaction, and isn't a failure. */
 export class CameSecond extends Error {}
 
-const recordOne = (db: Database, source: Source, sighting: Sighting) =>
-  onceMoreIfSecond(db, "leads.record", (tx) => record(tx, source, sighting))
+async function recordOne(db: Database, source: Source, sighting: Sighting) {
+  const { recorded, asked } = await onceMoreIfSecond(db, "leads.record", (tx) =>
+    record(tx, source, sighting)
+  )
+  if (recorded.ok) logAsked(recorded.leadId, asked)
+  return recorded
+}
 
 /** All of it or nothing. Who comes second starts over. */
 export async function onceMoreIfSecond<T>(
@@ -92,30 +98,38 @@ async function record(
   tx: Queries,
   source: Source,
   sighting: Sighting
-): Promise<Recorded> {
+): Promise<{ recorded: Recorded; asked: Question[] }> {
   const keys = keysOf(source, sighting)
   const known = await findLead(tx, source, sighting.itemId, keys)
-  if (known?.status === "dismissed") return { ok: false, reason: "DISMISSED" }
+  if (known?.status === "dismissed")
+    return { recorded: { ok: false, reason: "DISMISSED" }, asked: [] }
 
   if (known?.isByItem) {
     const seen = await seeAgain(tx, source, sighting)
+    let asked: Question[] = []
     if (seen) {
       // Another lead may have it already: then it is a hint like the others.
       if (!(await hasIdentity(tx, known.id)))
         await takeIdentity(tx, known.id, keys)
-      await addTo(tx, known.id, sighting, keys, seen.isChanged)
+      asked = await addTo(tx, known.id, sighting, keys, seen.isChanged)
     }
     return {
-      ok: true,
-      leadId: known.id,
-      isNewLead: false,
-      isNewSighting: false,
+      recorded: {
+        ok: true,
+        leadId: known.id,
+        isNewLead: false,
+        isNewSighting: false,
+      },
+      asked,
     }
   }
   const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
   await insertSighting(tx, leadId, source, sighting)
-  await addTo(tx, leadId, sighting, keys, true)
-  return { ok: true, leadId, isNewLead: !known, isNewSighting: true }
+  const asked = await addTo(tx, leadId, sighting, keys, true)
+  return {
+    recorded: { ok: true, leadId, isNewLead: !known, isNewSighting: true },
+    asked,
+  }
 }
 
 /** The lead that has this item already, or else this identity. Locked until
@@ -281,7 +295,7 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
 }
 
 /** Its days start again, and it gets what it didn't have yet. What it has
- *  stays: the owner may have corrected it. */
+ *  stays: the owner may have corrected it. The questions that come with it. */
 export async function addTo(
   tx: Queries,
   leadId: LeadId,
@@ -289,7 +303,7 @@ export async function addTo(
   keys: readonly LeadKey[],
   /** For later modules. Only seen again is nothing new. */
   isChanged: boolean
-) {
+): Promise<Question[]> {
   const website = found.website ?? null
   const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
   const update = (from: Pick<Queries, "update">) =>
@@ -306,7 +320,7 @@ export async function addTo(
       .where(eq(leads.id, leadId))
   if (keys.length === 0) {
     await update(tx)
-    return
+    return []
   }
   // What isn't the lead's identity by now is a hint.
   const hints = tx.$with("hints").as(
@@ -325,4 +339,6 @@ export async function addTo(
       .returning({ id: leadKeys.id })
   )
   await update(tx.with(hints))
+  // Only seen again asks nothing new, and is most of what comes.
+  return isChanged ? questionsOf(tx, leadId, { onlyNew: true }) : []
 }

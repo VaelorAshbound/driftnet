@@ -112,6 +112,7 @@ describe("lead.get", () => {
         nextCursor: null,
       },
       notes: [],
+      questions: [],
     })
   })
 

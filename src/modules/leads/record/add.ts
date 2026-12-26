@@ -15,6 +15,7 @@ import type { Database, Queries } from "../db.ts"
 import { keysOf } from "../identity/keys.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
 import { insertNote, isFull } from "../notes/notes.ts"
+import { logAsked, type Question } from "../same/questions.ts"
 import { lockLead, saveMove } from "../status/move.ts"
 import {
   addTo,
@@ -49,7 +50,7 @@ export async function addLead(
     website,
     facts: { type: "by-hand" },
   })
-  const { isReplay, noteId, ...answer } = await onceMoreIfSecond(
+  const { isReplay, noteId, asked, ...answer } = await onceMoreIfSecond(
     db,
     "leads.add",
     (tx) => add(tx, entry, sighting)
@@ -57,6 +58,7 @@ export async function addLead(
   if (answer.ok && !isReplay) {
     const { leadId, result } = answer.added
     log.info("leads.lead.added", { leadId, result })
+    logAsked(leadId, asked ?? [])
     if (noteId) log.info("leads.note.saved", { leadId, noteId })
     if (result === "was-dismissed") {
       log.info("leads.lead.moved", {
@@ -85,7 +87,13 @@ async function add(
   tx: Queries,
   { entryId, website, name, note }: z.output<typeof AddLead>,
   sighting: Sighting
-): Promise<LeadAdded & { isReplay?: true; noteId?: NoteId | undefined }> {
+): Promise<
+  LeadAdded & {
+    isReplay?: true
+    noteId?: NoteId | undefined
+    asked?: Question[]
+  }
+> {
   const claimed = await claim(tx, {
     scope: "leads.add",
     key: entryId,
@@ -111,12 +119,12 @@ async function add(
   const result = resultFor(known?.status)
   if (result === "was-dismissed") await bringBack(tx, leadId)
   await insertSighting(tx, leadId, BY_HAND, sighting)
-  await addTo(tx, leadId, sighting, keys, true)
+  const asked = await addTo(tx, leadId, sighting, keys, true)
   const noteId = note ? newId<"Note">() : undefined
   if (note && noteId) await insertNote(tx, leadId, { noteId, text: note })
 
   await claimed.finish({ result, leadId })
-  return { ok: true, added: { result, leadId }, noteId }
+  return { ok: true, added: { result, leadId }, noteId, asked }
 }
 
 function resultFor(known: LeadStatus | undefined): Added["result"] {
