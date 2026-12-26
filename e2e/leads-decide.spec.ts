@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs"
 import AxeBuilder from "@axe-core/playwright"
-import { type BrowserContext, expect, type Page } from "@playwright/test"
+import {
+  type BrowserContext,
+  expect,
+  type Page,
+  type Route,
+} from "@playwright/test"
 import { newId } from "../src/lib/ids"
 import { open } from "./screens"
 import { test } from "./support/own-app"
@@ -93,13 +98,15 @@ test("saved, dismissed and undone, by thumb and by keyboard, on two devices", as
 
   // The answer gets lost on the way: it is saved, not an error.
   const saving = "**/api/rpc/leads/lead/setStatus"
-  await page.route(saving, async (route) => {
+  const lose = async (route: Route) => {
     await route.fetch()
     await route.abort()
-  })
+  }
+  await page.route(saving, lose, { times: 1 })
+  const lost = page.waitForEvent("requestfailed")
   await button(page, "Save Beacon Ltd").click()
   await expect(row(page, "Beacon Ltd")).toHaveCount(0)
-  await page.unroute(saving)
+  await lost
   await expect(message(page, "Beacon Ltd")).toContainText("Saved")
   await button(page, "Undo").click()
   await expect(row(page, "Beacon Ltd")).toBeFocused()
