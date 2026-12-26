@@ -18,6 +18,7 @@ export {
   type Recorded,
   recordSightings,
 } from "./record/record.ts"
+export { forgetLeads } from "./forget/job.ts"
 export { readLead, readSightings } from "./record/read.ts"
 export { readLeadChanges } from "./record/changes.ts"
 export { type LeadMove, type Moved, moveLead } from "./status/move.ts"

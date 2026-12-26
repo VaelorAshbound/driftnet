@@ -19,7 +19,7 @@ import {
   type TombstoneReason,
 } from "../schema.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
-import { addTombstones, itemMark, lockHashes } from "./tombstones.ts"
+import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
 export async function eraseLead(
   { db, hashKey }: { db: Database; hashKey: HashKey },
@@ -56,52 +56,43 @@ async function forget(
   return lead
 }
 
-/** Its identities, and its items at their sources. For somebody who asked,
- *  also every other site, page, address and account of theirs. Never a name
- *  or a mail service: others have those too. */
+/** For somebody who asked, also every other site, page, address and account of
+ *  theirs. Never a name or a mail service: others have those too. */
 async function hashesToKeep(
   tx: Queries,
   hashOf: HashOf,
   { leadId, reason }: { leadId: LeadId; reason: TombstoneReason }
 ): Promise<string[]> {
+  const sure = await sureHashes(tx, hashOf, [leadId])
+  const others =
+    reason === "on-request" ? (await otherMarks(tx, leadId)).map(hashOf) : []
+  return [...new Set([...sure.map(({ hash }) => hash), ...others])]
+}
+
+async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
   const keys = await tx
-    .select({
-      type: leadKeys.type,
-      value: leadKeys.value,
-      isIdentity: leadKeys.isIdentity,
-    })
+    .select({ type: leadKeys.type, value: leadKeys.value })
     .from(leadKeys)
     .where(eq(leadKeys.leadId, leadId))
   const sightings = await tx
-    .select({
-      sourceId: leadSightings.sourceId,
-      itemId: leadSightings.itemId,
-      website: leadSightings.website,
-    })
+    .select({ website: leadSightings.website })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
-  const marks: Mark[] = [
-    ...keys.filter(({ isIdentity }) => isIdentity),
-    ...sightings.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
+  const services = keys
+    .filter(({ type }) => type === "email")
+    .map(({ value }) => registrable(value.slice(value.indexOf("@") + 1)))
+  return [
+    ...keys.filter(
+      ({ type, value }) =>
+        type === "page" ||
+        type === "email" ||
+        type === "profile" ||
+        (type === "domain" && !services.includes(value))
+    ),
+    // One that is also their mail's: then it is theirs after all.
+    ...sightings.flatMap(({ website }) => {
+      const site = website && siteKey(website)
+      return site ? [site] : []
+    }),
   ]
-  if (reason === "on-request") {
-    const services = keys
-      .filter(({ type }) => type === "email")
-      .map(({ value }) => registrable(value.slice(value.indexOf("@") + 1)))
-    marks.push(
-      ...keys.filter(
-        ({ type, value }) =>
-          type === "page" ||
-          type === "email" ||
-          type === "profile" ||
-          (type === "domain" && !services.includes(value))
-      ),
-      // One that is also their mail's: then it is theirs after all.
-      ...sightings.flatMap(({ website }) => {
-        const site = website && siteKey(website)
-        return site ? [site] : []
-      })
-    )
-  }
-  return [...new Set(marks.map(hashOf))]
 }
