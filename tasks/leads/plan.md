@@ -84,7 +84,8 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 - [ ] DN-75 · L13 Change a lead: name, website, status (S) ← L11
 
 ### Checkpoint B: on the phone (owner: 20 minutes)
-- [ ] First deploy of the module, if the owner says yes: two migrations or more, no secret yet
+- [ ] First deploy of the module, if the owner says yes: two migrations or more, and the
+      secret `LEAD_HASH_KEY` before it (`docs/runbooks/lead-hash-key.md`)
 - [ ] The owner adds, saves, dismisses, reads and notes a made-up lead with one thumb
 - [ ] What feels wrong becomes items before Phase 3 starts
 

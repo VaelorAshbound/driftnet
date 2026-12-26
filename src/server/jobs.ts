@@ -12,14 +12,16 @@ import {
   tick,
   withLogContext,
 } from "#/modules/foundation"
+import { forgetLeads, type LeadsAccess } from "#/modules/leads"
 
-/** Every module's jobs. */
-export const JOBS: readonly Job[] = [
+/** Every module's jobs, with what src/server gives them. */
+export const jobsOf = (hashKey: LeadsAccess["hashKey"]): readonly Job[] => [
   cleanUp,
   quietSummary,
   reconcileSpend,
   tellCapNear,
   tellJobFailed,
+  forgetLeads(hashKey),
 ]
 
 /** What a queue brings. A message whose run is settled is done with; one
