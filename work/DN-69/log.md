@@ -12,3 +12,6 @@ Server side first (the owner's plan for the night; the screen waits for the prot
 
 ### 2026-12-25T23:54:10Z
 Review round 1 by a separate agent: two Required, both fixed, tests first. A view of two statuses reads the index once for each (union all, Merge Append, no sort); names are kept in NFC, or a search missed them. Also taken: the page starts at its place in the index (pair comparison), a site with special letters is found, a pasted tab in the search, and tests for the backslash, equal times over two statuses and the title before the text.
+
+### 2026-12-26T04:29:29Z
+Server side merged as #224, after a separate review and with every CI check green. The screen waits for the prototype.

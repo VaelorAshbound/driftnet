@@ -61,13 +61,13 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 ## Task List
 
 ### Phase 1: The store
-- [ ] DN-83 · L0 A merge waits for the database tests too (S)
-- [ ] DN-63 · L1 Who is who: what a sighting is recognised by (M)
+- [x] DN-83 · L0 A merge waits for the database tests too (S)
+- [x] DN-63 · L1 Who is who: what a sighting is recognised by (M)
 - [ ] DN-64 · L2 Foundation's page helpers, for every module's screens (S)
 - [ ] DN-65 · L3 Prototype: the Leads list and Add (S)
-- [ ] DN-66 · L4 A source hands over what it found (M) ← L0, L1
-- [ ] DN-67 · L5 Status, and the timeline (M) ← L4
-- [ ] DN-68 · L6 What changed: how later modules hear of leads (S) ← L5
+- [x] DN-66 · L4 A source hands over what it found (M) ← L0, L1
+- [x] DN-67 · L5 Status, and the timeline (M) ← L4
+- [x] DN-68 · L6 What changed: how later modules hear of leads (S) ← L5
 
 ### Checkpoint A: a source can fill it (owner: 10 minutes)
 - [ ] The made-up source and the made-up later module work against L1 alone
@@ -90,7 +90,7 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 
 ### Phase 3: Care
 - [ ] DN-76 · L14 The question "Is this the same?" (M) ← L11
-- [ ] DN-77 · L15 Join two leads, and take them apart (M) ← L12, L14
+- [x] DN-77 · L15 Join two leads, and take them apart (M) ← L12, L14
 - [ ] DN-78 · L16 The screen for the same or not (M) ← L10, L15
 - [ ] DN-79 · L17 Delete a lead for good (M) ← L15
 - [ ] DN-80 · L18 Forgotten after three months (M) ← L17
