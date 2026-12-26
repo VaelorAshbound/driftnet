@@ -18,3 +18,6 @@ The owner chose List (2026-12-26). screens.md section 5 has each state and what 
 
 ### 2026-12-26T11:33:25Z
 The owner answered (2026-12-26): stay in the list after Save, always open on New, keep the keys. The five gaps were asked too densely; explained again in plain words, still waiting for the yes.
+
+### 2026-12-26T11:35:02Z
+Review of #260 (separate agent): three text fixes, all taken (a conflict is read again and not always 'saved'; no link for a lead with 100 notes; DN-65 not ticked before the owner's yes), and its three suggestions (an entry changed after a lost answer has a state; search everywhere only when tapped; DN-92's check). Simplify, a11y, webperf: skipped, words only.

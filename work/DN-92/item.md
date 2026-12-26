@@ -27,4 +27,4 @@ Found by the security review of leads, all low, and not fixed with DN-91:
 
 ## Verification
 
-- [ ] pnpm check:task
+- [x] pnpm check:task

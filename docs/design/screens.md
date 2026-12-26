@@ -377,9 +377,9 @@ new ones.
 | Same as another?, Leaves in 5 days | A mark on the row | `hasQuestion`, `leavesAt` |
 | Decided | The row folds away in 200 ms, the focus goes to the next; Undo for the last one until the next | `lead.setStatus({ expectedVersion })` |
 | Failed | The row is back: "That didn't reach Driftnet. Nothing changed." Try again | `lead.setStatus` error |
-| Changed elsewhere | "Already saved on another device." OK | `CONFLICT` |
+| Changed elsewhere | The lead is read again. It has what you wanted: "Already saved on another device." Anything else: the row shows how it is now, and you decide again | `CONFLICT`, then `lead.get` |
 | Gone | The row goes, one message says so | `NOT_FOUND` |
-| Search | While typing, found letters marked; nothing found: Search everywhere, Clear | `lead.list({ search })`, once for each view |
+| Search | While typing, found letters marked; nothing found: Search everywhere (only when tapped), Clear | `lead.list({ search })` in this view; Search everywhere: once for each view |
 | Filter | One source or all; nothing: Clear filter | `lead.list({ sourceId })`, sources from `lead.overview` |
 | More | The next page near the end, then "That's all 16" | cursor |
 | New ones came | "3 new · Show", over the list | `lead.overview` read again |
@@ -387,9 +387,10 @@ new ones.
 | Load failed | Error card with the request id | `lead.list` error |
 | Add: open | One field for a website or a name that says back what it understood; a note | none |
 | Added, known, dismissed once | The sheet closes, a message with Open | `lead.add` → `added`, `known`, `was-dismissed` |
-| Known, with 100 notes | Stays open, nothing saved, link to the lead | `lead.add` (gap 3) |
+| Known, with 100 notes | Stays open, nothing saved; the words are kept, without a link to the lead (gap 3) | `lead.add` → `VALIDATION_FAILED` on `note` |
 | Asked to be deleted | Stays open: "So they can't be added again." | `deleted-on-request` |
 | Not valid, sending, failed, offline | What was typed stays | `VALIDATION_FAILED`, errors |
+| Sent, no answer, then changed | The first one may be there: "This may be in your leads already." Look, or add it as a new one | `IDEMPOTENCY_KEY_REUSED` |
 | Closed with words in it | "Discard this lead?" Keep writing has the focus | none |
 
 ### Contract gaps found (to settle before L7)
