@@ -211,6 +211,10 @@ export async function hasIdentity(
   return identity !== undefined
 }
 
+/** A sighting's website is its surest key; the domain of its mail never is. */
+const isSite = ({ type, isIdentity }: LeadKey) =>
+  isIdentity && (type === "domain" || type === "page")
+
 /** False when another lead has it, or this one has it as a hint already. */
 async function takeIdentity(
   tx: Queries,
@@ -221,7 +225,7 @@ async function takeIdentity(
   if (!identity) return true
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...identity, leadId, cameWithId })
+    .values({ ...identity, wasSite: isSite(identity), leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   return mine.length > 0
@@ -352,15 +356,20 @@ export async function addTo(
     tx
       .insert(leadKeys)
       .values(
-        keys.map(({ type, value }) => ({
-          type,
-          value,
+        keys.map((key) => ({
+          type: key.type,
+          value: key.value,
           isIdentity: false,
+          wasSite: isSite(key),
           leadId,
           cameWithId,
         }))
       )
-      .onConflictDoNothing()
+      .onConflictDoUpdate({
+        target: [leadKeys.cameWithId, leadKeys.type, leadKeys.value],
+        set: { wasSite: true },
+        setWhere: sql`excluded.was_site and not ${leadKeys.wasSite}`,
+      })
       .returning({ id: leadKeys.id })
   )
   await update(tx.with(hints))

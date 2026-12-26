@@ -67,7 +67,7 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 | Order | Key | Example (made up) | Notes |
 |---|---|---|---|
 | 1 | `domain` | `larkhaven-bakery.example` | The registrable domain by the Public Suffix List, private part included: two shops on one shop builder are two leads. No `www`, no path |
-| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file |
+| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file. A mail service (`gmail.com`) is nobody's website |
 | 3 | `email` | `owner@example.com` | The whole address, lowercase. Its domain alone is only a hint |
 | 4 | `profile` | `hacker-news:jordansample` | Network and account. An id that never changes where there is one, not a handle |
 | 5 | `board` | `sources-jobs.jobicy:example studio` | A company a job board only names: source and tidied name. Anywhere else a name alone recognises nobody (by hand, a place, a person): each is its own lead |

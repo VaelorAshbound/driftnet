@@ -107,6 +107,9 @@ export const leadKeys = pgTable(
     type: text("type").notNull().$type<KeyType>(),
     value: text("value").notNull(),
     isIdentity: boolean("is_identity").notNull(),
+    /** Somebody said that it is their website: once is enough. A domain can
+     *  also be only their mail's, and then others have it too. */
+    wasSite: boolean("was_site").notNull().default(false),
   },
   (table) => [
     // Two sources that find one business in the same second make one lead.
