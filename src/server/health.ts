@@ -6,7 +6,7 @@ import {
   ownerTokenDenied,
   type Denied,
 } from "./owner-token"
-import { rateKey, rateLimited, type Limiter } from "./rate-limit"
+import { isUnderLimit, rateLimited, type Limiter } from "./rate-limit"
 
 // Two health checks (DN-5, split in the DN-6 audit), both never cached and
 // rate limited per client IP (void.config.ts HEALTH_LIMITER):
@@ -52,8 +52,8 @@ export type HealthEnv = {
 }
 
 async function overLimit(c: Context<HealthEnv>): Promise<boolean> {
-  const key = rateKey(c.req.header("cf-connecting-ip"))
-  const { success } = await c.env.HEALTH_LIMITER.limit({ key })
+  const ip = c.req.header("cf-connecting-ip")
+  const success = await isUnderLimit(c.env.HEALTH_LIMITER, ip)
   if (!success) log.warn("foundation.health.rate-limited")
   return !success
 }
