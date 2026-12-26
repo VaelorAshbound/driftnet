@@ -15,11 +15,12 @@ import {
   sql,
 } from "void/db"
 import { alias, type AnyPgColumn } from "void/schema-pg"
-import { log, timedQuery } from "#/modules/foundation"
+import { log } from "#/modules/foundation"
 import type { LeadId, QuestionReason } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { compare } from "../identity/keys.ts"
-import { leadKeys, leadNotSame, leads } from "../schema.ts"
+import { lockBoth, onceMoreIfSecond } from "../lock.ts"
+import { leadKeys, leadNotSame } from "../schema.ts"
 
 type Reads = Pick<Queries, "select">
 
@@ -156,17 +157,15 @@ export async function refuse(
   db: Database,
   { leadId, otherId }: { leadId: LeadId; otherId: LeadId }
 ): Promise<Refused> {
-  const refused = await timedQuery("leads.refuse", () =>
-    db.transaction(async (tx): Promise<Refused> => {
-      // In the order the database sorts them, as the table wants them.
-      const [one, two] = await tx
-        .select({ id: leads.id })
-        .from(leads)
-        .where(inArray(leads.id, [leadId, otherId]))
-        .orderBy(leads.id)
-        .for("key share")
-      if (one && leadId === otherId) return { ok: true, changed: false }
-      if (!one || !two) return { ok: false, reason: "NOT_FOUND" }
+  const { pair, ...refused } = await onceMoreIfSecond(
+    db,
+    "leads.refuse",
+    async (tx): Promise<Refused & { pair?: [LeadId, LeadId] }> => {
+      const both = await lockBoth(tx, leadId, otherId)
+      // As the database sorts them.
+      const [one, two] = both.toSorted((a, b) => (a.id < b.id ? -1 : 1))
+      if (!one) return { ok: false, reason: "NOT_FOUND" }
+      if (!two) return { ok: true, changed: false }
       const said = await tx
         .insert(leadNotSame)
         .values({
@@ -177,10 +176,11 @@ export async function refuse(
         })
         .onConflictDoNothing()
         .returning({ leadId: leadNotSame.leadId })
-      return { ok: true, changed: said.length > 0 }
-    })
+      if (said.length === 0) return { ok: true, changed: false }
+      return { ok: true, changed: true, pair: [one.id, two.id] }
+    }
   )
-  if (refused.ok && refused.changed)
-    log.info("leads.question.refused", { leadId, otherId })
+  if (pair)
+    log.info("leads.question.refused", { leadId: pair[0], otherId: pair[1] })
   return refused
 }

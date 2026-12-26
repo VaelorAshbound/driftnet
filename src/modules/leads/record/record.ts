@@ -2,12 +2,24 @@
 // unique indexes decide a race: one lead for an identity, one sighting for an
 // item. Who comes second starts over, and then finds what the first one made.
 import { and, eq, lt, type SQL, sql } from "void/db"
-import { log, timedQuery } from "#/modules/foundation"
+import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
+import {
+  CameSecond,
+  hasMovedOn,
+  lockJoined,
+  onceMoreIfSecond,
+} from "../lock.ts"
 import { logAsked, type Question, questionsOf } from "../same/questions.ts"
-import { leadKeys, leads, leadSightings, type LeadId } from "../schema.ts"
+import {
+  leadJoins,
+  leadKeys,
+  leads,
+  leadSightings,
+  type LeadId,
+} from "../schema.ts"
 import type { Sighting, Source } from "./sighting.ts"
 
 /** Given once, in src/server: the Worker's secret, and every module's
@@ -23,7 +35,6 @@ export type Recorded =
   | { ok: false; reason: "DISMISSED" | "DELETED_ON_REQUEST" }
 
 const MOST_AT_ONCE = 100
-const MOST_TRIES = 5
 
 /** At most 100, of one source. One answer for each, in the same order. When
  *  the database fails it throws: those before are saved, and the whole batch
@@ -61,37 +72,12 @@ function report(source: Source, given: number, recorded: Recorded[]) {
   })
 }
 
-/** Somebody else was first with this identity or this item. It undoes the
- *  transaction, and isn't a failure. */
-export class CameSecond extends Error {}
-
 async function recordOne(db: Database, source: Source, sighting: Sighting) {
   const { recorded, asked } = await onceMoreIfSecond(db, "leads.record", (tx) =>
     record(tx, source, sighting)
   )
   if (recorded.ok) logAsked(recorded.leadId, asked)
   return recorded
-}
-
-/** All of it or nothing. Who comes second starts over. */
-export async function onceMoreIfSecond<T>(
-  db: Database,
-  /** In the log. */
-  name: string,
-  work: (tx: Queries) => Promise<T>
-): Promise<T> {
-  for (let tried = 1; tried <= MOST_TRIES; tried += 1) {
-    const done = await timedQuery(name, () =>
-      db
-        .transaction(async (tx) => ({ value: await work(tx) }))
-        .catch((error: unknown) => {
-          if (error instanceof CameSecond) return undefined
-          throw error
-        })
-    )
-    if (done) return done.value
-  }
-  throw new Error("somebody else was first, each time")
 }
 
 async function record(
@@ -109,28 +95,32 @@ async function record(
     let asked: Question[] = []
     if (seen) {
       // Another lead may have it already: then it is a hint like the others.
-      if (!(await hasIdentity(tx, known.id)))
-        await takeIdentity(tx, known.id, keys)
-      asked = await addTo(tx, known.id, sighting, keys, seen.isChanged)
+      if (!(await hasIdentity(tx, known))) await takeIdentity(tx, known, keys)
+      asked = await addTo(tx, known, sighting, keys, seen.isChanged)
     }
     return {
       recorded: {
         ok: true,
-        leadId: known.id,
+        leadId: known.leadId,
         isNewLead: false,
         isNewSighting: false,
       },
       asked,
     }
   }
-  const leadId = known?.id ?? (await makeLead(tx, sighting, keys))
-  await insertSighting(tx, leadId, source, sighting)
-  const asked = await addTo(tx, leadId, sighting, keys, true)
+  const place = known ?? (await makeLead(tx, sighting, keys))
+  await insertSighting(tx, place, source, sighting)
+  const asked = await addTo(tx, place, sighting, keys, true)
+  const { leadId } = place
   return {
     recorded: { ok: true, leadId, isNewLead: !known, isNewSighting: true },
     asked,
   }
 }
+
+/** Whose a row is, and whose it was before any join: the lead that its item or
+ *  its key belongs to. Taking leads apart puts it back there. */
+export type Place = { leadId: LeadId; cameWithId: LeadId }
 
 /** The lead that has this item already, or else this identity. Locked until
  *  the end: who dismisses it now waits, or was first. In one question, since
@@ -141,20 +131,21 @@ export async function findLead(
   itemId: string,
   keys: readonly LeadKey[]
 ) {
-  const byItem = tx
-    .select({ leadId: leadSightings.leadId })
-    .from(leadSightings)
-    .where(
-      and(
-        eq(leadSightings.sourceId, source.id),
-        eq(leadSightings.itemId, itemId)
+  const byItem = (whose: "leadId" | "cameWithId") =>
+    tx
+      .select({ id: leadSightings[whose] })
+      .from(leadSightings)
+      .where(
+        and(
+          eq(leadSightings.sourceId, source.id),
+          eq(leadSightings.itemId, itemId)
+        )
       )
-    )
   const identity = keys.find((key) => key.isIdentity)
-  const byIdentity =
+  const byIdentity = (whose: "leadId" | "cameWithId") =>
     identity &&
     tx
-      .select({ leadId: leadKeys.leadId })
+      .select({ id: leadKeys[whose] })
       .from(leadKeys)
       .where(
         and(
@@ -163,20 +154,22 @@ export async function findLead(
           leadKeys.isIdentity
         )
       )
+  const found = (whose: "leadId" | "cameWithId") =>
+    sql<LeadId>`coalesce(${byItem(whose)}, ${byIdentity(whose) ?? sql`null`})`
   const [lead] = await tx
     .select({
-      id: leads.id,
+      leadId: leads.id,
+      cameWithId: found("cameWithId"),
       status: leads.status,
-      isByItem: sql<boolean>`${byItem} is not null`,
+      isByItem: sql<boolean>`${byItem("leadId")} is not null`,
+      hasMovedOn: hasMovedOn(tx),
     })
     .from(leads)
-    .where(
-      eq(
-        leads.id,
-        byIdentity ? sql`coalesce(${byItem}, ${byIdentity})` : byItem
-      )
-    )
+    .where(eq(leads.id, found("leadId")))
     .for("update")
+  if (lead?.hasMovedOn) throw new CameSecond()
+  // What is found for a joined one is written on its row too.
+  if (lead && lead.cameWithId !== lead.leadId) await lockJoined(tx, lead.leadId)
   return lead
 }
 
@@ -184,7 +177,7 @@ export async function makeLead(
   tx: Queries,
   { kind, name, website, category, country, seenAt }: Sighting,
   keys: readonly LeadKey[]
-): Promise<LeadId> {
+): Promise<Place> {
   const [lead] = await tx
     .insert(leads)
     .values({
@@ -198,17 +191,21 @@ export async function makeLead(
     })
     .returning({ id: leads.id })
   if (!lead) throw new Error("the new lead has no id")
-  if (!(await takeIdentity(tx, lead.id, keys))) throw new CameSecond()
-  return lead.id
+  const place = { leadId: lead.id, cameWithId: lead.id }
+  if (!(await takeIdentity(tx, place, keys))) throw new CameSecond()
+  return place
 }
 
 /** Only true for as long as the lead is locked. findLead can't tell: what it
  *  reads beside the lead is from before it waited for the lock. */
-async function hasIdentity(tx: Queries, leadId: LeadId): Promise<boolean> {
+export async function hasIdentity(
+  tx: Queries,
+  { cameWithId }: Place
+): Promise<boolean> {
   const [identity] = await tx
     .select({ id: leadKeys.id })
     .from(leadKeys)
-    .where(and(eq(leadKeys.leadId, leadId), leadKeys.isIdentity))
+    .where(and(eq(leadKeys.cameWithId, cameWithId), leadKeys.isIdentity))
     .limit(1)
   return identity !== undefined
 }
@@ -216,14 +213,14 @@ async function hasIdentity(tx: Queries, leadId: LeadId): Promise<boolean> {
 /** False when another lead has it, or this one has it as a hint already. */
 async function takeIdentity(
   tx: Queries,
-  leadId: LeadId,
+  { leadId, cameWithId }: Place,
   keys: readonly LeadKey[]
 ): Promise<boolean> {
   const identity = keys.find((key) => key.isIdentity)
   if (!identity) return true
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...identity, leadId, cameWithId: leadId })
+    .values({ ...identity, leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   return mine.length > 0
@@ -248,7 +245,7 @@ const contentOf = (sighting: Sighting) => ({
 
 export async function insertSighting(
   tx: Queries,
-  leadId: LeadId,
+  { leadId, cameWithId }: Place,
   source: Source,
   sighting: Sighting
 ) {
@@ -257,7 +254,7 @@ export async function insertSighting(
     .values({
       ...contentOf(sighting),
       leadId,
-      cameWithId: leadId,
+      cameWithId,
       sourceId: source.id,
       itemId: sighting.itemId,
       firstSeenAt: sighting.seenAt,
@@ -294,30 +291,57 @@ async function seeAgain(tx: Queries, source: Source, sighting: Sighting) {
   return seen
 }
 
+type Found = Pick<Sighting, "website" | "category" | "country">
+
+/** What a lead gets from it: only what it doesn't have. */
+function fillWith(found: Found) {
+  const website = found.website ?? null
+  const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
+  return {
+    getsWebsite,
+    website: sql`case when ${getsWebsite} then ${website} else ${leads.website} end`,
+    category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
+    country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+  }
+}
+
+/** Found for one that was joined: its own row has it too, and that of each it
+ *  went into on the way. Taken out, it takes it along. */
+async function fillJoined(
+  tx: Queries,
+  { leadId, cameWithId }: Place,
+  found: Found
+) {
+  const way = sql`(with recursive way (id) as (select ${cameWithId}::uuid union select ${leadJoins.intoId} from ${leadJoins} join way on ${leadJoins.leadId} = way.id) select id from way where id <> ${leadId})`
+  const { getsWebsite: _, ...filled } = fillWith(found)
+  await tx
+    .update(leads)
+    .set(filled)
+    .where(sql`${leads.id} in ${way}`)
+}
+
 /** Its days start again, and it gets what it didn't have yet. What it has
  *  stays: the owner may have corrected it. The questions that come with it. */
 export async function addTo(
   tx: Queries,
-  leadId: LeadId,
+  { leadId, cameWithId }: Place,
   { seenAt, ...found }: Sighting,
   keys: readonly LeadKey[],
   /** For later modules. Only seen again is nothing new. */
   isChanged: boolean
 ): Promise<Question[]> {
-  const website = found.website ?? null
-  const getsWebsite = sql`${leads.website} is null and not ${leads.hasNoWebsite} and ${website}::text is not null`
+  const { getsWebsite, ...filled } = fillWith(found)
   const update = (from: Pick<Queries, "update">) =>
     from
       .update(leads)
       .set({
         lastSeenAt: sql`greatest(${leads.lastSeenAt}, ${seenAt.toISOString()}::timestamptz)`,
-        website: sql`case when ${getsWebsite} then ${website} else ${leads.website} end`,
-        category: sql`coalesce(${leads.category}, ${found.category ?? null})`,
-        country: sql`coalesce(${leads.country}, ${found.country ?? null})`,
+        ...filled,
         version: sql`${leads.version} + (${getsWebsite})::int`,
         changedAt: sql`case when ${isChanged} or (${getsWebsite}) then ${changedNow} else ${leads.changedAt} end`,
       })
       .where(eq(leads.id, leadId))
+  if (cameWithId !== leadId) await fillJoined(tx, { leadId, cameWithId }, found)
   if (keys.length === 0) {
     await update(tx)
     return []
@@ -332,7 +356,7 @@ export async function addTo(
           value,
           isIdentity: false,
           leadId,
-          cameWithId: leadId,
+          cameWithId,
         }))
       )
       .onConflictDoNothing()

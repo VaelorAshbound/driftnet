@@ -4,8 +4,8 @@ import { and, count, desc, eq, isNull, sql } from "void/db"
 import { log, timedQuery } from "#/modules/foundation"
 import type { LeadId, LeadNote, NoteId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
+import { CameSecond, hasMovedOn, lockLead, onceMoreIfSecond } from "../lock.ts"
 import { leadNotes, leads } from "../schema.ts"
-import { lockLead } from "../status/move.ts"
 
 export const MOST_NOTES = 100
 const UNDO_MS = 24 * 60 * 60 * 1000
@@ -28,20 +28,19 @@ export async function saveNote(
     expectedVersion: number
   }
 ): Promise<NoteSaved> {
-  const { isWritten, ...saved } = await timedQuery("leads.save-note", () =>
-    db.transaction((tx) => saveOnce(tx, note))
+  const { writtenOn: leadId, ...saved } = await onceMoreIfSecond(
+    db,
+    "leads.save-note",
+    (tx) => saveOnce(tx, note)
   )
-  if (isWritten) {
-    const { leadId, noteId } = note
-    log.info("leads.note.saved", { leadId, noteId })
-  }
+  if (leadId) log.info("leads.note.saved", { leadId, noteId: note.noteId })
   return saved
 }
 
 async function saveOnce(
   tx: Queries,
   { leadId, noteId, text, expectedVersion }: Parameters<typeof saveNote>[1]
-): Promise<NoteSaved & { isWritten?: true }> {
+): Promise<NoteSaved & { writtenOn?: LeadId }> {
   const lead = await lockLead(tx, leadId)
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   const [note] = await tx
@@ -53,7 +52,7 @@ async function saveOnce(
     if (expectedVersion > 0) return { ok: false, reason: "NOT_FOUND" }
     if (await isFull(tx, lead.id)) return { ok: false, reason: "TOO_MANY" }
     await insertNote(tx, lead.id, { noteId, text })
-    return { ok: true, version: 1, isWritten: true }
+    return { ok: true, version: 1, writtenOn: lead.id }
   }
   if (note.leadId !== lead.id) return { ok: false, reason: "NOT_FOUND" }
   if (note.removedAt) return { ok: false, reason: "CONFLICT" }
@@ -64,7 +63,7 @@ async function saveOnce(
     .update(leadNotes)
     .set({ text, version, updatedAt: sql`now()` })
     .where(eq(leadNotes.id, noteId))
-  return { ok: true, version, isWritten: true }
+  return { ok: true, version, writtenOn: lead.id }
 }
 
 /** Only for a lead that is locked, and not full. */
@@ -75,7 +74,8 @@ export const insertNote = (
 ) =>
   tx.insert(leadNotes).values({ id: noteId, leadId, cameWithId: leadId, text })
 
-/** The page shows them all, so there is a most. */
+/** The page shows them all, so there is a most. Two joined leads can have
+ *  more together, and keep them. */
 export async function isFull(tx: Queries, leadId: LeadId): Promise<boolean> {
   const [row] = await tx
     .select({ notes: count() })
@@ -89,8 +89,10 @@ export async function removeNote(
   db: Database,
   { noteId, isRemoved }: { noteId: NoteId; isRemoved: boolean }
 ): Promise<NoteRemoved> {
-  const { leadId, ...removed } = await timedQuery("leads.remove-note", () =>
-    db.transaction((tx) => removeOnce(tx, noteId, isRemoved))
+  const { leadId, ...removed } = await onceMoreIfSecond(
+    db,
+    "leads.remove-note",
+    (tx) => removeOnce(tx, noteId, isRemoved)
   )
   if (removed.ok && removed.changed)
     log.info("leads.note.removed", { leadId, noteId, isRemoved })
@@ -105,11 +107,12 @@ async function removeOnce(
   // The lead before the note, as saving does, or the two could wait for each
   // other.
   const [lead] = await tx
-    .select({ id: leads.id })
+    .select({ hasMovedOn: hasMovedOn(tx) })
     .from(leadNotes)
     .innerJoin(leads, eq(leads.id, leadNotes.leadId))
     .where(eq(leadNotes.id, noteId))
     .for("update", { of: leads })
+  if (lead?.hasMovedOn) throw new CameSecond()
   const [note] = await tx
     .select({ leadId: leadNotes.leadId, removedAt: leadNotes.removedAt })
     .from(leadNotes)
@@ -142,5 +145,4 @@ export const readNotes = (db: Queries, leadId: LeadId): Promise<LeadNote[]> =>
       .from(leadNotes)
       .where(and(eq(leadNotes.leadId, leadId), isNull(leadNotes.removedAt)))
       .orderBy(desc(leadNotes.createdAt), desc(leadNotes.id))
-      .limit(MOST_NOTES)
   )

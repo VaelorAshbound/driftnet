@@ -1,6 +1,6 @@
 // How later modules hear of leads (SPEC-leads L1, `readLeadChanges`): `leads`
 // may not call them, so they ask what is new since they last asked.
-import { and, asc, sql } from "void/db"
+import { and, asc, isNull, sql } from "void/db"
 import { PageInput, type PageStart, toCursor } from "#/lib/page.ts"
 import { log, timedQuery } from "#/modules/foundation"
 import type { Lead } from "../contract.ts"
@@ -29,7 +29,9 @@ export async function readLeadChanges(
     db
       .select()
       .from(leads)
-      .where(and(isSettled, after && isAfter(after)))
+      .where(
+        and(isNull(leads.mergedIntoId), isSettled, after && isAfter(after))
+      )
       .orderBy(asc(leads.changedAt), asc(leads.id))
       .limit(limit)
   )

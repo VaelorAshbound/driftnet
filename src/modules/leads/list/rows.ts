@@ -1,5 +1,5 @@
 // A lead as a list shows it, and as a question shows the other one.
-import { desc, eq, exists, inArray, type SQL, sql } from "void/db"
+import { and, desc, eq, exists, inArray, isNull, type SQL, sql } from "void/db"
 import { timedQuery } from "#/modules/foundation"
 import type { LeadId, LeadRow } from "../contract.ts"
 import type { Queries } from "../db.ts"
@@ -23,7 +23,7 @@ export const newestLeads = (db: Reads, where: SQL | undefined, limit: number) =>
       version: leads.version,
     })
     .from(leads)
-    .where(where)
+    .where(and(isNull(leads.mergedIntoId), where))
     .orderBy(desc(leads.createdAt), desc(leads.id))
     .limit(limit)
 

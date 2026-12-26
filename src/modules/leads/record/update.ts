@@ -1,5 +1,5 @@
 // The owner corrects a lead (SPEC-leads L2, `lead.update`).
-import { and, eq, inArray, not, sql } from "void/db"
+import { and, eq, inArray, not, or, sql } from "void/db"
 import type { z } from "zod"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
@@ -8,26 +8,29 @@ import type { Database, Queries } from "../db.ts"
 import { tidyName } from "../identity/name.ts"
 import { siteKey, type SiteKey, websiteOf } from "../identity/website.ts"
 import {
+  CameSecond,
+  lockLead,
+  onceMoreIfSecond,
+  type StoredLead,
+} from "../lock.ts"
+import {
   askedOf,
   logAsked,
   type Question,
   questionsOf,
 } from "../same/questions.ts"
 import { leadKeys, leads } from "../schema.ts"
-import { lockLead } from "../status/move.ts"
-import { CameSecond, onceMoreIfSecond } from "./record.ts"
 import { LeadName } from "./sighting.ts"
 
 export type LeadUpdated =
   | { ok: true; updated: Updated }
   | { ok: false; reason: "NOT_FOUND" | "CONFLICT" | "NOT_A_WEBSITE" }
 
-type StoredLead = typeof leads.$inferSelect
 type Fields = Pick<StoredLead, "name" | "kind" | "website" | "hasNoWebsite">
 
 export async function updateLead(
   db: Database,
-  { leadId, patch, expectedVersion }: z.output<typeof UpdateLead>
+  { leadId: asked, patch, expectedVersion }: z.output<typeof UpdateLead>
 ): Promise<LeadUpdated> {
   const website = patch.website && websiteOf(patch.website)
   if (patch.website && !website) return { ok: false, reason: "NOT_A_WEBSITE" }
@@ -37,27 +40,32 @@ export async function updateLead(
     // Taken away is more than empty: no source may fill it again.
     ...(website !== undefined && { website, hasNoWebsite: website === null }),
   }
-  const { fields, asked, ...answer } = await onceMoreIfSecond(
+  const { leadId, fields, questions, ...answer } = await onceMoreIfSecond(
     db,
     "leads.update",
-    (tx) => update(tx, { leadId, given, expectedVersion })
+    (tx) => update(tx, { leadId: asked, given, expectedVersion })
   )
-  if (fields) log.info("leads.lead.updated", { leadId, fields })
-  if (asked) logAsked(leadId, asked)
+  if (leadId) {
+    log.info("leads.lead.updated", { leadId, fields })
+    logAsked(leadId, questions ?? [])
+  }
   return answer
 }
 
 async function update(
   tx: Queries,
   {
-    leadId,
+    leadId: asked,
     given,
     expectedVersion,
   }: { leadId: LeadId; given: Partial<Fields>; expectedVersion: number }
-): Promise<LeadUpdated & { fields?: string[]; asked?: Question[] }> {
-  const lead = await lockLead(tx, leadId)
+): Promise<
+  LeadUpdated & { leadId?: LeadId; fields?: string[]; questions?: Question[] }
+> {
+  const lead = await lockLead(tx, asked)
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   if (lead.version !== expectedVersion) return { ok: false, reason: "CONFLICT" }
+  const leadId = lead.id
   const saved = (version: number): LeadUpdated => ({
     ok: true,
     updated: { result: "saved", version },
@@ -84,10 +92,10 @@ async function update(
     .update(leads)
     .set({ ...given, version, changedAt: changedNow })
     .where(eq(leads.id, leadId))
-  const asked = (await questionsOf(tx, leadId)).filter(
+  const questions = (await questionsOf(tx, leadId)).filter(
     ({ otherId }) => !before.some((one) => one.otherId === otherId)
   )
-  return { ...saved(version), fields, asked }
+  return { ...saved(version), leadId, fields, questions }
 }
 
 const isKey = ({ type, value }: SiteKey) =>
@@ -115,13 +123,18 @@ async function changeSite(
     }
     if (!taken) await makeIdentity(tx, lead.id, next)
   }
-  // Not only the one it shows: a source may have said another meanwhile.
+  // Not only the one it shows: a source may have said another meanwhile. But
+  // what a joined lead came with is still a site of theirs.
   await tx
     .update(leadKeys)
     .set({ isIdentity: false })
     .where(
       and(
         eq(leadKeys.leadId, lead.id),
+        or(
+          eq(leadKeys.cameWithId, lead.id),
+          before ? isKey(before) : undefined
+        ),
         inArray(leadKeys.type, ["domain", "page"]),
         next ? not(isKey(next)) : undefined
       )
@@ -130,7 +143,7 @@ async function changeSite(
 
 /** The index decides, not the look before: a source may have found that site
  *  in the same moment. */
-async function makeIdentity(tx: Queries, leadId: LeadId, key: SiteKey) {
+export async function makeIdentity(tx: Queries, leadId: LeadId, key: SiteKey) {
   await tx
     .delete(leadKeys)
     .where(

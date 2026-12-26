@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, ilike, or } from "void/db"
+import { and, count, desc, eq, exists, ilike, isNull, or } from "void/db"
 import { unionAll } from "void/schema-pg"
 import { type Page, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
@@ -93,6 +93,7 @@ export async function readOverview({
     db
       .select({ status: leads.status, leads: count() })
       .from(leads)
+      .where(isNull(leads.mergedIntoId))
       .groupBy(leads.status)
   )
   const countOf = (view: LeadView) =>
