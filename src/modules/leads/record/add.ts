@@ -144,8 +144,8 @@ async function add(
   if (isMoved) await bringBack(tx, leadId)
   const wasDismissed =
     isMoved || tombstones.some(({ reason }) => reason === "dismissed")
-  const found = known ? "known" : "added"
-  const result = wasDismissed ? "was-dismissed" : found
+  const otherwise = known ? "known" : "added"
+  const result = wasDismissed ? "was-dismissed" : otherwise
   await insertSighting(tx, place, BY_HAND, sighting)
   const asked = await addTo(tx, place, sighting, keys, true)
   const noteId = note ? newId<"Note">() : undefined

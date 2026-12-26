@@ -9,3 +9,9 @@ Read all 34 files with code-simplification. Six places: site and identity helper
 
 ### 2026-12-26T05:34:42Z
 phase: build -> review
+
+### 2026-12-26T06:26:00Z
+Review: approved. 156 tests on the old and the new code ran the same 6,882 queries in the same order. Its findings: a wrong id in take-apart.ts (leadId for cameWithId) that no test noticed, older than this change: test added, it fails with the wrong id. Two names tidied. Left: record/site.ts on Stryker's critical list, once a run for each file exists (DN-87).
+
+### 2026-12-26T06:26:00Z
+phase: review -> done

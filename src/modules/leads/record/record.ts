@@ -117,20 +117,23 @@ async function record(
   if (known?.isByItem) {
     const asked = await seeAgain(tx, known, source, sighting, keys)
     return {
-      recorded: savedAs(known, { isNewLead: false, isNew: false }),
+      recorded: savedAs(known, { isNewLead: false, isNewSighting: false }),
       asked,
     }
   }
   const place = known ?? (await makeLead(tx, sighting, keys))
   await insertSighting(tx, place, source, sighting)
   const asked = await addTo(tx, place, sighting, keys, true)
-  return { recorded: savedAs(place, { isNewLead: !known, isNew: true }), asked }
+  return {
+    recorded: savedAs(place, { isNewLead: !known, isNewSighting: true }),
+    asked,
+  }
 }
 
 const savedAs = (
   { leadId }: Place,
-  { isNewLead, isNew }: { isNewLead: boolean; isNew: boolean }
-): Recorded => ({ ok: true, leadId, isNewLead, isNewSighting: isNew })
+  is: { isNewLead: boolean; isNewSighting: boolean }
+): Recorded => ({ ok: true, leadId, ...is })
 
 /** An item that the lead has already. Nothing changes when it was seen later
  *  than this. */
