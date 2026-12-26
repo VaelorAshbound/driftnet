@@ -147,14 +147,20 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   them again, their sources may come too. An item that is known and names such a site is refused as
   well. It costs that a whole site that asked keeps its members' pages out too, also by hand. Not
   covered: the site itself, when only a page on it asked (`social.example` after
-  `social.example/@one`), or everybody there would be kept out. Nor, all rare and each
-  a choice (DN-92): a link that names nobody (`doordash.com/store/…`) can be added again by hand,
-  its item can't; a company's page at LinkedIn and an account there of the same name, which can be
-  a person's; an address that an account linked to before its source changed it; and
-  `patreon.com/en-US/lark` only finds who asked, it isn't remembered. The app's own database role
-  could delete a request's row; only `removeTombstones` deletes there, and it leaves those.
-  Nothing for a new one that ran out: if it posts again, it
-  is new again.
+  `social.example/@one`), or everybody there would be kept out.
+  Not covered either, all rare and each a choice (DN-92):
+  - A link that names nobody (`doordash.com/store/…`) can come again, by hand or by a source under
+    another item.
+  - A link whose owner is only a guess (`youtube.com/lark`, `instagram.com/stories/lark/1`,
+    `tumblr.com/blog/view/lark`, `patreon.com/en-US/lark`, a site for phones) finds who asked, but
+    isn't remembered, or a stranger could be kept out for good. After a request for a lead that
+    shows nothing else, it can come again, also by that link.
+  - A company's page at LinkedIn and an account of the same name, which can be a person's.
+  - An address that an account linked to before its source changed it. The account is remembered.
+  - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,
+    and it leaves those.
+
+  Nothing stays of a new one that ran out: if it posts again, it is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a
   source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. Somebody known only by

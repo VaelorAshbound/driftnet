@@ -117,32 +117,54 @@ type Rewrite = [from: RegExp, to: string]
 
 /** The same page at another address, for sure. */
 const SAME_PAGE: Rewrite[] = [
-  [/^open\.substack\.com\/pub\//i, "substack.com/@"],
+  [/^open\.substack\.com\/pub\/([^/]+)/i, "$1.substack.com"],
   [/^(t|telegram)\.me\/s\//i, "$1.me/"],
-  [/^patreon\.com\/[a-z]{2}(?:-[a-z]{2})?\/(?=cw?\/)/i, "patreon.com/"],
+  [/^patreon\.com\/[a-z]{2}(?:-[a-z]{2})?\/cw?\//i, "patreon.com/"],
 ]
+
+/** What comes first at YouTube and is no channel's name. */
+const YOUTUBES_OWN =
+  "c|channel|clip|embed|feed|gaming|hashtag|live|playlist|post|premium|redirect|results|shorts|t|user|v|watch"
 
 /** Most likely the same: enough to look for who asked, not to remember. */
 const LIKELY_SAME: Rewrite[] = [
   [
-    /^(?:m\.)?youtube\.com\/(?!(?:c|channel|embed|feed|live|playlist|results|shorts|user|watch)(?:\/|$))(?=[^@])/i,
+    new RegExp(
+      `^(?:m\\.)?youtube\\.com/(?!(?:${YOUTUBES_OWN})(?:/|$))(?=[^@])`,
+      "i"
+    ),
     "youtube.com/@",
   ],
   [/^patreon\.com\/[a-z]{2}\//i, "patreon.com/"],
-  [/^(?:m|mobile)\.(?=[^/]+\/@)/i, ""],
   [/^([^/]+)\/users\//i, "$1/@"],
+  // After the one before: `m.one.example/users/one` is both.
+  [/^(?:m|mobile)\.(?=[^/]+\/@)/i, ""],
 ]
 
-/** The link, and what it would be at those other addresses. */
-function withRewrites(link: string, rewrites: readonly Rewrite[]): string[] {
+/** `one.example.` is `one.example`. */
+function withoutDot(link: string): string {
   const url = new URL(link)
-  // `one.example.` is `one.example`.
   url.hostname = url.hostname.replace(/\.$/, "")
-  const written = `${url.hostname.replace(/^www\./, "")}/${pathOf(link)}`
-  const others = rewrites
-    .filter(([from]) => from.test(written))
-    .map(([from, to]) => `https://${written.replace(from, to)}`)
-  return [url.href, ...others]
+  return url.href
+}
+
+/** What the link would be at those other addresses, by one or by several. */
+function rewritten(link: string, rewrites: readonly Rewrite[]): string[] {
+  const { hostname } = new URL(link)
+  const start = `${hostname.replace(/^www\./, "")}/${pathOf(link)}`
+  const all = rewrites.reduce(
+    (found, [from, to]) => [
+      ...found,
+      ...found
+        .filter((one) => from.test(one))
+        .map((one) => one.replace(from, to)),
+    ],
+    [start]
+  )
+  return all
+    .slice(1)
+    .map((one) => URL.parse(`https://${one}`)?.href)
+    .filter((one) => one !== undefined)
 }
 
 /** The whole path, and what is left when its end is cut off. */
@@ -167,22 +189,31 @@ function sitesAt(link: string, paths: readonly string[][]): SiteKey[] {
 /** To look for who asked: every site or page that a link could be on, also
  *  when it leads to a part of it: `instagram.com/larkhaven/reels`,
  *  `one.example/@one`. */
-export const sitesAround = (link: string): SiteKey[] =>
-  withRewrites(link, [...SAME_PAGE, ...LIKELY_SAME]).flatMap((one) => {
+export function sitesAround(given: string): SiteKey[] {
+  const link = withoutDot(given)
+  const others = rewritten(link, [...SAME_PAGE, ...LIKELY_SAME])
+  return [link, ...others].flatMap((one) => {
     const path = pathOf(one)
     return sitesAt(one, [path, path.replace(IN_FRONT, "")].flatMap(cuts))
   })
+}
 
 /** To remember who asked: only pages that are theirs for sure. The site that
  *  an account is on isn't, and what is remembered is never taken back. */
-export const pagesOf = (link: string | null | undefined): SiteKey[] =>
-  (link ? withRewrites(link, SAME_PAGE) : [])
-    .flatMap((one) =>
-      sitesAt(
-        one,
-        cuts(pathOf(one)).filter(
-          (parts, at) => at === 0 || !FOLDER.test(parts.at(-1) ?? "")
-        )
-      )
+export function pagesOf(given: string | null | undefined): SiteKey[] {
+  if (!given) return []
+  const link = withoutDot(given)
+  return [
+    ...sitesAlong(link).filter(({ type }) => type === "page"),
+    // Also a site: `lark.substack.com` is theirs.
+    ...rewritten(link, SAME_PAGE).flatMap(sitesAlong),
+  ]
+}
+
+const sitesAlong = (link: string): SiteKey[] =>
+  sitesAt(
+    link,
+    cuts(pathOf(link)).filter(
+      (parts, at) => at === 0 || !FOLDER.test(parts.at(-1) ?? "")
     )
-    .filter(({ type }) => type === "page")
+  )
