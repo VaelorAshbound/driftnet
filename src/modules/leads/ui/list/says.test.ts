@@ -6,7 +6,7 @@ import {
   test,
   vi,
 } from "vite-plus/test"
-import { sayWith } from "./says.ts"
+import { sayInToast, sayWith } from "./says.ts"
 
 // DN-70: the messages over the Leads list. How they look: toast.browser.test.
 beforeEach(() => void vi.useFakeTimers())
@@ -60,4 +60,16 @@ describe("a message", () => {
     expect(add).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   })
+})
+
+test("in the app, it waits for the place where messages are drawn", () => {
+  const querySelector = vi.fn<(of: string) => object | null>(() => null)
+  vi.stubGlobal("document", { querySelector })
+  sayInToast.tell("Already saved", "Larkhaven")
+  expect(querySelector).toHaveBeenCalledWith('[data-slot="toast-viewport"]')
+  expect(vi.getTimerCount()).toBe(1)
+  querySelector.mockReturnValue({})
+  vi.advanceTimersByTime(100)
+  expect(vi.getTimerCount()).toBe(0)
+  vi.unstubAllGlobals()
 })

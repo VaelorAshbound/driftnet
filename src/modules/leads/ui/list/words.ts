@@ -64,6 +64,15 @@ const date = new Intl.DateTimeFormat("en-GB", {
   timeZone: "UTC",
 })
 
+const dateAndYear = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeZone: "UTC",
+})
+
+/** "3 December", with its year once that could be another one. */
+export const dayOf = (then: Date, now: number) =>
+  (now - then.getTime() < 300 * DAY ? date : dateAndYear).format(then)
+
 /** "40 min ago", "3 h ago", "2 days ago", then the day itself. */
 export function ago(then: Date, now: number): string {
   const ms = now - then.getTime()
@@ -72,7 +81,7 @@ export function ago(then: Date, now: number): string {
   if (ms < DAY) return `${Math.floor(ms / HOUR)} h ago`
   const days = Math.floor(ms / DAY)
   if (days < 14) return days === 1 ? "1 day ago" : `${days} days ago`
-  return date.format(then)
+  return dayOf(then, now)
 }
 
 /** "Leaves in 5 days": a new one that nobody decided about. */
