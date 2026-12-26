@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import { page as screen } from "vite-plus/test/browser"
 import { render } from "#test/browser/harness.ts"
 import { aLead } from "#test/support/a-lead.ts"
+import type { TapHost } from "#/lib/early-taps.ts"
 import type { FirstLeads } from "../../contract.ts"
 import { type callApi, leadsPage } from "./leads-page.ts"
 import { LeadsTab } from "./leads-tab.tsx"
@@ -82,4 +83,13 @@ test("our server had none: the list asks", async () => {
 test("the connection broke before they came: the list asks", async () => {
   await tab(new Promise(() => {}), 50)
   await expect.element(lead("From the API")).toBeVisible()
+})
+
+test("left before they came: their script, still to come, keeps no taps", async () => {
+  await tab(new Promise(() => {}))
+  // The list of the test before has just gone too.
+  delete (window as TapHost).driftnetTaps
+  render(<p>Today</p>)
+  await expect.element(screen.getByText("Today")).toBeVisible()
+  expect("driftnetTaps" in window).toBe(true)
 })
