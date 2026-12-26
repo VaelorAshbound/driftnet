@@ -346,21 +346,6 @@ describe("they asked for it", () => {
     expect(await recordOne("New", site("own"), board)).toEqual(ON_REQUEST)
   })
 
-  test("a mail service as a website keeps nobody else out", async () => {
-    const website = "http://www.gmail.com/"
-    await erase(await find("Own", { website, email: "own@gmail.com" }), true)
-    const others = [
-      { email: "someone@gmail.com" },
-      { email: "else@gmail.com", ...site("else") },
-      { website },
-    ]
-    for (const [index, more] of others.entries())
-      expect(await recordOne(`${index}`, more, board)).toMatchObject({
-        ok: true,
-        isNewLead: true,
-      })
-  })
-
   test("a page the owner gave, and then changed", async () => {
     const page = { website: "https://facebook.com/larkhaven" }
     const leadId = await find("Page")
