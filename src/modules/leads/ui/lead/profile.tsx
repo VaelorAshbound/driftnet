@@ -1,6 +1,8 @@
 // What a lead's page shows once it is here (DN-73).
 import { IntersectIcon } from "@phosphor-icons/react"
 import { Button } from "#/components/ui/button"
+import { useState } from "react"
+import { OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
 import type { LeadPage as Lead } from "../../contract"
 import { ago } from "../list/words"
 import { Found } from "./found"
@@ -11,10 +13,14 @@ import {
   type LeadPageState,
   SIGHTINGS,
 } from "./lead-page"
+import { type LeadNotes, notesOf } from "./notes"
+import { Notes } from "./notes-section"
 import { Section } from "./section"
 import { useWide } from "./use-wide"
 import { Who } from "./who"
 import { isShown, whatIsBelow } from "./words"
+
+export { Leftover } from "./leftover"
 
 /** Who they are, what they wrote, and what happened (the owner's choice,
  *  2026-12-26). From 1024px, who they are stands beside the rest. */
@@ -23,19 +29,26 @@ export function Profile({
   asked,
   page,
   state: { sightings, events, offline, at, isOldRead },
+  notes: given,
 }: {
   lead: Lead
   /** The id in the address. */
   asked: string
-  page: Pick<LeadPage, "on">
+  page: LeadPage
   state: Pick<
     LeadPageState,
     "sightings" | "events" | "offline" | "at" | "isOldRead"
   >
+  notes?: LeadNotes
 }) {
   const isWide = useWide()
   const found = (sightings.items ?? []).filter(isShown)
+  // Here, so a turned tablet, which puts them beside, loses no word.
+  const [notes] = useState(() => given ?? notesOf(page))
   const who = <Who lead={lead} at={at} />
+  const written = (
+    <Notes {...{ lead, notes, offline, at }} isOpenAtFirst={isWide} />
+  )
   return (
     <>
       {isOldRead ? null : (
@@ -46,6 +59,11 @@ export function Profile({
           onRead={page.on.oldRead}
         />
       )}
+      {offline ? (
+        <p id={OFFLINE_WHY} className="px-1 text-meta text-muted-foreground">
+          {OFFLINE}
+        </p>
+      ) : null}
       {isWide ? null : who}
       <Section
         id={SIGHTINGS}
@@ -63,6 +81,7 @@ export function Profile({
       >
         {(one) => <Found key={one.sightingId} one={one} at={at} />}
       </Section>
+      {isWide ? null : written}
       <Section
         id={HISTORY}
         name="History"
@@ -80,6 +99,7 @@ export function Profile({
           className="absolute top-(--screen-top) left-full ml-(--gutter) flex w-(--side-width) flex-col gap-3 pb-6"
         >
           {who}
+          {written}
         </aside>
       ) : null}
     </>
