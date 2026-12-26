@@ -98,8 +98,8 @@ doors, `index.ts` (server) and `contract.ts`. The helpers run in the browser and
 
 ### Checkpoint C: nothing mixed, nothing left behind (owner: 10 minutes)
 - [ ] Join and take apart, delete, and the 90 days proven by DB tests on Neon
-- [ ] A security review by a separate agent (`agent-skills:security-auditor`) of deleting,
-      hashes and strangers' text, its findings fixed
+- [x] A security review by a separate agent (`agent-skills:security-auditor`) of deleting,
+      hashes and strangers' text, its findings fixed (DN-91; the low ones that are left: DN-92)
 
 ### Phase 4: Done
 - [ ] DN-82 · L20 Acceptance: the 13 criteria, live, on the phone (M) ← L6, L8, L13, L16, L18, L19

@@ -30,13 +30,17 @@ export const cut = (text: string, max: number) =>
 
 const readable = z.string().refine(isReadable, "Nothing to read here.")
 
+/** More than any line may have. `normalize` takes a minute for 200,000 marks
+ *  above one letter, so it gets no more than this. */
+const MOST_OF_A_LINE = 1000
+
 /** One line, as a name or a title is. */
 const line = (max: number) =>
   z
     .string()
     .transform((text) =>
       cut(
-        visible(text)
+        cut(visible(text).trimStart(), MOST_OF_A_LINE)
           .normalize("NFC")
           .replace(/[\p{Cc}\s]+/gu, " ")
           .trim(),

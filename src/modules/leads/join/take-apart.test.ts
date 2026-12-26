@@ -143,6 +143,16 @@ describe("same.takeApart", () => {
     expect((await get(one)).joined).toEqual([])
   })
 
+  test("a link that could lead anywhere doesn't become its website", async () => {
+    const profile = { network: "forum", account: "jordansample" }
+    const one = await find("One")
+    const two = await find("Two", { profile })
+    await find("Two, again", { profile, website: "https://bit.ly/abc" })
+    await join(one, two)
+    await takeApart(two)
+    expect((await get(two)).website).toBeNull()
+  })
+
   test("both are in the list and among the changes again", async () => {
     const [one, two] = [await find("One"), await find("Two")]
     await join(one, two)

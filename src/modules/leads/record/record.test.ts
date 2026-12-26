@@ -278,6 +278,15 @@ describe("the same business again", () => {
     })
   })
 
+  test("not a link that could lead anywhere", async () => {
+    const profile = { network: "forum", account: "jordansample" }
+    const { leadId } = await recordOne(map, { website: undefined, profile })
+    const website = "https://bit.ly/abc"
+    const more = await recordOne(board, { itemId: "2", profile, website })
+    expect(more).toMatchObject({ leadId, isNewLead: false })
+    expect(await leadOf(leadId)).toMatchObject({ website: null })
+  })
+
   test("a lead without an identity gets the first one it shows", async () => {
     // Another lead has one: that says nothing about this one.
     await recordOne(board, { itemId: "9", website: "https://studio.example" })

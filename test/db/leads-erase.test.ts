@@ -71,14 +71,14 @@ beforeEach(async () => {
   if (!first?.ok) throw new Error("refused")
   one = first.leadId
 })
-async function record(item: string, on = db) {
+async function record(item: string, on = db, path = "") {
   const [answer] = await recordSightings({ db: on, leads: access }, source, [
     SightingInput.parse({
       itemId: item,
       seenAt: new Date("2026-12-01"),
       kind: "business",
       name: `${run} ${item}`,
-      website,
+      website: website + path,
       facts: { type: "place" },
     }),
   ])
@@ -109,6 +109,21 @@ test(
     expect(erased).toEqual({ erased: true })
     const dismissed = { ok: false, reason: "DISMISSED" }
     expect(answers).toEqual([dismissed, dismissed])
+    expect(await leadsLeft()).toBe(0)
+  },
+  SLOW
+)
+
+test(
+  "somebody who asked is refused under another spelling, too",
+  async () => {
+    const [, answer] = await whileUncommitted(
+      pool,
+      (held) => erase(held, true),
+      () => record(`${itemId}-again`, db, "/@one"),
+      { db }
+    )
+    expect(answer).toEqual({ ok: false, reason: "DELETED_ON_REQUEST" })
     expect(await leadsLeft()).toBe(0)
   },
   SLOW

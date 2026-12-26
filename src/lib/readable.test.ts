@@ -10,6 +10,11 @@ test.each([
   [" \n", false],
   ["\u200B\u2060", false],
   ["Jordan \uD83D", false],
+  // Letters and a sign that are drawn as nothing.
+  ["\u3164", false],
+  ["\u115F \u1160", false],
+  ["\uFFA0\u2800", false],
+  ["\u3164Jordan", true],
 ])("%j is readable: %s", (text, is) => {
   expect(isReadable(text)).toBe(is)
 })

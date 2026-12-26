@@ -462,6 +462,301 @@ describe("they asked for it", () => {
   })
 })
 
+describe("they asked for it, and come spelled another way", () => {
+  const web = (website: string) => ({ website: `https://${website}` })
+  const onGithub = (account: string, url?: string) => ({
+    profile: { network: "github", account, ...(url && { url }) },
+  })
+  test.each<[string, object, object]>([
+    ["a member's page on it", web("one.example"), web("one.example/@one")],
+    ["a home on it", web("one.example"), web("shop.one.example/~one/a")],
+    [
+      "a part of their page",
+      web("instagram.com/larkhaven"),
+      web("instagram.com/Larkhaven/reels/"),
+    ],
+    [
+      "their page, when a part of it was the website",
+      web("instagram.com/larkhaven/reels/"),
+      web("instagram.com/larkhaven"),
+    ],
+    [
+      "a name of two letters",
+      web("instagram.com/hm"),
+      web("instagram.com/hm/a"),
+    ],
+    ["posts", web("patreon.com/c/lark"), web("patreon.com/lark/posts")],
+    ["tumblr", web("lark.tumblr.com"), web("tumblr.com/lark")],
+    ["tumblr, the other way", web("tumblr.com/lark"), web("lark.tumblr.com")],
+    ["medium", web("jordan.medium.com"), web("medium.com/@jordan")],
+    ["substack", web("jordan.substack.com"), web("substack.com/@jordan")],
+    ["reddit", web("reddit.com/u/jordan"), web("reddit.com/user/Jordan")],
+    [
+      "an account named after their site",
+      web("one.example"),
+      web("bsky.app/profile/one.example"),
+    ],
+    [
+      "the account of a page",
+      web("github.com/jordansample"),
+      onGithub("JordanSample"),
+    ],
+    [
+      "the page of an account",
+      onGithub("JordanSample"),
+      web("github.com/jordansample/lark"),
+    ],
+    [
+      "behind a language",
+      web("patreon.com/lark"),
+      web("patreon.com/en-US/lark"),
+    ],
+    ["stories", web("instagram.com/lark"), web("instagram.com/stories/lark/1")],
+    [
+      "tumblr's own view",
+      web("tumblr.com/lark"),
+      web("tumblr.com/blog/view/lark"),
+    ],
+    [
+      "add, in capitals",
+      web("snapchat.com/@lark"),
+      web("snapchat.com/Add/lark"),
+    ],
+    [
+      "a part of an account's page",
+      web("instagram.com/lark"),
+      {
+        profile: {
+          network: "forum",
+          account: "lark",
+          url: "https://instagram.com/lark/reels",
+        },
+      },
+    ],
+    ["a letter in code", web("lark.example/@one"), web("lark.example/@%6fne")],
+    [
+      "a letter in code, for who asked",
+      web("instagram.com/l%61rk"),
+      web("instagram.com/lark"),
+    ],
+    [
+      "a site at GitHub",
+      web("github.com/jordansample"),
+      web("jordansample.github.io"),
+    ],
+    [
+      "a site at GitLab, the other way",
+      web("jordansample.gitlab.io/lark"),
+      web("gitlab.com/jordansample"),
+    ],
+    [
+      "a channel by its id",
+      web("youtube.com/channel/UCaB12"),
+      { profile: { network: "youtube", account: "UCaB12" } },
+    ],
+    [
+      "an address with a tag",
+      { email: "jordan@mail.example" },
+      { email: "jordan+jobs@mail.example" },
+    ],
+    [
+      "an address with a tag, for who asked",
+      { email: "jordan+jobs@mail.example" },
+      { email: "jordan@mail.example" },
+    ],
+    [
+      "an address with dots, where they don't count",
+      { email: "jordansample@gmail.com" },
+      { email: "jordan.sample@googlemail.com" },
+    ],
+    [
+      "capitals",
+      { profile: { network: "forum", account: "JordanSample" } },
+      { profile: { network: "forum", account: "@jordansample" } },
+    ],
+  ])("%s", async (_, before, after) => {
+    await erase(await find("One", before), true)
+    expect(await recordOne("New", after, board)).toEqual(ON_REQUEST)
+    const { website } = after as { website?: string }
+    if (!website) return
+    expect(await add({ website })).toEqual({ result: "deleted-on-request" })
+    const leadId = await find("Two")
+    const patch = { website }
+    expect(
+      await call(procedures.update, { leadId, patch, expectedVersion: 1 }, on())
+    ).toEqual({ result: "deleted-on-request" })
+  })
+
+  test("a site isn't theirs because their page is on it", async () => {
+    await erase(await find("One", web("social.example/@one")), true)
+    expect(await recordOne("Two", web("social.example/@two"))).toMatchObject({
+      ok: true,
+    })
+    expect(await recordOne("Social", web("social.example"))).toMatchObject({
+      ok: true,
+    })
+  })
+
+  test.each([
+    ["vimeo.com/album/111", "vimeo.com/album/222"],
+    ["patreon.com/en-US/lark", "patreon.com/en-US/harbour"],
+    ["instagram.com/ar/111", "instagram.com/ar/222"],
+    [
+      "instagram.com/stories/highlights/1",
+      "instagram.com/stories/highlights/2",
+    ],
+    ["github.com/web/lark", "github.com/lark"],
+    ["vimeo.com/manage/1", "vimeo.com/manage/2"],
+    ["patreon.com/file/1", "patreon.com/file/2"],
+    ["instagram.com/guide/1", "instagram.com/guide/2"],
+  ])("nor is a folder of all somebody's name: %s", async (one, two) => {
+    await erase(await find("One", web(one)), true)
+    expect(await recordOne("Two", web(two))).toMatchObject({ ok: true })
+  })
+
+  test.each([
+    ["dots count elsewhere", "jordan.s@mail.example", "jordans@mail.example"],
+    ["a board's, for each", "reply+1@board.example", "reply+2@board.example"],
+  ])("nor is an address that is only like it: %s", async (_, one, two) => {
+    await erase(await find("One", { email: one }), true)
+    expect(await recordOne("Two", { email: two })).toMatchObject({ ok: true })
+  })
+
+  test("nor does an account go with the network it is on", async () => {
+    await erase(await find("Forum", web("forum.example")), true)
+    const url = "https://forum.example/user?id=jordansample"
+    expect(
+      await recordOne("Jordan", {
+        profile: { network: "forum", account: "jordansample", url },
+      })
+    ).toMatchObject({ ok: true })
+  })
+
+  test("of one that was joined into another", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    const patch = web("instagram.com/lark/reels")
+    await call(
+      procedures.update,
+      { leadId: two, patch, expectedVersion: 1 },
+      on()
+    )
+    await call(
+      procedures.update,
+      { leadId: one, patch: site("one"), expectedVersion: 1 },
+      on()
+    )
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await erase(one, true)
+    expect(await recordOne("New", web("instagram.com/lark"), board)).toEqual(
+      ON_REQUEST
+    )
+  })
+
+  test("a lead with such a site already can still be renamed", async () => {
+    const leadId = await find("Two", web("one.example/@two"))
+    await erase(await find("One", web("one.example")), true)
+    const patch = { name: "Second", ...web("one.example/@two") }
+    expect(
+      await call(procedures.update, { leadId, patch, expectedVersion: 1 }, on())
+    ).toEqual({ result: "saved", version: 2 })
+  })
+
+  test("without a request another spelling is another lead", async () => {
+    await erase(await find("One", web("one.example")))
+    await db.update(leadTombstones).set({ reason: "dismissed" })
+    const page = web("one.example/@one")
+    expect(await recordOne("New", page, board)).toMatchObject({ ok: true })
+    // Nor does adding that one take the other one's tombstone away, or giving
+    // it to a lead.
+    expect(await add(web("one.example/@two"))).toMatchObject({
+      result: "added",
+    })
+    const leadId = await find("Two")
+    await call(
+      procedures.update,
+      { leadId, patch: web("one.example/@three"), expectedVersion: 1 },
+      on()
+    )
+    expect(await recordOne("One more", web("one.example"), board)).toEqual(
+      DISMISSED
+    )
+  })
+})
+
+describe("an item that is known, and names another site now", () => {
+  const seen = (name: string) => ({ ...site(name), seenAt: JUNE(5) })
+
+  test("one that was deleted stays away", async () => {
+    const leadId = await find("Item")
+    await erase(await find("Gone", site("gone")))
+    expect(await recordOne("Item", seen("gone"))).toEqual(DISMISSED)
+    const [row] = await db.select().from(leads).where(eq(leads.id, leadId))
+    expect(row).toMatchObject({ website: null, lastSeenAt: JUNE(1) })
+  })
+
+  test("unless a lead has it again", async () => {
+    await find("Item")
+    await erase(await find("Gone", site("gone")))
+    await add(site("gone"))
+    expect(await recordOne("Item", seen("gone"))).toMatchObject({ ok: true })
+  })
+
+  test("the lead that is kept, when its double is deleted", async () => {
+    const double = await find("Double", site("both"))
+    const kept = await find("Item")
+    await recordOne("Item", { ...site("both"), seenAt: JUNE(2) })
+    await erase(double)
+    expect(await recordOne("Item", seen("both"))).toMatchObject({
+      ok: true,
+      leadId: kept,
+    })
+    // Only that one: it never was anybody else's.
+    await find("Other")
+    expect(await recordOne("Other", seen("both"))).toEqual(DISMISSED)
+  })
+
+  test("the kept one, renamed, doesn't let the double back in", async () => {
+    const double = await find("Double", site("both"))
+    const kept = await find("Item")
+    await recordOne("Item", { ...site("both"), seenAt: JUNE(2) })
+    await db
+      .update(leads)
+      .set({ website: "https://both.example/" })
+      .where(eq(leads.id, kept))
+    await erase(double)
+    const [row] = await db.select().from(leads).where(eq(leads.id, kept))
+    const patch = { name: "Kept", ...site("both") }
+    const expectedVersion = row?.version ?? 0
+    expect(
+      await call(
+        procedures.update,
+        { leadId: kept, patch, expectedVersion },
+        on()
+      )
+    ).toMatchObject({ result: "saved" })
+    expect(await recordOne("New", site("both"), board)).toEqual(DISMISSED)
+  })
+
+  test("a lead that only has its mail there didn't have it", async () => {
+    await find("Item", { email: "hello@gone.example" })
+    await erase(await find("Gone", site("gone")))
+    expect(
+      await recordOne("Item", { ...seen("gone"), email: "hello@gone.example" })
+    ).toEqual(DISMISSED)
+  })
+
+  test("its item was deleted once, and a lead has it again", async () => {
+    await erase(await find("Item", site("old")))
+    expect(await recordOne("Item", seen("new"))).toEqual(DISMISSED)
+    await add(site("old"))
+    const leadId = await find("Item", site("old"))
+    expect(await recordOne("Item", seen("new"))).toMatchObject({
+      ok: true,
+      leadId,
+    })
+  })
+})
+
 describe("without the key", () => {
   let one: LeadId
   beforeEach(async () => {
