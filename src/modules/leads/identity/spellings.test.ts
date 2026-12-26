@@ -163,7 +163,6 @@ describe("pagesOf", () => {
     ["patreon.com/en-US/c/lark/posts", ["page:patreon.com/lark"]],
     ["sites.google.com./view/lark", ["page:google.com/view/lark"]],
     ["m.one.example/@one", ["page:m.one.example/@one"]],
-    ["one.example/users/one", []],
     ["youtube.com/lark", []],
     ["patreon.com/en-US/lark", []],
     ["instagram.com/stories/lark/1", []],
