@@ -180,6 +180,13 @@ export type LeadNote = z.infer<typeof LeadNote>
 export const QuestionReason = z.enum(["profile", "email", "website", "name"])
 export type QuestionReason = z.infer<typeof QuestionReason>
 
+/** Another lead, and what it shares with this one, the surest first. */
+const SharedWith = z.object({
+  other: LeadRow,
+  because: z.array(QuestionReason).min(1),
+})
+export type SharedWith = z.infer<typeof SharedWith>
+
 /** The lead's own page. */
 const LeadPage = Lead.extend({
   /** The first page of them. */
@@ -187,11 +194,7 @@ const LeadPage = Lead.extend({
   /** All of them, the newest first. */
   notes: z.array(LeadNote),
   /** "Is this the same?" The surest first. */
-  questions: z
-    .array(
-      z.object({ other: LeadRow, because: z.array(QuestionReason).min(1) })
-    )
-    .max(5),
+  questions: z.array(SharedWith).max(5),
   /** The last one first. */
   joined: z.array(z.object({ leadId, name: z.string(), joinedAt: z.date() })),
   leavesAt,
@@ -262,6 +265,13 @@ export const Updated = z.discriminatedUnion("result", [
 ])
 export type Updated = z.infer<typeof Updated>
 
+const AlsoTheirs = z.object({
+  /** The surest first, then the newest. */
+  others: z.array(SharedWith).max(20),
+  hasMore: z.boolean(),
+})
+export type AlsoTheirs = z.infer<typeof AlsoTheirs>
+
 /** This module's procedures, under `leads`. */
 export const leadsContract = {
   lead: {
@@ -281,6 +291,9 @@ export const leadsContract = {
     setStatus: contractBase
       .input(z.object({ leadId, status: LeadStatus, expectedVersion }))
       .output(z.object({ version: z.int().positive() })),
+    /** To ask before `erase` on request: the other leads with an address, an
+     *  account or a site of theirs. Each is deleted by itself. */
+    alsoTheirs: contractBase.input(z.object({ leadId })).output(AlsoTheirs),
     /** For good, with those that were joined into it. When they asked for it
      *  nobody can bring them back. */
     erase: contractBase

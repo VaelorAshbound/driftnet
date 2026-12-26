@@ -77,6 +77,10 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
     for it"**, with its effect in plain words: "Nobody can add them again, not even you."
     A lead known only by a typed name can't be recognised again: there it says so. Without it: "No
     search brings them back. You can add them again." The most careful place in the app.
+    With "They asked for it", **their other leads**: "Larkhaven Cafe has the same email. Delete it
+    too?", each with its own choice and none chosen for you; found none, which isn't "there is
+    none"; many (20, and that there are more, which come once some of these are deleted); still
+    looking; couldn't look (you can delete this one all the same, and it says what it doesn't know).
 
 ### Is this the same?
 
@@ -123,7 +127,7 @@ note, answer two questions, take one apart, delete one for good.
 - The picker's URL and keys; the variant table (when right, its cost).
 - A draft `screens.md` section 6: each state and what feeds it: `lead.get`, `lead.sightings`,
   `lead.timeline`, `lead.setStatus`, `lead.update` (`saved`, `website-taken`, `deleted-on-request`),
-  `lead.erase`, `note.save`, `note.remove`, `same.join`, `same.refuse`, `same.takeApart`.
+  `lead.alsoTheirs`, `lead.erase`, `note.save`, `note.remove`, `same.join`, `same.refuse`, `same.takeApart`.
 - Gaps between the choice and contract L2, listed, not decided here. Likely: `lead.get` answers an old
   id with the lead that stayed, and the page sees it by the other `leadId`; the row of a question has one
   line of the other lead and no category or place; one mixed timeline (Story) needs notes, sightings

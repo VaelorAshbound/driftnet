@@ -49,10 +49,10 @@ type Key = Pick<LeadKey, "type" | "value">
 const isSame = (a: Key, b: Key) => a.type === b.type && a.value === b.value
 
 /** The surest first. */
-const REASONS = QuestionReason.options
+export const REASONS = QuestionReason.options
 export type Reason = QuestionReason
 
-const REASON_OF: Record<KeyType, Reason> = {
+export const REASON_OF: Record<KeyType, Reason> = {
   domain: "website",
   page: "website",
   email: "email",

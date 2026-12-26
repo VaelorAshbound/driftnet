@@ -187,6 +187,12 @@ export function sitesAround(given: string): SiteKey[] {
   })
 }
 
+/** To ask the owner about: also the pages that are only a guess. */
+export const likelyPagesOf = (link: string): SiteKey[] =>
+  rewritten(withoutDot(link), [...SAME_PAGE, ...LIKELY_SAME])
+    .flatMap(sitesAlong)
+    .filter(({ type }) => type === "page")
+
 /** To remember who asked: only pages that are theirs for sure. The site that
  *  an account is on isn't, and what is remembered is never taken back. */
 export function pagesOf(given: string | null | undefined): SiteKey[] {

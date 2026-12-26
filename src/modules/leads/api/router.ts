@@ -1,6 +1,7 @@
 import { implement } from "@orpc/server"
 import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
+import { alsoTheirs } from "../forget/also-theirs.ts"
 import { eraseLead } from "../forget/erase.ts"
 import { getLead, getSightings, getTimeline } from "../lead/lead.ts"
 import { joinLeads } from "../join/join.ts"
@@ -60,6 +61,11 @@ export const leadsRouter = ({ sources, hashKey }: LeadsAccess) => ({
       const set = await setStatus(context.db, input)
       if (!set.ok) throw sharedError(set.reason)
       return { version: set.version }
+    }),
+    alsoTheirs: owner.lead.alsoTheirs.handler(async ({ context, input }) => {
+      const found = await alsoTheirs({ db: context.db, sources }, input.leadId)
+      if (!found.ok) throw sharedError(found.reason)
+      return found.also
     }),
     erase: owner.lead.erase.handler(({ context: { db }, input }) =>
       eraseLead({ db, hashKey }, input)

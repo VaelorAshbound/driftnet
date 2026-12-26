@@ -1,11 +1,11 @@
 // A lead as a list shows it, and as a question shows the other one.
 import { and, desc, eq, exists, inArray, isNull, type SQL, sql } from "void/db"
 import { timedQuery } from "#/modules/foundation"
-import type { LeadId, LeadRow } from "../contract.ts"
+import type { LeadId, LeadRow, SharedWith } from "../contract.ts"
 import type { Queries } from "../db.ts"
 import { leavesAt } from "../forget/leaves.ts"
 import { cut, nameOf, type Source } from "../record/sighting.ts"
-import { askedOf } from "../same/questions.ts"
+import { askedOf, type Question } from "../same/questions.ts"
 import { leads, leadSightings } from "../schema.ts"
 
 type Reads = Pick<Queries, "select">
@@ -73,12 +73,29 @@ export async function readRows(
   }))
 }
 
-export const readRowsOf = (deps: RowDeps, ids: readonly LeadId[]) =>
+const readRowsOf = (deps: RowDeps, ids: readonly LeadId[]) =>
   readRows(
     deps,
     "leads.read-rows",
     asPage(newestLeads(deps.db, inArray(leads.id, [...ids]), ids.length))
   )
+
+/** Other leads, with what they share, as a list shows them. */
+export async function withRows(
+  deps: RowDeps,
+  found: readonly Question[]
+): Promise<SharedWith[]> {
+  if (found.length === 0) return []
+  const others = await readRowsOf(
+    deps,
+    found.map(({ otherId }) => otherId)
+  )
+  return found.flatMap(({ otherId, because }) => {
+    const other = others.find((row) => row.leadId === otherId)
+    // Deleted between the two reads.
+    return other ? [{ other, because }] : []
+  })
+}
 
 const oneLine = (text: string | null | undefined) =>
   cut(text?.replace(/\s+/g, " ").trim() ?? "", 200) || null

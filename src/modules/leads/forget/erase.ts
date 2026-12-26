@@ -17,8 +17,9 @@ import {
   leadSightings,
   type TombstoneReason,
 } from "../schema.ts"
+import type { LeadKey } from "../identity/keys.ts"
 import { pagesOf, plainOf } from "../identity/spellings.ts"
-import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
+import { type HashKey, type HashOf, hashWith } from "./hash.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
 export async function eraseLead(
@@ -65,11 +66,15 @@ async function hashesToKeep(
 ): Promise<string[]> {
   const sure = await sureHashes(tx, hashOf, [leadId])
   const others =
-    reason === "on-request" ? (await otherMarks(tx, leadId)).map(hashOf) : []
+    reason === "on-request" ? (await theirKeys(tx, leadId)).map(hashOf) : []
   return [...new Set([...sure.map(({ hash }) => hash), ...others])]
 }
 
-async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
+/** Every site, page, address and account that is theirs for sure. */
+export async function theirKeys(
+  tx: Queries,
+  leadId: LeadId
+): Promise<Pick<LeadKey, "type" | "value">[]> {
   const keys = await tx
     .select({ type: leadKeys.type, value: leadKeys.value })
     .from(leadKeys)
@@ -79,6 +84,15 @@ async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
         or(leadKeys.wasSite, inArray(leadKeys.type, ["email", "profile"]))
       )
     )
+  const links = await theirLinks(tx, leadId)
+  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesOf)]
+}
+
+/** Its websites, and where its accounts are. */
+export async function theirLinks(
+  tx: Queries,
+  leadId: LeadId
+): Promise<string[]> {
   // Also of those that were joined into it.
   const shown = await tx
     .select({ website: leads.website })
@@ -92,5 +106,5 @@ async function otherMarks(tx: Queries, leadId: LeadId): Promise<Mark[]> {
     ...shown.map(({ website }) => website),
     ...sightings.flatMap(({ website, profile }) => [website, profile?.url]),
   ]
-  return [...keys, ...keys.map(plainOf), ...links.flatMap(pagesOf)]
+  return [...new Set(links.filter((link) => typeof link === "string"))]
 }

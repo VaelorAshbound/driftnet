@@ -171,6 +171,15 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a
   source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. Somebody known only by
   a name you typed can't be recognised later.
+- **They asked, and another lead has something of theirs** (owner, 2026-12-26): their other
+  business stays, and you would write to them again. So with "They asked for it" the question names
+  the other leads with an address, an account or a site of theirs (`lead.alsoTheirs`), and you decide
+  about each. Before deleting and not after: once the lead is gone, nobody can say what it shared.
+  A name, a mail service or the company they write from is nobody's own. It names whoever has the same
+  address, account, site or page, in any spelling that Driftnet looks for, also one that is only a
+  guess, or the very same link, unless that is a site's front page. Somebody who only has a page on
+  their site isn't named, though a request keeps them out. "None" means that it found none. At most
+  20 at a time.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
   Adding by hand, or giving a lead that website, removes the tombstone, or its sources would still
   hear `DISMISSED`.
@@ -486,6 +495,7 @@ export type Updated =
 | `leads.lead.add` | `AddLead` | `Added` | `CONFLICT`, `IDEMPOTENCY_KEY_REUSED` |
 | `leads.lead.update` | `UpdateLead` | `Updated` | `NOT_FOUND`, `CONFLICT` |
 | `leads.lead.setStatus` | `{ leadId, status, expectedVersion }` | `{ version }` | `NOT_FOUND`, `CONFLICT` |
+| `leads.lead.alsoTheirs` | `{ leadId }` | `{ others: { other: LeadRow, because: QuestionReason[] }[], hasMore }`, at most 20, the surest first | `NOT_FOUND` |
 | `leads.lead.erase` | `{ leadId, isByRequest }` | `{ erased: boolean }` | — |
 | `leads.same.join` | `{ leadId, otherId }` | `{ leadId, version }` of the one that stays | `NOT_FOUND` |
 | `leads.same.takeApart` | `{ joinedId }` | `{ changed: boolean }` | `NOT_FOUND` |

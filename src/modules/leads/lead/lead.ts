@@ -12,7 +12,7 @@ import type {
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
 import { leavesAt } from "../forget/leaves.ts"
-import { readRowsOf } from "../list/rows.ts"
+import { withRows } from "../list/rows.ts"
 import { readNotes } from "../notes/notes.ts"
 import { readLead, sightingsPage } from "../record/read.ts"
 import { nameOf, type Source } from "../record/sighting.ts"
@@ -68,16 +68,7 @@ async function readQuestions(
   const questions = await timedQuery("leads.read-questions", () =>
     questionsOf(deps.db, leadId)
   )
-  if (questions.length === 0) return []
-  const others = await readRowsOf(
-    deps,
-    questions.map(({ otherId }) => otherId)
-  )
-  return questions.flatMap(({ otherId, because }) => {
-    const other = others.find((row) => row.leadId === otherId)
-    // Deleted between the two reads.
-    return other ? [{ other, because }] : []
-  })
+  return withRows(deps, questions)
 }
 
 export async function getSightings(
