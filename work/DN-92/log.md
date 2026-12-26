@@ -9,3 +9,9 @@ Review 1: changes asked for in the limits only. Corrected (a source can bring a 
 
 ### 2026-12-26T09:38:56Z
 Review 2: one regression of round 1's fix: an account whose link is open.substack.com/pub/x wasn't found any more. Fixed, red first, with an API test. Also: only a real newsletter name is taken (x.harbour, x@harbour are none), the limits about sites for phones and an account's own site corrected, more of YouTube's own names tested.
+
+### 2026-12-26T10:06:21Z
+Owner, 2026-12-26: yes to finding 1: after deleting on request, Driftnet names the other leads with the same address or account, and the owner decides about each. An addition to the contract. Finding 4 isn't decided yet.
+
+### 2026-12-26T10:09:53Z
+Finding 1 built as a question of its own before deleting, lead.alsoTheirs, not as an answer of lead.erase: once the lead is gone nobody can say what it shared, so an answer lost on the way would be lost for good; and no answer that exists changes. It looks for the keys that a request remembers (theirKeys, shared with erase.ts), with their other spellings. Instrumentation: timed as leads.also-theirs, and foundation.rpc.completed or .failed like every procedure. Measured on 80,000 keys in PGlite: lead_keys_value is used (bitmap), 1.4 ms. The screen waits for the prototype; state added to the brief of run 6. No screen changes: no accessibility or web performance audit.
