@@ -8,6 +8,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -142,6 +143,21 @@ export const leadSightings = pgTable(
     index("lead_sightings_came_with").on(table.cameWithId),
     check("lead_sightings_kind", sql`${table.kind} in ('business', 'person')`),
     check("lead_sightings_facts", sql`jsonb_typeof(${table.facts}) = 'object'`),
+  ]
+)
+
+/** The owner said that two are two. Each pair once: the smaller id first. */
+export const leadNotSame = pgTable(
+  "lead_not_same",
+  {
+    leadId: leadId("lead_id"),
+    otherId: leadId("other_id"),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.leadId, table.otherId] }),
+    index("lead_not_same_other").on(table.otherId),
+    check("lead_not_same_order", sql`${table.leadId} < ${table.otherId}`),
   ]
 )
 

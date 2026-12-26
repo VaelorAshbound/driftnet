@@ -15,3 +15,6 @@ Notes: saveNote and removeNote (notes/notes.ts) must follow an old id to the lea
 
 ### 2026-12-26T00:16:21Z
 leads.has_no_website (DN-75): a lead whose website the owner took away gets none from the other one when they are joined, and taking apart puts the mark back.
+
+### 2026-12-26T00:25:12Z
+From DN-76: after a join lead_not_same must count for the lead that stayed, and taking apart writes one. askedOf (same/questions.ts) reads lead_keys.lead_id, so joined leads don't ask by themselves.

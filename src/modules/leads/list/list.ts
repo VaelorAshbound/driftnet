@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, ilike, or, sql } from "void/db"
+import { and, count, desc, eq, exists, ilike, or } from "void/db"
 import { unionAll } from "void/schema-pg"
 import { type Page, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
@@ -9,10 +9,9 @@ import type {
   LeadStatus,
   LeadView,
 } from "../contract.ts"
-import type { Queries } from "../db.ts"
 import { isAfter } from "../newest.ts"
-import { cut, nameOf, type Source } from "../record/sighting.ts"
 import { leads, leadSightings } from "../schema.ts"
+import { newestLeads, readRows, type RowDeps } from "./rows.ts"
 
 type Statuses = readonly [LeadStatus, LeadStatus?]
 const STATUSES: Record<LeadView, Statuses> = {
@@ -22,8 +21,6 @@ const STATUSES: Record<LeadView, Statuses> = {
   closed: ["won", "lost"],
   dismissed: ["dismissed"],
 }
-
-type Deps = { db: Pick<Queries, "select">; sources: readonly Source[] }
 
 /** The words as they are: % and _ mean something else in a pattern. */
 const patternOf = (words: string) =>
@@ -45,7 +42,7 @@ function asInLinks(words: string): string {
 
 /** Newest first. */
 export async function listLeads(
-  { db, sources }: Deps,
+  { db, sources }: RowDeps,
   { view, search, sourceId, cursor, limit }: LeadListInput
 ): Promise<Page<LeadRow>> {
   const seenBy =
@@ -63,29 +60,16 @@ export async function listLeads(
     )
   // Each status by itself: only so does the index have the order.
   const pageOf = (status: LeadStatus) =>
-    db
-      .select({
-        leadId: leads.id,
-        kind: leads.kind,
-        name: leads.name,
-        website: leads.website,
-        status: leads.status,
-        lastSeenAt: leads.lastSeenAt,
-        createdAt: leads.createdAt,
-        version: leads.version,
-      })
-      .from(leads)
-      .where(
-        and(
-          eq(leads.status, status),
-          search ? having(search) : undefined,
-          seenBy || undefined,
-          isAfter(leads, cursor)
-        )
-      )
-      .orderBy(desc(leads.createdAt), desc(leads.id))
-      .limit(limit + 1)
-  // The page first, so that only its rows look for their newest sighting.
+    newestLeads(
+      db,
+      and(
+        eq(leads.status, status),
+        search ? having(search) : undefined,
+        seenBy || undefined,
+        isAfter(leads, cursor)
+      ),
+      limit + 1
+    )
   const [status, other] = STATUSES[view]
   const page = other
     ? unionAll(pageOf(status), pageOf(other))
@@ -93,50 +77,18 @@ export async function listLeads(
         .limit(limit + 1)
         .as("page")
     : pageOf(status).as("page")
-  const newest = db
-    .select({
-      sourceId: leadSightings.sourceId,
-      line: sql<
-        string | null
-      >`left(coalesce(${leadSightings.title}, ${leadSightings.text}), 300)`.as(
-        "line"
-      ),
-    })
-    .from(leadSightings)
-    .where(eq(leadSightings.leadId, page.leadId))
-    .orderBy(desc(leadSightings.createdAt), desc(leadSightings.id))
-    .limit(1)
-    .as("newest")
-  const rows = await timedQuery("leads.list", () =>
-    db
-      .select()
-      .from(page)
-      .leftJoinLateral(newest, sql`true`)
-      .orderBy(desc(page.createdAt), desc(page.leadId))
-  )
+  const rows = await readRows({ db, sources }, "leads.list", page)
   const { items, nextCursor } = toPage(
-    rows.map((row) => ({ ...row, ...row.page, id: row.page.leadId })),
+    rows.map((row) => ({ id: row.leadId, createdAt: row.createdAt, row })),
     limit
   )
-  return {
-    items: items.map(({ page: lead, newest: sighting }) => ({
-      ...lead,
-      newest: {
-        sourceName: nameOf(sources, sighting?.sourceId),
-        line: oneLine(sighting?.line),
-      },
-    })),
-    nextCursor,
-  }
+  return { items: items.map(({ row }) => row), nextCursor }
 }
-
-const oneLine = (text: string | null | undefined) =>
-  cut(text?.replace(/\s+/g, " ").trim() ?? "", 200) || null
 
 export async function readOverview({
   db,
   sources,
-}: Deps): Promise<LeadOverview> {
+}: RowDeps): Promise<LeadOverview> {
   const rows = await timedQuery("leads.count", () =>
     db
       .select({ status: leads.status, leads: count() })

@@ -1,5 +1,6 @@
 // Who is who (SPEC-leads, ADR 0014): what a sighting is recognised by, and
 // what two leads have in common.
+import { QuestionReason } from "../contract.ts"
 import type { Sighting, Source } from "../record/sighting.ts"
 import { tidyName } from "./name.ts"
 import { registrable, siteKey } from "./website.ts"
@@ -47,9 +48,9 @@ function boardKey(source: Source, sighting: Sighting, name: string | null) {
 type Key = Pick<LeadKey, "type" | "value">
 const isSame = (a: Key, b: Key) => a.type === b.type && a.value === b.value
 
-/** Why a question is asked, the surest first. */
-const REASONS = ["profile", "email", "website", "name"] as const
-export type Reason = (typeof REASONS)[number]
+/** The surest first. */
+const REASONS = QuestionReason.options
+export type Reason = QuestionReason
 
 const REASON_OF: Record<KeyType, Reason> = {
   domain: "website",
