@@ -24,6 +24,9 @@ export default defineEnv({
   // The AI models (DN-24, ADR 0012): an OpenRouter key with a hard credit
   // limit of its own. Unset, nothing that needs a model runs.
   OPENROUTER_API_KEY: string().optional(),
+  // Who was deleted and may not come back (docs/runbooks/lead-hash-key.md).
+  // Unset, nothing is recorded, added by hand or deleted.
+  LEAD_HASH_KEY: string().optional(),
   // POST /api/spike/push (src/server/push-spike.ts, DN-9): the owner's token,
   // sent in the x-push-spike-token header. Unset, the route opens for nobody.
   PUSH_SPIKE_TOKEN: string().optional(),

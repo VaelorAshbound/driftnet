@@ -6,12 +6,16 @@ import { newId } from "#/lib/ids.ts"
 import { BY_HAND } from "#/modules/leads"
 import { callOf, ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
+import { taken } from "../../../../test/support/leads.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId, NoteId } from "../contract.ts"
 import { leadNotes, leads, leadSightings } from "../schema.ts"
 
-const router = leadsRouter({ sources: [BY_HAND] })
+const router = leadsRouter({
+  sources: [BY_HAND],
+  hashKey: () => "made up",
+})
 const HOUR = 60 * 60 * 1000
 
 let db: PgliteDatabase
@@ -22,7 +26,7 @@ beforeEach(async () => {
 })
 const owner = () => ({ context: ownersCall({ db }) })
 const add = (entry: { name?: string; website?: string; note?: string }) =>
-  call(router.lead.add, { entryId: newId<"Entry">(), ...entry }, owner())
+  taken(call(router.lead.add, { entryId: newId<"Entry">(), ...entry }, owner()))
 const save = (
   text: string,
   { noteId = newId<"Note">(), expectedVersion = 0, of = leadId } = {}
@@ -220,7 +224,7 @@ describe("a note with a lead that is added", () => {
       website: "larkhaven.example",
       note: "Met them on Tuesday",
     }
-    const added = await call(router.lead.add, entry, owner())
+    const added = await taken(call(router.lead.add, entry, owner()))
     expect(await call(router.lead.add, entry, owner())).toEqual(added)
     expect(await textsOf(added.leadId)).toEqual(["Met them on Tuesday"])
     await expect(

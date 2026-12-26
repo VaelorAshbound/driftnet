@@ -1,6 +1,7 @@
 import { implement } from "@orpc/server"
 import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
+import { eraseLead } from "../forget/erase.ts"
 import { getLead, getSightings, getTimeline } from "../lead/lead.ts"
 import { joinLeads } from "../join/join.ts"
 import { takeApart } from "../join/take-apart.ts"
@@ -25,7 +26,7 @@ const doesntFit = (field: string, message: string) =>
 const notAWebsite = () => doesntFit("website", "This isn't a website.")
 
 /** This module's procedures (contract.ts), for what src/server gives it. */
-export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
+export const leadsRouter = ({ sources, hashKey }: LeadsAccess) => ({
   lead: {
     list: owner.lead.list.handler(({ context: { db }, input }) =>
       listLeads({ db, sources }, input)
@@ -43,14 +44,14 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
       getTimeline({ db }, input)
     ),
     add: owner.lead.add.handler(async ({ context, input }) => {
-      const answer = await addLead(context.db, input)
+      const answer = await addLead({ db: context.db, hashKey }, input)
       if (answer.ok) return answer.added
       if (answer.reason === "NOT_A_WEBSITE") throw notAWebsite()
       if (answer.reason === "TOO_MANY") throw doesntFit("note", NO_ROOM)
       throw sharedError(answer.reason)
     }),
     update: owner.lead.update.handler(async ({ context, input }) => {
-      const answer = await updateLead(context.db, input)
+      const answer = await updateLead({ db: context.db, hashKey }, input)
       if (answer.ok) return answer.updated
       if (answer.reason === "NOT_A_WEBSITE") throw notAWebsite()
       throw sharedError(answer.reason)
@@ -60,6 +61,9 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
       if (!set.ok) throw sharedError(set.reason)
       return { version: set.version }
     }),
+    erase: owner.lead.erase.handler(({ context: { db }, input }) =>
+      eraseLead({ db, hashKey }, input)
+    ),
   },
   same: {
     join: owner.same.join.handler(async ({ context, input }) => {

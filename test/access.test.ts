@@ -13,7 +13,7 @@ import {
   ownerOnly,
   type RpcContext,
 } from "#/modules/foundation"
-import { appRouter } from "#/server/api.ts"
+import { createAppRouter } from "#/server/api.ts"
 import { callOf } from "#test/support/context.ts"
 import { captureLogs } from "#test/support/logs.ts"
 
@@ -48,6 +48,7 @@ async function whoMayCall(router: AnyRouter) {
 }
 
 const base = os.$context<RpcContext>()
+const appRouter = createAppRouter(() => undefined)
 
 test("each procedure in the app is the owner's, or public on purpose", async () => {
   expect(await whoMayCall(appRouter)).toEqual({
@@ -76,6 +77,7 @@ test("each procedure in the app is the owner's, or public on purpose", async () 
     "foundation.session.revoke": "owner",
     "foundation.session.revokeOthers": "owner",
     "leads.lead.add": "owner",
+    "leads.lead.erase": "owner",
     "leads.lead.get": "owner",
     "leads.lead.list": "owner",
     "leads.lead.overview": "owner",

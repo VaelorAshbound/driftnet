@@ -57,6 +57,7 @@ const server = createApi({
     },
   }),
   mailer: noMail,
+  hashKey: () => undefined,
   jobs: noJobs,
   router: { radar: garden },
 })
@@ -136,7 +137,7 @@ test("without a connection it shows the last answer, until something was changed
   expect(await list()).toEqual({ kind: "failed" })
 })
 
-test("only its own reads can be kept, and foundation's list is not to be had", () => {
+test("only its own calls can be named, and foundation's list is not to be had", () => {
   type Args = Parameters<typeof apiOf<typeof contract>>
   expectTypeOf<"plant/list" | "plant/water">().toEqualTypeOf<
     Args[1] extends Iterable<infer Name> ? Name : never

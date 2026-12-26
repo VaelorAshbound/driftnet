@@ -24,7 +24,7 @@ only, and the server reads it too.
 - **`src/modules/<id>/client.ts` is for screens only:** a module's `ui/`, the routes and the shared
   components. The server, a module's own logic and `src/lib` may not import it. dependency-cruiser
   refuses it, as it does every other file of another module. A `client.ts` itself may only hand out
-  its module's `ui/`, so no server code can slip into the browser.
+  its module's `ui/`, so it can't hand out server code directly.
 - **`apiOf<typeof contract>("leads", [...])`** makes the calls of one module, typed by its contract.
   Foundation's own `callApi` is made by the same function, so there is one way to our server.
 - **The list in it names what may be kept to read offline**, by hand, as ADR 0013 asks. A name that is
