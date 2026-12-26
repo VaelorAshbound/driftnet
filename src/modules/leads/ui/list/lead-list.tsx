@@ -24,6 +24,7 @@ import { AddButton, AddSheet } from "../add/add-sheet"
 import { theSheet } from "../add/the-sheet"
 import { Actions, RowNote } from "./actions"
 import { followAddress, openBeside } from "./address"
+import { LEAVES_MS } from "./decide"
 import { Ending } from "./ending"
 import { Keys } from "./keys-card"
 import { Marks, Row, seenAt, Site } from "./lead-row"
@@ -98,7 +99,10 @@ export default function LeadList({
   useEffect(() => page.watch(window), [page])
   // After it: from here on the buttons do what they say.
   useLayoutEffect(() => stopKeepingTaps(window), [])
-  useEffect(() => tapAgain(window), [])
+  useEffect(
+    () => (isBeside ? undefined : tapAgain(window, LEAVES_MS + 50)),
+    [isBeside]
+  )
   const { focus } = now
   useEffect(() => moveFocus(focus, document), [focus])
   const isAsked = now.view === asked.view && now.sourceId === asked.sourceId
