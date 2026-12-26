@@ -1,5 +1,10 @@
 // What the Leads tab says (docs/design/screens.md §5).
-import type { LeadOverview, LeadRow, LeadView } from "../../contract"
+import type {
+  LeadOverview,
+  LeadRow,
+  LeadStatus,
+  LeadView,
+} from "../../contract"
 
 export const VIEWS = [
   { view: "new", name: "New" },
@@ -8,6 +13,32 @@ export const VIEWS = [
   { view: "closed", name: "Closed" },
   { view: "dismissed", name: "Dismissed" },
 ] as const satisfies readonly { view: LeadView; name: string }[]
+
+export const VIEW_OF: Record<LeadStatus, LeadView> = {
+  new: "new",
+  saved: "saved",
+  contacted: "in-contact",
+  talking: "in-contact",
+  won: "closed",
+  lost: "closed",
+  dismissed: "dismissed",
+}
+
+/** What can be decided about one in the list, the first being the usual. */
+export function actionsOf({
+  status,
+}: Pick<LeadRow, "status">): readonly LeadStatus[] {
+  if (status === "new") return ["saved", "dismissed"]
+  if (status === "saved") return ["dismissed"]
+  if (status === "dismissed") return ["new"]
+  return []
+}
+
+/** What was decided. */
+export function doneWord(to: LeadStatus): string {
+  if (to === "new") return "Back in New"
+  return to === "dismissed" ? "Dismissed" : "Saved"
+}
 
 /** For the route: anything can stand in an address. New isn't in it. */
 export const viewIn = (view: unknown): LeadView | undefined =>

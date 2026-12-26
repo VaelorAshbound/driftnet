@@ -376,6 +376,8 @@ describe("the screen", () => {
     page.on.onlyHere()
     await settled()
     expect(seen()).toEqual(ids.slice(1, 2))
+    page.on.typed({ target: { value: "nobody" } })
+    await vi.waitUntil(() => seen()?.length === 0)
     page.on.clearSearch()
     await settled()
     expect(seen()).toHaveLength(25)

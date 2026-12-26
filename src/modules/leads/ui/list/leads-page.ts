@@ -1,7 +1,6 @@
 // The Leads tab (DN-69): one view of the leads, narrowed by a source and by
 // words, page after page. What it looks like: lead-list.tsx.
 import {
-  apiOf,
   errorReporter,
   type Got,
   leaveSignedOut,
@@ -11,75 +10,23 @@ import {
   toReport,
   watchPage,
 } from "#/modules/foundation/client"
-import type {
-  LeadOverview,
-  LeadRow,
-  leadsContract,
-  LeadView,
-} from "../../contract"
+import type { LeadRow, LeadView } from "../../contract"
+import {
+  byAge,
+  END,
+  isOlder,
+  LIST,
+  MORE,
+  rowOf,
+  SEARCH,
+  TRY_AGAIN,
+} from "./places"
+import { type Asked, callApi, type LeadsState, START } from "./state"
 import { VIEWS } from "./words"
 
-export const callApi = apiOf<typeof leadsContract>("leads", [])
+export { type Asked, callApi, type LeadsState } from "./state"
 
-/** What the address says, and its history entry: `words` can be a person's
- *  name, so they are in no address (SPEC-leads, Screens). */
-export type Asked = { view: LeadView; sourceId: string; words: string }
-
-export type LeadsState = Asked & {
-  /** What is typed: `words` are the ones that were asked for. */
-  typed: string
-  /** The words are looked for in every view. */
-  isEverywhere: boolean
-  /** Null until they are here, newest first. */
-  rows: LeadRow[] | null
-  /** So many on top came while you read further down: not drawn yet. */
-  unseen: number
-  /** More came than one page has: the list as it is now, for when you ask
-   *  for it. What you read stays. */
-  held: { rows: LeadRow[]; nextCursor: string } | null
-  overview: LeadOverview | null
-  /** When they came: what "ago" counts from. */
-  at: number
-  /** The rows answer what was asked before. */
-  stale: boolean
-  /** They didn't come. `id` finds it in the log, once it is there. */
-  failed: { id: string | null } | null
-  /** There are more, but not to ask for: of a search through every view. */
-  hasRest: boolean
-  nextCursor: string | null
-  more: "idle" | "busy" | "failed"
-  offline: boolean
-  /** Where the focus goes: a new object each time it has to go there. */
-  focus: { field: string } | null
-}
-
-const START: LeadsState = {
-  view: "new",
-  sourceId: "",
-  words: "",
-  typed: "",
-  isEverywhere: false,
-  rows: null,
-  unseen: 0,
-  held: null,
-  overview: null,
-  at: 0,
-  stale: false,
-  failed: null,
-  hasRest: false,
-  nextCursor: null,
-  more: "idle",
-  offline: false,
-  focus: null,
-}
-
-export const LIST = "leads-list"
-export const SEARCH = "leads-search"
-export const TRY_AGAIN = "leads-again"
-/** Where the next ones come, and its button when they didn't. */
-export const END = "leads-end"
-export const MORE = "leads-more"
-export const rowOf = (leadId: string) => `lead-${leadId}`
+export { END, LIST, MORE, rowOf, SEARCH, TRY_AGAIN }
 
 const PAGE = 25
 const MOST = 100
@@ -87,14 +34,6 @@ const MOST = 100
 export const TYPING_MS = 250
 /** From here on a new lead on top would move what you read. */
 const DOWN = 120
-
-type Place = Pick<LeadRow, "createdAt" | "leadId">
-/** Newest first, as our server sorts them. */
-const byAge = (a: Place, b: Place) =>
-  b.createdAt.getTime() - a.createdAt.getTime() ||
-  (a.leadId < b.leadId ? 1 : -1)
-const isOlder = (row: Place, than: Place) =>
-  row.leadId !== than.leadId && byAge(row, than) > 0
 
 type Host = PageHost & {
   scrollY?: number
@@ -419,6 +358,8 @@ export function leadsPage({
       onlyHere: () => void onlyHere(),
       showMore: () => void showMore(),
       tryAgain: () => void tryAgain(),
+      typed: ({ target }: { target: { value: string } }) =>
+        void search(target.value),
     },
   }
 }

@@ -1,12 +1,15 @@
 import { describe, expect, test } from "vite-plus/test"
 import {
+  actionsOf,
   ago,
+  doneWord,
   leaves,
   linkOf,
   marked,
   nameOf,
   siteOf,
   sourceIn,
+  VIEW_OF,
   viewIn,
 } from "./words.ts"
 
@@ -30,6 +33,23 @@ describe("what the address may say", () => {
       expect(sourceIn(other)).toBeUndefined()
     expect(sourceIn(long.slice(0, 100))).toBe(long.slice(0, 100))
   })
+})
+
+test("what can be decided, and what it is called then", () => {
+  expect(actionsOf({ status: "new" })).toEqual(["saved", "dismissed"])
+  expect(actionsOf({ status: "saved" })).toEqual(["dismissed"])
+  expect(actionsOf({ status: "dismissed" })).toEqual(["new"])
+  expect(actionsOf({ status: "talking" })).toEqual([])
+  expect((["saved", "dismissed", "new"] as const).map(doneWord)).toEqual([
+    "Saved",
+    "Dismissed",
+    "Back in New",
+  ])
+  expect([VIEW_OF.talking, VIEW_OF.won, VIEW_OF.lost]).toEqual([
+    "in-contact",
+    "closed",
+    "closed",
+  ])
 })
 
 test("each view has its name", () => {
