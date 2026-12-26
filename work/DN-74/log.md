@@ -12,3 +12,6 @@ Server side first (the notes on the page wait for the prototype): table lead_not
 
 ### 2026-12-26T04:29:29Z
 Server side merged as #228, after a separate review and with every CI check green. The screen waits for the prototype.
+
+### 2026-12-26T05:40:21Z
+From the review of DN-64: refusal() (foundation/ui/rpc-call.ts) turns a refused input into { kind: wrong } and drops the field and the reason the server gives ("This isn't a website.", "A lead has room for 100 notes."). The first screen of Leads with a form has to pass them on.

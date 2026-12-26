@@ -1,11 +1,11 @@
 ---
 id: DN-87
 title: The mutation test runs out of its ten minutes on the identity code
-phase: review
+phase: done
 priority: high
 origin: DN-79
 created: 2026-12-26T04:14:39Z
-updated: 2026-12-26T05:08:03Z
+updated: 2026-12-26T05:40:21Z
 ---
 
 ## Problem

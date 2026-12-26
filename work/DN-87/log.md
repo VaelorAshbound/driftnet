@@ -12,3 +12,9 @@ Merged as #242. On #239 the same thing happened to forget/tombstones.ts: 692 rel
 
 ### 2026-12-26T05:08:03Z
 phase: backlog -> review
+
+### 2026-12-26T05:40:21Z
+phase: review -> done
+
+### 2026-12-26T05:40:21Z
+Second part merged as #246. On #239 (d9384a0): platforms.ts 87.84%, tombstones.ts 98.57%, erase.ts 83.08%, website.ts 80.22%, hash.ts 100%; the slowest job took 4 min 38 s. Left to look at: 23 of the 70 in tombstones.ts count as noticed because they ran out of time.
