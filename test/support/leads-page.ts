@@ -66,10 +66,18 @@ export function useLeadsPage() {
     const server = {
       signedIn: true,
       works: true,
+      /** So many calls from now on fail. */
+      fails: 0,
+      /** What they get then. */
+      no: { kind: "failed" } as Awaited<ReturnType<typeof callApi>>,
       asked: [] as string[],
       answered: 0,
       /** One call after the other, in the order they were made. */
       isOneByOne: false,
+      /** What a call waits for before our server does it. */
+      before: (): Promise<void> | void => undefined,
+      /** So many it has done, whether their answer is here or not. */
+      done: 0,
       /** What an answer waits for, as it was when it was asked for. */
       wait: (): Promise<void> | void => undefined,
       /** What happens right after our server has read it. */
@@ -89,9 +97,17 @@ export function useLeadsPage() {
     ): ReturnType<typeof callApi> => {
       if (!server.signedIn) return { kind: "signed-out" }
       if (!server.works) return { kind: "failed" }
+      if (server.fails > 0) {
+        server.fails -= 1
+        await server.wait()
+        return server.no
+      }
       try {
         const isLate = server.wait()
+        const isFree = server.before()
+        if (isFree) await isFree
         const value = await ask(ours as never)
+        server.done += 1
         await isLate
         await server.after()
         return { kind: "done", value }
@@ -111,7 +127,18 @@ export function useLeadsPage() {
     }) as typeof callApi
 
     const report = vi.fn(async () => "0193c7d2")
-    const page = leadsPage({ api, report })
+    /** The messages over the page, and the last Undo. */
+    const said = { told: [] as string[], last: "", undo: () => {} }
+    const say = {
+      done: (title: string, name: string, undo: () => void) => {
+        said.last = `${title}: ${name}`
+        said.undo = undo
+      },
+      tell: (title: string, text: string) =>
+        void said.told.push(`${title}: ${text}`),
+      close: () => void (said.last = ""),
+    }
+    const page = leadsPage({ api, report, say })
     const replace = vi.fn<(to: string | URL) => void>()
     const document = Object.assign(new EventTarget(), {
       visibilityState: "visible" as DocumentVisibilityState,
@@ -140,6 +167,7 @@ export function useLeadsPage() {
       page,
       host,
       report,
+      said,
       watch,
       settled,
       /** Refresh, by hand. */
