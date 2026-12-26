@@ -37,7 +37,13 @@ rules:
       - pattern: $X.outerHTML = $Y
       - pattern: $X.insertAdjacentHTML(...)
       - pattern: document.write(...)
+      - pattern: document.writeln(...)
+      - pattern: <$EL srcDoc={...} />
+      - pattern: <$EL srcDoc={...}>...</$EL>
+      - pattern: $X.srcdoc = $Y
+      - pattern: "({ dangerouslySetInnerHTML: $Y })"
       - pattern: $X.setHTMLUnsafe(...)
+      - pattern: Document.parseHTMLUnsafe(...)
       - pattern: $X.createContextualFragment(...)
 
   - id: driftnet-no-html-parser

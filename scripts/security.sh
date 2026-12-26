@@ -20,7 +20,9 @@ case $? in
 esac
 
 echo "== code: Semgrep (registry default, TypeScript, React + .semgrep/)"
-git ls-files -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs' >"$out/code.txt"
+git -c core.quotePath=false ls-files -- ':(icase)*.ts' ':(icase)*.tsx' \
+  ':(icase)*.[mc]ts' ':(icase)*.js' ':(icase)*.jsx' ':(icase)*.[mc]js' \
+  >"$out/code.txt" || exit 2
 if semgrep scan --metrics=off --quiet --json --output "$out/semgrep.json" \
   --config p/default --config p/typescript --config p/react \
   --config .semgrep/ .; then
