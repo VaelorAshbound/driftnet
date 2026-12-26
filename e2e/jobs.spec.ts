@@ -25,10 +25,12 @@ test("a failed run is dismissed, and tried again; the clock starts the next", as
   })
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true })
-  const rows = page.getByRole("main").getByRole("listitem")
+  const all = page.getByRole("main").getByRole("listitem")
+  const rows = all.filter({ hasText: "Clean up" })
 
   await open(page, "/more/jobs")
   await expect(rows).toHaveCount(1)
+  await expect(all).toHaveCount(1)
   await expect(rows).toContainText(
     "Failed after 3 of 3 attempts: The database didn’t answer in time."
   )
@@ -66,6 +68,10 @@ test("a failed run is dismissed, and tried again; the clock starts the next", as
   await expect(rows).toHaveCount(2)
   await expect(rows.first()).toContainText("Done", { timeout: 20_000 })
   await expect(rows.nth(1)).toContainText("Done")
+  const forgotten = all.filter({ hasText: "Forget old leads" })
+  await expect(forgotten).toHaveCount(1)
+  await expect(forgotten).toContainText("Done", { timeout: 20_000 })
+  await expect(all).toHaveCount(3)
   expect(complaints).toEqual([])
   await context.close()
 })

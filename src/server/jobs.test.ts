@@ -3,7 +3,9 @@ import { enqueue, type RunnerDeps } from "#/modules/foundation"
 import { noAi } from "#test/support/context.ts"
 import { newJobs } from "#test/support/jobs.ts"
 import { captureLogs } from "#test/support/logs.ts"
-import { consume, JOBS, onTick } from "./jobs"
+import { consume, jobsOf, onTick } from "./jobs"
+
+const JOBS = jobsOf(() => "a key for tests, long enough")
 
 const NOW = Date.parse("2026-12-24T21:07:00Z")
 
@@ -42,15 +44,33 @@ test("the hourly look starts the clean-up, and the queue's message runs it", asy
   logs.expectLogged("job.schedule.ticked", {
     entryPoint: "cron",
     requestId: expect.any(String),
-    started: 1,
+    started: 2,
   })
   const ack = vi.fn<() => void>()
   const body = jobs.queue[0]?.message
   await consume(jobs, { messages: [{ body, ack }] })
   expect(ack).toHaveBeenCalledTimes(1)
-  expect(await jobs.row()).toMatchObject({
+  expect(await jobs.row(body?.runId)).toMatchObject({
     jobId: "foundation.clean-up",
     status: "done",
+  })
+})
+
+test("old leads are forgotten every night, with the key it is given", async () => {
+  const jobs = await newJobs(...JOBS)
+  const logs = captureLogs()
+  await onTick(jobs, NOW)
+  for (const { message: body } of jobs.queue.splice(0)) {
+    await consume(jobs, { messages: [{ body, ack: () => undefined }] })
+  }
+  logs.expectLogged("leads.forget.finished", { new: 0, dismissed: 0 })
+  expect(
+    await jobs.execute("select job_id, status from job_runs order by job_id")
+  ).toMatchObject({
+    rows: [
+      { job_id: "foundation.clean-up", status: "done" },
+      { job_id: "leads.forget", status: "done" },
+    ],
   })
 })
 
@@ -86,7 +106,7 @@ test("when the database can't be asked, it says so and the queue tries again", a
 test("a run whose Worker died is logged under its own id", async () => {
   const jobs = await newJobs(...JOBS)
   await onTick(jobs, NOW)
-  const { id } = await jobs.row()
+  const { id } = await jobs.row(jobs.queue[0]?.message.runId)
   await jobs.execute(
     "update job_runs set status = 'running', started_at = now() - interval '20 minutes'"
   )
