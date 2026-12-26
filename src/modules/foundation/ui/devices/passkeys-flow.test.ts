@@ -143,6 +143,28 @@ describe("adding one", () => {
     logs.expectLogged("foundation.passkey.registered")
   })
 
+  test("another device added one meanwhile: ours gets the name", async () => {
+    const { flow, rename, names } = await card()
+    // As the other device's own page would.
+    const theirs = mine.device
+    const ask = { signal: new AbortController().signal, onAnswered: () => {} }
+    await devicePasskeys.add(ask)
+    mine.another()
+    expect(mine.device).not.toBe(theirs)
+
+    await flow.add()
+    await rename("Laptop")
+    expect(names()).toEqual(["Passkey", "Laptop"])
+    const ours = flow.state().passkeys?.find(({ name }) => name === "Laptop")
+    flow.askToRemove(ours?.id ?? "")
+    await flow.remove()
+    expect(names()).toEqual(["Passkey"])
+    expect(mine.signalUnknownCredential).toHaveBeenCalledExactlyOnceWith({
+      rpId: "app.example.com",
+      credentialId: mine.device.credentialId,
+    })
+  })
+
   test("cancelled, nothing changed, and the prompt is gone", async () => {
     const { flow } = await card()
     mine.create.mockImplementation(openPrompt)

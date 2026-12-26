@@ -19,7 +19,8 @@ Another test of that file failed once (run 51914365839, "nothing drawn"). 49 run
 - [x] While the device is being told, the dialog stays busy; then the page says "removed" (tested)
 - [x] A device that doesn't answer keeps nobody waiting for more than two seconds (tested)
 
-- [ ] The browser test says what the device was asked and what it answered
+- [x] A passkey that another device added meanwhile is never taken for the one made here (tested)
+- [x] The browser test says what the device was asked and what it answered
 
 ## Verification
 

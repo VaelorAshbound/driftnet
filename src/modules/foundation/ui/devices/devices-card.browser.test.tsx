@@ -84,7 +84,7 @@ function cards(
       prompts.push((given) => {
         if (given.kind === "done") {
           server.fresh = true
-          ask.onAnswered()
+          ask.onAnswered("a passkey")
         }
         answer(given)
       })

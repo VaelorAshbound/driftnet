@@ -186,7 +186,7 @@ test("Escape is Cancel", async () => {
 test("once the device has answered there is nothing to cancel", async () => {
   const { card, prompt, onDone } = await atPrompt()
   const { ask, answer } = await prompt()
-  ask.onAnswered()
+  ask.onAnswered("a passkey")
   await expect.element(page.getByText("Signing in…")).toBeVisible()
   expect(await axeBoth(card)).toEqual({ light: [], dark: [] })
   await expect
@@ -218,7 +218,7 @@ test("the email field's list has the passkey where it was used", async () => {
   // Nothing opens, and nothing takes the focus.
   expect(document.activeElement).toBe(document.body)
   const { ask, answer } = await prompt()
-  ask.onAnswered()
+  ask.onAnswered("a passkey")
   await expect
     .element(button("Signing in Sign in"))
     .toHaveAttribute("aria-disabled", "true")

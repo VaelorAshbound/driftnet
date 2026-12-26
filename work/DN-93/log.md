@@ -12,3 +12,6 @@ phase: done -> build
 
 ### 2026-12-26T08:18:20Z
 Merge stopped: e2e 2 failed once more in CI (run of 07:43), with the fix in. So there is a second cause. Not the browser: 240 of 240 made-up passkeys were forgotten with a reload at once, also on a slowed CPU. Not seen on the laptop. The test now records what the device was asked and answered, so CI can say which step is missing.
+
+### 2026-12-26T08:46:21Z
+Second cause, found by the reviewer: after adding, the page took the first passkey that was new in its list for its own. With another device adding one meanwhile (the browser tests share an owner) the name went to that one, and removing it later removed the other device's passkey. Now the device says which one it made. Proven in Chromium with a second device: the old code asks to forget an id the device doesn't have, the new one its own. Accessibility and web performance: nothing on the page changes.

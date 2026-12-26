@@ -173,13 +173,20 @@ export function passkeysFlow({
   }
 
   /** The device is asked one thing at a time: the last one counts. */
-  function askDevice(dialog: "confirm" | "add") {
+  function askDevice(
+    dialog: "confirm" | "add",
+    answered = (_credentialId: string) => {}
+  ) {
     asking.abort()
     asking = new AbortController()
     // The dialog may be open with other words: the focus starts over.
     const focus = state.open ? { field: DIALOG } : null
     set({ dialog, open: true, busy: false, said: null, focus })
-    return { signal: asking.signal, onAnswered: () => set({ busy: true }) }
+    const onAnswered = (credentialId: string) => {
+      answered(credentialId)
+      set({ busy: true })
+    }
+    return { signal: asking.signal, onAnswered }
   }
 
   /** Does it; on a sign-in of a while ago once the owner has shown that it's
@@ -200,17 +207,19 @@ export function passkeysFlow({
     if (stopped()) return
     set({ renaming: null })
     const mine = ++current
-    const outcome = await sensitive(() => passkeys.add(askDevice("add")))
+    let made: string | undefined
+    const ask = () => askDevice("add", (credentialId) => (made = credentialId))
+    const outcome = await sensitive(() => passkeys.add(ask()))
     if (mine !== current) return
     const here = outcome.kind === "done" || outcome.kind === "here-already"
     if (!here) return ended(outcome)
     set({ busy: true })
     memory.passkeyAdded()
-    const before = new Set(state.passkeys?.map(({ id }) => id))
     // For one that was here already too: its answer may have been lost.
     await load()
     if (outcome.kind !== "done") return ended(outcome)
-    const added = state.passkeys?.find(({ id }) => !before.has(id))
+    // Not just any that is new: another device may have added one meanwhile.
+    const added = state.passkeys?.find((one) => one.credentialId === made)
     set({
       busy: false,
       open: false,

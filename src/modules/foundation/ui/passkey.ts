@@ -56,8 +56,9 @@ type Ceremony = {
 export type Ask = {
   /** Aborted when the owner cancels, or does something else. */
   signal: AbortSignal
-  /** The device has answered: from here on it is our server's turn. */
-  onAnswered: () => void
+  /** The device has answered, with this passkey: from here on it is our
+   *  server's turn. */
+  onAnswered: (credentialId: string) => void
 }
 
 async function ceremony(
@@ -80,7 +81,7 @@ async function ceremony(
     // Or it would stop the next one.
     signal.removeEventListener("abort", stop)
   }
-  onAnswered()
+  onAnswered(response.id)
   const answer = await newCookie(() => callAuth(to, { response }))
   if (!("refused" in answer)) return { kind: "done" }
   if (answer.refused.kind === "unknown-passkey") await forget(response.id)
