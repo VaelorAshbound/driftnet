@@ -56,10 +56,14 @@ afterAll(async () => {
 let items = 0
 let website: string
 let itemId: string
+/** What this test's leads are called: a lead that another one left behind
+ *  isn't counted here. */
+let mine: string
 let one: LeadId
 beforeEach(async () => {
   items += 1
   itemId = `${items}`
+  mine = `${run} ${items}:`
   website = `${run}-${items}.example`
   const hashOf = hashWith(hashKey)
   hashes.push(
@@ -77,7 +81,7 @@ async function record(item: string, on = db, path = "") {
       itemId: item,
       seenAt: new Date("2026-12-01"),
       kind: "business",
-      name: `${run} ${item}`,
+      name: `${mine} ${item}`,
       website: website + path,
       facts: { type: "place" },
     }),
@@ -91,11 +95,11 @@ const addByHand = (on = db) => {
   entries.push(entryId)
   return call(
     add,
-    { entryId, website, name: `${run} by hand` },
+    { entryId, website, name: `${mine} by hand` },
     { context: ownersCall({ db: on }) }
   )
 }
-const leadsLeft = () => db.$count(leads, like(leads.name, `${run}%`))
+const leadsLeft = () => db.$count(leads, like(leads.name, `${mine}%`))
 
 test(
   "a source that comes while it is deleted is refused",
@@ -209,7 +213,7 @@ test(
     await db.insert(leads).values({
       id: other,
       kind: "business",
-      name: `${run} other`,
+      name: `${mine} other`,
       lastSeenAt: now,
       changedAt: now,
     })
