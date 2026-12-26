@@ -173,19 +173,22 @@ test(
 )
 
 test(
-  "a dismissed one that gets another item just before stays one more night",
+  "found by something new and dismissed just before: one more night",
   async () => {
     const leadId = await find("late")
     const website = websiteOf("late")
-    await db
-      .update(leads)
-      .set({ status: "dismissed" })
-      .where(eq(leads.id, leadId))
     const stones = () =>
       db.$count(leadTombstones, inArray(leadTombstones.hash, hashes.slice(-4)))
     const [found, gone] = await whileUncommitted(
       pool,
-      (its) => record("late-again", { website }, its),
+      async (its) => {
+        const answer = await record("late-again", { website }, its)
+        await its
+          .update(leads)
+          .set({ status: "dismissed" })
+          .where(eq(leads.id, leadId))
+        return answer
+      },
       () => forget(),
       { db, within: 20_000 }
     )
