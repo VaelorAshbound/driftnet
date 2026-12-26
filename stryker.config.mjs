@@ -15,6 +15,13 @@ export const CRITICAL = [
   "src/server/auth*.ts",
 ]
 
+// Of those, what only the tests beside it may vouch for: fewer can notice a
+// mistake, so this asks more of them. Stryker runs every related test again
+// for each entry of a list that is read at start. The identity code has a
+// hundred, and all of Leads, with its databases, is related to it: more than
+// the job's ten minutes (DN-87).
+export const OWN_TESTS = ["src/modules/leads/identity/**/*.ts"]
+
 /** @type {import("@stryker-mutator/api/core").PartialStrykerOptions} */
 export default {
   testRunner: "vitest",

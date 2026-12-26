@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { GuardCannotRun } from "./lib/diff.ts"
-import { criticalFiles, inPart, partFrom } from "./mutation.ts"
+import { criticalFiles, inPart, partFrom, runsOf } from "./mutation.ts"
 
 const CRITICAL = ["src/modules/foundation/ai-spend/**/*.ts"]
 
@@ -20,6 +20,51 @@ describe("mutation gate", () => {
 
   test("nothing critical changed: nothing to mutate", () => {
     expect(criticalFiles(["README.md"], CRITICAL)).toEqual([])
+  })
+})
+
+describe("which tests have to notice", () => {
+  const OWN = ["src/modules/leads/identity/**/*.ts"]
+  const identity = "src/modules/leads/identity"
+
+  test("every related one, for most code", () => {
+    const files = ["src/server/auth.ts", "src/modules/leads/join/join.ts"]
+    expect(runsOf(files, OWN)).toEqual([{ files }])
+  })
+
+  test("those of its own folder, for code that asks for it", () => {
+    expect(
+      runsOf([`${identity}/name.ts`, `${identity}/website.ts`], OWN)
+    ).toEqual([
+      {
+        files: [`${identity}/name.ts`, `${identity}/website.ts`],
+        tests: `${identity}/*.test.ts`,
+      },
+    ])
+  })
+
+  test("each folder on its own, and every file once", () => {
+    const files = [
+      `${identity}/name.ts`,
+      "src/server/auth.ts",
+      `${identity}/deep/er.ts`,
+    ]
+    const runs = runsOf(files, OWN)
+    expect(runs).toEqual([
+      { files: ["src/server/auth.ts"] },
+      { files: [`${identity}/name.ts`], tests: `${identity}/*.test.ts` },
+      {
+        files: [`${identity}/deep/er.ts`],
+        tests: `${identity}/deep/*.test.ts`,
+      },
+    ])
+    expect(runs.flatMap((run) => run.files).toSorted()).toEqual(
+      files.toSorted()
+    )
+  })
+
+  test("nothing to mutate: no run", () => {
+    expect(runsOf([], OWN)).toEqual([])
   })
 })
 
