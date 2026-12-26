@@ -147,7 +147,13 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   them again, their sources may come too. An item that is known and names such a site is refused as
   well. It costs that a whole site that asked keeps its members' pages out too, also by hand. Not
   covered: the site itself, when only a page on it asked (`social.example` after
-  `social.example/@one`), or everybody there would be kept out. Nothing for a new one that ran out: if it posts again, it
+  `social.example/@one`), or everybody there would be kept out. Nor, all rare and each
+  a choice (DN-92): a link that names nobody (`doordash.com/store/…`) can be added again by hand,
+  its item can't; a company's page at LinkedIn and an account there of the same name, which can be
+  a person's; an address that an account linked to before its source changed it; and
+  `patreon.com/en-US/lark` only finds who asked, it isn't remembered. The app's own database role
+  could delete a request's row; only `removeTombstones` deletes there, and it leaves those.
+  Nothing for a new one that ran out: if it posts again, it
   is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a

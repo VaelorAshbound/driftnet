@@ -489,6 +489,29 @@ describe("they asked for it, and come spelled another way", () => {
     ["tumblr", web("lark.tumblr.com"), web("tumblr.com/lark")],
     ["tumblr, the other way", web("tumblr.com/lark"), web("lark.tumblr.com")],
     ["medium", web("jordan.medium.com"), web("medium.com/@jordan")],
+    ["youtube", web("youtube.com/@lark"), web("youtube.com/lark")],
+    [
+      "a newsletter",
+      web("lark.substack.com"),
+      web("open.substack.com/pub/lark"),
+    ],
+    ["a channel's preview", web("t.me/s/lark/12"), web("t.me/lark")],
+    [
+      "a language",
+      web("patreon.com/en-US/c/lark/posts"),
+      web("patreon.com/lark"),
+    ],
+    ["for phones", web("one.example/@one"), web("m.one.example/@one")],
+    [
+      "a member, as the server says it",
+      web("one.example/@one"),
+      web("one.example/users/one"),
+    ],
+    [
+      "two steps at once",
+      web("bsky.app/profile/lark.tumblr.com"),
+      web("tumblr.com/lark"),
+    ],
     ["substack", web("jordan.substack.com"), web("substack.com/@jordan")],
     ["reddit", web("reddit.com/u/jordan"), web("reddit.com/user/Jordan")],
     [
@@ -606,6 +629,8 @@ describe("they asked for it, and come spelled another way", () => {
       "instagram.com/stories/highlights/2",
     ],
     ["github.com/web/lark", "github.com/lark"],
+    ["patreon.com/fr/lark", "patreon.com/fr/harbour"],
+    ["youtube.com/watch?v=1", "youtube.com/watch?v=2"],
     ["vimeo.com/manage/1", "vimeo.com/manage/2"],
     ["patreon.com/file/1", "patreon.com/file/2"],
     ["instagram.com/guide/1", "instagram.com/guide/2"],
