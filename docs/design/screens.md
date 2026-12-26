@@ -436,32 +436,39 @@ hold for all three variants; they differ in what the page is built around.
 **In all of them.** On a phone the status and its next step stand on the tab bar, under the thumb
 ("Save" and Dismiss, "I wrote to them", "They answered", Won and Lost). The status itself opens a
 sheet with all seven and what each means. From 1024px they are a card in the side column, with who
-they are below it.
+they are and the notes below it, and what they wrote and the history start open.
 
 | State | What it shows | Fed by |
 |---|---|---|
 | Loading | The name from the list at once, a skeleton for the rest | `lead.list`'s row, then `lead.get` |
-| Ready | The sentence, site, where they are, posts, notes, history | `lead.get`; more: `lead.sightings`, `lead.timeline` |
+| Ready | The sentence, site, where they are, posts, notes, history | `lead.get` and `lead.timeline`, together; older ones: `lead.sightings`, `lead.timeline` |
+| History didn't come | The rest is there; "That didn't load", Try again in its place | `lead.timeline` error |
+| Same as another? | How many may be the same one, Compare opens the second screen | `questions` |
+| A post | What they wrote, as text with its line breaks and never as HTML; the source, the day, a link to the original | `ShownSighting` |
+| A line of history | A title, a detail, the day; Open, when it leads to a page of the app; any type, also one this version doesn't know | `LeadEvent` |
 | Almost nothing | "You added this one by hand. Nothing else is known yet." Each empty part says what fills it | `lead.get` |
 | A person without a site | "No website yet, add one" opens Edit | `lead.get` |
-| Long | A name over two lines is whole in the page; a post is cut, "Show all 17,320 characters"; "Show older" | `lead.sightings`, `lead.timeline` |
+| Long | A name over two lines is whole in the page; a post is cut, "Show all 7,320 characters"; "Show older" | `lead.sightings`, `lead.timeline` |
 | Status | Changes at once, with Undo; a second tap right after is ignored, since another step stands there now | `lead.setStatus({ expectedVersion })` |
 | Status failed | Back as it was, Try again | errors |
-| Changed elsewhere | "It's Contacted now" | `CONFLICT`, then `lead.get` |
-| In contact before | "In contact since 3 December", whatever the status | `contactedAt` (gap 3) |
+| Changed elsewhere | "It's Contacted now"; when that is what you wanted, it is simply done | `CONFLICT`, then `lead.get` |
+| In contact before | "In contact since 3 December"; not on a lost one, who may never have had a word | `contactedAt` (gap 3) |
 | Leaves in 5 days | On top, with Save | `leavesAt` |
-| From the map, no words | "Where they were seen", not "What they wrote" | `ShownSighting.text` empty |
+| From the map, no words | "Where they were seen", not "What they wrote" | no `title` and no `text` in any |
 | Note: write, edit | The field grows; saved; the focus goes back to Edit | `note.save` |
-| Note changed elsewhere | There and Yours, "Use theirs" or "Keep mine" | `CONFLICT`, then `lead.get` |
-| Note removed | Undo in its place, which has the focus | `note.remove({ isRemoved })` |
+| Note changed elsewhere | Theirs and yours, "Use theirs" or "Keep mine" | `CONFLICT`, then `lead.get` |
+| Note removed elsewhere, while you edit | Says so; what you typed can be saved as a new note | `CONFLICT` or `NOT_FOUND`, then a `lead.get` without it |
+| Note failed | What was typed stays, Try again | errors |
+| Note removed | Undo in its place, which has the focus; for a day, and not over 100 notes | `note.remove({ isRemoved })` |
 | 100 notes, too long, unsaved | Says so before sending; "Discard this note?" on the way out | `VALIDATION_FAILED` |
 | Edit | Name, website, business or person; what was typed stays | `lead.update` → `saved`, `CONFLICT` |
 | Website is another's | "Larkhaven Bakery has this website. Are they the same?" Compare the two | `website-taken`, then `lead.get` of that one |
 | Website of one who asked to be deleted | Says it can't be used | `deleted-on-request` |
-| Joined | "Also: Larkhaven Cafe", Take apart; Undo in its place | `joined`, `same.takeApart`, `same.join` |
+| Joined | "Also: Larkhaven Cafe", Take apart; then what stays here, and Undo in its place | `joined`, `same.takeApart`, `same.join` |
 | An old address | Opens the one that stayed, says so once | another `leadId` in the answer (gap 1) |
-| Gone | "This lead is gone": Back to the leads, Add a lead. Also when it goes while you look | `NOT_FOUND` |
-| Delete for good | Asks once and says what goes. "They asked for it": nobody can add them again; known only by a name, it says that this can't be promised | `lead.erase({ isByRequest })` |
+| Gone | "This lead is gone": Back to the leads, Add a lead. Also when it goes while you look | `NOT_FOUND` of `lead.get`. After that of any other procedure the page asks `lead.get` first: it can be the note or the other lead that is gone |
+| Delete for good | Asks once and says what goes. No search brings them back, but you can add them again. "They asked for it": nobody can; known only by a name, it says that this can't be promised | `lead.erase({ isByRequest })` |
+| Delete failed | Still there, Try again. Halfway through their other leads: the list stays, with what is done and what isn't, as our server can't find it again | `lead.erase` errors |
 | Their other leads | Only with "They asked for it": each with why and its own switch, none on; many, none found, looking, couldn't look | `lead.alsoTheirs`, then `lead.erase` for each |
 | Offline | All that is loaded, with its age; changes are off, with why | `online`/`offline` |
 | Load failed | Run 1's error card with the request id | `lead.get` error |
@@ -473,10 +480,10 @@ share as a band across both, with an icon and a word.
 |---|---|---|
 | A question | Names, the match, website, where they were found, what they wrote last; "1 of 3"; what happens if they're the same | `questions` |
 | Only the name | "Only the name matches, and two can share a name" | `because` = `["name"]` |
-| Same | "Now they're one", with Take apart; then the next question | `same.join`, `same.takeApart` |
+| Same | "Now they're one", with Take apart; then the next question. The page goes on with the lead that stayed | `same.join`'s `leadId`, then `lead.get`; `same.takeApart` |
 | Taken apart again | "Two again. Driftnet won't ask about these two again", with Join again | `same.takeApart`, `same.join` |
 | Not the same | The next question, or back to the lead | `same.refuse` |
-| The other one is gone, or already joined | Says so, and goes on | `NOT_FOUND`, or the same answer |
+| One of the two is gone, or already joined | Says so, and goes on; when it is this lead: Gone | `NOT_FOUND`, then `lead.get`; or the same answer |
 | Failed, offline | Nothing changed, Try again; off, with why | errors |
 
 ### Contract gaps found, and settled
@@ -486,17 +493,19 @@ None needs a change of the contract.
 1. **An old id** is answered with the lead that stayed. The page looks for it among `joined` and says
    once which one it was (DN-73).
 2. **One mixed list** was for Story only: not needed.
-3. **Who wrote to them** isn't in `contactedAt`. The page says "In contact since 3 December" and not
-   who wrote. The outreach module writes a line of its own in the history when it does.
-4. **The other lead of a question** is a `LeadRow`: no category and no place, and one line of its post.
-   The two columns show what is there (DN-76).
+3. **Who wrote to them** isn't in `contactedAt`: the page says since when, not who. The outreach module
+   writes its own line in the history. A day that the owner set goes when they move the lead back to
+   New or Saved, and Undo sets today. Accepted: it is rare, and the history keeps the first day.
+4. **The other lead of a question** is a `LeadRow`: no category, no place, no number of notes, and
+   `because` says only which kind of thing they share. The screen reads both with `lead.get`, as it
+   does for a website that is taken (DN-76).
+5. **Address and phone** are only in the sightings. The page takes the newest address and phone among
+   the 25 that come with it, and says "and 2 more places" when they name others. None among them:
+   none on top, and it is in the older ones below (DN-73).
 
 ### Findings for the kit
 
-- **A type size is missing** for a post in large type (Post: 20px on 28px); the scale goes from body
-  to
-  title.
+- **A type size is missing** for a post in large type (Post: 20px on 28px). Not needed now.
 - **The dock moves messages up**: with it on the page, a message rests above it.
-- **A name over 45 characters** fills three lines of the top bar: it is cut after two, and whole in
-  the
-  page.
+- **A name over 45 characters** fills three lines of the top bar: it is cut after two there, and
+  whole in the page.
