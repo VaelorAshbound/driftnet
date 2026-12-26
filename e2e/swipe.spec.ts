@@ -50,6 +50,11 @@ async function fingers(page: Page) {
   }
 }
 
+/** A tab's own screen: its address is there before it, and a swipe on the
+ *  screen that is about to go does nothing. */
+const screen = (page: Page, name: string) =>
+  page.locator("main").getByRole("heading", { level: 1, name })
+
 /** Where both pages and the lens are, in px from the window's left. */
 const seen = (page: Page) =>
   page.evaluate(() => {
@@ -312,6 +317,7 @@ test("going back with a finger on the page lets go of it", async ({ page }) => {
   await open(page, "/leads")
   await page.getByRole("link", { name: "Deals" }).tap()
   await expect(page).toHaveURL("/deals")
+  await expect(screen(page, "Deals")).toBeVisible()
   const hand = await fingers(page)
   await hand.drag({ x: 70, y: 300 }, { x: 200, y: 0 })
   await page.evaluate(() => history.back())
@@ -507,6 +513,7 @@ test("a tap still opens at once; so does a swipe with reduced motion", async ({
   await open(page, "/")
   await page.getByRole("link", { name: "Deals" }).tap()
   await expect(page).toHaveURL("/deals")
+  await expect(screen(page, "Deals")).toBeVisible()
   expect(await seen(page)).toMatchObject({ ...AT_REST, at: 4 })
   const hand = await fingers(page)
   await hand.drag({ x: 70, y: 300 }, { x: 270, y: 0 })
