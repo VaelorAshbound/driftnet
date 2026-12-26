@@ -1,7 +1,9 @@
 import { runInNewContext } from "node:vm"
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test"
 import {
+  dropTaps,
   earlyTapsScript,
+  keepTaps,
   stopKeepingTaps,
   tapAgain,
   type TapHost,
@@ -17,11 +19,11 @@ const aButton = (isConnected = true) => ({
   click: vi.fn<() => void>(),
 })
 
-/** A page that has run the script. `tap(null)`: beside every button. */
-function aPage() {
+/** A page that keeps its taps. `tap(null)`: beside every button. */
+function aPage(keep = keepTaps) {
   const document = new EventTarget()
-  const host = { document, setTimeout } as unknown as TapHost
-  runInNewContext(earlyTapsScript, { window: host })
+  const host = { document, setTimeout, clearTimeout } as unknown as TapHost
+  keep(host)
   const tap = (button: object | null) => {
     const event = new Event("click")
     const target = { closest: () => button }
@@ -30,6 +32,8 @@ function aPage() {
   }
   return { host, tap }
 }
+
+const PAUSE_MS = 250
 
 test("the buttons tapped are tapped again, in their order, each once", () => {
   const { host, tap } = aPage()
@@ -40,10 +44,54 @@ test("the buttons tapped are tapped again, in their order, each once", () => {
   for (const button of [first, null, second, first]) tap(button)
   vi.runAllTimers()
   stopKeepingTaps(host)
-  tapAgain(host)
+  tapAgain(host, PAUSE_MS)
+  expect(order).toEqual(["first"])
+  // The first one's row folds away meanwhile, and nothing else is heard.
+  vi.advanceTimersByTime(PAUSE_MS - 1)
+  expect(order).toEqual(["first"])
+  vi.runAllTimers()
   expect(order).toEqual(["first", "second"])
-  tapAgain(host)
+  tapAgain(host, PAUSE_MS)
+  vi.runAllTimers()
   expect(order).toHaveLength(2)
+})
+
+test("you left meanwhile: the rest isn't tapped", () => {
+  const { host, tap } = aPage()
+  const [first, second] = [aButton(), aButton()]
+  for (const button of [first, second]) tap(button)
+  vi.runAllTimers()
+  const leave = tapAgain(host, PAUSE_MS)
+  leave()
+  vi.runAllTimers()
+  expect(first.click).toHaveBeenCalledOnce()
+  expect(second.click).not.toHaveBeenCalled()
+})
+
+test.each([
+  ["the list has begun by itself", (host: TapHost) => tapAgain(host, 0)],
+  ["you left before the list was there", dropTaps],
+])("the script comes too late, %s: it keeps nothing", (_, end) => {
+  const document = new EventTarget()
+  const host = { document, setTimeout, clearTimeout } as unknown as TapHost
+  end(host)
+  const listens = vi.spyOn(document, "addEventListener")
+  keepTaps(host)
+  expect(listens).not.toHaveBeenCalled()
+})
+
+test("you left while it kept them: none is tapped on another page", () => {
+  const { host, tap } = aPage()
+  const [before, after] = [aButton(), aButton()]
+  tap(before)
+  vi.runAllTimers()
+  dropTaps(host)
+  tap(after)
+  vi.runAllTimers()
+  tapAgain(host, PAUSE_MS)
+  vi.runAllTimers()
+  expect(before.click).not.toHaveBeenCalled()
+  expect(after.click).not.toHaveBeenCalled()
 })
 
 test("a tap that starts the page itself is React's, not ours", () => {
@@ -52,7 +100,7 @@ test("a tap that starts the page itself is React's, not ours", () => {
   tap(button)
   stopKeepingTaps(host)
   vi.runAllTimers()
-  tapAgain(host)
+  tapAgain(host, PAUSE_MS)
   expect(button.click).not.toHaveBeenCalled()
 })
 
@@ -64,7 +112,7 @@ test("from then on nothing is kept, and what is gone isn't tapped", () => {
   stopKeepingTaps(host)
   tap(after)
   vi.runAllTimers()
-  tapAgain(host)
+  tapAgain(host, PAUSE_MS)
   expect(gone.click).not.toHaveBeenCalled()
   expect(after.click).not.toHaveBeenCalled()
 })
@@ -72,7 +120,19 @@ test("from then on nothing is kept, and what is gone isn't tapped", () => {
 test("a page without the script has none", () => {
   const host = {} as TapHost
   stopKeepingTaps(host)
-  expect(() => tapAgain(host)).not.toThrow()
+  expect(() => tapAgain(host, PAUSE_MS)).not.toThrow()
+})
+
+// Inline in the page: nothing from its module is in scope.
+test("it runs on its own", () => {
+  const { host, tap } = aPage((window) =>
+    runInNewContext(earlyTapsScript, { window })
+  )
+  const button = aButton()
+  tap(button)
+  vi.runAllTimers()
+  tapAgain(host, PAUSE_MS)
+  expect(button.click).toHaveBeenCalledOnce()
 })
 
 test("it can't close its <script> tag", () => {

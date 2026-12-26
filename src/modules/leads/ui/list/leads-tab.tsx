@@ -1,4 +1,5 @@
 import { type ComponentProps, lazy, Suspense, useEffect, useState } from "react"
+import { dropTaps } from "#/lib/early-taps"
 import type LeadListNow from "./lead-list"
 import type { Brought } from "./lead-list"
 import { WaitingScreen } from "./waiting-list"
@@ -36,6 +37,8 @@ export function LeadsTab({ brought, lateMs = LATE_MS, ...list }: Props) {
     () => later && ifLate(later, () => setLate(true), lateMs),
     [later, lateMs]
   )
+  // The list's script comes with its leads, and may come after you left.
+  useEffect(() => () => dropTaps(window), [])
   return (
     <Suspense key={isLate ? "late" : "brought"} fallback={<WaitingScreen />}>
       <LeadList {...list} brought={isLate ? {} : brought} />

@@ -150,7 +150,7 @@ test("saved, dismissed and undone, by thumb and by keyboard, on two devices", as
 })
 
 // DN-98: the leads are there to read before the code is there to act.
-test("a tap that comes before the page's code counts, once", async ({
+test("taps that come before the page's code count, each once", async ({
   browser,
   app: { origin, signedIn },
 }) => {
@@ -164,6 +164,7 @@ test("a tap that comes before the page's code counts, once", async ({
   const page = await phone.newPage()
   await open(page, "/leads")
   await add(page, "Foresail Ltd")
+  await add(page, "Gangway Ltd")
   let letGo = () => {}
   const isHeld = new Promise<void>((done) => (letGo = done))
   await page.route("**/assets/*.js", async (route) => {
@@ -178,9 +179,11 @@ test("a tap that comes before the page's code counts, once", async ({
   await expect(row(page, "Foresail Ltd")).toBeVisible()
   await button(page, "Save Foresail Ltd").click()
   await button(page, "Save Foresail Ltd").click()
+  await button(page, "Dismiss Gangway Ltd").click()
   letGo()
-  await expect(message(page, "Foresail Ltd")).toContainText("Saved")
   await expect(row(page, "Foresail Ltd")).toHaveCount(0)
-  expect(moves).toHaveLength(1)
+  await expect(row(page, "Gangway Ltd")).toHaveCount(0)
+  await expect(message(page, "Gangway Ltd")).toContainText("Dismissed")
+  expect(moves).toHaveLength(2)
   await phone.close()
 })

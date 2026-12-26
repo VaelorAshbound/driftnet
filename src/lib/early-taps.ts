@@ -3,7 +3,11 @@
 // What is tapped meanwhile is kept, and tapped again once they work.
 
 type Button = Pick<HTMLElement, "click" | "isConnected">
-export type TapHost = Pick<Window, "document" | "setTimeout"> & {
+export type TapHost = Pick<
+  Window,
+  "document" | "setTimeout" | "clearTimeout"
+> & {
+  /** Undefined, but there: over, and a script that comes late keeps none. */
   driftnetTaps?: { tapped: Set<Button>; stop: () => void } | undefined
 }
 
@@ -11,7 +15,8 @@ export type TapHost = Pick<Window, "document" | "setTimeout"> & {
  * Runs as an inline script inside the screen it is for, so it must stand
  * alone: no imports, nothing from this module.
  */
-function keepTaps(host: TapHost): void {
+export function keepTaps(host: TapHost): void {
+  if ("driftnetTaps" in host) return
   const tapped = new Set<Button>()
   let isKeeping = true
   const keep = ({ target }: Event) => {
@@ -38,9 +43,24 @@ export function stopKeepingTaps(host: TapHost): void {
   host.driftnetTaps?.stop()
 }
 
-/** Once the screen is ready to answer them. */
-export function tapAgain(host: TapHost): void {
-  const tapped = host.driftnetTaps?.tapped ?? []
+/** The screen is gone, or never came: nothing is tapped any more. */
+export function dropTaps(host: TapHost): void {
+  stopKeepingTaps(host)
   host.driftnetTaps = undefined
-  for (const button of tapped) if (button.isConnected) button.click()
+}
+
+/** Once the screen is ready to answer them. One after the other, as a thumb
+ *  does: `pauseMs` is what the screen needs in between. Returns how to stop. */
+export function tapAgain(host: TapHost, pauseMs: number): () => void {
+  const waiting = [...(host.driftnetTaps?.tapped ?? [])]
+  dropTaps(host)
+  let timer: number | undefined
+  const next = () => {
+    const button = waiting.shift()
+    if (!button) return
+    if (button.isConnected) button.click()
+    timer = host.setTimeout(next, pauseMs)
+  }
+  next()
+  return () => host.clearTimeout(timer)
 }
