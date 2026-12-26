@@ -99,18 +99,24 @@ test("saved, dismissed and undone, by thumb and by keyboard, on two devices", as
   // The answer gets lost on the way: it is saved, not an error.
   const saving = "**/api/rpc/leads/lead/setStatus"
   const lose = async (route: Route) => {
-    await route.fetch()
+    expect((await route.fetch()).ok()).toBe(true)
     await route.abort()
   }
   await page.route(saving, lose, { times: 1 })
-  const lost = page.waitForEvent("requestfailed")
+  const isMove = (one: { url(): string }) => one.url().endsWith("/setStatus")
+  const lost = page.waitForEvent("requestfailed", isMove)
   await button(page, "Save Beacon Ltd").click()
   await expect(row(page, "Beacon Ltd")).toHaveCount(0)
   await lost
   await expect(message(page, "Beacon Ltd")).toContainText("Saved")
+  const undone = page.waitForResponse(isMove)
   await button(page, "Undo").click()
   await expect(row(page, "Beacon Ltd")).toBeFocused()
   await expect(page.getByRole("alert")).toHaveCount(0)
+  // And at our server, not only here.
+  expect((await undone).ok()).toBe(true)
+  await page.reload()
+  await expect(row(page, "Beacon Ltd")).toBeVisible()
 
   // By keyboard, on the wide window: the one beside the list, then the next.
   await other.reload()
