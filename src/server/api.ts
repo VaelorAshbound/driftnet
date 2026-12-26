@@ -9,10 +9,12 @@ import {
   type SessionCheck,
   tellOwner,
 } from "#/modules/foundation"
+import { leadsRouter } from "#/modules/leads"
 import { createAuthRoutes, type AskAuth, type AuthEnv } from "./auth"
 import { clientErrors, type ClientErrorsEnv } from "./client-errors"
 import { cspReports, type CspReportsEnv } from "./csp-reports"
 import { createHealth, type HealthEnv } from "./health"
+import { SOURCES } from "./leads"
 import { API_NOT_FOUND } from "./not-found"
 import { rateKey } from "./rate-limit"
 import { createPushSpike, type PushSpikeEnv } from "./push-spike"
@@ -28,7 +30,10 @@ export const apiErrorHandler: ErrorHandler = (error) => {
 }
 
 /** Every module's procedures, under its module id. */
-export const appRouter = { foundation: foundationRouter } satisfies RpcRouter
+export const appRouter = {
+  foundation: foundationRouter,
+  leads: leadsRouter({ sources: SOURCES }),
+} satisfies RpcRouter
 
 /** Every binding a route under /api reads (void.config.ts). */
 export type ApiEnv = {

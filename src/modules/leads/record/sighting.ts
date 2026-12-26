@@ -5,6 +5,7 @@ import { type ModuleId, visible } from "#/modules/foundation"
 import { isReadable } from "#/lib/readable"
 import { z } from "zod"
 import { linkOf, websiteOf } from "../identity/website.ts"
+import type { LeadKind } from "../contract.ts"
 
 /** A source, defined once by the module that reads it. */
 export type Source = {
@@ -12,8 +13,6 @@ export type Source = {
   /** What the owner reads: "Hacker News". */
   name: string
 }
-
-export type LeadKind = "business" | "person"
 
 export type Facts =
   | {
@@ -58,7 +57,7 @@ export type SightingFields = {
 export type Sighting = SightingFields & z.$brand<"Sighting">
 
 /** At most `max`, and no half of a character, which Postgres refuses. */
-const cut = (text: string, max: number) =>
+export const cut = (text: string, max: number) =>
   text.slice(0, max).replace(/\p{Cs}/gu, "")
 
 const readable = z.string().refine(isReadable, "Nothing to read here.")
@@ -70,6 +69,7 @@ const line = (max: number) =>
     .transform((text) =>
       cut(
         visible(text)
+          .normalize("NFC")
           .replace(/[\p{Cc}\s]+/gu, " ")
           .trim(),
         max

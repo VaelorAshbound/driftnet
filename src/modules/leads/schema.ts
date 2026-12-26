@@ -15,19 +15,11 @@ import {
 } from "void/schema-pg"
 import type { Id } from "#/lib/ids.ts"
 import type { ModuleId } from "#/modules/foundation"
+import type { LeadId, LeadKind, LeadStatus } from "./contract.ts"
 import type { KeyType } from "./identity/keys.ts"
-import type { Facts, LeadKind, SightingFields } from "./record/sighting.ts"
+import type { Facts, SightingFields } from "./record/sighting.ts"
 
-export type LeadId = Id<"Lead">
-
-export type LeadStatus =
-  | "new"
-  | "saved"
-  | "contacted"
-  | "talking"
-  | "won"
-  | "lost"
-  | "dismissed"
+export type { LeadId, LeadStatus }
 
 const time = (name: string) =>
   timestamp(name, { withTimezone: true, precision: 3 })
@@ -68,6 +60,8 @@ export const leads = pgTable(
     createdAt: time("created_at").notNull().defaultNow(),
   },
   (table) => [
+    // Read backwards for the newest first, as lead_sightings_newest is.
+    index("leads_in_view").on(table.status, table.createdAt, table.id),
     index("leads_changed").on(table.changedAt, table.id),
     check("leads_kind", sql`${table.kind} in ('business', 'person')`),
     check(

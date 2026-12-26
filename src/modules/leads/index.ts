@@ -1,9 +1,9 @@
 // The leads module for other modules and the Worker entry (SPEC-leads L1:
 // import only `#/modules/leads`).
-export type { LeadId, LeadStatus } from "./schema.ts"
+export type { LeadId, LeadKind, LeadStatus } from "./contract.ts"
+export { leadsRouter } from "./api/router.ts"
 export {
   type Facts,
-  type LeadKind,
   type Sighting,
   type SightingFields,
   SightingInput,

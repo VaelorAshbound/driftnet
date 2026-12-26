@@ -1,0 +1,1 @@
+CREATE INDEX "leads_in_view" ON "leads" USING btree ("status","created_at","id");

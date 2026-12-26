@@ -2,6 +2,7 @@ import { and, desc, eq, lt, or } from "void/db"
 import type { Id } from "#/lib/ids.ts"
 import { type Page, PageInput, toPage } from "#/lib/page.ts"
 import { timedQuery } from "#/modules/foundation"
+import type { LeadKind } from "../contract.ts"
 import type { Queries } from "../db.ts"
 import {
   leads,
@@ -9,7 +10,7 @@ import {
   type LeadId,
   type LeadStatus,
 } from "../schema.ts"
-import type { LeadKind, SightingFields } from "./sighting.ts"
+import type { SightingFields } from "./sighting.ts"
 
 export type Lead = {
   leadId: LeadId
