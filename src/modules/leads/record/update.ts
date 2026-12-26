@@ -5,6 +5,12 @@ import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId, Updated, UpdateLead } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
+import { type HashKey, hashWith } from "../forget/hash.ts"
+import {
+  lockHashes,
+  readTombstones,
+  removeTombstones,
+} from "../forget/tombstones.ts"
 import { tidyName } from "../identity/name.ts"
 import { siteKey, type SiteKey, websiteOf } from "../identity/website.ts"
 import {
@@ -30,7 +36,7 @@ export type LeadUpdated =
 type Fields = Pick<StoredLead, "name" | "kind" | "website" | "hasNoWebsite">
 
 export async function updateLead(
-  db: Database,
+  { db, hashKey }: { db: Database; hashKey: HashKey },
   { leadId: asked, patch, expectedVersion }: z.output<typeof UpdateLead>
 ): Promise<LeadUpdated> {
   const website = patch.website && websiteOf(patch.website)
@@ -41,11 +47,15 @@ export async function updateLead(
     // Taken away is more than empty: no source may fill it again.
     ...(website !== undefined && { website, hasNoWebsite: website === null }),
   }
+  const site = website ? siteKey(website) : null
+  const siteHashes = site ? [hashWith(hashKey)(site)] : []
   const { leadId, fields, questions, ...answer } = await onceMoreIfSecond(
     db,
     "leads.update",
-    (tx) => update(tx, { leadId: asked, given, expectedVersion })
+    (tx) => update(tx, { leadId: asked, given, siteHashes, expectedVersion })
   )
+  if (answer.ok && answer.updated.result === "deleted-on-request")
+    log.info("leads.update.refused", { leadId: asked, reason: "on-request" })
   if (leadId) {
     log.info("leads.lead.updated", { leadId, fields })
     logAsked(leadId, questions ?? [])
@@ -58,11 +68,19 @@ async function update(
   {
     leadId: asked,
     given,
+    siteHashes,
     expectedVersion,
-  }: { leadId: LeadId; given: Partial<Fields>; expectedVersion: number }
+  }: {
+    leadId: LeadId
+    given: Partial<Fields>
+    /** Of the site it is given. */
+    siteHashes: string[]
+    expectedVersion: number
+  }
 ): Promise<
   LeadUpdated & { leadId?: LeadId; fields?: string[]; questions?: Question[] }
 > {
+  await lockHashes(tx, siteHashes)
   const lead = await lockLead(tx, asked)
   if (!lead) return { ok: false, reason: "NOT_FOUND" }
   if (lead.version !== expectedVersion) return { ok: false, reason: "CONFLICT" }
@@ -80,6 +98,9 @@ async function update(
   ]
   if (fields.length === 0) return saved(lead.version)
 
+  const tombstones = await readTombstones(tx, siteHashes)
+  if (tombstones.some(({ reason }) => reason === "on-request"))
+    return { ok: true, updated: { result: "deleted-on-request" } }
   // All of them, not only the five that are shown.
   const canAsk = isOther("name") || isOtherSite
   const before = canAsk ? await askedOf(tx, leadId) : []
@@ -88,6 +109,8 @@ async function update(
     if (other)
       return { ok: true, updated: { result: "website-taken", leadId: other } }
   }
+  // It is this one's now, so its sources may bring it again.
+  if (tombstones.length > 0) await removeTombstones(tx, siteHashes)
   if (isOther("name")) await addNameHint(tx, leadId, after.name)
   const version = lead.version + 1
   await tx

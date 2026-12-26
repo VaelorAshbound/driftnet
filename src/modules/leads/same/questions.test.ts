@@ -7,6 +7,7 @@ import { recordSightings, SightingInput, type Source } from "#/modules/leads"
 import { callOf, ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
 import { plansOf } from "../../../../test/support/explain.ts"
+import { taken } from "../../../../test/support/leads.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId } from "../contract.ts"
@@ -314,10 +315,12 @@ describe("logged when it comes up, with the reasons and no names", () => {
   test("by an entry by hand", async () => {
     const one = await find({ name })
     const logs = captureLogs()
-    const { leadId } = await call(
-      procedures.add,
-      { entryId: newId<"Entry">(), name },
-      { context: context() }
+    const { leadId } = await taken(
+      call(
+        procedures.add,
+        { entryId: newId<"Entry">(), name },
+        { context: context() }
+      )
     )
     logs.expectLogged("leads.question.asked", {
       leadId,

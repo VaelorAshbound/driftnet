@@ -4,14 +4,15 @@ import { domainToUnicode } from "node:url"
 import type { z } from "zod"
 import { newId } from "#/lib/ids.ts"
 import { claim, type Claim, log } from "#/modules/foundation"
-import {
-  Added,
-  type AddLead,
-  type LeadId,
-  type LeadStatus,
-  type NoteId,
-} from "../contract.ts"
+import { Added, type AddLead, type LeadId, type NoteId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
+import { type HashKey, type HashOf, hashWith } from "../forget/hash.ts"
+import {
+  hashesOf,
+  lockHashes,
+  readTombstones,
+  removeTombstones,
+} from "../forget/tombstones.ts"
 import { keysOf } from "../identity/keys.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
 import { lockLead, onceMoreIfSecond } from "../lock.ts"
@@ -30,7 +31,7 @@ export type LeadAdded =
 
 /** Sent twice it adds once: `entryId` is the form's, the same for a retry. */
 export async function addLead(
-  db: Database,
+  { db, hashKey }: { db: Database; hashKey: HashKey },
   entry: z.output<typeof AddLead>
 ): Promise<LeadAdded> {
   const { entryId, name } = entry
@@ -45,24 +46,28 @@ export async function addLead(
     website,
     facts: { type: "by-hand" },
   })
-  const { isReplay, noteId, asked, ...answer } = await onceMoreIfSecond(
-    db,
-    "leads.add",
-    (tx) => add(tx, entry, sighting)
-  )
-  if (answer.ok && !isReplay) {
-    const { leadId, result } = answer.added
-    log.info("leads.lead.added", { leadId, result })
-    logAsked(leadId, asked ?? [])
-    if (noteId) log.info("leads.note.saved", { leadId, noteId })
-    if (result === "was-dismissed") {
-      log.info("leads.lead.moved", {
-        leadId,
-        from: "dismissed",
-        to: "new",
-        by: "owner",
-      })
-    }
+  const hashOf = hashWith(hashKey)
+  const { isReplay, isMoved, noteId, asked, ...answer } =
+    await onceMoreIfSecond(db, "leads.add", (tx) =>
+      add(tx, hashOf, entry, sighting)
+    )
+  if (!answer.ok || isReplay) return answer
+  const { added } = answer
+  if (added.result === "deleted-on-request") {
+    log.info("leads.add.refused", { reason: "on-request" })
+    return answer
+  }
+  const { leadId, result } = added
+  log.info("leads.lead.added", { leadId, result })
+  logAsked(leadId, asked ?? [])
+  if (noteId) log.info("leads.note.saved", { leadId, noteId })
+  if (isMoved) {
+    log.info("leads.lead.moved", {
+      leadId,
+      from: "dismissed",
+      to: "new",
+      by: "owner",
+    })
   }
   return answer
 }
@@ -80,11 +85,13 @@ function nameOf(website: string): string {
 
 async function add(
   tx: Queries,
+  hashOf: HashOf,
   { entryId, website, name, note }: z.output<typeof AddLead>,
   sighting: Sighting
 ): Promise<
   LeadAdded & {
     isReplay?: true
+    isMoved?: boolean
     noteId?: NoteId | undefined
     asked?: Question[]
   }
@@ -99,6 +106,14 @@ async function add(
     return { ok: true, added: Added.parse(claimed.result), isReplay: true }
 
   const keys = keysOf(BY_HAND, sighting)
+  const { all: hashes } = hashesOf(hashOf, BY_HAND, sighting, keys)
+  await lockHashes(tx, hashes)
+  const tombstones = await readTombstones(tx, hashes)
+  if (tombstones.some(({ reason }) => reason === "on-request")) {
+    const added: Added = { result: "deleted-on-request" }
+    await claimed.finish(added)
+    return { ok: true, added }
+  }
   const known = await findLead(tx, BY_HAND, entryId, keys)
   // A claim is kept for 30 days, and an old form can come again after them.
   if (known?.isByItem) {
@@ -112,20 +127,20 @@ async function add(
   }
   const place = known ?? (await makeLead(tx, sighting, keys))
   const { leadId } = place
-  const result = resultFor(known?.status)
-  if (result === "was-dismissed") await bringBack(tx, leadId)
+  // The owner wants them again, so their sources may bring them too.
+  if (tombstones.length > 0) await removeTombstones(tx, hashes)
+  const isMoved = known?.status === "dismissed"
+  if (isMoved) await bringBack(tx, leadId)
+  const wasDismissed =
+    isMoved || tombstones.some(({ reason }) => reason === "dismissed")
+  const result = wasDismissed ? "was-dismissed" : known ? "known" : "added"
   await insertSighting(tx, place, BY_HAND, sighting)
   const asked = await addTo(tx, place, sighting, keys, true)
   const noteId = note ? newId<"Note">() : undefined
   if (note && noteId) await insertNote(tx, leadId, { noteId, text: note })
 
   await claimed.finish({ result, leadId })
-  return { ok: true, added: { result, leadId }, noteId, asked }
-}
-
-function resultFor(known: LeadStatus | undefined): Added["result"] {
-  if (!known) return "added"
-  return known === "dismissed" ? "was-dismissed" : "known"
+  return { ok: true, added: { result, leadId }, isMoved, noteId, asked }
 }
 
 async function bringBack(tx: Queries, leadId: LeadId) {

@@ -1,0 +1,414 @@
+import { call } from "@orpc/server"
+import type { PgliteDatabase } from "drizzle-orm/pglite"
+import { eq, sql } from "drizzle-orm"
+import { beforeEach, describe, expect, test } from "vite-plus/test"
+import { newId } from "#/lib/ids.ts"
+import {
+  addLeadEvent,
+  moveLead,
+  recordSightings,
+  SightingInput,
+  type Source,
+} from "#/modules/leads"
+import { callOf, ownersCall } from "../../../../test/support/context.ts"
+import { freshDatabase } from "../../../../test/support/database.ts"
+import { captureLogs } from "../../../../test/support/logs.ts"
+import { leadsRouter } from "../api/router.ts"
+import type { LeadId } from "../contract.ts"
+import { leads, leadTombstones } from "../schema.ts"
+
+const map: Source = { id: "sources-places.map", name: "The map" }
+const board: Source = { id: "sources-jobs.board", name: "The board" }
+let key: string | undefined
+const access = { hashKey: () => key, sources: [map, board] }
+const { lead: procedures, note, same } = leadsRouter(access)
+
+let db: PgliteDatabase
+beforeEach(async () => {
+  key = "made up"
+  db = await freshDatabase()
+})
+const on = () => ({ context: ownersCall({ db }) })
+const erase = (leadId: LeadId, isByRequest = false) =>
+  call(procedures.erase, { leadId, isByRequest }, on())
+const add = (entry: { website?: string; name?: string }) =>
+  call(procedures.add, { entryId: newId<"Entry">(), ...entry }, on())
+
+const JUNE = (day: number) => new Date(Date.UTC(2026, 5, day))
+const recordOne = async (name: string, more: object = {}, source = map) => {
+  const [answer] = await recordSightings({ db, leads: access }, source, [
+    SightingInput.parse({
+      itemId: name,
+      seenAt: JUNE(1),
+      kind: "business",
+      name,
+      facts: { type: "place" },
+      ...more,
+    }),
+  ])
+  return answer
+}
+async function find(name: string, more: object = {}, source = map) {
+  const answer = await recordOne(name, more, source)
+  if (!answer?.ok) throw new Error(`refused: ${answer?.reason}`)
+  return answer.leadId
+}
+const site = (name: string) => ({ website: `https://${name}.example/` })
+const profile = { network: "hacker-news", account: "jordansample" }
+const DISMISSED = { ok: false, reason: "DISMISSED" }
+const ON_REQUEST = { ok: false, reason: "DELETED_ON_REQUEST" }
+
+/** Every table of leads but the tombstones, by name, with how many rows. */
+async function rowsLeft() {
+  const { rows } = await db.execute<{ name: string }>(
+    sql`select table_name as name from information_schema.tables where table_schema = 'public' and (table_name = 'leads' or table_name like 'lead\\_%') and table_name <> 'lead_tombstones' order by 1`
+  )
+  const counts: Record<string, number> = {}
+  for (const { name } of rows) {
+    const { rows: found } = await db.execute<{ many: number }>(
+      sql`select count(*)::int as many from ${sql.identifier(name)}`
+    )
+    counts[name] = found[0]?.many ?? NaN
+  }
+  return counts
+}
+
+describe("lead.erase", () => {
+  test("nothing of it is left, nor of those joined into it", async () => {
+    const one = await find("Marked one", { ...site("marked"), profile })
+    const two = await find("Marked two", { email: "marked@two.example" })
+    const other = await find("Marked other", { profile })
+    await call(same.refuse, { leadId: one, otherId: other }, on())
+    await call(same.join, { leadId: one, otherId: two }, on())
+    await call(
+      note.save,
+      { leadId: one, noteId: newId<"Note">(), text: "Hi", expectedVersion: 0 },
+      on()
+    )
+    await moveLead(db, {
+      leadId: one,
+      to: "contacted",
+      by: "outreach",
+      at: JUNE(2),
+    })
+    expect(Object.values(await rowsLeft())).not.toContain(0)
+    await db.delete(leads).where(eq(leads.id, other))
+    expect(await erase(one)).toEqual({ erased: true })
+    const left = await rowsLeft()
+    expect(Object.keys(left).length).toBeGreaterThan(6)
+    expect(new Set(Object.values(left))).toEqual(new Set([0]))
+  })
+
+  test("the old id of a joined one deletes them all", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    await call(same.join, { leadId: one, otherId: two }, on())
+    expect(await erase(two)).toEqual({ erased: true })
+    expect(await db.$count(leads)).toBe(0)
+  })
+
+  test("no other lead goes with it", async () => {
+    const other = await find("Other", { profile })
+    await erase(await find("One", { ...site("one"), profile }))
+    const [left, ...more] = await db.select({ id: leads.id }).from(leads)
+    expect([left?.id, more]).toEqual([other, []])
+  })
+
+  test("twice, or one that never was: nothing left to do", async () => {
+    const one = await find("One")
+    await erase(one)
+    expect(await erase(one)).toEqual({ erased: false })
+    expect(await erase(newId<"Lead">())).toEqual({ erased: false })
+  })
+
+  test("what stays says nothing about them", async () => {
+    await erase(
+      await find("Marked", {
+        website: "https://marked.example/",
+        email: "marked@mail.example",
+        profile: { network: "bluesky", account: "marked" },
+      }),
+      true
+    )
+    const stones = await db.select().from(leadTombstones)
+    expect(stones.length).toBeGreaterThan(3)
+    for (const stone of stones)
+      expect(stone).toEqual({
+        hash: expect.stringMatching(/^[\w-]{43}$/),
+        reason: "on-request",
+        day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/),
+      })
+    expect(JSON.stringify(stones)).not.toMatch(/marked/i)
+    // Nor does the same one with another key.
+    const [before] = stones
+    key = "another"
+    await erase(await find("Marked", { itemId: "b", ...site("marked") }), true)
+    expect(
+      (await db.select().from(leadTombstones)).filter(
+        ({ hash }) => hash === before?.hash
+      )
+    ).toHaveLength(1)
+  })
+
+  test("nobody but the owner", async () => {
+    const one = await find("One")
+    const theirs = { leadId: one, isByRequest: false }
+    await expect(
+      call(procedures.erase, theirs, { context: callOf({ db }) })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" })
+  })
+
+  test.each([
+    [true, "on-request"],
+    [false, "deleted"],
+  ])("logged once, with the reason (%s: %s)", async (isByRequest, reason) => {
+    const one = await find("Marked", site("marked"))
+    const logs = captureLogs()
+    await erase(one, isByRequest)
+    await erase(one, isByRequest)
+    expect(logs.lines).toHaveLength(1)
+    logs.expectLogged("leads.lead.erased", {
+      level: "info",
+      leadId: one,
+      reason,
+    })
+    expect(JSON.stringify(logs.lines)).not.toMatch(/marked/i)
+  })
+})
+
+describe("without a request", () => {
+  test("a source can't bring it back, by its site or its item", async () => {
+    await erase(await find("One", site("one")))
+    expect(await recordOne("One", site("one"))).toEqual(DISMISSED)
+    expect(await recordOne("Else", site("one"), board)).toEqual(DISMISSED)
+    expect(await db.$count(leads)).toBe(0)
+    // A place that never had a site.
+    await erase(await find("No site"))
+    expect(await recordOne("No site")).toEqual(DISMISSED)
+    // The same name somewhere else is somebody else.
+    expect(await recordOne("Other", { name: "No site" })).toMatchObject({
+      ok: true,
+    })
+  })
+
+  test("only what makes it the same: a hint they share doesn't count", async () => {
+    await erase(await find("One", { ...site("one"), profile }))
+    expect(await recordOne("Two", { ...site("two"), profile })).toMatchObject({
+      ok: true,
+      isNewLead: true,
+    })
+  })
+
+  test("nor does one that was known by what others only share", async () => {
+    await erase(await find("One", { profile }))
+    expect(await recordOne("Two", { ...site("two"), profile })).toMatchObject({
+      ok: true,
+      isNewLead: true,
+    })
+  })
+
+  test("the owner can, and then its sources can too", async () => {
+    await erase(await find("One", site("one")))
+    const { result } = await add(site("one"))
+    expect(result).toBe("added")
+    // Also with what it was deleted with.
+    expect(await recordOne("One", site("one"))).toMatchObject({ ok: true })
+    expect(await recordOne("Else", site("one"), board)).toMatchObject({
+      ok: true,
+      isNewLead: false,
+    })
+  })
+
+  test("nor when another lead gets that site", async () => {
+    await erase(await find("One", site("one")))
+    const two = await find("Two")
+    await call(
+      procedures.update,
+      { leadId: two, patch: site("one"), expectedVersion: 1 },
+      on()
+    )
+    expect(await recordOne("Else", site("one"), board)).toMatchObject({
+      ok: true,
+      leadId: two,
+    })
+    // And stays free when that one moves on.
+    await call(
+      procedures.update,
+      { leadId: two, patch: site("two"), expectedVersion: 2 },
+      on()
+    )
+    expect(await recordOne("New", site("one"), board)).toMatchObject({
+      ok: true,
+      isNewLead: true,
+    })
+  })
+
+  test("one that was dismissed once, and is gone: it says so", async () => {
+    await erase(await find("One", site("one")))
+    await db.update(leadTombstones).set({ reason: "dismissed" })
+    const logs = captureLogs()
+    expect(await add(site("one"))).toMatchObject({ result: "was-dismissed" })
+    // It isn't moved: it is a new one.
+    expect(logs.lines.map(({ event }) => event)).toEqual(["leads.lead.added"])
+    expect(await db.$count(leadTombstones)).toBe(1)
+  })
+})
+
+describe("they asked for it", () => {
+  beforeEach(async () => {
+    const one = await find("One", {
+      ...site("one"),
+      profile,
+      email: "jordan@gmail.com",
+    })
+    // It had other ones too.
+    await call(
+      procedures.update,
+      { leadId: one, patch: site("second"), expectedVersion: 1 },
+      on()
+    )
+    await find("One", { ...site("third"), seenAt: JUNE(3), profile })
+    await erase(one, true)
+  })
+
+  test.each([
+    ["its first site", site("one")],
+    ["the one the owner gave", site("second")],
+    ["one its source said later", site("third")],
+    ["a page of it", { website: "http://www.one.example/shop" }],
+    ["its account, with a new site", { ...site("new"), profile }],
+    [
+      "its address, with a new site",
+      { ...site("new"), email: "jordan@gmail.com" },
+    ],
+    ["an address at its site", { email: "hello@one.example" }],
+  ])("no source brings it back: %s", async (_, more) => {
+    expect(await recordOne("New", more, board)).toEqual(ON_REQUEST)
+    expect(await db.$count(leads)).toBe(0)
+  })
+
+  test("a site of before that is also their mail's", async () => {
+    const own = { ...site("own"), email: "hello@own.example" }
+    const leadId = await find("Own", own)
+    await call(
+      procedures.update,
+      { leadId, patch: site("newer"), expectedVersion: 1 },
+      on()
+    )
+    await erase(leadId, true)
+    expect(await recordOne("New", site("own"), board)).toEqual(ON_REQUEST)
+  })
+
+  test("a page the owner gave, and then changed", async () => {
+    const page = { website: "https://facebook.com/larkhaven" }
+    const leadId = await find("Page")
+    for (const [index, patch] of [page, site("newer")].entries())
+      await call(
+        procedures.update,
+        { leadId, patch, expectedVersion: index + 1 },
+        on()
+      )
+    await erase(leadId, true)
+    expect(await recordOne("New", page, board)).toEqual(ON_REQUEST)
+  })
+
+  test("nor does its item, whatever it shows now", async () => {
+    expect(await recordOne("One", site("new"))).toEqual(ON_REQUEST)
+  })
+
+  test("nor the form, and it stays so", async () => {
+    const entry = { entryId: newId<"Entry">(), ...site("one") }
+    const logs = captureLogs()
+    for (let i = 0; i < 2; i += 1)
+      expect(await call(procedures.add, entry, on())).toEqual({
+        result: "deleted-on-request",
+      })
+    // The second time was the same entry.
+    expect(logs.lines.map(({ event }) => event)).toEqual([
+      "leads.add.refused",
+      "foundation.idempotency.replayed",
+    ])
+    expect(await db.$count(leads)).toBe(0)
+    expect(await recordOne("New", site("one"), board)).toEqual(ON_REQUEST)
+  })
+
+  test("nor another lead's website", async () => {
+    const two = await find("Two")
+    const logs = captureLogs()
+    const patch = { name: "Mine", ...site("one") }
+    expect(
+      await call(
+        procedures.update,
+        { leadId: two, patch, expectedVersion: 1 },
+        on()
+      )
+    ).toEqual({ result: "deleted-on-request" })
+    const [row] = await db.select().from(leads)
+    expect(row).toMatchObject({ name: "Two", website: null, version: 1 })
+    logs.expectLogged("leads.update.refused", {
+      leadId: two,
+      reason: "on-request",
+    })
+    expect(logs.lines).toHaveLength(1)
+  })
+
+  test("others at the same mail service, or with that name, may come", async () => {
+    expect(
+      await recordOne("One more", { name: "One", email: "someone@gmail.com" })
+    ).toMatchObject({ ok: true, isNewLead: true })
+    expect(await add({ name: "One" })).toMatchObject({ result: "added" })
+  })
+
+  test("a known lead that now shows theirs is left as it is", async () => {
+    await find("Two", site("two"))
+    expect(
+      await recordOne("Two", { ...site("two"), profile, seenAt: JUNE(8) })
+    ).toEqual(ON_REQUEST)
+    const [row] = await db.select().from(leads)
+    expect(row?.lastSeenAt).toEqual(JUNE(1))
+  })
+})
+
+describe("without the key", () => {
+  let one: LeadId
+  beforeEach(async () => {
+    one = await find("One", site("one"))
+    key = undefined
+  })
+
+  test.each([
+    ["recording", () => recordOne("Two")],
+    ["adding", () => add({ name: "Two" })],
+    ["deleting", () => erase(one)],
+    [
+      "giving a website",
+      () =>
+        call(
+          procedures.update,
+          { leadId: one, patch: site("two"), expectedVersion: 1 },
+          on()
+        ),
+    ],
+  ])("%s throws, and the log says why", async (_, work) => {
+    const logs = captureLogs()
+    await expect(work()).rejects.toThrow("LEAD_HASH_KEY is not set")
+    logs.expectLogged("leads.hash-key.missing", { level: "error" })
+    expect(await db.$count(leads)).toBe(1)
+  })
+
+  test("everything else goes on", async () => {
+    await call(
+      procedures.update,
+      { leadId: one, patch: { name: "Mine" }, expectedVersion: 1 },
+      on()
+    )
+    expect(
+      await addLeadEvent(db, {
+        leadId: one,
+        type: "inbox.reply",
+        key: "1",
+        at: JUNE(2),
+        title: "They replied",
+      })
+    ).toMatchObject({ ok: true })
+  })
+})
