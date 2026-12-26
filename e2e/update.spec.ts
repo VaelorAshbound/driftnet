@@ -287,6 +287,12 @@ test("Update without a connection: the app stays, and one more tap does it", asy
   app,
 }) => {
   await openApp(page, app.url)
+  // What our server has is kept, once it was here.
+  await page.getByRole("link", { name: "Leads" }).first().click()
+  await expect(
+    page.getByRole("heading", { name: "No leads yet" })
+  ).toBeVisible()
+  await page.getByRole("link", { name: "Today" }).first().click()
   app.deploy()
   await look(page)
   await expect(offer(page)).toBeVisible()
@@ -297,6 +303,9 @@ test("Update without a connection: the app stays, and one more tap does it", asy
   // The screens of the version you have still open.
   await page.getByRole("link", { name: "Leads" }).first().click()
   await expect(page.getByText("No leads yet")).toBeVisible()
+  // One that was never open comes from the version you have, too.
+  await page.getByRole("link", { name: "Deals" }).first().click()
+  await expect(page.getByText("No deals yet")).toBeVisible()
   app.setDown(false)
   await page.getByRole("button", { name: "Try again" }).click()
   await expect

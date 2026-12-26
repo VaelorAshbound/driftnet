@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
+import { type Click, withKey } from "#/components/shell/click"
 import { Button, buttonVariants } from "#/components/ui/button"
 import {
   Empty,
@@ -22,6 +23,11 @@ import {
 import type { LeadView } from "../../contract"
 import type { LeadsPage, LeadsState } from "./leads-page"
 import { addressOf, nameOf, sourceNameOf } from "./words"
+
+/** It goes with the filter: the focus can't stay. In a new tab it stays. */
+export const filterGoes = (click: Click, page: Pick<LeadsPage, "toList">) => {
+  if (!withKey(click)) page.toList()
+}
 
 type Props = { page: LeadsPage; state: LeadsState }
 
@@ -40,8 +46,7 @@ const ClearFilter = ({
     search={addressOf({ view, sourceId: "" })}
     state={{ words }}
     resetScroll={false}
-    // It goes with the filter: the focus can't stay.
-    onClick={page.toList}
+    onClick={(event) => filterGoes(event, page)}
     className={buttonVariants({
       variant,
       size: variant === "ghost" ? "sm" : "default",
