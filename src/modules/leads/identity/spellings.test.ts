@@ -136,6 +136,14 @@ describe("sitesAround", () => {
       ],
     ],
     [
+      "m.one.example/u/one",
+      [
+        "domain:one.example",
+        "page:m.one.example/@one",
+        "page:one.example/@one",
+      ],
+    ],
+    [
       "one.example/users/one/a",
       ["domain:one.example", "page:one.example/@one"],
     ],
@@ -152,6 +160,7 @@ describe("pagesOf", () => {
     ["instagram.com/lark/reels", ["page:instagram.com/lark"]],
     ["instagram.com/hm", ["page:instagram.com/hm"]],
     ["vimeo.com/album/111", []],
+    ["one.example/users/one", ["page:one.example/@one"]],
     ["t.me/s/lark", ["page:t.me/lark"]],
     ["t.me/s/lark/12", ["page:t.me/lark"]],
     ["telegram.me/s/lark", ["page:t.me/lark"]],

@@ -136,7 +136,7 @@ const LIKELY_SAME: Rewrite[] = [
     "youtube.com/@",
   ],
   [/^patreon\.com\/[a-z]{2}\//i, "patreon.com/"],
-  [/^([^/]+)\/users\//i, "$1/@"],
+  [/^([^/]+)\/(?:u|users?)\//i, "$1/@"],
   // After the one before: `m.one.example/users/one` is both.
   [/^(?:m|mobile)\.(?=[^/]+\/@)/i, ""],
 ]

@@ -46,6 +46,25 @@ const page = (name: string, account: string): SiteKey => ({
   value: `${name}/${account}`,
 })
 
+/** What a shop has under `/users/` for everybody. */
+const NO_MEMBER = new Set(
+  `account confirm edit forgot login logout me new password profile register
+  reset settings sign-in sign-up sign_in sign_out sign_up signin
+  signup`.split(/\s+/)
+)
+
+/** On a site that isn't on our list: `/@one`, `/~one`, and `/users/one` or
+ *  `/u/one` for `/@one`. An empty one for a sign without a name. */
+function memberOf([head = "", next = ""]: readonly string[]): string | null {
+  if (/^[@~]/.test(head)) return head.length > 1 ? head.toLowerCase() : ""
+  const name = next.toLowerCase()
+  const isMember =
+    /^(?:u|users?)$/i.test(head) &&
+    /^[\w.-]+$/.test(name) &&
+    !NO_MEMBER.has(name)
+  return isMember ? `@${name}` : null
+}
+
 /** What a website is recognised by. Null when many share it and the link
  *  doesn't say whose page it is.
  *
@@ -68,10 +87,8 @@ export function siteKey(website: string): SiteKey | null {
     return account ? page(platform.name, account) : null
   }
   // A network that isn't on our list, or the people of a university.
-  const [head = ""] = parts
-  if (/^[@~]/.test(head)) {
-    return head.length > 1 ? page(host, head.toLowerCase()) : null
-  }
+  const member = memberOf(parts)
+  if (member !== null) return member ? page(host, member) : null
   if (isPlaceholder(domain) || isMailService(domain) || isShared(domain))
     return null
   return { type: "domain", value: domain }
