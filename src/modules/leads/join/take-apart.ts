@@ -14,7 +14,7 @@ import {
   type StoredLead,
 } from "../lock.ts"
 import { hasIdentity } from "../record/record.ts"
-import { isKey, makeIdentity, whoseSite } from "../record/update.ts"
+import { isKey, isPageOf, makeIdentity, whoseSite } from "../record/update.ts"
 import {
   leadJoins,
   leadKeys,
@@ -72,11 +72,14 @@ async function apart(
   const version = Math.max(stays.version, joined.version) + 1
   const now = fieldsOf(after, stays.id)
   const isTheirs = await cameWith(tx, goes, now.website)
-  await free(tx, stays.id, version, {
+  const website = await free(tx, stays.id, version, {
     ...now,
     ...(isTheirs && siteBefore(family, after, path)),
   })
-  await free(tx, joinedId, version, fieldsOf(after, joinedId))
+  await free(tx, joinedId, version, fieldsOf(after, joinedId), {
+    id: stays.id,
+    website,
+  })
   await refuseAll(tx, { goes, joinedId }, { path, staysId: stays.id })
   return { ok: true, changed: true, leadId: stays.id }
 }
@@ -166,7 +169,9 @@ async function free(
   tx: Queries,
   leadId: LeadId,
   version: number,
-  fields: Shared
+  fields: Shared,
+  /** For the joined one: whom it leaves. */
+  stays?: { id: LeadId; website: string | null | undefined }
 ) {
   const lastSeen = tx
     .select({ at: max(leadSightings.lastSeenAt) })
@@ -194,11 +199,21 @@ async function free(
     .where(eq(leads.id, leadId))
     .returning({ website: leads.website })
   const site = shown?.website && siteKey(shown.website)
-  if (!site || (await knownBy(tx, site))) return
+  const known = site && (await knownBy(tx, site))
+  if (known && known === stays?.id && !isPageOf(stays.website, site)) {
+    // The owner had made it theirs, and it was this one's.
+    await tx
+      .update(leadKeys)
+      .set({ isIdentity: false })
+      .where(and(isKey(site), leadKeys.isIdentity))
+    await makeIdentity(tx, { leadId, cameWithId: leadId }, site)
+  }
+  if (!site || known) return shown?.website
   const place = { leadId, cameWithId: await whoseSite(tx, leadId, site) }
   // Known by something else, it may only have asked by its site before. Only
   // the owner makes more of a question.
   if (!(await hasIdentity(tx, place))) await makeIdentity(tx, place, site)
+  return shown.website
 }
 
 /** Or the question would come back. */
