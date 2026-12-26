@@ -121,7 +121,8 @@ test("saved, dismissed and undone, by thumb and by keyboard, on two devices", as
   await expect(row(page, "Beacon Ltd")).toBeVisible()
 
   // By keyboard, on the wide window: the one beside the list, then the next.
-  await other.reload()
+  // A key before the page's code runs is nobody's.
+  await other.reload({ waitUntil: "networkidle" })
   await expect(row(other, "Ember Ltd")).toBeVisible()
   await other.keyboard.press("j")
   await expect(row(other, "Ember Ltd")).toBeFocused()
@@ -146,4 +147,43 @@ test("saved, dismissed and undone, by thumb and by keyboard, on two devices", as
   expect(log).toContain("leads.lead.moved")
   expect(log).not.toMatch(/driftwood ltd/i)
   await Promise.all([phone.close(), laptop.close()])
+})
+
+// DN-98: the leads are there to read before the code is there to act.
+test("taps that come before the page's code count, each once", async ({
+  browser,
+  app: { origin, signedIn },
+}) => {
+  const phone = await browser.newContext({
+    baseURL: origin,
+    storageState: signedIn,
+    viewport: { width: 412, height: 869 },
+    // It would hand out the code from its own store.
+    serviceWorkers: "block",
+  })
+  const page = await phone.newPage()
+  await open(page, "/leads")
+  await add(page, "Foresail Ltd")
+  await add(page, "Gangway Ltd")
+  let letGo = () => {}
+  const isHeld = new Promise<void>((done) => (letGo = done))
+  await page.route("**/assets/*.js", async (route) => {
+    await isHeld
+    await route.continue()
+  })
+  const moves: string[] = []
+  page.on("request", (one) => {
+    if (one.url().endsWith("/setStatus")) moves.push(one.url())
+  })
+  await page.goto("/leads", { waitUntil: "commit" })
+  await expect(row(page, "Foresail Ltd")).toBeVisible()
+  await button(page, "Save Foresail Ltd").click()
+  await button(page, "Save Foresail Ltd").click()
+  await button(page, "Dismiss Gangway Ltd").click()
+  letGo()
+  await expect(row(page, "Foresail Ltd")).toHaveCount(0)
+  await expect(row(page, "Gangway Ltd")).toHaveCount(0)
+  await expect(message(page, "Gangway Ltd")).toContainText("Dismissed")
+  expect(moves).toHaveLength(2)
+  await phone.close()
 })

@@ -1,7 +1,7 @@
 // The Leads tab (docs/design/screens.md §5, List): what stands where. What it
 // does: leads-page.ts.
 import { ArrowUpIcon, WarningCircleIcon } from "@phosphor-icons/react"
-import { useRouter, useSearch } from "@tanstack/react-router"
+import { ScriptOnce, useRouter, useSearch } from "@tanstack/react-router"
 import {
   type ReactNode,
   use,
@@ -15,14 +15,16 @@ import { BesideContext, EmptyScreen } from "#/components/shell/screen"
 import { Button } from "#/components/ui/button"
 import { Card, CardContent } from "#/components/ui/card"
 import { LoadingStatus } from "#/components/ui/skeleton"
+import { earlyTapsScript, stopKeepingTaps, tapAgain } from "#/lib/early-taps"
 import { cn } from "#/lib/utils"
 import { focusField, OFFLINE, OFFLINE_WHY } from "#/modules/foundation/client"
-import type { LeadRow } from "../../contract"
+import type { FirstLeads, LeadRow } from "../../contract"
 import type { AddLead } from "../add/add-lead"
 import { AddButton, AddSheet } from "../add/add-sheet"
 import { theSheet } from "../add/the-sheet"
 import { Actions, RowNote } from "./actions"
 import { followAddress, openBeside } from "./address"
+import { LEAVES_MS } from "./decide"
 import { Ending } from "./ending"
 import { Keys } from "./keys-card"
 import { Marks, Row, seenAt, Site } from "./lead-row"
@@ -37,6 +39,7 @@ import {
 } from "./leads-page"
 import { ofLead, pointed, titleOf } from "./places"
 import { Narrowed, Nothing } from "./nothing"
+import { startOf } from "./state"
 import { TopRow, Views } from "./top-row"
 import { nameOf, sourceIn, viewIn } from "./words"
 import { WaitingList } from "./waiting-list"
@@ -64,24 +67,42 @@ export function moveFocus(
   page.getElementById(LIST)?.focus({ preventScroll: true })
 }
 
+/** With the page, or after it (ADR 0017). Neither: the list asks. */
+export type Brought = {
+  ready?: FirstLeads
+  later?: Promise<FirstLeads | undefined>
+}
+
 export default function LeadList({
   page = theLeads,
   sheet = theSheet,
+  brought: { ready, later } = {},
 }: {
   page?: LeadsPage
   sheet?: AddLead
+  brought?: Brought
 }) {
+  const first = ready ?? (later && use(later))
+  // On the server the page's store is everybody's: they never go into it.
+  const [begun] = useState(() => (first ? startOf(first) : page.state()))
   const asked = useAsked()
   const { view, sourceId } = asked
   const isBeside = use(BesideContext)
   const router = useRouter()
   // Before anything is drawn: what it had for another address isn't shown.
   useLayoutEffect(() => {
+    if (first) page.begin(first)
     if (isBeside) return openBeside(page)
     return followAddress(page, router, { view, sourceId })
-  }, [page, router, isBeside, view, sourceId])
-  const now = useSyncExternalStore(page.subscribe, page.state, page.state)
+  }, [page, router, isBeside, view, sourceId, first])
+  const now = useSyncExternalStore(page.subscribe, page.state, () => begun)
   useEffect(() => page.watch(window), [page])
+  // After it: from here on the buttons do what they say.
+  useLayoutEffect(() => stopKeepingTaps(window), [])
+  useEffect(
+    () => (isBeside ? undefined : tapAgain(window, LEAVES_MS + 50)),
+    [isBeside]
+  )
   const { focus } = now
   useEffect(() => moveFocus(focus, document), [focus])
   const isAsked = now.view === asked.view && now.sourceId === asked.sourceId
@@ -90,6 +111,7 @@ export default function LeadList({
 
   return (
     <>
+      <ScriptOnce>{earlyTapsScript}</ScriptOnce>
       <Says state={state} />
       {isEmpty(state) ? (
         <NoLeads sheet={sheet} offline={state.offline} />

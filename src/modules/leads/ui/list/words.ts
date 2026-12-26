@@ -57,7 +57,12 @@ export const nameOf = (view: LeadView) =>
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
-const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" })
+/** The same on our server as on the device, whose zone it doesn't know. */
+const date = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+})
 
 /** "40 min ago", "3 h ago", "2 days ago", then the day itself. */
 export function ago(then: Date, now: number): string {
