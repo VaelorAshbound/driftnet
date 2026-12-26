@@ -40,6 +40,11 @@ describe("the end of the list", () => {
     expect(showMore).not.toHaveBeenCalled()
     seen([{ isIntersecting: true }])
     expect(showMore).toHaveBeenCalledOnce()
+    // A busy browser tells two of them at once: the last one is how it is.
+    seen([{ isIntersecting: false }, { isIntersecting: true }])
+    expect(showMore).toHaveBeenCalledTimes(2)
+    seen([{ isIntersecting: true }, { isIntersecting: false }])
+    expect(showMore).toHaveBeenCalledTimes(2)
     stop()
     expect(observer.disconnect).toHaveBeenCalledOnce()
   })

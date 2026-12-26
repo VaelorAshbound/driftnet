@@ -56,7 +56,7 @@ export function TopRow({
           aria-label="Search by name or website"
           placeholder="Search leads"
           value={state.typed}
-          onChange={(event) => void page.search(event.target.value)}
+          onChange={page.on.typed}
           className="h-12 min-w-0 flex-1 bg-transparent px-3 py-2.5 text-body outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
         />
         {state.typed ? (
