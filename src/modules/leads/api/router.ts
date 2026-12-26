@@ -25,7 +25,7 @@ const doesntFit = (field: string, message: string) =>
 const notAWebsite = () => doesntFit("website", "This isn't a website.")
 
 /** This module's procedures (contract.ts), for what src/server gives it. */
-export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
+export const leadsRouter = ({ sources }: LeadsAccess) => ({
   lead: {
     list: owner.lead.list.handler(({ context: { db }, input }) =>
       listLeads({ db, sources }, input)

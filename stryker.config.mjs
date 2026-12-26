@@ -6,6 +6,7 @@ export const CRITICAL = [
   "src/modules/foundation/api/access.ts",
   "src/modules/foundation/auth/**/*.ts",
   "src/modules/foundation/idempotency/**/*.ts",
+  "src/modules/leads/forget/**/*.ts",
   "src/modules/leads/identity/**/*.ts",
   "src/modules/leads/join/**/*.ts",
   "src/modules/leads/same/**/*.ts",

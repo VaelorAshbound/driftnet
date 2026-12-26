@@ -11,7 +11,10 @@ import { leadsRouter } from "../api/router.ts"
 import type { LeadId, NoteId } from "../contract.ts"
 import { leadNotes, leads, leadSightings } from "../schema.ts"
 
-const router = leadsRouter({ sources: [BY_HAND] })
+const router = leadsRouter({
+  sources: [BY_HAND],
+  hashKey: () => "made up",
+})
 const HOUR = 60 * 60 * 1000
 
 let db: PgliteDatabase

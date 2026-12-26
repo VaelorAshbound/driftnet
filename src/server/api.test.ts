@@ -12,6 +12,7 @@ const pingDatabase = async () => undefined
 const db = undefined as never
 const mailer = noMail
 const api = createApi({
+  hashKey: () => undefined,
   db,
   pingDatabase,
   askAuth,
@@ -51,6 +52,7 @@ describe("/api", () => {
 describe("/api/rpc", () => {
   let runs = 0
   const withProcedure = createApi({
+    hashKey: () => undefined,
     db,
     askAuth,
     readSession,

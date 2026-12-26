@@ -5,6 +5,7 @@ import { and, eq, lt, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
+import type { HashKey } from "../forget/hash.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
 import { CameSecond, hasMovedOn, onceMoreIfSecond } from "../lock.ts"
 import { logAsked, type Question, questionsOf } from "../same/questions.ts"
@@ -14,7 +15,7 @@ import type { Sighting, Source } from "./sighting.ts"
 /** Given once, in src/server: the Worker's secret, and every module's
  *  sources. */
 export type LeadsAccess = {
-  hashKey: () => string | undefined
+  hashKey: HashKey
   sources: readonly Source[]
 }
 export type LeadsDeps = { db: Database; leads: LeadsAccess }

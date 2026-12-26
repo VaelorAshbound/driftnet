@@ -166,6 +166,11 @@ export const PERSONAL_DATA: Inventory = {
     { table: "leads", column: "has_no_website", why: "a yes or no" },
     { table: "lead_joins", column: "has_no_website", why: "a yes or no" },
     {
+      table: "lead_tombstones",
+      column: "hash",
+      why: "made with a secret key: it can't be turned back, or tried against names",
+    },
+    {
       table: "idempotency_keys",
       column: "payload_hash",
       why: "a one-way hash, only compared with a retry's, gone after 30 days",

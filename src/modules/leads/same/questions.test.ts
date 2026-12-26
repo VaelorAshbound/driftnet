@@ -326,6 +326,22 @@ describe("logged when it comes up, with the reasons and no names", () => {
     })
   })
 
+  test("by the owner's change of only its name", async () => {
+    const one = await find({ name })
+    const two = await find({ name: "Harbour Books", itemId: "b" })
+    const logs = captureLogs()
+    await call(
+      procedures.update,
+      { leadId: two, patch: { name }, expectedVersion: 1 },
+      { context: context() }
+    )
+    logs.expectLogged("leads.question.asked", {
+      leadId: two,
+      otherId: one,
+      because: ["name"],
+    })
+  })
+
   test("by the owner's change: another name, or no website", async () => {
     const one = await find({ ...site("a"), name })
     const two = await find(site("b"))
