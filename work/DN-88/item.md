@@ -1,11 +1,11 @@
 ---
 id: DN-88
 title: Simplify the server part of Leads
-phase: review
+phase: done
 priority: medium
 origin: DN-62
 created: 2026-12-26T05:30:54Z
-updated: 2026-12-26T05:34:42Z
+updated: 2026-12-26T06:26:00Z
 ---
 
 ## Description
@@ -22,4 +22,4 @@ The drill asks for a simplify pass before each review. On the server part of Lea
 ## Verification
 
 - [x] pnpm check:task
-- [ ] The database tests and the mutation test in CI
+- [x] The database tests and the mutation test in CI

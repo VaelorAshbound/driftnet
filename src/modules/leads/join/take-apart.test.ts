@@ -590,6 +590,22 @@ describe("more than two", () => {
     expect((await rowOf(a)).status).toBe("new")
   })
 
+  test("a site that two of them show stays with whose it is", async () => {
+    const [a, b, c] = [
+      await find("A", site("a")),
+      await find("B", site("b")),
+      await find("C"),
+    ]
+    // Said later, and B is known by it already: C only shows it.
+    await find("C", { ...site("b"), seenAt: JUNE(2) })
+    await join(a, b)
+    await join(a, c)
+    await takeApart(c)
+    expect(await rowOf(c)).toMatchObject(site("b"))
+    await takeApart(b)
+    expect(await find("x", site("b"))).toBe(b)
+  })
+
   test("a message counts for one, though the other had one before", async () => {
     const [one, two] = [await find("One"), await find("Two")]
     const send = (leadId: LeadId, by: "outreach" | "inbox", day: number) =>
