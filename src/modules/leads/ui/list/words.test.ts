@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test"
 import {
   actionsOf,
   ago,
+  dayOf,
   doneWord,
   leaves,
   linkOf,
@@ -108,4 +109,9 @@ test("the words that were looked for are found, whatever their case", () => {
   expect(marked("Larkhaven", "nope")).toEqual(["Larkhaven", "", ""])
   expect(marked("Larkhaven", "")).toEqual(["Larkhaven", "", ""])
   expect(marked("İİ Lark", "lark")).toEqual(["İİ Lark", "", ""])
+})
+
+test("a day of another year says which", () => {
+  expect(dayOf(before(299 * DAY), NOW)).toBe("20 August")
+  expect(dayOf(before(300 * DAY), NOW)).toBe("19 August 2025")
 })

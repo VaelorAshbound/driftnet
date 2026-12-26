@@ -1,6 +1,5 @@
 // One lead in the list: who, where it was seen and when, what it said.
 import {
-  ArrowSquareOutIcon,
   BookmarkSimpleIcon,
   ChatCircleIcon,
   HourglassIcon,
@@ -12,9 +11,8 @@ import {
 } from "@phosphor-icons/react"
 import type { ReactNode } from "react"
 import { Badge } from "#/components/ui/badge"
-import { focusRing } from "#/components/ui/control-states"
-import { cn } from "#/lib/utils"
 import type { LeadRow, LeadStatus } from "../../contract"
+import { Outside } from "../outside"
 import { titleOf } from "./places"
 import { ago, leaves, linkOf, marked, siteOf } from "./words"
 
@@ -81,7 +79,13 @@ function Marked({ text, words }: { text: string; words: string }) {
   )
 }
 
-export function Marks({ lead, at }: { lead: LeadRow; at: number }) {
+export function Marks({
+  lead,
+  at,
+}: {
+  lead: Pick<LeadRow, "status" | "hasQuestion" | "leavesAt">
+  at: number
+}) {
   const { status, hasQuestion, leavesAt } = lead
   const shown = status === "new" ? undefined : STATUS[status]
   if (!shown && !hasQuestion && !leavesAt) return null
@@ -120,20 +124,13 @@ export function Site({ lead, words = "" }: { lead: LeadRow; words?: string }) {
       </p>
     )
   return (
-    <a
+    <Outside
       href={link}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${site}, opens ${lead.name}’s website in a new tab`}
-      className={cn(
-        focusRing,
-        "inline-flex min-h-11 max-w-full items-center gap-1 rounded-lg text-meta text-brand underline-offset-4 hover:underline"
-      )}
+      label={`${site}, opens ${lead.name}’s website in a new tab`}
     >
-      <span className="min-w-0 truncate">
+      <span className="block truncate">
         <Marked text={site} words={words} />
       </span>
-      <ArrowSquareOutIcon aria-hidden="true" className="size-4 shrink-0" />
-    </a>
+    </Outside>
   )
 }
