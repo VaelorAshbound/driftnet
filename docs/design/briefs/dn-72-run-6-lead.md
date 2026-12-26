@@ -42,7 +42,8 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
 6. **Status**: the seven of them, and changing it. Two taps at most, from any to any. "Contacted" says
    what it means: "You wrote to them yourself", so that nothing writes to them as if it were the first
    time.
-7. **Contacted by Driftnet**: it can't go back to New. It says why.
+7. **Contacted by Driftnet**: any status can still be chosen, but "Driftnet wrote to them on 3 December"
+   stays, whatever the status says. And **changed on another device**: the status as it is now.
 8. **Leaves in 5 days**, with Save beside it.
 9. **What they wrote**: each with its source, its day and a link to the original. As text, with its line
    breaks, never as HTML.
@@ -66,12 +67,15 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
 ### Joined, gone, deleted
 
 17. **Joined with others**: "Also: Larkhaven Cafe, joined 3 days ago", with **Take apart** beside it.
-    No question first: joining them again undoes it. Then a word on what stays: what came since.
+    No question first, but **Undo right after it**, which joins them again: Driftnet never asks about
+    these two a second time, so a wrong tap has no other way back. Then a word on what stays: what
+    came since.
 18. **An old address of a joined one**: opens the lead that stayed, and says so once.
 19. **Gone**: "This lead is gone", because it was deleted or left after 90 days. Two ways on: the list,
     or "Add a lead". The same page when it goes while you look at it.
 20. **Delete for good**: at the very end. Asks once, says what goes, and has one choice, **"They asked
-    for it"**, with its effect in plain words: "Nobody can add them again, not even you." Without it: "No
+    for it"**, with its effect in plain words: "Nobody can add them again, not even you."
+    A lead known only by a typed name can't be recognised again: there it says so. Without it: "No
     search brings them back. You can add them again." The most careful place in the app.
 
 ### Is this the same?
@@ -95,7 +99,7 @@ Picker per PICKER.md, plus `page=lead|same`, `state=…` (one value per item) an
 are, status and notes. The two leads stand side by side.
 
 **Idea to keep or cut: "What we know", in one sentence** made from the fields, without AI: "A bakery in
-Germany, seen on the map and on Hacker News, last 3 days ago." It reads faster than six labels.
+Canada, seen on the map and on Hacker News, last 3 days ago." It reads faster than six labels.
 
 ## Rules (runs 1 to 5 hold; these add to them)
 

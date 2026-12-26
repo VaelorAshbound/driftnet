@@ -54,10 +54,12 @@ Picker per PICKER.md, plus `state=…` (one value per item) and `theme=light|dar
    source exists. Saved: "Nothing saved yet". Dismissed: says that they go after 90 days.
 6. **A question**: a row that may be the same as another one carries a small mark, "Same as another?".
 7. **Leaves soon**: "Leaves in 5 days" in its last week. Saving it keeps it.
-8. **Decided**: Save and Dismiss act at once; Undo stays until the next one is decided. Three quickly
-   after each other; then Undo of the first.
+8. **Decided**: Save and Dismiss act at once. Undo is for the last one, and stays until the next one is
+   decided. Three quickly after each other: only the third can be undone here; the others are found in
+   Saved and Dismissed.
 9. **Failed to save**: the row comes back, with why.
-10. **Changed on another device**: "Already saved on another device", the row as it is now.
+10. **Changed on another device**: "Already saved on another device", the row as it is now. **Gone
+    meanwhile** (deleted on another device, or left after 90 days): the row goes, and says so once.
 11. **Search**: by name or website, while typing; the found letters are marked. **Nothing found**: says
     what was searched and in which view, offers "Search everywhere" (goes through the views) and
     "Clear".
@@ -71,7 +73,8 @@ Picker per PICKER.md, plus `state=…` (one value per item) and `theme=light|dar
 
 17. **Open**: Website or name (one field that understands both is an idea to try), and a note.
 18. **Added**: closes, with "Added" and a link to it.
-19. **You have this one already**: with a link to it. The note went to that one; say so.
+19. **You have this one already**: with a link to it. The note went to that one; say so. When that one
+    has 100 notes already, nothing is saved: what you typed stays, and the link leads to it.
 20. **You dismissed this one once**: it is back, and it says so.
 21. **They asked to be deleted**: it can't be added. Plain and short, no way round it.
 22. **Not valid**: neither of the two; an address that isn't one; a note over 5,000 characters.
