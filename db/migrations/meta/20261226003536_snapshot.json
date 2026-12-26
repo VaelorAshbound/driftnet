@@ -1,5 +1,5 @@
 {
-  "id": "38bb2fbb-7b7b-4abc-acd2-d09c8f7a35f7",
+  "id": "69abf74f-8352-405e-bdb3-52f6c2c3a509",
   "prevId": "f74ff0cc-d8d9-47e3-bfe1-b5f3c33b49c7",
   "version": "7",
   "dialect": "postgresql",
@@ -1597,6 +1597,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "came_with_id": {
+          "name": "came_with_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other_came_with_id": {
+          "name": "other_came_with_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp (3) with time zone",
@@ -1606,11 +1618,47 @@
         }
       },
       "indexes": {
+        "lead_not_same_pair": {
+          "name": "lead_not_same_pair",
+          "columns": [
+            {
+              "expression": "lead_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "other_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "lead_not_same_other": {
           "name": "lead_not_same_other",
           "columns": [
             {
               "expression": "other_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lead_not_same_other_came_with": {
+          "name": "lead_not_same_other_came_with",
+          "columns": [
+            {
+              "expression": "other_came_with_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1648,14 +1696,40 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "lead_not_same_came_with_id_leads_id_fk": {
+          "name": "lead_not_same_came_with_id_leads_id_fk",
+          "tableFrom": "lead_not_same",
+          "tableTo": "leads",
+          "columnsFrom": [
+            "came_with_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "lead_not_same_other_came_with_id_leads_id_fk": {
+          "name": "lead_not_same_other_came_with_id_leads_id_fk",
+          "tableFrom": "lead_not_same",
+          "tableTo": "leads",
+          "columnsFrom": [
+            "other_came_with_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "lead_not_same_lead_id_other_id_pk": {
-          "name": "lead_not_same_lead_id_other_id_pk",
+        "lead_not_same_once": {
+          "name": "lead_not_same_once",
           "columns": [
-            "lead_id",
-            "other_id"
+            "came_with_id",
+            "other_came_with_id"
           ]
         }
       },
@@ -1664,7 +1738,7 @@
       "checkConstraints": {
         "lead_not_same_order": {
           "name": "lead_not_same_order",
-          "value": "\"lead_not_same\".\"lead_id\" < \"lead_not_same\".\"other_id\""
+          "value": "\"lead_not_same\".\"came_with_id\" < \"lead_not_same\".\"other_came_with_id\""
         }
       },
       "isRLSEnabled": false

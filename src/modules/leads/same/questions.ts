@@ -83,14 +83,14 @@ export const askedOf = (db: Reads, leadId: LeadId | AnyPgColumn) =>
               .select({ leadId: leadNotSame.leadId })
               .from(leadNotSame)
               .where(
-                and(
-                  eq(
-                    leadNotSame.leadId,
-                    sql`least(${mine.leadId}, ${theirs.leadId})`
+                or(
+                  and(
+                    eq(leadNotSame.leadId, mine.leadId),
+                    eq(leadNotSame.otherId, theirs.leadId)
                   ),
-                  eq(
-                    leadNotSame.otherId,
-                    sql`greatest(${mine.leadId}, ${theirs.leadId})`
+                  and(
+                    eq(leadNotSame.leadId, theirs.leadId),
+                    eq(leadNotSame.otherId, mine.leadId)
                   )
                 )
               )
@@ -169,7 +169,12 @@ export async function refuse(
       if (!one || !two) return { ok: false, reason: "NOT_FOUND" }
       const said = await tx
         .insert(leadNotSame)
-        .values({ leadId: one.id, otherId: two.id })
+        .values({
+          leadId: one.id,
+          otherId: two.id,
+          cameWithId: one.id,
+          otherCameWithId: two.id,
+        })
         .onConflictDoNothing()
         .returning({ leadId: leadNotSame.leadId })
       return { ok: true, changed: said.length > 0 }
