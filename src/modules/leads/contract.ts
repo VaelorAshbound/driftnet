@@ -88,6 +88,16 @@ const LeadOverview = z.object({
 })
 export type LeadOverview = z.infer<typeof LeadOverview>
 
+/** What the page /leads brings with it (ADR 0017). */
+export type FirstLeads = {
+  view: LeadView
+  /** Empty: of every source. */
+  sourceId: string
+  page: { items: LeadRow[]; nextCursor: string | null }
+  overview: LeadOverview
+  at: number
+}
+
 const Facts = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("place"),

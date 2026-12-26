@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, test } from "vite-plus/test"
 import { handleRequest } from "./entry"
 import { NO_CONTENT_CSP, SW_CSP } from "#/lib/csp"
+import { HOLDS_DATA } from "#/lib/kept"
 import { SECURITY_HEADERS } from "./security-headers"
 
 const page = () =>
@@ -136,6 +137,16 @@ describe("handleRequest: Cache-Control", () => {
         }),
     })
     expect(own.headers.get("cache-control")).toBe("private, no-store")
+  })
+
+  test("but not on a page with data in it: nobody keeps that one", async () => {
+    const page = await run("/", {
+      start: () =>
+        new Response("<!doctype html>", {
+          headers: { "cache-control": "max-age=60", [HOLDS_DATA]: "leads" },
+        }),
+    })
+    expect(page.headers.get("cache-control")).toBe("private, no-store")
   })
 })
 

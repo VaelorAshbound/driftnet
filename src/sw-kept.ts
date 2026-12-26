@@ -1,9 +1,14 @@
 // DN-26: what the service worker keeps to read offline, and gives back when
-// the network doesn't answer (ADR 0013): the app's pages, which are empty
+// the network doesn't answer (ADR 0013): the app's pages, as empty
 // frames, and the last answers our server gave them. All of it lives in the
 // build's own cache: a new version starts without, and the emergency worker
 // deletes it with the rest.
-import type { KeepFailure, KeptAnswer, KeptMessage } from "#/lib/kept.ts"
+import {
+  HOLDS_DATA,
+  type KeepFailure,
+  type KeptAnswer,
+  type KeptMessage,
+} from "#/lib/kept.ts"
 import { isOpenToAll } from "#/lib/sign-in-page.ts"
 
 type Files = readonly (string | { url: string })[]
@@ -120,6 +125,8 @@ export function keeper({
       const html = await response.text()
       // Signed out, not there, or already another build's.
       if (!ok || redirected || !html.includes(entry)) continue
+      // Our server gives this worker none with data (server/first-leads.ts).
+      if (headers.has(HOLDS_DATA)) continue
       const page = { body: html, at: Date.now() }
       await inTurn(async () => {
         if (mine === life) await put("page", path, page, new Headers(headers))

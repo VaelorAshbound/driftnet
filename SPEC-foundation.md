@@ -323,9 +323,11 @@ export const ownerMiddleware: /* createMiddleware({ type: "function" }).server(.
 - Session is checked on the server on every call (Better Auth cookie session, looked up in
   the database: signing out counts at once); nothing in the client decides access. A session
   lasts 7 days and is renewed when used, at most once a day, for 30 days in all (DN-19).
-- Pages hold no data: for those the cookie's signature and its shape (`auth/cookie.ts`) are enough,
-  checked in the Worker's entry.
+- Pages hold no data, but for `/leads`: for the others the cookie's signature and its shape
+  (`auth/cookie.ts`) are enough, checked in the Worker's entry.
   Without it, any address leads to `/sign-in` (ADR 0008).
+- `/leads` brings its first leads, only when somebody opens it and the database knows their
+  session. No cache and no service worker keeps such a page (ADR 0017).
 
 UI contract (`foundation/contract.ts`, all owner-only but `account.followEmailLink`):
 

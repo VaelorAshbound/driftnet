@@ -539,6 +539,10 @@ describe("what is asked", () => {
   })
 })
 
+test("a task with limits that make sense is taken as it is", () => {
+  expect(defineAiTask(draft)).toBe(draft)
+})
+
 test("a late answer counts, but what is settled stays settled", async () => {
   const { db, entries } = await withCap()
   const { ai } = fakeAi(async () => {
