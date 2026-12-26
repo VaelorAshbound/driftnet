@@ -136,7 +136,7 @@ describe("sitesAround", () => {
       ],
     ],
     [
-      "m.one.example/u/one",
+      "m.one.example/user/one",
       [
         "domain:one.example",
         "page:m.one.example/@one",

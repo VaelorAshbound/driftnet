@@ -67,7 +67,7 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 | Order | Key | Example (made up) | Notes |
 |---|---|---|---|
 | 1 | `domain` | `larkhaven-bakery.example` | The registrable domain by the Public Suffix List, private part included: two shops on one shop builder are two leads. No `www`, no path |
-| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file. On any other site, `/@name`, `/~name`, `/users/name` and `/u/name` are that member's. A mail service (`gmail.com`) is nobody's website |
+| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file. On any other site, `/@name`, `/~name`, `/users/name`, `/user/name` and `/u/name` are that member's, but not the site's own pages there (`/users/login`). A mail service (`gmail.com`) is nobody's website |
 | 3 | `email` | `owner@example.com` | The whole address, lowercase. Its domain alone is only a hint |
 | 4 | `profile` | `hacker-news:jordansample` | Network and account. An id that never changes where there is one, not a handle |
 | 5 | `board` | `sources-jobs.jobicy:example studio` | A company a job board only names: source and tidied name. Anywhere else a name alone recognises nobody (by hand, a place, a person): each is its own lead |
@@ -157,6 +157,9 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
     it can come again, also by that link. After `m.one.example/@one`, `one.example/@one` can.
   - A site that an account links to (`lark.substack.com`) is neither looked up nor remembered:
     mostly it is the network's own. Its page there is, and so is the link `open.substack.com/pub/lark`.
+  - A member's page that we can't read (`/members/one.1`, `/profile/one`, `/member.php?u=12`, on a
+    site that isn't on our list) counts as the whole site. After a request by one who gave that as
+    their website, nobody else there can come.
   - A company's page at LinkedIn and an account of the same name, which can be a person's.
   - An address that an account linked to before its source changed it. The account is remembered.
   - The app's own database role could delete a request's row. Only `removeTombstones` deletes there,

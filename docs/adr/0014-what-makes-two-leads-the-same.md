@@ -34,7 +34,8 @@ who was dismissed. Sources give what they have: a website, a mail address, an ac
   among them): ours, `BUILDERS`, are added to it.
 - **Platforms** (`identity/platforms.ts`) say where in a link the account is. A link that doesn't say
   whose page it is (a group, a short link, a delivery service) recognises nobody, and the next key
-  counts. On a site we don't know, `/@name` and `/~name` are read as an account.
+  counts. On a site we don't know, `/@name`, `/~name`, `/users/name`, `/user/name` and `/u/name` are
+  read as an account (DN-95).
 - **Capitals** don't count in links and mail addresses. They do in an account's name and in a YouTube
   channel's id: there they can be another one.
 - **A mail address at a site's domain only asks.** Two addresses at one provider have nothing in
@@ -45,7 +46,7 @@ who was dismissed. Sources give what they have: a website, a mail address, an ac
 
 ## Consequences
 
-- A platform that isn't on our list and doesn't use `/@name` makes one lead of all its members. The
+- A platform that isn't on our list and has its members at none of those makes one lead of all its members. The
   owner can take a lead apart; the fix is a line in `platforms.ts`. Leads that exist keep their keys,
   so a change there needs a look at what is stored.
 - The words that are never an account (`groups`, `pin`, `share`) are a list too. A real account with
