@@ -181,13 +181,15 @@ const LeadPage = Lead.extend({
   /** The first page of them. */
   sightings: pageSchema(ShownSighting),
   /** All of them, the newest first. */
-  notes: z.array(LeadNote).max(100),
+  notes: z.array(LeadNote),
   /** "Is this the same?" The surest first. */
   questions: z
     .array(
       z.object({ other: LeadRow, because: z.array(QuestionReason).min(1) })
     )
     .max(5),
+  /** The last one first. */
+  joined: z.array(z.object({ leadId, name: z.string(), joinedAt: z.date() })),
 })
 export type LeadPage = z.infer<typeof LeadPage>
 
@@ -270,6 +272,10 @@ export const leadsContract = {
       .output(z.object({ version: z.int().positive() })),
   },
   same: {
+    /** They are one: the older one stays. */
+    join: contractBase
+      .input(z.object({ leadId, otherId: leadId }))
+      .output(z.object({ leadId, version: z.int().positive() })),
     /** They are two. Never asked again. */
     refuse: contractBase
       .input(z.object({ leadId, otherId: leadId }))

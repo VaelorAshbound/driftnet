@@ -113,6 +113,7 @@ describe("lead.get", () => {
       },
       notes: [],
       questions: [],
+      joined: [],
     })
   })
 

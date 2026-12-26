@@ -2,6 +2,7 @@ import { implement } from "@orpc/server"
 import { ownerOnly, type RpcContext, sharedError } from "#/modules/foundation"
 import { leadsContract } from "../contract.ts"
 import { getLead, getSightings, getTimeline } from "../lead/lead.ts"
+import { joinLeads } from "../join/join.ts"
 import { listLeads, readOverview } from "../list/list.ts"
 import { MOST_NOTES, removeNote, saveNote } from "../notes/notes.ts"
 import { addLead } from "../record/add.ts"
@@ -60,6 +61,11 @@ export const leadsRouter = ({ sources }: Pick<LeadsAccess, "sources">) => ({
     }),
   },
   same: {
+    join: owner.same.join.handler(async ({ context, input }) => {
+      const joined = await joinLeads(context.db, input)
+      if (!joined.ok) throw sharedError(joined.reason)
+      return { leadId: joined.leadId, version: joined.version }
+    }),
     refuse: owner.same.refuse.handler(async ({ context, input }) => {
       const refused = await refuse(context.db, input)
       if (!refused.ok) throw sharedError(refused.reason)
