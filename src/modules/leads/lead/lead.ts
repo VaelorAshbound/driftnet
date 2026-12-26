@@ -10,6 +10,7 @@ import type {
   ShownSighting,
 } from "../contract.ts"
 import type { Queries } from "../db.ts"
+import { readNotes } from "../notes/notes.ts"
 import { readLead, sightingsPage } from "../record/read.ts"
 import { nameOf, type Source } from "../record/sighting.ts"
 import { readTimeline } from "../status/events.ts"
@@ -21,7 +22,11 @@ const FIRST_PAGE = PageInput.parse({})
 
 export async function getLead(deps: Deps, asked: LeadId): Promise<LeadPage> {
   const lead = await leadOf(deps.db, asked)
-  return { ...lead, sightings: await shown(deps, lead.leadId, FIRST_PAGE) }
+  const [sightings, notes] = await Promise.all([
+    shown(deps, lead.leadId, FIRST_PAGE),
+    readNotes(deps.db, lead.leadId),
+  ])
+  return { ...lead, sightings, notes }
 }
 
 export async function getSightings(

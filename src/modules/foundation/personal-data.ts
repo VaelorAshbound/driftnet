@@ -140,6 +140,13 @@ export const PERSONAL_DATA: Inventory = {
       purpose: "what happened with a lead, for the owner to read",
       erase: "delete",
     },
+    {
+      table: "lead_notes",
+      module: "leads",
+      columns: ["text"],
+      purpose: "what the owner wants to remember about a lead",
+      erase: "delete",
+    },
   ],
   notPersonal: [
     {
