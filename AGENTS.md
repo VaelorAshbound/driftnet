@@ -100,9 +100,10 @@ pnpm emergency-check    before an emergency deploy (ADR 0002): builds with
                         DRIFTNET_SW_KILL=1 and checks that pages clear the site's
                         data and /sw.js is the kill worker, then that a normal
                         build, which it leaves in dist/, does neither
-pnpm lighthouse         Lighthouse CI, mobile, three runs each of Today
-                        (signed in) and the sign-in page, against the built
-                        Worker (run `vp build` first; check:full does)
+pnpm lighthouse         Lighthouse CI, mobile, three runs each of Today and
+                        Leads (signed in; Leads with 25 made-up ones and
+                        compressed, ADR 0017) and the sign-in page, against
+                        the built Worker (run `vp build` first; check:full does)
 pnpm lighthouse:live    the same against the live sign-in page, the only one a
                         visitor gets: run it with `pnpm live-check` after every
                         deploy
