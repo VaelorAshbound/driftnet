@@ -15,7 +15,7 @@ import {
 } from "../forget/tombstones.ts"
 import { keysOf } from "../identity/keys.ts"
 import { siteKey, websiteOf } from "../identity/website.ts"
-import { lockLead, onceMoreIfSecond } from "../lock.ts"
+import { lockLead, onceMoreIfSecond, stayedOf } from "../lock.ts"
 import { insertNote, isFull } from "../notes/notes.ts"
 import { logAsked, type Question } from "../same/questions.ts"
 import { saveMove } from "../status/move.ts"
@@ -102,8 +102,13 @@ async function add(
     payload: { website, name, note },
   })
   if (!claimed.ok) return claimed
-  if (claimed.replayed)
-    return { ok: true, added: Added.parse(claimed.result), isReplay: true }
+  if (claimed.replayed) {
+    const added = Added.parse(claimed.result)
+    // It may have been joined into another one since.
+    const [stayed] = await stayedOf(tx, added.leadId)
+    if (stayed) added.leadId = stayed.id
+    return { ok: true, added, isReplay: true }
+  }
 
   const keys = keysOf(BY_HAND, sighting)
   const { all: hashes } = hashesOf(hashOf, BY_HAND, sighting, keys)

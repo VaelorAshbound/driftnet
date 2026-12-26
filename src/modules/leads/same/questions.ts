@@ -157,12 +157,13 @@ export async function refuse(
   db: Database,
   { leadId, otherId }: { leadId: LeadId; otherId: LeadId }
 ): Promise<Refused> {
-  const refused = await onceMoreIfSecond(
+  const { pair, ...refused } = await onceMoreIfSecond(
     db,
     "leads.refuse",
-    async (tx): Promise<Refused> => {
-      // In the order the database sorts them, as the table wants them.
-      const [one, two] = await lockBoth(tx, leadId, otherId)
+    async (tx): Promise<Refused & { pair?: [LeadId, LeadId] }> => {
+      const both = await lockBoth(tx, leadId, otherId)
+      // As the database sorts them.
+      const [one, two] = both.toSorted((a, b) => (a.id < b.id ? -1 : 1))
       if (!one) return { ok: false, reason: "NOT_FOUND" }
       if (!two) return { ok: true, changed: false }
       const said = await tx
@@ -175,10 +176,11 @@ export async function refuse(
         })
         .onConflictDoNothing()
         .returning({ leadId: leadNotSame.leadId })
-      return { ok: true, changed: said.length > 0 }
+      if (said.length === 0) return { ok: true, changed: false }
+      return { ok: true, changed: true, pair: [one.id, two.id] }
     }
   )
-  if (refused.ok && refused.changed)
-    log.info("leads.question.refused", { leadId, otherId })
+  if (pair)
+    log.info("leads.question.refused", { leadId: pair[0], otherId: pair[1] })
   return refused
 }

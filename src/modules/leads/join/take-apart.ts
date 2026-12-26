@@ -1,13 +1,19 @@
 // Two were joined by mistake (SPEC-leads, "Who is who"). Each gets back what
 // it came with, and keeps what came to it since.
-import { and, desc, eq, inArray, max, sql } from "void/db"
+import { and, eq, inArray, max, sql } from "void/db"
+import type { PgColumn } from "void/schema-pg"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { LeadId } from "../contract.ts"
 import type { Database, Queries } from "../db.ts"
 import { siteKey, type SiteKey } from "../identity/website.ts"
-import { lockLead, onceMoreIfSecond, type StoredLead } from "../lock.ts"
-import { isKey, makeIdentity } from "../record/update.ts"
+import {
+  lockJoined,
+  lockLead,
+  onceMoreIfSecond,
+  type StoredLead,
+} from "../lock.ts"
+import { isKey, makeIdentity, whoseSite } from "../record/update.ts"
 import {
   leadJoins,
   leadKeys,
@@ -70,16 +76,12 @@ async function apart(
     ...(isTheirs && siteBefore(family, after, path)),
   })
   await free(tx, joinedId, version, fieldsOf(after, joinedId))
-  await refuseAll(tx, stays.id, path)
+  await refuseAll(tx, { goes, joinedId }, { path, staysId: stays.id })
   return { ok: true, changed: true, leadId: stays.id }
 }
 
 async function readFamily(tx: Queries, stays: StoredLead) {
-  const joined = await tx
-    .select()
-    .from(leads)
-    .where(eq(leads.mergedIntoId, stays.id))
-  const rows = [stays, ...joined]
+  const rows = [stays, ...(await lockJoined(tx, stays.id))]
   const joins = await tx
     .select()
     .from(leadJoins)
@@ -166,10 +168,18 @@ async function free(
     .select({ at: max(leadSightings.lastSeenAt) })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
-  await tx
+  // The first that any of its sources said, where it has nothing: what was
+  // here meanwhile was the other's.
+  const firstSaid = <T>(column: PgColumn) =>
+    sql<T>`(select ${column} from ${leadSightings} where ${leadSightings.leadId} = ${leadId} and ${column} is not null order by ${leadSightings.createdAt}, ${leadSightings.id} limit 1)`
+  const [shown] = await tx
     .update(leads)
     .set({
       ...fields,
+      category: fields.category ?? firstSaid(leadSightings.category),
+      country: fields.country ?? firstSaid(leadSightings.country),
+      ...(!fields.website &&
+        !fields.hasNoWebsite && { website: firstSaid(leadSightings.website) }),
       mergedIntoId: null,
       lastSeenAt: sql`coalesce(${lastSeen}, ${leads.lastSeenAt})`,
       takenApartAt: sql`now()`,
@@ -177,41 +187,34 @@ async function free(
       changedAt: changedNow,
     })
     .where(eq(leads.id, leadId))
-  const site = fields.website && siteKey(fields.website)
-  if (!site) return
-  if (await knownBy(tx, site)) return
-  // Its own, or that of another that is still in it.
-  const [hint] = await tx
-    .select({ cameWithId: leadKeys.cameWithId })
-    .from(leadKeys)
-    .where(and(eq(leadKeys.leadId, leadId), isKey(site)))
-    .orderBy(desc(eq(leadKeys.cameWithId, leadId)))
-    .limit(1)
-  await makeIdentity(tx, { leadId, cameWithId: leadId, ...hint }, site)
+    .returning({ website: leads.website })
+  const site = shown?.website && siteKey(shown.website)
+  if (!site || (await knownBy(tx, site))) return
+  const cameWithId = await whoseSite(tx, leadId, site)
+  await makeIdentity(tx, { leadId, cameWithId }, site)
 }
 
 /** Or the question would come back. */
 async function refuseAll(
   tx: Queries,
-  staysId: LeadId,
-  [joinedId, ...into]: readonly LeadId[]
+  { goes, joinedId }: { goes: LeadId[]; joinedId: LeadId },
+  { path, staysId }: { path: LeadId[]; staysId: LeadId }
 ) {
-  if (!joinedId) return
-  const joined = { now: joinedId, cameWith: joinedId }
-  await tx
-    .insert(leadNotSame)
-    .values(
-      into.map((id) => {
-        const other = { now: staysId, cameWith: id }
-        // As the database sorts them.
-        const [one, two] = joinedId < id ? [joined, other] : [other, joined]
-        return {
-          leadId: one.now,
-          otherId: two.now,
-          cameWithId: one.cameWith,
-          otherCameWithId: two.cameWith,
-        }
-      })
-    )
-    .onConflictDoNothing()
+  const pairs = goes.flatMap((gone) =>
+    path.slice(1).map((left) => {
+      const [out, other] = [
+        { now: joinedId, cameWith: gone },
+        { now: staysId, cameWith: left },
+      ]
+      // As the database sorts them.
+      const [one, two] = gone < left ? [out, other] : [other, out]
+      return {
+        leadId: one.now,
+        otherId: two.now,
+        cameWithId: one.cameWith,
+        otherCameWithId: two.cameWith,
+      }
+    })
+  )
+  await tx.insert(leadNotSame).values(pairs).onConflictDoNothing()
 }

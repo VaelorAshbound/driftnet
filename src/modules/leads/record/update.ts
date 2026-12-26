@@ -25,7 +25,7 @@ import {
   type Question,
   questionsOf,
 } from "../same/questions.ts"
-import { leadKeys, leads } from "../schema.ts"
+import { leadJoins, leadKeys, leads } from "../schema.ts"
 import type { Place } from "./record.ts"
 import { LeadName } from "./sighting.ts"
 
@@ -147,8 +147,10 @@ async function changeSite(
       if (before?.type === next.type && before.value === next.value) return
       return taken.leadId
     }
-    if (!taken)
-      await makeIdentity(tx, { leadId: lead.id, cameWithId: lead.id }, next)
+    if (!taken) {
+      const cameWithId = await whoseSite(tx, lead.id, next)
+      await makeIdentity(tx, { leadId: lead.id, cameWithId }, next)
+    }
   }
   // Not only the one it shows: a source may have said another meanwhile. But
   // what a joined lead came with is still a site of theirs.
@@ -166,6 +168,34 @@ async function changeSite(
         next ? not(isKey(next)) : undefined
       )
     )
+}
+
+/** Of the first that came with it, unless the lead showed it before any was
+ *  joined into it: taken apart, that one is recognised by it again. */
+export async function whoseSite(
+  tx: Queries,
+  leadId: LeadId,
+  site: SiteKey
+): Promise<LeadId> {
+  const hints = await tx
+    .select({ id: leadKeys.cameWithId, website: leads.website })
+    .from(leadKeys)
+    .innerJoin(leads, eq(leads.id, leadKeys.cameWithId))
+    .leftJoin(leadJoins, eq(leadJoins.leadId, leads.id))
+    .where(and(eq(leadKeys.leadId, leadId), isKey(site)))
+    .orderBy(leadJoins.joinedAt)
+  const [first] = await tx
+    .select({ website: leadJoins.website })
+    .from(leadJoins)
+    .where(eq(leadJoins.intoId, leadId))
+    .orderBy(leadJoins.joinedAt)
+    .limit(1)
+  const isShownBy = (one: { website: string | null } | undefined) => {
+    const shown = one?.website && siteKey(one.website)
+    return shown && shown.type === site.type && shown.value === site.value
+  }
+  if (isShownBy(first)) return leadId
+  return hints.find(isShownBy)?.id ?? leadId
 }
 
 /** The index decides, not the look before: a source may have found that site

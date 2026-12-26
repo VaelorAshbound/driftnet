@@ -86,14 +86,15 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
   older lead doesn't have (website, category, country) it gets from the other. The other's id keeps
   working: it answers with the lead it became, and its row stays until that lead goes: no list,
   count, search or change shows it.
-- **Taking apart** puts back what came with each, for as long as the lead exists: sightings, keys,
-  notes and events, and the status, `contactedAt`, website, category and country from before the join,
-  but for what the owner changed since. `lastSeenAt` is worked out again from each lead's own
-  sightings; the 90 days of both start again from that day (`taken_apart_at`). What came after the join
-  stays with the lead that stayed, a new status too, but for a sighting: it goes to the lead whose
-  site or item it was found by. A message sent in between counts for both. A website of the joined
-  one that the owner had chosen meanwhile goes back with it.
-  `version` rises on both, never back. It also remembers "Not the same", or the question would return.
+- **Taking apart** (ADR 0016) puts back what came with each, for as long as the lead exists:
+  sightings, keys, notes and events, and the status, `contactedAt`, website, category and country from
+  before the join, but for what the owner changed since. `lastSeenAt` is worked out again from each
+  lead's own sightings; the 90 days of both start again from that day (`taken_apart_at`). What came
+  after the join stays with the lead that stayed, a new status too, but for a sighting: it goes to
+  the lead whose site or item it was found by, with the website, category and country it said. A
+  message sent in between counts for both. A website of the joined one that the owner had chosen
+  meanwhile goes back with it. `version` rises on both, never back. It also remembers "Not the same",
+  or the question would return.
 
 ### 2. Status
 
@@ -473,7 +474,7 @@ send again:
 | `lead.add` | `claim()` with `entryId`, in the same transaction: the first answer again; other content with that id is refused. Two entries with only a name are two leads and a question, since two people can share one |
 | `lead.update`, `lead.setStatus` | `CONFLICT`; the screen reads again and, when it finds what it wanted, says "saved", as Settings does |
 | `lead.erase`, `note.remove`, `same.refuse`, `same.takeApart` | nothing left to do: `false` |
-| `same.join` | already one: the same answer. Both rows are locked, the smaller id first, so A+B and B+A at once can't block each other |
+| `same.join` | already one: the same answer. Both rows are locked, the older lead first (ADR 0016), so A+B and B+A at once can't block each other |
 | `note.save` | the form makes `noteId`, version 0 is a new note. The same text again gives its version, another text `CONFLICT`. It locks the lead, so a note is never saved on one that `leads.forget` is deleting |
 
 ### L3. Tables
