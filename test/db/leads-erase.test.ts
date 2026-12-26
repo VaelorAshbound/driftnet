@@ -17,6 +17,7 @@ import { idempotencyKeys } from "../../src/modules/foundation/schema.ts"
 import { eraseLead } from "../../src/modules/leads/forget/erase.ts"
 import { hashWith } from "../../src/modules/leads/forget/hash.ts"
 import { itemMark } from "../../src/modules/leads/forget/tombstones.ts"
+import { updateLead } from "../../src/modules/leads/record/update.ts"
 import { leads, leadTombstones } from "../../src/modules/leads/schema.ts"
 import { ownersCall } from "../support/context.ts"
 import { whileUncommitted } from "../support/held.ts"
@@ -181,6 +182,37 @@ test(
     )
     expect(added).toEqual({ result: "deleted-on-request" })
     expect(await leadsLeft()).toBe(0)
+  },
+  SLOW
+)
+
+test(
+  "another lead that gets their website at that moment is refused",
+  async () => {
+    const other = newId<"Lead">()
+    const now = new Date("2026-12-01")
+    await db.insert(leads).values({
+      id: other,
+      kind: "business",
+      name: `${run} other`,
+      lastSeenAt: now,
+      changedAt: now,
+    })
+    const [, updated] = await whileUncommitted(
+      pool,
+      (held) => erase(held, true),
+      () =>
+        updateLead(
+          { db, hashKey },
+          { leadId: other, patch: { website }, expectedVersion: 1 }
+        ),
+      { db }
+    )
+    expect(updated).toEqual({
+      ok: true,
+      updated: { result: "deleted-on-request" },
+    })
+    await db.delete(leads).where(eq(leads.id, other))
   },
   SLOW
 )

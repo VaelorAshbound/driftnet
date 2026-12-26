@@ -17,6 +17,7 @@ import {
   leadSightings,
   type TombstoneReason,
 } from "../schema.ts"
+import { pageOf } from "../identity/website.ts"
 import { type HashKey, type HashOf, hashWith, type Mark } from "./hash.ts"
 import { addTombstones, itemMark, lockHashes } from "./tombstones.ts"
 
@@ -72,10 +73,11 @@ async function hashesToKeep(
     })
     .from(leadKeys)
     .where(eq(leadKeys.leadId, leadId))
-  const items = await tx
+  const sightings = await tx
     .select({
       sourceId: leadSightings.sourceId,
       itemId: leadSightings.itemId,
+      profile: leadSightings.profile,
     })
     .from(leadSightings)
     .where(eq(leadSightings.leadId, leadId))
@@ -85,7 +87,11 @@ async function hashesToKeep(
       (wasSite || type === "email" || type === "profile"))
   const marks: Mark[] = [
     ...keys.filter(isTheirs),
-    ...items.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
+    ...sightings.map(({ sourceId, itemId }) => itemMark(sourceId, itemId)),
   ]
+  if (reason === "on-request")
+    marks.push(
+      ...sightings.flatMap(({ profile }) => pageOf(profile?.url) ?? [])
+    )
   return [...new Set(marks.map(hashOf))]
 }

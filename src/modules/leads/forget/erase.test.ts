@@ -346,6 +346,52 @@ describe("they asked for it", () => {
     expect(await recordOne("New", site("own"), board)).toEqual(ON_REQUEST)
   })
 
+  test("a mail service as a website keeps nobody else out", async () => {
+    const website = "http://www.gmail.com/"
+    await erase(await find("Own", { website, email: "own@gmail.com" }), true)
+    const others = [
+      { email: "someone@gmail.com" },
+      { email: "else@gmail.com", ...site("else") },
+      { website },
+    ]
+    for (const [index, more] of others.entries())
+      expect(await recordOne(`${index}`, more, board)).toMatchObject({
+        ok: true,
+        isNewLead: true,
+      })
+  })
+
+  test("the page of an account, by whichever of the two comes", async () => {
+    const page = "https://linkedin.com/in/jordan-sample"
+    const account = {
+      profile: { network: "linkedin", account: "77", url: page },
+    }
+    await erase(await find("By account", account), true)
+    expect(await recordOne("New", { website: page }, board)).toEqual(ON_REQUEST)
+
+    const other = "https://linkedin.com/in/sam-sample"
+    await erase(await find("By page", { website: other }), true)
+    const again = {
+      profile: { network: "linkedin", account: "78", url: other },
+    }
+    expect(await recordOne("New", again, board)).toEqual(ON_REQUEST)
+  })
+
+  test("an account's link to a site of many keeps nobody else out", async () => {
+    const account = (name: string) => ({
+      profile: {
+        network: "forum",
+        account: name,
+        url: `https://forum.example/members/${name}`,
+      },
+    })
+    await erase(await find("Own", account("jordan")), true)
+    expect(await recordOne("New", account("sam"), board)).toMatchObject({
+      ok: true,
+      isNewLead: true,
+    })
+  })
+
   test("a page the owner gave, and then changed", async () => {
     const page = { website: "https://facebook.com/larkhaven" }
     const leadId = await find("Page")
