@@ -4,14 +4,14 @@ import { and, asc, gt, inArray, isNull, lt, or } from "void/db"
 import { z } from "zod"
 import { defineJob, log, timedQuery } from "#/modules/foundation"
 import type { LeadId } from "../contract.ts"
-import type { Queries } from "../db.ts"
+import type { Database, Queries } from "../db.ts"
 import { OLDEST_FIRST, onceMoreIfSecond } from "../lock.ts"
 import { leadNotes, leads } from "../schema.ts"
 import { type HashKey, type HashOf, hashWith } from "./hash.ts"
 import { daysBefore, isForgettable } from "./leaves.ts"
 import { addTombstones, lockHashes, sureHashes } from "./tombstones.ts"
 
-const MOST_AT_ONCE = 250
+const MOST_AT_ONCE = 100
 
 type Gone = { new: number; dismissed: number }
 
@@ -25,26 +25,37 @@ export const forgetLeads = (hashKey: HashKey) =>
     timeoutSeconds: 300,
     schedule: { every: "day", hour: 4 },
     async run(_, { db, signal }) {
-      const hashOf = hashWith(hashKey)
-      const now = new Date()
-      signal.throwIfAborted()
-      const notes = await deleteRemovedNotes(db, now)
-      const gone: Gone = { new: 0, dismissed: 0 }
-      let ids = await readOld(db, now)
-      while (ids.length > 0) {
-        signal.throwIfAborted()
-        const batch = ids
-        const more = await onceMoreIfSecond(db, "leads.forget", (tx) =>
-          forgetThese(tx, hashOf, batch, now)
-        )
-        gone.new += more.new
-        gone.dismissed += more.dismissed
-        ids = await readOld(db, now, batch.at(-1))
-      }
-      log.info("leads.forget.finished", { ...gone, notes })
+      const gone = await forgetOld({ db, hashKey, signal }, new Date())
       return { status: "done", summary: inWords(gone.new + gone.dismissed) }
     },
   })
+
+export async function forgetOld(
+  {
+    db,
+    hashKey,
+    signal,
+  }: { db: Database; hashKey: HashKey; signal: AbortSignal },
+  now: Date
+): Promise<Gone> {
+  const hashOf = hashWith(hashKey)
+  signal.throwIfAborted()
+  const notes = await deleteRemovedNotes(db, now)
+  const gone: Gone = { new: 0, dismissed: 0 }
+  let ids = await readOld(db, now)
+  while (ids.length > 0) {
+    signal.throwIfAborted()
+    const batch = ids
+    const more = await onceMoreIfSecond(db, "leads.forget", (tx) =>
+      forgetThese(tx, hashOf, batch, now)
+    )
+    gone.new += more.new
+    gone.dismissed += more.dismissed
+    ids = await readOld(db, now, batch.at(-1))
+  }
+  log.info("leads.forget.finished", { ...gone, notes })
+  return gone
+}
 
 function inWords(leadsGone: number) {
   if (leadsGone === 0) return "Nothing to forget."
