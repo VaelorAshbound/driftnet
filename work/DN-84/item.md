@@ -1,11 +1,11 @@
 ---
 id: DN-84
 title: The security scan skips the test folder
-phase: review
+phase: done
 priority: medium
 origin: DN-68
 created: 2026-12-25T23:40:41Z
-updated: 2026-12-26T04:44:13Z
+updated: 2026-12-26T07:14:18Z
 ---
 
 ## Description

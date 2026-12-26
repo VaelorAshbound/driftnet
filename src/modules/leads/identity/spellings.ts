@@ -92,7 +92,8 @@ const IN_FRONT =
 /** What is left of a link that was cut, and is nobody's name: a folder of
  *  `vimeo.com/album/111`, a language of `patreon.com/en-US/larkhaven`. Some
  *  have a name of two letters, so it is only a guess. */
-const FOLDER = /^(?:album|ar|web|[a-z]{2}(?:-[a-z]{2})?)$/i
+const FOLDER =
+  /^(?:album|ar|audio|challenge|checkout|file|guide|manage|nametag|web|[a-z]{2}(?:-[a-z]{2})?)$/i
 
 /** `l%61rk` is `lark`. A slash in code isn't one, so only what a name has. */
 const plainPath = (path: string) =>

@@ -606,6 +606,9 @@ describe("they asked for it, and come spelled another way", () => {
       "instagram.com/stories/highlights/2",
     ],
     ["github.com/web/lark", "github.com/lark"],
+    ["vimeo.com/manage/1", "vimeo.com/manage/2"],
+    ["patreon.com/file/1", "patreon.com/file/2"],
+    ["instagram.com/guide/1", "instagram.com/guide/2"],
   ])("nor is a folder of all somebody's name: %s", async (one, two) => {
     await erase(await find("One", web(one)), true)
     expect(await recordOne("Two", web(two))).toMatchObject({ ok: true })
@@ -707,6 +710,9 @@ describe("an item that is known, and names another site now", () => {
       ok: true,
       leadId: kept,
     })
+    // Only that one: it never was anybody else's.
+    await find("Other")
+    expect(await recordOne("Other", seen("both"))).toEqual(DISMISSED)
   })
 
   test("the kept one, renamed, doesn't let the double back in", async () => {

@@ -190,7 +190,7 @@ export async function findLead(
         )
       )
   // It is somebody's identity, or this lead has had it already: as a hint, when
-  // its double had it first. By its full name, or it would be the key's own id.
+  // its double had it first.
   const isKnown = identity
     ? sql<boolean>`exists (${tx
         .select({ id: leadKeys.id })
@@ -202,7 +202,7 @@ export async function findLead(
             or(
               leadKeys.isIdentity,
               and(
-                eq(leadKeys.leadId, sql`${leads}.${sql.identifier("id")}`),
+                eq(leadKeys.leadId, leads.id),
                 // Not where it only has its mail.
                 identity.type === "domain" ? leadKeys.wasSite : undefined
               )

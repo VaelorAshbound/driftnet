@@ -1,11 +1,11 @@
 ---
 id: DN-91
 title: Who was deleted stays away, however they are written
-phase: build
+phase: done
 priority: high
 origin: DN-62
 created: 2026-12-26T06:37:57Z
-updated: 2026-12-26T06:37:57Z
+updated: 2026-12-26T07:14:18Z
 ---
 
 ## Description
@@ -22,16 +22,16 @@ What a site is recognised by (`siteKey`) stays as it is. The other spellings are
 
 ## Acceptance criteria
 
-- [ ] Every spelling above is refused by a source, by the form and as another lead's website, for who asked; without a request nothing changes (tested)
-- [ ] An item that is known and now names a deleted or dismissed site that no lead has is refused; when a lead has it, it isn't (tested)
-- [ ] 200,000 combining marks are read in less than half a second (tested)
-- [ ] The three smaller ones (tested)
-- [ ] The spec says it
+- [x] Every spelling above is refused by a source, by the form and as another lead's website, for who asked; without a request nothing changes (tested)
+- [x] An item that is known and now names a deleted or dismissed site that no lead has is refused; when a lead has it, it isn't (tested)
+- [x] 200,000 combining marks are read in less than half a second (tested)
+- [x] The three smaller ones (tested)
+- [x] The spec says it
 
 ## Verification
 
-- [ ] pnpm check:task
-- [ ] The security review looks at it again
+- [x] pnpm check:task
+- [x] The security review looks at it again
 
 ## Files
 

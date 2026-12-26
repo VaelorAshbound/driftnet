@@ -18,7 +18,8 @@ Found by the security review of leads, all low, and not fixed with DN-91:
 4. A form that is sent again after 30 days adds a lead that was deleted meanwhile. Needs an answer of its own in the contract.
 5. The app's database role may delete tombstones `on-request`; a trigger could refuse that. Needs a migration.
 6. Rare spellings that still come in after a request: `open.substack.com/pub/lark`, `sites.google.com.` with a dot, `m.one.example/@one`, `one.example/users/one`, a company's page and the profile `linkedin:lark`, and two steps at once (`tumblr.com/lark` after `bsky.app/profile/lark.tumblr.com`), `youtube.com/lark` after `youtube.com/@lark`, `patreon.com/fr/lark` after `patreon.com/lark`.
-7. Names drawn as nothing with U+1D159, U+13441 or U+FFFC are still accepted.
+7. Who asked is only remembered by what is theirs for sure. After a request for a lead that shows `t.me/s/lark` or `patreon.com/en-US/c/lark/posts`, `t.me/lark` or `patreon.com/lark` still comes in.
+8. Names drawn as nothing with U+1D159, U+13441 or U+FFFC are still accepted.
 
 ## Acceptance criteria
 
