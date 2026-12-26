@@ -1,11 +1,11 @@
 ---
 id: DN-93
 title: The device is told that a passkey is gone before the page says so
-phase: build
+phase: done
 priority: high
 origin: DN-18
 created: 2026-12-26T07:28:20Z
-updated: 2026-12-26T07:28:20Z
+updated: 2026-12-26T07:38:56Z
 ---
 
 ## Description
@@ -21,5 +21,5 @@ Another test of that file failed once (run 51914365839, "nothing drawn"). 49 run
 
 ## Verification
 
-- [ ] pnpm check:task
+- [x] pnpm check:task
 - [x] e2e/passkey.spec.ts, with a slow device

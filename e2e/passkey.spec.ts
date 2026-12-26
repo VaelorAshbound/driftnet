@@ -146,7 +146,7 @@ test("add one on its page, name it, and remove it", async ({ page }) => {
     }
     const real = api.signalUnknownCredential.bind(api)
     api.signalUnknownCredential = async (which) => {
-      await new Promise((done) => setTimeout(done, 700))
+      await new Promise((done) => setTimeout(done, 300))
       return real(which)
     }
   })

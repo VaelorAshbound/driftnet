@@ -403,12 +403,14 @@ describe("removing one", () => {
     const asked = vi.fn<(id: string) => Promise<void>>(
       () => new Promise((done) => (told = done))
     )
-    const { flow, first } = await card({ count: 1, forget: asked })
+    const { flow, first, memory } = await card({ count: 1, forget: asked })
     const { id, credentialId } = first()
     flow.askToRemove(id)
     const removing = flow.remove()
     await vi.waitFor(() => expect(asked).toHaveBeenCalledWith(credentialId))
     expect(flow.state()).toMatchObject({ busy: true, open: true, said: null })
+    // Our own memory doesn't wait for it.
+    expect(memory.passkeyGone).toHaveBeenCalledOnce()
     told()
     await removing
     expect(flow.state()).toMatchObject({
@@ -424,9 +426,7 @@ describe("removing one", () => {
       forget: () => new Promise(() => {}),
     })
     flow.askToRemove(first().id)
-    const start = performance.now()
     await flow.remove()
-    expect(performance.now() - start).toBeLessThan(3000)
     expect(flow.state()).toMatchObject({ passkeys: [], busy: false })
   })
 

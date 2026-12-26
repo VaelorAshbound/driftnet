@@ -255,11 +255,11 @@ export function passkeysFlow({
     // Not there any more: that is what was asked for.
     if (outcome.kind !== "done" && outcome.kind !== "unknown-passkey")
       return ended(outcome)
+    const left = without(id)
     // Before it says so: whoever leaves then would keep it in the phone's list.
     await inTime(passkeys.forget(credentialId), DEVICE_WITHIN).catch(() => {})
-    if (mine !== current) return
     set({
-      passkeys: without(id),
+      passkeys: left,
       busy: false,
       open: false,
       said: { text: `${name} removed.` },
