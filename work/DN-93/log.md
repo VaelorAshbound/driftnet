@@ -6,3 +6,9 @@ Review: approved, four optional notes taken: our own memory is cleared before th
 
 ### 2026-12-26T07:38:56Z
 phase: build -> done
+
+### 2026-12-26T08:18:20Z
+phase: done -> build
+
+### 2026-12-26T08:18:20Z
+Merge stopped: e2e 2 failed once more in CI (run of 07:43), with the fix in. So there is a second cause. Not the browser: 240 of 240 made-up passkeys were forgotten with a reload at once, also on a slowed CPU. Not seen on the laptop. The test now records what the device was asked and answered, so CI can say which step is missing.

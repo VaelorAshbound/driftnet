@@ -140,14 +140,23 @@ test("add one on its page, name it, and remove it", async ({ page }) => {
   await expect(button(page, `Rename ${name}`)).toBeFocused()
 
   // A slow device: the page may not say that it is done before the device is.
+  const heard: string[] = []
+  await page.exposeFunction("hear", (what: string) => void heard.push(what))
   await page.addInitScript(() => {
+    const { hear } = window as unknown as {
+      hear: (what: string) => Promise<void>
+    }
     const api = PublicKeyCredential as unknown as {
       signalUnknownCredential: (which: object) => Promise<void>
     }
     const real = api.signalUnknownCredential.bind(api)
     api.signalUnknownCredential = async (which) => {
+      await hear("asked")
       await new Promise((done) => setTimeout(done, 300))
-      return real(which)
+      await real(which).then(
+        () => hear("forgotten"),
+        (error: Error) => hear(`${error.name}: ${error.message}`)
+      )
     }
   })
   await page.reload()
@@ -155,6 +164,7 @@ test("add one on its page, name it, and remove it", async ({ page }) => {
   const dialog = page.getByRole("alertdialog", { name: `Remove ${name}?` })
   await dialog.getByRole("button", { name: "Remove passkey" }).click()
   await expect(page.getByText(`${name} removed.`)).toBeVisible()
+  expect(heard).toEqual(["asked", "forgotten"])
   await page.reload()
   await expect(button(page, "Add a passkey on this device")).toBeEnabled()
   await expect(page.getByText(name)).toHaveCount(0)

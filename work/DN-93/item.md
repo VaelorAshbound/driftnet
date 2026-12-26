@@ -1,11 +1,11 @@
 ---
 id: DN-93
 title: The device is told that a passkey is gone before the page says so
-phase: done
+phase: build
 priority: high
 origin: DN-18
 created: 2026-12-26T07:28:20Z
-updated: 2026-12-26T07:38:56Z
+updated: 2026-12-26T08:18:20Z
 ---
 
 ## Description
@@ -18,6 +18,8 @@ Another test of that file failed once (run 51914365839, "nothing drawn"). 49 run
 
 - [x] While the device is being told, the dialog stays busy; then the page says "removed" (tested)
 - [x] A device that doesn't answer keeps nobody waiting for more than two seconds (tested)
+
+- [ ] The browser test says what the device was asked and what it answered
 
 ## Verification
 
