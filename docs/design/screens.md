@@ -349,3 +349,71 @@ quietly in the Runs card's header. No separate note.
    task is needed.
 8. **C5: cap warning push.** A "system" push at 80% of the cap, once a month
    (owner answer 1). Settled (DN-25): `foundation.tell-cap-near`.
+
+## 5. Leads and Add a lead (run 5, `/prototypes/leads`)
+
+Chosen: **List** (v1, the owner, 2026-12-26Z; it was open to them on the laptop and,
+through a tunnel, on the phone).
+The owner's answers: after Save you stay in the list; the tab always opens on New; the keys
+(J, K, S, D, Z, /) stay, with "Turn keys off".
+
+The prototype is on the branch `feat/dn-65-leads-prototype`, which is never merged. The
+states below hold for all three variants; they differ in how you get through a pile of
+new ones.
+
+| Variant | How you decide | Wins when | Costs |
+|---|---|---|---|
+| 1 List | Scan: about five rows on a phone, one line of the post, Save and Dismiss as icons at the row's end. Wide: the whole lead beside the list | Most can be judged by name and site | One line says little; the icons are the smallest targets of the three |
+| 2 Cards | Read, then decide: two on a screen, four lines of the post, two wide buttons | The post decides | Most scrolling; solid cards, not glass (too many for the glass budget) |
+| 3 Days | One is open, the rest of its day are single lines. A decision opens the next in the same place, so the buttons stay under the thumb. Each day counts down to "All decided"; Undo has its own line | You work through the pile from the top | One in full at a time; comparing takes taps; needs counts per day |
+
+| State | What it shows | Fed by |
+|---|---|---|
+| Loading | Skeleton in the shape of the rows | `lead.list` |
+| No leads yet | One centred card with "Add a lead"; no search, no views | `lead.overview` → all counts 0 |
+| Ready | Five views with counts; name, where and when it was seen, the post, the site | `lead.list({ view })`, `lead.overview` |
+| Other views | Status with icon and word; Dismissed has "Bring back" | `lead.list`, `lead.setStatus` |
+| Empty view | Words of its own for each | `lead.list` → empty |
+| Same as another?, Leaves in 5 days | A mark on the row | `hasQuestion`, `leavesAt` |
+| Decided | The row folds away in 200 ms, the focus goes to the next; Undo for the last one until the next | `lead.setStatus({ expectedVersion })` |
+| Failed | The row is back: "That didn't reach Driftnet. Nothing changed." Try again | `lead.setStatus` error |
+| Changed elsewhere | The lead is read again. It has what you wanted: "Already saved on another device." Anything else: the row shows how it is now, and you decide again | `CONFLICT`, then `lead.get` |
+| Gone | The row goes, one message says so | `NOT_FOUND` |
+| Search | While typing, found letters marked; nothing found: Search everywhere (only when tapped), Clear | `lead.list({ search })` in this view; Search everywhere: once for each view |
+| Filter | One source or all; nothing: Clear filter | `lead.list({ sourceId })`, sources from `lead.overview` |
+| More | The next page near the end, then "That's all 16" | cursor |
+| New ones came | "3 new · Show", over the list | `lead.overview` read again |
+| Offline | The list with its age; Save, Dismiss and Add off, with why | `online`/`offline` |
+| Load failed | Error card with the request id | `lead.list` error |
+| Add: open | One field for a website or a name that says back what it understood; a note | none |
+| Added, known, dismissed once | The sheet closes, a message with Open | `lead.add` → `added`, `known`, `was-dismissed` |
+| Known, with 100 notes | Stays open, nothing saved; the words are kept, without a link to the lead (gap 3) | `lead.add` → `VALIDATION_FAILED` on `note` |
+| Asked to be deleted | Stays open: "So they can't be added again." | `deleted-on-request` |
+| Not valid, sending, failed, offline | What was typed stays | `VALIDATION_FAILED`, errors |
+| Sent, no answer, then changed | The first one may be there: "This may be in your leads already." Look, or add it as a new one | `IDEMPOTENCY_KEY_REUSED` |
+| Closed with words in it | "Discard this lead?" Keep writing has the focus | none |
+
+### Contract gaps found
+
+None needs a change to the contract. Settled with the owner (2026-12-26):
+
+1. **When the next search is** has no source until the first source module: "All caught up"
+   leaves it out until then.
+2. **How many a search or a filter found** isn't said by anything: the end of the list says
+   "That's all", with a number only for a whole view.
+3. **A known lead with 100 notes** is refused without its `leadId`: the form says so and
+   keeps the words, without a link.
+4. **"Search everywhere"** is five calls, one for each view, and only when tapped.
+5. **The preview beside the list** (wide screens) shows the row at once, 200 characters of
+   the post; the rest comes with `lead.get`, which is there.
+
+Only Days needed counts per day: not needed now.
+
+### Findings for the kit
+
+- By day, red words (field errors) on the see-through sheet measure 3.6:1, and so does a
+  question's text over an open sheet. Both are solid in the prototype.
+- A message with an action has the role `dialog`: page keys must not ask for that role to
+  find out whether a sheet is open.
+- The app's messages load after the page: on a slow connection a decision can come first,
+  and its Undo was lost. The prototype waits for them; the real screen has to as well (DN-69).

@@ -1,11 +1,11 @@
 ---
 id: DN-92
 title: The smaller findings of the leads security review
-phase: build
+phase: done
 priority: medium
 origin: DN-91
 created: 2026-12-26T06:40:43Z
-updated: 2026-12-26T09:23:15Z
+updated: 2026-12-26T11:30:14Z
 ---
 
 ## Description
@@ -23,8 +23,8 @@ Found by the security review of leads, all low, and not fixed with DN-91:
 
 ## Acceptance criteria
 
-- [ ] Each one is fixed with a test, or is a known limit in SPEC-leads.md
+- [x] Each one is fixed with a test, or is a known limit in SPEC-leads.md
 
 ## Verification
 
-- [ ] pnpm check:task
+- [x] pnpm check:task
