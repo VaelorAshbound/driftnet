@@ -213,14 +213,16 @@ test(
       db.$count(leadTombstones, inArray(leadTombstones.hash, hashes.slice(-4)))
     const [found, gone] = await whileUncommitted(
       pool,
-      async (its) => {
-        const answer = await record("late-again", { website }, its)
-        await its
-          .update(leads)
-          .set({ status: "dismissed" })
-          .where(eq(leads.id, leadId))
-        return answer
-      },
+      (its) =>
+        its.transaction(async (tx) => {
+          const inside = tx as unknown as NodePgDatabase
+          const answer = await record("late-again", { website }, inside)
+          await tx
+            .update(leads)
+            .set({ status: "dismissed" })
+            .where(eq(leads.id, leadId))
+          return answer
+        }),
       () => forget(),
       { db, within: 20_000 }
     )
