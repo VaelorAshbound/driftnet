@@ -128,7 +128,10 @@ test("new ones wait over the list, and are said", async () => {
   expect(html).toContain("1 new · Show")
   expect(html).not.toContain("Fresh Paint")
   const rows = Array<LeadRow>(25).fill(second)
-  const held = await list({ rows: [aLead()], held: { rows, nextCursor: "a" } })
+  const held = await list({
+    rows: [aLead()],
+    held: { rows, end: null, nextCursor: "a" },
+  })
   expect(held).toContain("25+ new · Show")
   expect(held).toContain("Larkhaven Bakery")
 })
