@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm"
 import { describe, expect, test, vi } from "vite-plus/test"
 import { aLead } from "#test/support/a-lead.ts"
-import { useDecisions } from "#test/support/decisions.ts"
+import { many, useDecisions } from "#test/support/decisions.ts"
 import type { Id } from "#/lib/ids.ts"
 import type { LeadRow } from "../../contract.ts"
 import { leads } from "../../schema.ts"
@@ -78,6 +78,30 @@ describe("our server says no", () => {
     expect(said.told).toEqual([])
   })
 
+  test("one before did come through: the next one fails, and isn’t sent again", async () => {
+    const all = await open({})
+    const { id, page, server, show, status, note, folded } = all
+    await show()
+    all.loseOne()
+    server.fails = 0
+    const lost = server.after
+    server.after = () => {
+      server.works = false
+      return lost()
+    }
+    await page.decide(id(0), "saved")
+    expect(note(0)?.kind).toBe("silent")
+    server.works = true
+    server.fails = 1
+    await page.decide(id(0), "dismissed")
+    await folded()
+    expect(await status(0)).toBe("saved")
+    expect(note(0)).toEqual({ kind: "failed", to: "dismissed" })
+    expect(page.state().rows?.[0]?.status).toBe("saved")
+    await page.decide(id(0), "dismissed")
+    expect(await status(0)).toBe("dismissed")
+  })
+
   test("another device saved it already: said, and nothing to undo", async () => {
     const { id, page, show, seen, said, elsewhere, folded } = await open({
       name: "Larkhaven",
@@ -151,6 +175,87 @@ describe("our server says no", () => {
 })
 
 describe("what the row says", () => {
+  test("stays when the list is read again, until you decide", async () => {
+    const { id, ids, page, show, seen, elsewhere, note, lookAgain, folded } =
+      await open({}, {})
+    await show()
+    await elsewhere(0, "dismissed")
+    await page.decide(id(0), "saved")
+    await lookAgain()
+    expect(seen()).toEqual(ids)
+    expect(note(0)).toEqual({ kind: "changed", to: "saved" })
+    expect(page.state().rows?.[0]?.status).toBe("dismissed")
+    await page.decide(id(0), "new")
+    await folded().catch(() => {})
+    await lookAgain()
+    expect(note(0)).toBeUndefined()
+    expect(seen()).toEqual(ids)
+  })
+
+  test("moves nothing of what you read when many new ones come", async () => {
+    const all = await open(...many(5))
+    const { id, ids, add, page, host, show, seen, elsewhere, note } = all
+    await show()
+    await elsewhere(2, "won")
+    await page.decide(id(2), "saved")
+    host.scrollY = 500
+    const added: string[] = []
+    for (let nth = 1; nth <= 30; nth += 1)
+      added.unshift(await add({ name: `Later ${nth}` }, -nth))
+    all.comeBack()
+    await vi.waitUntil(() => page.state().held)
+    expect(seen()).toEqual(ids)
+    expect(note(2)?.kind).toBe("changed")
+    // Asked for: the newest ones, and still that one, in its place.
+    page.showNew()
+    host.scrollY = 0
+    expect(seen()).toEqual([...added.slice(0, 25), id(2)])
+    await all.lookAgain()
+    expect(seen()).toEqual([...added.slice(0, 26), id(2)])
+    // The list goes on after the last one of ours.
+    await page.decide(added[25] ?? "", "saved")
+    await all.folded()
+    await page.undo()
+    expect(seen()).toEqual([...added.slice(0, 26), id(2)])
+    await page.showMore()
+    expect(seen()).toEqual([...added, ...ids])
+  })
+
+  test("is settled when it is read again: it came through", async () => {
+    const all = await open({ name: "Lark" })
+    const { id, page, server, show, settled, note, lookAgain } = all
+    await show({ words: "lark" })
+    void page.everywhere()
+    await settled()
+    server.after = () => {
+      server.after = () => undefined
+      server.works = false
+      throw new Error("lost")
+    }
+    await page.decide(id(0), "saved")
+    expect(note(0)?.kind).toBe("silent")
+    server.works = true
+    await lookAgain()
+    expect(page.state().rows?.[0]?.status).toBe("saved")
+    expect(note(0)).toBeUndefined()
+  })
+
+  test("and when it didn’t: then we know that nothing changed", async () => {
+    const { id, page, server, show, note, lookAgain, status } = await open(
+      {},
+      {}
+    )
+    await show()
+    server.works = false
+    await page.decide(id(0), "saved")
+    expect(note(0)?.kind).toBe("silent")
+    server.works = true
+    await lookAgain()
+    expect(note(0)).toEqual({ kind: "failed", to: "saved" })
+    await page.decide(id(0), "saved")
+    expect(await status(0)).toBe("saved")
+  })
+
   test("not by a page that doesn’t have it, nor what another device did", () => {
     const [a, b, c] = ["a", "b", "c"].map((id) =>
       aLead({ leadId: id as Id<"Lead"> })
@@ -164,5 +269,33 @@ describe("what the row says", () => {
       b: silent,
       c: changed,
     })
+  })
+
+  test("says that it changed when another device did it meanwhile", async () => {
+    const { id, page, server, show, elsewhere, note, lookAgain } = await open({
+      name: "Lark",
+    })
+    await show({ words: "lark" })
+    await page.everywhere()
+    server.fails = 1
+    await page.decide(id(0), "dismissed")
+    expect(note(0)?.kind).toBe("failed")
+    await elsewhere(0, "saved")
+    await lookAgain()
+    expect(page.state().rows?.[0]?.status).toBe("saved")
+    expect(note(0)?.kind).toBe("changed")
+  })
+
+  test("goes with its row", async () => {
+    const { id, ids, page, server, show, seen, elsewhere, note, lookAgain } =
+      await open({}, {})
+    await show()
+    server.fails = 1
+    await page.decide(id(0), "saved")
+    expect(note(0)?.kind).toBe("failed")
+    await elsewhere(0, "won")
+    await lookAgain()
+    expect(seen()).toEqual(ids.slice(1))
+    expect(page.state().notes).toEqual({})
   })
 })
