@@ -176,6 +176,7 @@ export function addLead({
   let entryId: Id<"Entry"> | undefined
   /** One of the tries came through with it: no other words ever will. */
   let isTaken = false
+  let goTo: (leadId: Id<"Lead">, name: string) => void = () => {}
   const { subscribe, tell } = listeners()
   const set = (next: Partial<AddState>) => {
     state = { ...state, ...next }
@@ -222,15 +223,18 @@ export function addLead({
     if (added.result === "deleted-on-request")
       return stopped({ said: { kind: "blocked" } })
     const hasNote = noteIn(state.note) !== ""
+    const { leadId } = added
+    const open = () => goTo(leadId, name)
     empty()
-    if (added.result === "added") say.tell("Added", name)
+    if (added.result === "added") say.tell("Added", name, open)
     if (added.result === "known")
       say.tell(
         "You have this one already",
-        hasNote ? `Your note is with ${name}.` : name
+        hasNote ? `Your note is with ${name}.` : name,
+        open
       )
     if (added.result === "was-dismissed")
-      say.tell("Back in New", `You dismissed ${name} once.`)
+      say.tell("Back in New", `You dismissed ${name} once.`, open)
     again()
   }
 
@@ -371,6 +375,11 @@ export function addLead({
       },
       sendAsNew: () => void sendAsNew(),
       look,
+    },
+    /** How a lead's page is opened, from the app's router. It stays after you
+     *  left the list: so does the message with "Open". */
+    opensWith(go: typeof goTo) {
+      goTo = go
     },
     /** While the list is open. */
     watch(on: PageHost) {

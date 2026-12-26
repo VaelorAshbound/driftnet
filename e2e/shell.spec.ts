@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { SCREENS, TABS, open } from "./screens"
+import { SCREENS, TABS, open, isNoLead } from "./screens"
 
 // DN-14: the app's frame (docs/design/screens.md §1), on the built Worker.
 const FRAMED = Object.entries(SCREENS).flatMap(([path, screen]) =>
@@ -30,6 +30,7 @@ for (const { path, status, name, tab } of FRAMED) {
       if (m.type() !== "error" && m.type() !== "warning") return
       // The browser logs a 404 page's own status: expected.
       if (status === 404 && m.location().url === ownUrl) return
+      if (isNoLead(path, m)) return
       problems.push(m.text())
     })
     page.on("pageerror", (e) => problems.push(e.message))

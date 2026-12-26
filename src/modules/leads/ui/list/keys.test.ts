@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vite-plus/test"
 import { aLead } from "#test/support/a-lead.ts"
 import { keysChoice, listenForKeys, onKey } from "./keys.ts"
-import { ofLead, pointed, rowOf, SEARCH } from "./places.ts"
+import { ofLead, openOf, pointed, rowOf, SEARCH } from "./places.ts"
 import { START } from "./state.ts"
 
 // DN-70: the keys of the Leads list. In a browser: lead-list.browser.test.tsx.
@@ -15,11 +15,13 @@ function pressed(
     over = false,
     isWide = true,
     isTyping = false,
+    isInRow = false,
     unseen = 0,
     ...held
   } = {}
 ) {
   const focus = vi.fn<(id: string) => void>()
+  const click = vi.fn<(id: string) => void>()
   const page = {
     decide: vi.fn<(leadId: string, to: string) => undefined>(),
     undo: vi.fn<() => Promise<void>>(async () => {}),
@@ -41,6 +43,7 @@ function pressed(
     isWide: () => isWide,
     document: {
       activeElement: {
+        id: focused && !isInRow ? rowOf(focused) : "",
         closest: () => (focused ? { id: rowOf(focused) } : null),
       } as unknown as Element,
       querySelector: () => (over ? {} : null) as Element | null,
@@ -49,11 +52,12 @@ function pressed(
           ? null
           : ({
               focus: () => focus(id),
+              click: () => click(id),
               scrollIntoView: () => {},
             } as unknown as HTMLElement),
     },
   })
-  return { page, focus, event }
+  return { page, focus, click, event }
 }
 
 describe("a key", () => {
@@ -71,6 +75,20 @@ describe("a key", () => {
   test("at either end it stays where it is", () => {
     expect(pressed("j", { focused: "lead 3" }).focus).not.toHaveBeenCalled()
     expect(pressed("k", { focused: "lead 1" }).focus).not.toHaveBeenCalled()
+  })
+
+  test("Enter opens the lead whose row has the focus", () => {
+    const { click, event } = pressed("Enter", { focused: "lead 2" })
+    expect(click).toHaveBeenCalledExactlyOnceWith(openOf("lead 2"))
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+  })
+
+  test("Enter on something in a row, or in none, is not ours", () => {
+    for (const where of [{ focused: "lead 2", isInRow: true }, {}]) {
+      const { click, event } = pressed("Enter", where)
+      expect(click).not.toHaveBeenCalled()
+      expect(event.preventDefault).not.toHaveBeenCalled()
+    }
   })
 
   test("new ones that wait on top are skipped", () => {

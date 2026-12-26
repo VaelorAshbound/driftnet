@@ -3,11 +3,12 @@
 import { listeners } from "#/modules/foundation/client"
 import type { LeadStatus } from "../../contract"
 import type { LeadsPage } from "./leads-page"
-import { leadAt, rowOf, SEARCH } from "./places"
+import { leadAt, openOf, rowOf, SEARCH } from "./places"
 
 export const KEYS = [
   ["J", "Next"],
   ["K", "Back"],
+  ["Enter", "Open"],
   ["S", "Save"],
   ["D", "Dismiss"],
   ["Z", "Undo"],
@@ -114,9 +115,13 @@ export function onKey(event: Pressed, { page, peeked, document, isWide }: On) {
     s: () => decide("saved"),
     d: () => decide("dismissed"),
     z: () => void page.undo(),
+    enter: () => document.getElementById(openOf(ids[at] ?? ""))?.click(),
     "/": () => document.getElementById(SEARCH)?.focus(),
   }
-  const act = does[event.key.toLowerCase()]
+  const key = event.key.toLowerCase()
+  // On a button or a link in the row, Enter is theirs.
+  const isOnRow = document.activeElement?.id === rowOf(ids[at] ?? "")
+  const act = key === "enter" && !isOnRow ? undefined : does[key]
   if (!act) return
   event.preventDefault()
   // Held down, it goes on through the list, but decides once.

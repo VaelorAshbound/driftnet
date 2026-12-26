@@ -266,6 +266,23 @@ test("without a connection: that it comes by itself", async () => {
   expect(html).toContain("It comes by itself when it’s back.")
 })
 
+test("one post to show, and more on our server: they can be asked for", async () => {
+  const html = await screen({
+    lead: LEAD,
+    sightings: { ...list(aSighting()), nextCursor: "older" },
+  })
+  expect(html).toContain('Show older<span class="sr-only"> in ')
+})
+
+test("nothing to show on the first page, but there is more: the same", async () => {
+  const byHand = aSighting({ facts: { type: "by-hand" } })
+  const html = await screen({
+    lead: LEAD,
+    sightings: { ...list(byHand), nextCursor: "older" },
+  })
+  expect(html).toContain('Show older<span class="sr-only"> in ')
+})
+
 test.each([
   ["older ones came, and nobody has it", SIGHTINGS, "body", true],
   ["older ones came, and you are in the history", SIGHTINGS, "history", false],

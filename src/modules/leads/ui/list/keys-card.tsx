@@ -29,7 +29,7 @@ export function Keys({
             {KEYS.map(([key, does]) => (
               <div key={key} className="flex items-center gap-2">
                 <dt>
-                  <kbd className="grid size-6 place-items-center rounded-sm border border-input bg-field font-sans text-badge">
+                  <kbd className="grid h-6 min-w-6 place-items-center px-1 rounded-sm border border-input bg-field font-sans text-badge">
                     {key}
                   </kbd>
                 </dt>

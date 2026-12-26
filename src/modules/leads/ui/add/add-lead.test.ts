@@ -71,6 +71,21 @@ describe("added", () => {
     expect(hasWords()).toBe(false)
   })
 
+  test("added, known or back: the message opens that lead", async () => {
+    const { sheet, write, said, opened, db } = await open()
+    for (let nth = 0; nth < 2; nth += 1) {
+      sheet.open()
+      write("lark.example")
+      await sheet.send()
+      said.open()
+    }
+    const [lead] = await db.select().from(leads)
+    expect(opened.mock.calls).toEqual([
+      [lead?.id, "lark.example"],
+      [lead?.id, "lark.example"],
+    ])
+  })
+
   test("the same website twice is one lead, the same name twice is two", async () => {
     const { sheet, write, said, names } = await open()
     for (const what of ["lark.example", "www.lark.example", "Lark", "Lark"]) {

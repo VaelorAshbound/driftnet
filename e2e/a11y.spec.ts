@@ -22,6 +22,7 @@ test("every route has an axe screen", () => {
     m[1]
       ?.replace(/(.)\/$/, "$1")
       .replace("settings/$section", "settings/identity")
+      .replace("$leadId", "0193c7d2-8a4e-7c31-9b52-6f0d3e1a7b48")
   )
   expect(routes.length).toBeGreaterThan(0)
   expect(Object.keys(SCREENS)).toEqual(expect.arrayContaining(routes))

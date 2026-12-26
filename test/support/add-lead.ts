@@ -25,12 +25,15 @@ export function useAddLead() {
       },
     })
     const stop = sheet.watch(all.host)
+    const opened = vi.fn<(leadId: string) => void>()
+    sheet.opensWith(opened)
     sheet.open()
     return {
       ...all,
       sheet,
       again,
       find,
+      opened,
       stop,
       hasWords: () => hasWords(),
       isCarried: () => isCarried,

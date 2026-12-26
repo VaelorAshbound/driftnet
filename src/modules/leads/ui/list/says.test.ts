@@ -51,6 +51,24 @@ describe("a message", () => {
     expect(add).toHaveBeenCalledTimes(2)
   })
 
+  test("one that is added can be opened, and the next one takes its place", () => {
+    const { add, close, say } = made()
+    const open = vi.fn<() => void>()
+    say.tell("Added", "Larkhaven", open)
+    say.tell("Added", "Jordan Sample", open)
+    expect(add.mock.calls.map(([{ id }]) => id)).toEqual([
+      "leads-added",
+      "leads-added",
+    ])
+    const [{ actionProps }] = add.mock.lastCall as unknown as [
+      { actionProps: { children: string; onClick: () => void } },
+    ]
+    expect(actionProps.children).toBe("Open")
+    actionProps.onClick()
+    expect(close).toHaveBeenCalledExactlyOnceWith("leads-added")
+    expect(open).toHaveBeenCalledOnce()
+  })
+
   test("closed before they are there: it never comes", () => {
     const { app, add, say } = made(false)
     say.done("Saved", "One", () => {})

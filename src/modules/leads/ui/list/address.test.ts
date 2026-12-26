@@ -5,7 +5,7 @@ import {
   createRouter,
 } from "@tanstack/react-router"
 import { expect, test, vi } from "vite-plus/test"
-import { followAddress, openBeside } from "./address.ts"
+import { followAddress, openBeside, toLead } from "./address.ts"
 import { leadsPage } from "./leads-page.ts"
 
 // DN-69: the address, its history entry and the Leads tab stay together.
@@ -112,4 +112,14 @@ test("on the way to another page nothing is written in its entry", async () => {
     expect(router.state.resolvedLocation?.pathname).toBe("/slow")
   )
   expect(router.state.location.state.words).toBeUndefined()
+})
+
+test("a lead's page opens at its address", () => {
+  const navigate = vi.fn<() => Promise<void>>(async () => {})
+  toLead({ navigate } as never)("0193c7d2", "Anchor")
+  expect(navigate).toHaveBeenCalledExactlyOnceWith({
+    to: "/leads/$leadId",
+    params: { leadId: "0193c7d2" },
+    state: { leadName: "Anchor" },
+  })
 })

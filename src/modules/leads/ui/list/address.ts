@@ -56,3 +56,12 @@ export function followAddress(
     stopReading()
   }
 }
+
+/** Opens a lead's page, for what isn't a link: the message after adding. */
+export const toLead =
+  (router: Pick<AnyRouter, "navigate">) => (leadId: string, leadName: string) =>
+    void router.navigate({
+      to: "/leads/$leadId",
+      params: { leadId },
+      state: { leadName },
+    })

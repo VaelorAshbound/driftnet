@@ -6,6 +6,7 @@ const PLACES = [
   "/deals",
   "/inbox",
   "/leads",
+  "/leads/$leadId",
   "/more",
   "/more/costs",
   "/more/devices",

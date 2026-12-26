@@ -625,6 +625,32 @@ describe("Add a lead", () => {
   })
 })
 
+describe("a lead's own page", () => {
+  test("opens from all it says, not from what can be decided", async () => {
+    const { router } = await leads(EVERY_KIND.slice(0, 2))
+    await userEvent.click(button("Save Larkhaven Bakery"))
+    expect(router.history.location.pathname).toBe("/leads")
+    await userEvent.click(screen.getByText(/^Jordan Sample takes orders/))
+    expect(router.history.location.pathname).toBe(
+      `/leads/${EVERY_KIND[1]?.leadId}`
+    )
+  })
+
+  test("Enter on its row, but not on a button in it", async () => {
+    await screen.viewport(1400, 1000)
+    const { router } = await leads(EVERY_KIND.slice(0, 2))
+    await expect.element(heading("Larkhaven Bakery")).toBeVisible()
+    ;(button("Save Larkhaven Bakery").element() as HTMLElement).focus()
+    await userEvent.keyboard("{Enter}")
+    expect(router.history.location.pathname).toBe("/leads")
+    await expect.element(heading("Larkhaven Bakery")).not.toBeInTheDocument()
+    await userEvent.keyboard("j{Enter}")
+    expect(router.history.location.pathname).toBe(
+      `/leads/${EVERY_KIND[1]?.leadId}`
+    )
+  })
+})
+
 describe("the keys, on a wide window", () => {
   beforeEach(() => screen.viewport(1400, 1000))
   afterEach(() => keys.turn(true))
