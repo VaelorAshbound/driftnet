@@ -5,6 +5,8 @@ import { newId } from "../src/lib/ids"
 import { open } from "./screens"
 import { test } from "./support/own-app"
 
+test.use({ leadsOf: "list" })
+
 // DN-69: the Leads tab on the built Worker, with leads of its own. What each
 // answer does: src/modules/leads/ui/list/*.test.ts(x).
 /** As the owner's own screen would (its form is DN-71's). */
