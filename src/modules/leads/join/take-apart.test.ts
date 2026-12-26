@@ -312,7 +312,109 @@ describe("what came since", () => {
   })
 })
 
+describe("what a source said since", () => {
+  const facts = { category: "cafe", country: "FR" }
+
+  test("of the joined one goes with it", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    await join(one, two)
+    const said = { ...site("two"), ...facts }
+    expect(await find("Two", { ...said, seenAt: JUNE(3) })).toBe(one)
+    expect(await rowOf(one)).toMatchObject(said)
+    await takeApart(two)
+    const nothing = { website: null, category: null, country: null }
+    expect(await rowOf(one)).toMatchObject(nothing)
+    expect(await rowOf(two)).toMatchObject(said)
+    expect(await find("Another", site("two"))).toBe(two)
+  })
+
+  test("of the one that stayed, which showed the other's", async () => {
+    const one = await find("One")
+    const theirs = { ...site("two"), country: "DE", category: "bakery" }
+    const two = await find("Two", theirs)
+    await join(one, two)
+    const said = { ...site("one"), ...facts }
+    await find("One", { ...said, seenAt: JUNE(3) })
+    // What it says later doesn't count before what it said first.
+    await find("One, later", { ...site("one"), country: "IT" })
+    expect(await rowOf(one)).toMatchObject(theirs)
+    await takeApart(two)
+    expect(await rowOf(one)).toMatchObject(said)
+    expect(await find("Another", site("one"))).toBe(one)
+  })
+
+  test("but no website for one that the owner took it from", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    await join(one, two)
+    await update(one, { website: null })
+    await find("One", { ...site("one"), seenAt: JUNE(3) })
+    await takeApart(two)
+    expect(await rowOf(one)).toMatchObject({
+      website: null,
+      hasNoWebsite: true,
+    })
+  })
+
+  test("of the last in a row: also gone from the one in the middle", async () => {
+    const [a, b, c] = [await find("A"), await find("B"), await find("C")]
+    await join(b, c)
+    await join(a, b)
+    await find("C", { ...facts, seenAt: JUNE(3) })
+    await takeApart(b)
+    expect(await rowOf(a)).toMatchObject({ category: null, country: null })
+    expect(await rowOf(b)).toMatchObject(facts)
+    await takeApart(c)
+    expect(await rowOf(b)).toMatchObject({ category: null, country: null })
+    expect(await rowOf(c)).toMatchObject(facts)
+  })
+})
+
 describe("the website", () => {
+  test("a wrong one, put right: it is still the joined one's", async () => {
+    const [one, two] = [await find("One"), await find("Two", site("two"))]
+    await join(one, two)
+    await update(one, site("wrong"))
+    await update(one, site("two"))
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBeNull()
+    expect(await find("Another", site("two"))).toBe(two)
+  })
+
+  test("one it had long ago, and the joined one has now, is theirs", async () => {
+    const one = await find("One", site("two"))
+    await update(one, site("one"))
+    const two = await find("Two", site("two"))
+    await join(one, two)
+    await update(one, site("two"))
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBe(site("one").website)
+    expect(await find("Another", site("two"))).toBe(two)
+  })
+
+  test("one that the joined one had left before stays where it was given", async () => {
+    const [one, two] = [await find("One"), await find("Two", site("two"))]
+    await update(two, site("new"))
+    await join(one, two)
+    await update(one, site("two"))
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBe(site("two").website)
+    expect(await find("Another", site("two"))).toBe(one)
+    expect(await find("More", site("new"))).toBe(two)
+  })
+
+  test("a wrong one, put right: it is still its own", async () => {
+    const one = await find("One", site("one"))
+    const two = await find("Two", { email: "jordan@example.com" })
+    // By now it is a hint of the other one.
+    await find("Two", { ...site("one"), seenAt: JUNE(3) })
+    await join(one, two)
+    await update(one, site("wrong"))
+    await update(one, site("one"))
+    await takeApart(two)
+    expect((await rowOf(one)).website).toBe(site("one").website)
+    expect(await find("Another", site("one"))).toBe(one)
+  })
+
   test("a new one stays with the one that stayed", async () => {
     const one = await find("One", site("one"))
     const two = await find("Two", site("two"))
@@ -426,6 +528,87 @@ describe("more than two", () => {
     await takeApart(b)
     expect((await rowOf(a)).website).toBeNull()
     expect(await find("z", site("b"))).toBe(b)
+  })
+
+  test("both in one lead: what was only theirs goes, one by one", async () => {
+    const [a, b, c] = [await find("A"), await find("B"), await find("C")]
+    await setStatus(b, "saved")
+    await setStatus(c, "contacted")
+    await join(a, b)
+    await join(a, c)
+    await takeApart(b)
+    expect((await rowOf(a)).status).toBe("contacted")
+    await takeApart(c)
+    expect((await rowOf(a)).status).toBe("new")
+  })
+
+  test("a message counts for one, though the other had one before", async () => {
+    const [one, two] = [await find("One"), await find("Two")]
+    const send = (leadId: LeadId, by: "outreach" | "inbox", day: number) =>
+      moveLead(db, { leadId, to: "contacted", by, at: JUNE(day) })
+    await send(one, "outreach", 2)
+    await join(one, two)
+    await send(one, "inbox", 5)
+    await takeApart(two)
+    expect((await rowOf(one)).contactedAt).toEqual(JUNE(2))
+    expect(await rowOf(two)).toMatchObject({
+      contactedAt: JUNE(5),
+      contactedBy: "inbox",
+    })
+  })
+
+  test("the site of the one that goes, chosen by the owner: another's shows", async () => {
+    const [a, c, b] = [
+      await find("A"),
+      await find("C", site("c")),
+      await find("B", site("b")),
+    ]
+    await join(a, c)
+    await join(a, b)
+    await update(a, { website: "https://c.example/shop" })
+    await takeApart(c)
+    expect(await rowOf(a)).toMatchObject(site("b"))
+  })
+
+  test("the same in a row, where no source had said the site of the first", async () => {
+    const [a, b, c] = [
+      await find("A"),
+      await find("B"),
+      await find("C", site("c")),
+    ]
+    await update(a, site("a"))
+    await join(b, c)
+    await join(a, b)
+    await update(a, { website: "https://c.example/shop" })
+    await takeApart(c)
+    expect(await rowOf(a)).toMatchObject(site("a"))
+  })
+
+  test("the question of the first and the last doesn't come back", async () => {
+    const [a, b, c] = [
+      await find("A", { ...site("a"), profile }),
+      await find("B", { ...site("b"), profile }),
+      await find("C", { ...site("c"), profile }),
+    ]
+    await join(b, c)
+    await join(a, b)
+    await takeApart(b)
+    await takeApart(c)
+    for (const id of [a, b, c]) expect((await get(id)).questions).toEqual([])
+  })
+
+  test("a no to one that is in another by now counts for the first", async () => {
+    const other = await find("Other", { ...site("o"), profile })
+    const [a, b, c] = [
+      await find("A", site("a")),
+      await find("B", site("b")),
+      await find("C", { ...site("c"), profile }),
+    ]
+    await call(same.refuse, { leadId: other, otherId: c }, on())
+    await join(b, c)
+    await join(a, b)
+    expect((await get(a)).questions).toEqual([])
+    expect((await get(other)).questions).toEqual([])
   })
 
   test("two that the owner had called two, joined and apart again", async () => {

@@ -226,6 +226,30 @@ describe("taken apart", () => {
     )
   })
 
+  test("moved on by the owner: a day of the other's message isn't sure", () => {
+    const contacted = {
+      status: "contacted",
+      contactedAt: day(1),
+      contactedBy: "outreach",
+    } as const
+    const { ids, family } = familyOf(lead(), lead(contacted))
+    const [a, b] = ids as [LeadId, LeadId]
+    const joined = change(joinInto(family, a, b), a, { status: "talking" })
+    // Nobody wrote to it: the owner can take it back.
+    expect(takeOut(joined, b).leads.get(a)).toEqual(
+      lead({ status: "talking", contactedAt: day(1), contactedBy: "owner" })
+    )
+    // But a message sent in between went to it too, and has a day of its own.
+    const since = { contactedAt: day(8), contactedBy: "inbox" } as const
+    const written = {
+      ...joined,
+      joins: joined.joins.map((join) => ({ ...join, since })),
+    }
+    expect(takeOut(written, b).leads.get(a)).toEqual(
+      lead({ status: "talking", ...since })
+    )
+  })
+
   test("one that isn't joined, or whose row is missing, is a bug", () => {
     const { ids, family } = familyOf(lead(), lead())
     const [a, b] = ids as [LeadId, LeadId]
