@@ -1,5 +1,5 @@
 import { defineConfig } from "vite-plus"
-import base from "./vite.config.ts"
+import base, { UNIT_TESTS } from "./vite.config.ts"
 
 // What Stryker runs (stryker.config.mjs): every unit test, or only those
 // scripts/mutation.ts names (OWN_TESTS). Not by Stryker's own `testFiles`:
@@ -10,5 +10,12 @@ const only = process.env.MUTATION_TESTS
 
 export default defineConfig({
   ...base,
-  test: { ...base.test, ...(only && { include: [only] }) },
+  // Stryker has its own processes: no `projects`, and no bundles that all of
+  // them would write at once.
+  test: {
+    ...base.test,
+    projects: undefined,
+    deps: undefined,
+    include: only ? [only] : UNIT_TESTS,
+  },
 })

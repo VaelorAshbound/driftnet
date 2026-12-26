@@ -50,6 +50,7 @@ export default {
     ".e2e",
     ".env",
     ".void/preview-*",
+    ".vitest",
     "coverage",
     "dist",
     "private",
