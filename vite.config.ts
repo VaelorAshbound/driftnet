@@ -32,8 +32,12 @@ export const UNIT_TESTS = [
   "test/**/*.test.ts",
   "scripts/**/*.test.ts",
 ]
-/** These change the folder they run in, which a thread can't. */
-const OWN_PROCESS = ["scripts/lib/diff.test.ts"]
+/** These change the folder or the time zone they run in, which a thread
+ *  can't. */
+const OWN_PROCESS = [
+  "scripts/lib/diff.test.ts",
+  "src/modules/leads/ui/list/words-zone.test.ts",
+]
 
 export default defineConfig({
   // Read by src/server.ts (the Worker): pages send Clear-Site-Data.
