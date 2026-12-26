@@ -9,3 +9,6 @@ Server side first (the buttons wait for the prototype): lead.setStatus; the owne
 
 ### 2026-12-25T23:56:17Z
 Review round 1 by a separate agent: no fault in the code, one Required test gap, closed: a second lead stands first in every status test, and removing the where of the lock now fails them. Also taken: the time of the owner's move, and a race of eight devices on the dev branch (test/db/leads-status.test.ts 6/6: one wins, seven get CONFLICT).
+
+### 2026-12-26T04:29:29Z
+Server side merged as #225, after a separate review and with every CI check green. The screen waits for the prototype.

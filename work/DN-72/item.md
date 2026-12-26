@@ -1,11 +1,11 @@
 ---
 id: DN-72
 title: "L10: Prototype: a lead's page, and \"Is this the same?\""
-phase: backlog
+phase: build
 priority: high
 parent: DN-62
 created: 2026-12-25T21:35:51Z
-updated: 2026-12-25T21:35:51Z
+updated: 2026-12-26T04:29:29Z
 ---
 
 Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: S
@@ -14,7 +14,7 @@ Module: leads · Spec: SPEC-leads.md · Plan: tasks/leads/plan.md · Size: S
 The second brief and run: the page of a lead (who, notes, sightings, timeline, status, edit, delete for good) and the two leads side by side.
 
 ## Acceptance criteria
-- [ ] The brief names every state, also "this lead is gone" and "it was joined into another"
+- [x] The brief names every state, also "this lead is gone" and "it was joined into another"
 - [ ] The owner chose one on the phone; `docs/design/screens.md` has it, with the procedure behind each part
 - [ ] Contract gaps are listed and settled before L11
 
