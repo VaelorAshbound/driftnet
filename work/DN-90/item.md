@@ -1,11 +1,11 @@
 ---
 id: DN-90
 title: The unit tests and CI are faster again
-phase: build
+phase: done
 priority: medium
 origin: DN-62
 created: 2026-12-26T06:16:52Z
-updated: 2026-12-26T06:22:36Z
+updated: 2026-12-26T06:33:59Z
 ---
 
 ## Description
@@ -18,9 +18,9 @@ Each test with a database gets the whole schema anew: 20 migrations, 77 ms on th
 
 - [x] A test's database is as new as before: no rows, no changed table, right or function of the test before it, and the owner's role again (tested)
 - [x] The migrations run once for a test file, and again only after a test that changed the schema
-- [ ] No test is dropped or loosened; the slowest CI job is measured before and after
+- [x] No test is dropped or loosened; the slowest CI job is measured before and after
 
 ## Verification
 
-- [ ] pnpm check:task, timed before and after
-- [ ] A CI run, timed before and after
+- [x] pnpm check:task, timed before and after
+- [x] A CI run, timed before and after

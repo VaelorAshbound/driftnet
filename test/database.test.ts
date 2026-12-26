@@ -104,7 +104,7 @@ test("an empty Postgres has none of our tables, and the next one all", async () 
 
 // They would be gone from a test file's second database. One that has to
 // leave rows: freshDatabase() then keeps them, as it does _void_migrations.
-test("the migrations leave no rows", async () => {
+test("the migrations leave no rows, and no sequence", async () => {
   const before = await freshDatabase()
   await before.execute("create table extra ()")
   const db = await freshDatabase()
@@ -117,4 +117,8 @@ test("the migrations leave no rows", async () => {
   for (const { name } of rows)
     if (await one(db, `exists (select from "${name}")`)) full.push(name)
   expect(full).toStrictEqual(["_void_migrations"])
+  // Nor a sequence, which would go on counting where the last test stopped.
+  expect(
+    await one(db, "(select count(*)::int from pg_class where relkind = 'S')")
+  ).toBe(0)
 })

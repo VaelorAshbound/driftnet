@@ -46,7 +46,8 @@ async function newPostgres(): Promise<PGlite> {
 /**
  * Postgres itself writes down when a table, a function or a right changes, as
  * part of the same transaction: rolled back, it wasn't. In a schema of its
- * own, which the app's role can't see.
+ * own, which the app's role can't see. It doesn't see a change of a role
+ * itself or of a right on the whole database: undo those in the test.
  */
 const NOTE_CHANGES = `
   create schema testing;
