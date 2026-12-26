@@ -277,6 +277,22 @@ describe("taken apart", () => {
     }
   })
 
+  test("what was found for one after another was joined goes with it", () => {
+    const found = {
+      website: "https://b.example/",
+      category: "cafe",
+      country: "FR",
+    }
+    const { ids, family } = familyOf(lead(), lead(), lead())
+    const [a, b, c] = ids as [LeadId, LeadId, LeadId]
+    const both = joinInto(joinInto(family, a, b), a, c)
+    // A source writes on its own row, and on the one that stayed.
+    const now = takeOut(change(change(both, b, found), a, found), b)
+    expect(now.leads.get(a)).toEqual(lead())
+    expect(now.leads.get(b)).toEqual(lead(found))
+    expect(takeOut(now, c).leads.get(a)).toEqual(lead())
+  })
+
   test("one that isn't joined, or whose row is missing, is a bug", () => {
     const { ids, family } = familyOf(lead(), lead())
     const [a, b] = ids as [LeadId, LeadId]
