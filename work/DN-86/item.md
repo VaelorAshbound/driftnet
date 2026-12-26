@@ -1,11 +1,11 @@
 ---
 id: DN-86
 title: A swipe right after a tap is sometimes not seen in CI
-phase: backlog
+phase: done
 priority: medium
 origin: DN-71
 created: 2026-12-26T00:37:27Z
-updated: 2026-12-26T00:37:27Z
+updated: 2026-12-26T00:58:29Z
 ---
 
 ## Description
@@ -16,12 +16,12 @@ has changed, perhaps before the new page listens. Find out which it is: the test
 finger can be too early as well, and then the swipe has a fault.
 
 ## Acceptance criteria
-- [ ] The cause is named, shown with a slowed-down browser
-- [ ] The test (or the swipe) is fixed without a longer waiting time
-- [ ] 50 runs in a row on a slowed-down browser pass
+- [x] The cause is named, shown with a slowed-down browser
+- [x] The test (or the swipe) is fixed without a longer waiting time
+- [x] 50 runs in a row on a slowed-down browser pass
 
 ## Verification
-- [ ] playwright test e2e/swipe.spec.ts --repeat-each=50 -g "a tap still opens at once"
+- [x] playwright test e2e/swipe.spec.ts --repeat-each=50 -g "a tap still opens at once"
 
 ## Dependencies
 None

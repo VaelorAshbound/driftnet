@@ -50,8 +50,8 @@ async function fingers(page: Page) {
   }
 }
 
-/** A tab's own screen: its address is there before it, and a swipe on the
- *  screen that is about to go does nothing. */
+/** A tab's own screen: its address is there before it, and a swipe is dropped
+ *  when its screen goes away under the finger. */
 const screen = (page: Page, name: string) =>
   page.locator("main").getByRole("heading", { level: 1, name })
 
@@ -201,9 +201,15 @@ test("flick after flick, from the first tab to the last and back", async ({
 }) => {
   await open(page, "/")
   const hand = await fingers(page)
-  for (const path of ["/leads", "/approve", "/inbox", "/deals"]) {
+  for (const [path, name] of [
+    ["/leads", "Leads"],
+    ["/approve", "Approve"],
+    ["/inbox", "Inbox"],
+    ["/deals", "Deals"],
+  ] as const) {
     await hand.flick({ x: 250, y: 300 }, -1)
     await expect(page).toHaveURL(path)
+    await expect(screen(page, name)).toBeVisible()
   }
   // Behind the last there is nothing: it gives a little, and comes back.
   await hand.drag({ x: 330, y: 300 }, { x: -270, y: 0 })
