@@ -10,7 +10,7 @@ import {
   toReport,
   watchPage,
 } from "#/modules/foundation/client"
-import type { LeadRow, LeadView } from "../../contract"
+import type { FirstLeads, LeadRow, LeadView } from "../../contract"
 import { decisions, stillSaid } from "./decide"
 import {
   ADD,
@@ -25,7 +25,7 @@ import {
   TRY_AGAIN,
 } from "./places"
 import { type Say, sayInToast } from "./says"
-import { type Asked, callApi, type LeadsState, START } from "./state"
+import { type Asked, callApi, type LeadsState, START, startOf } from "./state"
 import { VIEWS } from "./words"
 
 export { type Asked, callApi, type LeadsState } from "./state"
@@ -36,6 +36,8 @@ const PAGE = 25
 const MOST = 100
 /** After the last letter. */
 export const TYPING_MS = 250
+/** What the page brought is as new as the page, for so long. */
+const YOUNG_MS = 30_000
 /** From here on a new lead on top would move what you read. */
 const DOWN = 120
 
@@ -68,6 +70,8 @@ export function leadsPage({
   let loads = 0
   /** The button that asked is gone, and the focus waits on the list. */
   let isGone = false
+  /** The page brought the rows just now, and nobody has watched them yet. */
+  let isBrought = false
   /** While what is typed is not asked for yet. */
   let typing: ReturnType<typeof setTimeout> | undefined
   const { subscribe, tell } = listeners()
@@ -377,14 +381,27 @@ export function leadsPage({
     await load()
   }
 
+  /** Only at the very start: the router shows the same ones again on the way
+   *  back, and by then they are old. */
+  function begin(first: FirstLeads) {
+    if (state.rows !== null || loads > 0) return
+    // Since the page was asked for: you can leave it before they are drawn.
+    isBrought = performance.now() < YOUNG_MS
+    set(startOf(first))
+  }
+
   function watch(on: Host) {
     watchers += 1
     host = on
+    // Not asked for again right away.
+    let isNew = isBrought && state.rows !== null
+    isBrought = false
     const stop = watchPage(on, {
       offline: (offline) => set({ offline }),
       // One of its own: the other's goes when that one does.
-      look: () => look(),
+      look: async () => isNew || look(),
     })
+    isNew = false
     return () => {
       stop()
       watchers -= 1
@@ -412,6 +429,7 @@ export function leadsPage({
   return {
     state: () => state,
     subscribe,
+    begin,
     watch,
     open,
     search,

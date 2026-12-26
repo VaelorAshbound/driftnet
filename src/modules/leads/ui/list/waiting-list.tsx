@@ -1,5 +1,5 @@
 import { Card } from "#/components/ui/card"
-import { Skeleton } from "#/components/ui/skeleton"
+import { LoadingStatus, Skeleton } from "#/components/ui/skeleton"
 
 /** Where the leads will be, in the shape of their rows. */
 export const WaitingList = () => (
@@ -15,10 +15,12 @@ export const WaitingList = () => (
   </Card>
 )
 
-/** Before the list's code is here: with room for the views, so nothing moves
- *  when they come. The search floats over the page and needs none. */
+/** Before the list's code and the leads of a page are here: with room for the
+ *  views, so nothing moves when they come. The search floats over the page and
+ *  needs none. */
 export const WaitingScreen = () => (
   <>
+    <LoadingStatus>Loading leads</LoadingStatus>
     <Skeleton className="h-15 shrink-0 rounded-xl" />
     <WaitingList />
   </>
