@@ -92,6 +92,7 @@ export function openBrowser(
   turnstileSecret: string | undefined = TEST_SECRET_KEY
 ) {
   const api = createApi({
+    hashKey: () => undefined,
     db,
     pingDatabase: async () => undefined,
     mailer,

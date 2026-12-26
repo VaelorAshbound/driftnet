@@ -265,3 +265,21 @@ test("a key holds nothing that nobody sees", () => {
         /[\p{Cc}\p{Cf}\p{Cs}\s]/u
       )
 })
+
+test.each([
+  "http://www.gmail.com/",
+  "https://mail.yahoo.co.uk",
+  "https://yahoo.fr/",
+  "https://outlook.com/larkhaven",
+  "https://www.gmx.de",
+  "https://proton.me",
+  "https://mail.example.icloud.com",
+])("%s is where many have their mail, and nobody's website", (website) => {
+  expect(siteKey(website)).toBeNull()
+})
+
+test("a name like a mail service's is a website like any other", () => {
+  const value = "gmail-repairs.example"
+  expect(siteKey(`https://${value}`)).toEqual({ type: "domain", value })
+  expect(siteKey("https://outlook.example")).not.toBeNull()
+})

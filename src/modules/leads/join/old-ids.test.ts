@@ -14,6 +14,7 @@ import {
 } from "#/modules/leads"
 import { ownersCall } from "../../../../test/support/context.ts"
 import { freshDatabase } from "../../../../test/support/database.ts"
+import { taken } from "../../../../test/support/leads.ts"
 import { captureLogs } from "../../../../test/support/logs.ts"
 import { leadsRouter } from "../api/router.ts"
 import type { LeadId, LeadStatus } from "../contract.ts"
@@ -180,7 +181,7 @@ describe("the old id keeps working", () => {
   test("an entry sent again answers with the one that stayed", async () => {
     const entry = { entryId: newId<"Entry">(), name: "By hand" }
     const send = () => call(procedures.add, entry, { context: context() })
-    const { leadId } = await send()
+    const { leadId } = await taken(send())
     await join(one, leadId)
     expect(await send()).toEqual({ result: "added", leadId: one })
     // Gone by now: as it was answered.

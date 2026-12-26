@@ -67,7 +67,7 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 | Order | Key | Example (made up) | Notes |
 |---|---|---|---|
 | 1 | `domain` | `larkhaven-bakery.example` | The registrable domain by the Public Suffix List, private part included: two shops on one shop builder are two leads. No `www`, no path |
-| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file |
+| 2 | `page` | `social.example/larkhaven` | For a website on a platform many share (social networks, link pages): host and account. The list of platforms is ours, in one file. A mail service (`gmail.com`) is nobody's website |
 | 3 | `email` | `owner@example.com` | The whole address, lowercase. Its domain alone is only a hint |
 | 4 | `profile` | `hacker-news:jordansample` | Network and account. An id that never changes where there is one, not a handle |
 | 5 | `board` | `sources-jobs.jobicy:example studio` | A company a job board only names: source and tidied name. Anywhere else a name alone recognises nobody (by hand, a place, a person): each is its own lead |
@@ -131,16 +131,18 @@ Each sighting has **one identity**: the first of these that it has. The rest bec
 - In its last 7 days, by the later of those two dates, a new lead says "Leaves in 5 days". Saving it
   keeps it.
 - **What stays behind** (`lead_tombstones`): for a dismissed lead and for a deleted one, a keyed
-  hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity, the reason (`dismissed`,
-  `deleted`, `on-request`) and the day. On request, of every site, page, address and profile its
+  hash (HMAC-SHA-256, key in the secret `LEAD_HASH_KEY`) of each identity and of each item at its
+  source (a place without a website is known by nothing else), the reason (`dismissed`, `deleted`,
+  `on-request`) and the day. On request, of every site, page, address and profile its
   sightings had, or they could come back by another one; never of a name or a mail domain, which
   others share. A sighting is refused when any of its keys is there `on-request`; for `dismissed`
-  and `deleted` only its identity counts. Nothing for a new one that ran out: if it posts again, it
+  and `deleted` only its identity or its item counts, and only while no lead has it: once you added
+  them again, their sources may come too. Nothing for a new one that ran out: if it posts again, it
   is new again.
 - **Delete for good** on a lead's page, after a question, with one choice: "They asked for it".
   Then no source and no form can add it again, nor can a lead be given its website. Without it, a
-  source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. It works by the
-  lead's identity: somebody known only by a name you typed can't be recognised later.
+  source can't (it hears `DISMISSED`), you can: `lead.add` answers `added`. Somebody known only by
+  a name you typed can't be recognised later.
 - A dismissed one that you add by hand comes back, and Driftnet says that you dismissed it once.
   Adding by hand, or giving a lead that website, removes the tombstone, or its sources would still
   hear `DISMISSED`.
@@ -496,7 +498,8 @@ Ids, counts and sources, never a name, address, website or text: `leads.sighting
 how many new, known, refused), `leads.lead.added`, `.moved` (from, to, by), `.joined`,
 `.taken-apart`, `.updated` (the names of the changed fields), `.erased` (reason), `leads.move.refused`
 (by, reason), `leads.changes.read` (how many, how far behind), `leads.note.saved` and `.removed`,
-`leads.question.asked` (reason) and `.refused`, `leads.forget.finished` (how many),
+`leads.question.asked` (reason) and `.refused`, `leads.add.refused` and `leads.update.refused` (they
+asked to be deleted), `leads.forget.finished` (how many),
 `leads.hash-key.missing`.
 
 ## Tech Stack
@@ -525,7 +528,8 @@ src/modules/leads/
   index.ts        → L1                     contract.ts  → L2
   schema.ts       → L3                     api/         → the procedures
   identity/       → keys, tidied names, platforms (pure, no database)
-  record/         → sightings into leads   join/        → join, take apart, questions
+  record/         → sightings into leads   join/        → join, take apart
+  same/           → the questions
   status/         → who may move what      forget/      → the nightly job, erase, hashes
   ui/             → list, lead, add, same
 src/routes/_app/leads.tsx, leads_.$leadId.tsx
@@ -553,8 +557,8 @@ const isOwnSite = ({ reason, identities }: Shared) =>
   changes use their indexes.
 - **Browser:** each screen and state, both themes, axe with nothing incomplete.
 - **E2E:** add, save, dismiss and undo, join and take apart, delete, offline reading, two devices.
-- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/join/**` and `leads/forget/**` join
-  the critical list: a mistake there mixes strangers, keeps what must go, or writes to somebody who
+- **Mutation:** `leads/identity/**`, `leads/status/**`, `leads/same/**`, `leads/join/**` and
+  `leads/forget/**` join the critical list: a mistake there mixes strangers, keeps what must go, or writes to somebody who
   was dismissed.
 - Test data is made up only (`example.com`, "Jordan Sample", "Larkhaven").
 

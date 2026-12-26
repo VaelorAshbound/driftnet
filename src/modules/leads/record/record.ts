@@ -5,6 +5,8 @@ import { and, eq, lt, type SQL, sql } from "void/db"
 import { log } from "#/modules/foundation"
 import { changedNow } from "../changed.ts"
 import type { Database, Queries } from "../db.ts"
+import { type HashKey, type HashOf, hashWith } from "../forget/hash.ts"
+import { hashesOf, lockHashes, readTombstones } from "../forget/tombstones.ts"
 import { keysOf, type LeadKey } from "../identity/keys.ts"
 import {
   CameSecond,
@@ -25,7 +27,7 @@ import type { Sighting, Source } from "./sighting.ts"
 /** Given once, in src/server: the Worker's secret, and every module's
  *  sources. */
 export type LeadsAccess = {
-  hashKey: () => string | undefined
+  hashKey: HashKey
   sources: readonly Source[]
 }
 export type LeadsDeps = { db: Database; leads: LeadsAccess }
@@ -40,7 +42,7 @@ const MOST_AT_ONCE = 100
  *  the database fails it throws: those before are saved, and the whole batch
  *  may be sent again. */
 export async function recordSightings(
-  { db, leads: { sources } }: LeadsDeps,
+  { db, leads: { sources, hashKey } }: LeadsDeps,
   source: Source,
   sightings: readonly Sighting[]
 ): Promise<Recorded[]> {
@@ -50,8 +52,9 @@ export async function recordSightings(
     throw new RangeError(`at most ${MOST_AT_ONCE} sightings at once`)
   const recorded: Recorded[] = []
   try {
+    const hashOf = hashWith(hashKey)
     for (const sighting of sightings)
-      recorded.push(await recordOne(db, source, sighting))
+      recorded.push(await recordOne(db, hashOf, source, sighting))
   } finally {
     report(source, sightings.length, recorded)
   }
@@ -72,9 +75,14 @@ function report(source: Source, given: number, recorded: Recorded[]) {
   })
 }
 
-async function recordOne(db: Database, source: Source, sighting: Sighting) {
+async function recordOne(
+  db: Database,
+  hashOf: HashOf,
+  source: Source,
+  sighting: Sighting
+) {
   const { recorded, asked } = await onceMoreIfSecond(db, "leads.record", (tx) =>
-    record(tx, source, sighting)
+    record(tx, hashOf, source, sighting)
   )
   if (recorded.ok) logAsked(recorded.leadId, asked)
   return recorded
@@ -82,13 +90,24 @@ async function recordOne(db: Database, source: Source, sighting: Sighting) {
 
 async function record(
   tx: Queries,
+  hashOf: HashOf,
   source: Source,
   sighting: Sighting
 ): Promise<{ recorded: Recorded; asked: Question[] }> {
+  const refused = (reason: "DISMISSED" | "DELETED_ON_REQUEST") => ({
+    recorded: { ok: false as const, reason },
+    asked: [],
+  })
   const keys = keysOf(source, sighting)
+  const hashes = hashesOf(hashOf, source, sighting, keys)
+  await lockHashes(tx, hashes.all)
+  const tombstones = await readTombstones(tx, hashes.all)
+  if (tombstones.some(({ reason }) => reason === "on-request"))
+    return refused("DELETED_ON_REQUEST")
   const known = await findLead(tx, source, sighting.itemId, keys)
-  if (known?.status === "dismissed")
-    return { recorded: { ok: false, reason: "DISMISSED" }, asked: [] }
+  if (known?.status === "dismissed") return refused("DISMISSED")
+  if (!known && tombstones.some(({ hash }) => hashes.sure.includes(hash)))
+    return refused("DISMISSED")
 
   if (known?.isByItem) {
     const seen = await seeAgain(tx, source, sighting)
@@ -210,6 +229,10 @@ export async function hasIdentity(
   return identity !== undefined
 }
 
+/** A sighting's website is its surest key; the domain of its mail never is. */
+const isSite = ({ type, isIdentity }: LeadKey) =>
+  isIdentity && (type === "domain" || type === "page")
+
 /** False when another lead has it, or this one has it as a hint already. */
 async function takeIdentity(
   tx: Queries,
@@ -220,7 +243,7 @@ async function takeIdentity(
   if (!identity) return true
   const mine = await tx
     .insert(leadKeys)
-    .values({ ...identity, leadId, cameWithId })
+    .values({ ...identity, wasSite: isSite(identity), leadId, cameWithId })
     .onConflictDoNothing()
     .returning({ id: leadKeys.id })
   return mine.length > 0
@@ -351,15 +374,20 @@ export async function addTo(
     tx
       .insert(leadKeys)
       .values(
-        keys.map(({ type, value }) => ({
-          type,
-          value,
+        keys.map((key) => ({
+          type: key.type,
+          value: key.value,
           isIdentity: false,
+          wasSite: isSite(key),
           leadId,
           cameWithId,
         }))
       )
-      .onConflictDoNothing()
+      .onConflictDoUpdate({
+        target: [leadKeys.cameWithId, leadKeys.type, leadKeys.value],
+        set: { wasSite: true },
+        setWhere: sql`excluded.was_site and not ${leadKeys.wasSite}`,
+      })
       .returning({ id: leadKeys.id })
   )
   await update(tx.with(hints))
