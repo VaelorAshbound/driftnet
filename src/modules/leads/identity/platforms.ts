@@ -51,20 +51,24 @@ export const isPlaceholder = (domain: string): boolean => UNCHANGED.has(domain)
  *  one lead with all the others who do, and, asking to be deleted, would keep
  *  everybody with such an address out. One that is missing here costs that. */
 const MAIL_SERVICES = new Set(
-  `126.com 163.com aim.com aol.com att.net bellsouth.net bigpond.com
-  btinternet.com charter.net comcast.net cox.net daum.net duck.com earthlink.net
-  email.com email.cz fastmail.com fastmail.fm foxmail.com free.fr freenet.de
-  hanmail.net hey.com hushmail.com icloud.com inbox.com inbox.lv interia.pl
-  juno.com laposte.net libero.it live.com mac.com mail.com mail.de mail.ru
-  mailbox.org mailfence.com me.com msn.com naver.com o2.pl onet.pl optonline.net
-  orange.fr outlook.com pm.me posteo.de proton.me protonmail.com qq.com
-  rediffmail.com rocketmail.com rogers.com sbcglobal.net seznam.cz sfr.fr
-  shaw.ca sina.com sky.com t-online.de telus.net tuta.com tuta.io tutanota.com
-  tutanota.de verizon.net virgilio.it virginmedia.com wanadoo.fr web.de wp.pl
-  ya.ru ymail.com zoho.com`.split(/\s+/)
+  `126.com 163.com aim.com alice.it aol.com att.net bell.net bellsouth.net
+  bigpond.com bk.ru bluewin.ch bol.com.br btinternet.com centurylink.net
+  charter.net comcast.net cox.net daum.net duck.com earthlink.net email.com
+  email.cz fastmail.com fastmail.fm foxmail.com free.fr freenet.de hanmail.net
+  hey.com hushmail.com icloud.com inbox.com inbox.lv inbox.ru interia.pl
+  juno.com laposte.net libero.it list.ru live.be live.ca live.co.uk live.com
+  live.com.au live.com.mx live.de live.dk live.fr live.it live.nl live.no
+  live.se mac.com mail.com mail.de mail.ru mailbox.org mailfence.com me.com
+  msn.com naver.com ntlworld.com o2.pl onet.pl optonline.net orange.fr pm.me
+  posteo.de proton.me protonmail.com qq.com rediffmail.com rocketmail.com
+  rogers.com sbcglobal.net seznam.cz sfr.fr shaw.ca sina.com sky.com skynet.be
+  sympatico.ca t-online.de talktalk.net telenet.be telus.net terra.com.br tin.it
+  tiscali.it tuta.com tuta.io tutanota.com tutanota.de uol.com.br verizon.net
+  videotron.ca virgilio.it virginmedia.com wanadoo.fr web.de wp.pl ya.ru
+  ymail.com ziggo.nl zoho.com`.split(/\s+/)
 )
 /** These have an ending for each country: `yahoo.co.uk`. */
-const MAIL_ANYWHERE = /^(?:gmail|gmx|googlemail|hotmail|yahoo|yandex)\./
+const MAIL_ANYWHERE = /^(?:gmail|gmx|googlemail|hotmail|outlook|yahoo|yandex)\./
 
 export const isMailService = (domain: string): boolean =>
   MAIL_SERVICES.has(domain) || MAIL_ANYWHERE.test(domain)
