@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test"
 import { GuardCannotRun } from "./lib/diff.ts"
-import { criticalFiles, inPart, partFrom } from "./mutation.ts"
+import { criticalFiles, exitOf, inPart, partFrom, runsOf } from "./mutation.ts"
 
 const CRITICAL = ["src/modules/foundation/ai-spend/**/*.ts"]
 
@@ -20,6 +20,71 @@ describe("mutation gate", () => {
 
   test("nothing critical changed: nothing to mutate", () => {
     expect(criticalFiles(["README.md"], CRITICAL)).toEqual([])
+  })
+})
+
+describe("which tests have to notice", () => {
+  const OWN = ["src/modules/leads/identity/**/*.ts"]
+  const identity = "src/modules/leads/identity"
+
+  test("every related one, for most code", () => {
+    const files = ["src/server/auth.ts", "src/modules/leads/join/join.ts"]
+    expect(runsOf(files, OWN)).toEqual([{ files }])
+  })
+
+  test("those of its own folder, for code that asks for it", () => {
+    expect(
+      runsOf([`${identity}/name.ts`, `${identity}/website.ts`], OWN)
+    ).toEqual([
+      {
+        files: [`${identity}/name.ts`, `${identity}/website.ts`],
+        tests: `${identity}/*.test.ts`,
+      },
+    ])
+  })
+
+  test("each folder on its own, and every file once", () => {
+    const files = [
+      `${identity}/name.ts`,
+      "src/server/auth.ts",
+      `${identity}/deep/er.ts`,
+    ]
+    const runs = runsOf(files, OWN)
+    expect(runs).toEqual([
+      { files: ["src/server/auth.ts"] },
+      { files: [`${identity}/name.ts`], tests: `${identity}/*.test.ts` },
+      {
+        files: [`${identity}/deep/er.ts`],
+        tests: `${identity}/deep/*.test.ts`,
+      },
+    ])
+    expect(runs.flatMap((run) => run.files).toSorted()).toEqual(
+      files.toSorted()
+    )
+  })
+
+  test("one file that asks for it doesn't take its neighbours along", () => {
+    const files = [`${identity}/name.ts`, `${identity}/website.ts`]
+    expect(runsOf(files, [`${identity}/name.ts`])).toEqual([
+      { files: [`${identity}/website.ts`] },
+      { files: [`${identity}/name.ts`], tests: `${identity}/*.test.ts` },
+    ])
+  })
+
+  test("nothing to mutate: no run", () => {
+    expect(runsOf([], OWN)).toEqual([])
+  })
+})
+
+describe("the exit code of several runs", () => {
+  test.each([
+    { runs: [0, 0], code: 0 },
+    { runs: [1, 0], code: 1 },
+    { runs: [0, 1], code: 1 },
+    // Killed, or never started: no score is never a good one.
+    { runs: [0, null], code: 2 },
+  ])("$runs is $code", ({ runs, code }) => {
+    expect(exitOf(runs)).toBe(code)
   })
 })
 
